@@ -3,7 +3,7 @@ import { hasMagnakaiCircle } from './character-setup.js';
 import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery } from './castillo-rules.js';
 import { junglaBrewCheck, junglaCrossbowCheck, junglaTrial } from './jungla-rules.js';
 import { bowMasteryBonus, bowReady, spendArrow } from './magnakai-inventory.js';
-import { swampPhase } from './scene-rules.js';
+import { sceneForRun, swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
 
 const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hacer un último esfuerzo'];
@@ -115,6 +115,12 @@ export function scriptedChance(book, run) {
   if (book.mode !== 'manual') return null;
   const scene = book.scenes[run.scene];
   const choices = scene.choices ?? [];
+  if (book.id === 'ls-4' && run.scene === '67' && choices.map(choice => choice.to).join(',') === '292,242,263,278' &&
+      !sceneForRun(book, run).skipTableRoll) {
+    const bonus = knows(run, /^(?:caza|poder mental sobre la materia)$/iu) ? 2 : 0;
+    return { kind: 'abismo-disc', buttons: [{ bonus, label: bonus ? 'Esquivar el disco con disciplina · +2' : 'Esquivar el disco' }],
+      check: { threshold: 5, upperThreshold: 9, outcomes: ['El disco te derriba', 'El disco te hiere en el hombro', 'El disco se clava en la rueda'] } };
+  }
   const shadowGate = { 'ls-11': '20', 'ls-12': '94' }[book.id];
   if (shadowGate && run.scene === book.start && choices.length === 1 && choices[0].to === shadowGate &&
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
@@ -266,7 +272,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew' || rule.kind === 'jungla-crossbow' || rule.kind === 'jungla-trial' || rule.kind === 'castillo-sphere') {
+  if (['kalte-check', 'abismo-disc', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'castillo-sphere'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

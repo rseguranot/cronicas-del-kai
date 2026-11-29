@@ -126,6 +126,12 @@ export function sceneForRun(book, run) {
   if (isCastillo(book)) return castilloScene(book, run, scene);
   if (isJungla(book)) return junglaScene(book, run, scene);
   if (isCaldero(book)) return calderoScene(run, scene);
+  if (book.id === 'ls-4' && run.scene === '67' && scene.choices?.map(choice => choice.to).join(',') === '292,242,263,278') {
+    const hasSword = run.inventory.some(item => sunSword.test(item.trim()));
+    return { ...scene, skipTableRoll: hasSword, choices: hasSword ?
+      [{ ...scene.choices[0], label: 'Desenvainar la Espada del Sol' }] :
+      scene.choices.slice(1).map(choice => ({ ...choice, label: 'Intentar esquivar el disco' })) };
+  }
   if (book.id === 'ls-4' && run.scene === '324' && mealOptions(book, run).length) {
     const meal = scene.text.find(text => /debes hacer una comida antes de dormir/iu.test(text));
     return { ...scene, text: [meal.split(/\s+Llevas un par de horas/iu)[0]], choices: [] };
@@ -783,9 +789,10 @@ export function applySceneEntry(book, run) {
   }
   if (isCaldero(book)) return applyCalderoEntry(book, run);
   if (book.id === 'ls-4' && book.mode === 'manual') {
-    const injuredOnEntry = ['176', '284'].includes(run.scene) && run.abismoInjuryTurn !== run.turn &&
-      sectionContains(book, run.scene, /pierdes 3 puntos de resistencia/iu);
-    const next = injuredOnEntry ? { ...run, endurance: Math.max(0, run.endurance - 3), abismoInjuryTurn: run.turn } : run;
+    const injury = { 67: 1, 176: 3, 236: 4, 263: 4, 284: 3 }[run.scene];
+    const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&
+      sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'));
+    const next = injuredOnEntry ? { ...run, endurance: Math.max(0, run.endurance - injury), abismoInjuryTurn: run.turn } : run;
     return collectSceneRewards(book, next);
   }
   const { scene } = run;

@@ -61,5 +61,12 @@ export const abismoAudioScenes = [
   { id: 227, air: .69, ripple: .01, ticks: .066, base: 96.3, motifGap: .68, notes: [0, 1, 6, 8], effect: 'crypt-wings' },
   { id: 295, air: .26, ripple: .53, ticks: .046, base: 78.7, motifGap: .42, notes: [0, 2, 5, 7], effect: 'curved-blade' },
   { id: 328, air: .48, ripple: .013, ticks: .016, base: 65.1, motifGap: .97, notes: [0, 3, 5, 10], effect: 'flee-critters' },
-  { id: 345, air: .21, ripple: .074, ticks: .036, base: 114.5, motifGap: .7, notes: [0, 4, 7, 9], effect: 'stable', times: [.2, .48, .99, 1.47] }
+  { id: 345, air: .21, ripple: .074, ticks: .036, base: 114.5, motifGap: .7, notes: [0, 4, 7, 9], effect: 'stable', times: [.2, .48, .99, 1.47] },
+  { id: 67, air: .61, ripple: .015, ticks: .053, base: 59.2, motifGap: .33, notes: [0, 1, 6, 7], effect: 'bolt-miss', times: [.22, .69, 1.08, 1.5] },
+  { id: 106, air: .37, ripple: .021, ticks: .042, base: 112.1, motifGap: .78, notes: [0, 5, 7, 10], effect: 'horse-breath' },
+  { id: 132, air: .13, ripple: .017, ticks: .047, base: 88.6, motifGap: .87, notes: [0, 3, 8, 10], effect: 'wood', times: [.31, 1.19] },
+  { id: 210, air: .42, ripple: .012, ticks: .013, base: 82.5, motifGap: .95, notes: [0, 2, 6, 7] },
+  { id: 236, air: .27, ripple: .007, ticks: .082, base: 64.6, motifGap: .34, notes: [0, 2, 3, 8], effect: 'bolt-miss', times: [.39, .53, .89, 1.11, 1.52] },
+  { id: 287, air: .18, ripple: .013, ticks: .068, base: 61.8, motifGap: .40, notes: [0, 1, 5, 9], effect: 'curved-blade' },
+  { id: 301, air: .34, ripple: .037, ticks: .06, base: 105.6, motifGap: .65, notes: [0, 2, 5, 9], effect: 'stable', times: [.21, .64, .96, 1.35, 1.64] }
 ];

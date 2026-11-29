@@ -51,7 +51,14 @@ const captions = {
   328: 'Las piedras recién apiladas sobresalen entre la hierba seca',
   332: 'Una franja de luz marca la puerta trasera del carromato',
   339: 'Dos faroles alumbran la guardia nocturna entre los arcos',
-  345: 'La luz del amanecer entra por las puertas del establo'
+  345: 'La luz del amanecer entra por las puertas del establo',
+  67: 'Una carreta ofrece refugio bajo los balcones del pueblo',
+  106: 'Un caballo de poca alzada espera junto a la cerca',
+  132: 'Varias jarras a medio beber quedaron en las mesas de la taberna',
+  210: 'Las ventanas permanecen cerradas en la calle principal',
+  236: 'El edificio contiguo al establo queda en penumbra',
+  287: 'Una ventana abierta deja entrar la última luz en la taberna',
+  301: 'Varios caballos ensillados esperan en el corral'
 };
 
 const speakers = {
@@ -69,6 +76,7 @@ const speakers = {
   253: ['Explorador'],
   259: ['Primera voz de la posada', 'Segunda voz de la posada'],
   266: ['Posadero'],
+  287: ['Explorador'],
   295: ['Tú'],
   306: ['Explorador'],
   324: ['Posadero']
@@ -89,7 +97,7 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '95', '120', '239', '266'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '95', '120', '210', '239', '266'].includes(section) ? null : `${base}-effect.mp3`,
     ...(section === '324' ? { effectAfterMeal: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,

@@ -16,6 +16,7 @@ function interval(label) {
 }
 
 export function tableRule(scene) {
+  if (scene.skipTableRoll) return null;
   const text = normalize(scene.text.join('\n'));
   const choices = scene.choices ?? [];
   const calls = [...text.matchAll(new RegExp(instruction.source, 'g'))];

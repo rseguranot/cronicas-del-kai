@@ -106,7 +106,8 @@ const abismoEncounters = {
   176: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
   196: { names: ['Guerrero Bandido'], victories: ['217'], unarmedPenalty: 4 },
   233: { names: ['Guerrero Bandido'], victories: ['312'], unarmedPenalty: 4 },
-  284: { names: ['Guerrero Bandido'], victories: ['7'], escape: '89', unarmedPenalty: 4 }
+  284: { names: ['Guerrero Bandido'], victories: ['7'], escape: '89', unarmedPenalty: 4 },
+  287: { names: ['Guerrero Bandido'], victories: ['75'], unarmedPenalty: 4 }
 };
 
 export function combatEncounter(book, run) {
