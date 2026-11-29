@@ -57,6 +57,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await modal.getByRole('heading', { name: 'Abrir mi biblioteca personal' }).waitFor();
     await button('Cerrar').click();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 60000 });
+    assert.equal(await page.evaluate(async () => (await caches.keys()).includes('kai-scene-media-v1')), false);
 
     const activate = new URL(url);
     activate.hash = 'acceso=' + key;
@@ -121,6 +122,23 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await chooser.setFiles({ name: 'partida.json', mimeType: 'application/json', buffer: await readFile(file) });
     await button('Restaurar').click();
     await page.locator('[data-scene="85"]').waitFor();
+    await page.evaluate(async () => {
+      const { load, save } = await import('./src/storage.js');
+      const prior = await load('runs', 'ls-1');
+      await save('runs', 'ls-1', { ...prior, scene: '11', turn: prior.turn + 1, heard: [] });
+    });
+    await page.reload();
+    await button('Continuar').click();
+    await page.locator('[data-scene="11"] .scene-art img').evaluate(image => image.decode());
+    const range = await page.evaluate(async () => {
+      const response = await fetch('./media/scenes/ls-1/11-effect.wav', { headers: { Range: 'bytes=0-31' } });
+      return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength];
+    });
+    assert.equal(range[0], 206);
+    assert.match(range[1], /^bytes 0-31\//);
+    assert.equal(range[2], 32);
+    await button('Activar sonido').click();
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/11-${track}.wav`)));
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

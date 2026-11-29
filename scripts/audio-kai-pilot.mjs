@@ -15,7 +15,18 @@ const scenes = [
   { id: 7, air: .32, ripple: .015, ticks: .055, base: 138.59, notes: [0, 1, 6, 4], times: [.1, .19, .41, .59, .69, .92, 1.03, 1.37, 1.51, 1.62], effect: 'crowd' },
   { id: 8, air: .39, ripple: .013, ticks: .012, base: 116.54, notes: [0, 7, 8, 6] },
   { id: 9, air: .19, ripple: .06, ticks: .045, base: 87.31, notes: [0, 1, 6, 5], effect: 'hum' },
-  { id: 10, air: .34, ripple: .035, ticks: .058, base: 155.56, notes: [0, 5, 9, 7] }
+  { id: 10, air: .34, ripple: .035, ticks: .058, base: 155.56, notes: [0, 5, 9, 7] },
+  { id: 11, air: .18, ripple: .01, ticks: .035, base: 146.83, notes: [0, 3, 8, 7], effect: 'stable' },
+  { id: 12, air: .3, ripple: .012, ticks: .022, base: 110, notes: [0, 2, 6, 7], effect: 'carriage' },
+  { id: 13, air: .39, ripple: .016, ticks: .02, base: 196, notes: [0, 5, 12, 9] },
+  { id: 14, air: .28, ripple: .02, ticks: .018, base: 82.41, notes: [0, 1, 5, 6], effect: 'growl' },
+  { id: 15, air: .34, ripple: .023, ticks: .04, base: 130.81, notes: [0, 7, 11, 3] },
+  { id: 16, air: .44, ripple: .01, ticks: .035, base: 110, notes: [0, 3, 5, 1], effect: 'gallop',
+    times: [.18, .33, .44, .74, .87, .97, 1.2, 1.30, 1.37, 1.57, 1.66, 1.72, 1.90, 1.97, 2.03] },
+  { id: 17, air: .78, ripple: .007, ticks: .015, base: 98, notes: [0, 6, 5, 1], effect: 'wings' },
+  { id: 18, air: .20, ripple: .46, ticks: .035, base: 116.54, notes: [0, 2, 8, 5], effect: 'march' },
+  { id: 19, air: .51, ripple: .016, ticks: .019, base: 123.47, notes: [0, 3, 6, 10] },
+  { id: 20, air: .12, ripple: .01, ticks: .04, base: 164.81, notes: [0, 4, 7, 2] }
 ];
 
 function noise(seed) {
@@ -88,6 +99,44 @@ function foley(scene) {
       const swell = Math.sin(Math.PI * t / 2.2) ** 1.4;
       const buzz = Math.sin(tau * (80 * t + 14 * t * t)) + .28 * Math.sin(tau * 157.4 * t) + .23 * Math.sin(tau * 171.1 * t);
       return (buzz * .21 + random() * .025) * swell * (.77 + .23 * Math.cos(tau * 4.8 * t));
+    };
+  }
+  if (scene.effect === 'growl') {
+    let throat = 0;
+    return t => {
+      throat += (random() - throat) * .036;
+      const age = Math.max(0, t - .28);
+      const swell = Math.min(1, age / .19) * Math.exp(-2 * age);
+      const pitch = tau * (76 * age - 9 * age ** 2 + .07 * Math.sin(tau * 9 * age));
+      return swell * (.24 * Math.sin(pitch) + .17 * Math.sin(pitch * 2) + .5 * throat);
+    };
+  }
+  if (['stable', 'carriage', 'wings', 'march'].includes(scene.effect)) {
+    let low = 0;
+    return t => {
+      const sample = random();
+      low += (sample - low) * .065;
+      const puff = (at, width) => Math.exp(-(((t - at) / width) ** 2));
+      const knock = (at, tone, decay) => {
+        const age = t - at;
+        return age <= 0 ? 0 : Math.exp(-age * decay) * (.56 * Math.sin(tau * tone * age) + .38 * (sample - low));
+      };
+      switch (scene.effect) {
+        case 'stable':
+          return .17 * puff(.27, .15) * Math.sin(tau * (570 * t - 180 * t * t)) +
+            (sample - low) * (.105 * puff(.72, .11) + .086 * puff(1.01, .14)) + .17 * knock(.47, 103, 19);
+        case 'carriage': {
+          const murmur = puff(.92, .27) * (.55 + .45 * Math.sin(tau * 3.9 * t)) * Math.sin(tau * (131 * t + .3 * Math.sin(tau * 1.1 * t)));
+          return .53 * knock(.18, 94, 20) + .07 * murmur + .18 * knock(1.53, 198, 15) +
+            .078 * puff(1.73, .14) * Math.sin(tau * (506 * t - 60 * t * t));
+        }
+        case 'wings':
+          return [.31, .82, 1.39, 1.87].reduce((sum, at, index) =>
+            sum + puff(at, .115 + index * .009) * (.85 * low + .095 * (sample - low)) * (1 - index * .12), 0);
+        default:
+          return [.32, .63, 1.01, 1.29, 1.66].reduce((sum, at, index) =>
+            sum + (.13 - index * .017) * knock(at, 73 + index * 2, 11) + .03 * low * puff(at + .1, .15), 0);
+      }
     };
   }
   const colors = { embers: [620, 29, .45], branch: [193, 19, .32], stone: [102, 10, .22], wood: [172, 7, .18],

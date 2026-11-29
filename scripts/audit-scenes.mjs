@@ -65,6 +65,7 @@ try {
         const navigation = routeStatus(scene);
         const targets = routeTargets(scene);
         const rule = tableRule(scene);
+        const effectRequired = production ? Boolean(production.effect) : !profile.quiet && profile.signals.length > 0;
         const initial = readerChoices(scene.choices ?? [], { inventory: [], disciplines: [], gold: 0, endurance: 20 }, guide.names);
         const visiblePageDirections = initial.filter(choice => /\b(?:pasa|ve|dirígete)\b.{0,35}\b(?:página|sección|número)\b.{0,8}\d{2,3}/iu.test(choice.label)).length;
         if (!scene.image && !profile.image) throw new Error(`La sección ${id} carece de recursos visuales.`);
@@ -74,7 +75,7 @@ try {
           visual: { kind: scene.image ? 'edition' : profile.effect ? 'context' : 'setting', editionIllustrations: illustrationCount, fallback: profile.image, composition },
           sound: { quiet: profile.quiet, ambient: profile.ambient, music: profile.music, primary: profile.effect, secondary: profile.secondary, signals: profile.signals },
           production: { image: production?.image ?? null, ambience: production?.ambient ?? null, music: production?.music ?? null, effect: production?.effect ?? null,
-            effectRequired: !profile.quiet && (Boolean(production?.effect) || profile.signals.length > 0) },
+            effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null },
           dialogue: { turns: dialogue, reported, voice: dialogue ? 'local-device' : null },
           navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: rule ? (rule.routes ? 'automatic' : 'assisted') : null },
           decisions: { filteredWithEmptySheet: initial.filter(choice => !choice.available).length, visiblePageDirections },
@@ -82,7 +83,7 @@ try {
             !production?.image && 'arte-original-por-producir',
             !profile.quiet && !production?.ambient && 'ambiente-original-por-producir',
             !profile.quiet && !production?.music && 'musica-original-por-producir',
-            !profile.quiet && profile.signals.length > 0 && !production?.effect && 'efecto-original-por-producir',
+            effectRequired && !production?.effect && 'efecto-original-por-producir',
             dialogue > 0 && 'voces-y-retratos',
             reported && 'habla-narrada',
             !profile.quiet && profile.signals.length > 2 && 'mezcla-de-efectos',

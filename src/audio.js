@@ -98,7 +98,12 @@ export async function playScene({ scene, run, settings, resolveMedia, onHeard, o
     const play = async () => {
       if (tracks.get(id) !== track) return;
       try {
-        await audio.play();
+        try { await audio.play(); } catch (error) {
+          const fallback = clip.fallback && resolveMedia(clip.fallback);
+          if (!fallback || tracks.get(id) !== track || !['NotSupportedError', 'NetworkError'].includes(error.name)) throw error;
+          audio.src = fallback;
+          await audio.play();
+        }
         if (track.revision === serial && key && tracks.get(id) === track) await track.onHeard(key);
       } catch (error) {
         if (tracks.get(id) !== track) return;

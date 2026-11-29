@@ -14,6 +14,7 @@ import { addAttachment } from './personal-media.js';
 import { jumpToSection, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
+import { saveSceneMedia } from './offline-media.js';
 import { characterGuide } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
 
@@ -142,6 +143,7 @@ async function acquire(slot, persist = false) {
       }
     } catch { /* Offline copies keep their existing rules and progress. */ }
   }
+  if (persist) await saveSceneMedia(slot.id);
   if (persist && !installed.has(slot.id)) {
     await save('books', slot.id, data);
     installed.set(slot.id, data);
@@ -157,7 +159,8 @@ async function prepare(slot, action) {
   const revision = viewRevision;
   try {
     const opensRemote = !findBook(slot.id);
-    if (opensRemote) notify(action === 'download' ? 'Guardando el libro en este dispositivo…' : 'Abriendo el libro…');
+    if (action === 'download') notify('Guardando el libro y sus recursos en este dispositivo…');
+    else if (opensRemote) notify('Abriendo el libro…');
     const data = await acquire(slot, action === 'download');
     if (revision !== viewRevision) return;
     if (opensRemote) status.hidden = true;
@@ -197,7 +200,8 @@ function showBook(slot) {
     element('p', {}, stored ? 'Disponible sin conexión' : 'Lectura en español'),
     saved ? element('p', {}, 'Partida guardada en este dispositivo.') : null,
     element('div', { class: 'actions' }, readAction(slot),
-      stored ? null : button('Guardar sin conexión', () => downloadOptions(slot)), rulesAction(slot)),
+      stored ? button('Actualizar recursos sin conexión', () => downloadOptions(slot)) :
+        button('Guardar sin conexión', () => downloadOptions(slot)), rulesAction(slot)),
     element('div', { class: 'actions' },
       saved && (findBook(slot.id) || accessKey) ? button('Nueva partida', () => prepare(slot, 'restart'), 'quiet') : null,
       button('Cargar partida', () => showLoad(slot), 'quiet')),
@@ -293,6 +297,7 @@ async function openBook(id) {
     if (dialog.open) dialog.close();
     renderReader(true);
     updateAudio();
+    if (installed.has(id) && navigator.onLine) saveSceneMedia(id).catch(() => {});
     if (saved?.edition && saved.edition !== edition) notify('Hay una partida guardada para otra edición de este libro.');
   } catch (error) { report(error); }
 }
@@ -371,15 +376,19 @@ function updateAudio() {
   const step = run.dialogueStep ?? 0;
   const spoken = readingContent(scene, active.book.mode === 'manual').lines[step];
   const voice = spoken?.audio ? [{ src: spoken.audio, category: 'voces', frequency: 'entrada', key: `dialogue-${step}` }] : [];
-  const layers = [[production?.ambient ?? profile.ambient, 'ambiente'], [production?.music ?? profile.music, 'musica']].flatMap(([src, category]) =>
-    src && !authored.some(clip => clip.category === category) ? [{ src, category, loop: true }] : []);
+  const layers = [[production?.ambient, profile.ambient, 'ambiente'], [production?.music, profile.music, 'musica']]
+    .flatMap(([preferred, fallback, category]) => {
+      const src = preferred ?? fallback;
+      return src && !authored.some(clip => clip.category === category) ? [{ src, category, loop: true, fallback: preferred ? fallback : null }] : [];
+    });
   if ((active.book.mode === 'manual' || run.last?.combatEffect) && !authored.some(clip => clip.category === 'efectos')) {
     const primary = run.last?.combatEffect || !production ? profile.effect : production.effect;
-    if (primary) layers.push({ src: primary, category: 'efectos', frequency: 'entrada' });
+    if (primary) layers.push({ src: primary, category: 'efectos', frequency: 'entrada',
+      fallback: primary !== profile.effect ? profile.effect : null });
     if (!production && profile.secondary) layers.push({ src: profile.secondary, category: 'efectos', frequency: 'entrada', key: 'context-secondary', delay: 1550, strength: 0.5 });
   }
   const audioScene = { ...scene, audio: [...authored, ...layers, ...voice] };
-  playScene({ scene: audioScene, run, settings, resolveMedia: path => layers.some(clip => clip.src === path) ? path : resolveMedia(path),
+  playScene({ scene: audioScene, run, settings, resolveMedia: path => layers.some(clip => clip.src === path || clip.fallback === path) ? path : resolveMedia(path),
     onBlocked: () => {
       audioEnabled = false;
       stopAudio();
@@ -478,7 +487,15 @@ function renderReader(focus = false) {
   const title = element('h1', { tabindex: '-1' }, sceneTitle);
   const composition = ownArt || artwork ? null : sceneComposition(book.id, run.scene, profile);
   const artClass = !ownArt && artwork && !book.original ? 'scene-art edition-art' : composition ? 'scene-art composed-art' : 'scene-art';
-  const sceneArt = art ? element('div', { class: artClass }, cover(art, { fetchpriority: 'high', alt: ownArt?.description ?? '' })) : null;
+  const sceneArt = art ? element('div', { class: artClass }, cover(art, {
+    fetchpriority: 'high', alt: ownArt?.description ?? '',
+    onerror: ownArt && (artwork || profile.image) ? event => {
+      const image = event.currentTarget;
+      if (image.getAttribute('src') !== art) return;
+      image.alt = '';
+      image.src = artwork || profile.image;
+    } : null
+  })) : null;
   if (composition) {
     sceneArt.style.setProperty('--scene-wash', `url("${new URL(composition.wash, document.baseURI).href}")`);
     sceneArt.style.setProperty('--scene-position', `${composition.horizontal}% ${composition.vertical}%`);

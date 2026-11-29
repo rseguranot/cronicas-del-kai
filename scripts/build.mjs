@@ -41,10 +41,20 @@ const files = (await readdir(target, { recursive: true, withFileTypes: true }))
   .map(entry => join(entry.parentPath.slice(target.length), entry.name).replaceAll('\\', '/').replace(/^\//, ''))
   .sort();
 const hash = createHash('sha256');
-for (const path of files) hash.update(path).update(await readFile(join(target, path)));
+const sceneMedia = {};
+const assets = [];
+for (const path of files) {
+  const bytes = await readFile(join(target, path));
+  hash.update(path).update(bytes);
+  if (path === 'src/worker.template') continue;
+  const name = `./${path}`;
+  if (path.startsWith('media/scenes/') && !/^media\/scenes\/ls-1\/(?:[1-9]|10)(?:[.-])/u.test(path)) {
+    sceneMedia[name] = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+  } else assets.push(name);
+}
 const revision = hash.digest('hex').slice(0, 16);
 const template = await readFile(join(root, 'src', 'worker.template'), 'utf8');
 await rm(join(target, 'src', 'worker.template'));
-const assets = files.filter(path => path !== 'src/worker.template').map(path => `./${path}`);
-await writeFile(join(target, 'sw.js'), template.replace('__REVISION__', revision).replace('__ASSETS__', JSON.stringify(assets)));
-console.log(`Compilación ${revision}: ${assets.length} archivos disponibles sin conexión.`);
+await writeFile(join(target, 'sw.js'), template.replace('__REVISION__', revision).replace('__ASSETS__', JSON.stringify(assets))
+  .replace('__SCENE_MEDIA__', JSON.stringify(sceneMedia)));
+console.log(`Compilación ${revision}: ${assets.length} archivos base y ${Object.keys(sceneMedia).length} recursos descargables por volumen.`);
