@@ -53,8 +53,10 @@ try {
       const { reachableSections, routeStatus, routeTargets } = await import('./src/navigation.js');
       const { tableRule } = await import('./src/table-roll.js');
       const { hasLightningTrial } = await import('./src/scene-rules.js');
+      const { combatTable } = await import('./src/combat-table.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
-      const { book } = await importBook(new File([bytes], filename), slot);
+      const data = await importBook(new File([bytes], filename), slot);
+      const { book } = data;
       const guide = characterGuide(book);
       const equipment = startingEquipment(book, guide);
       const reached = reachableSections(book);
@@ -65,6 +67,7 @@ try {
           const { image, effect } = sceneProduction(book.id, id, outcome);
           return { outcome, image, effect };
         }) : [];
+        const equipmentImage = book.id === 'ls-1' && id === '170' ? sceneProduction(book.id, id, 'antorcha').image : null;
         const composition = scene.image ? null : sceneComposition(book.id, id, profile);
         const dialogue = readingContent(scene, true).lines.length;
         const portraits = production?.dialogue?.slice(0, dialogue).map(line => line.portrait) ?? [];
@@ -88,7 +91,7 @@ try {
           visual: { kind: scene.image ? 'edition' : profile.effect ? 'context' : 'setting', editionIllustrations: illustrationCount, fallback: profile.image, composition },
           sound: { quiet: profile.quiet, ambient: profile.ambient, music: profile.music, primary: profile.effect, secondary: profile.secondary, signals: profile.signals },
           production: { image: production?.image ?? null, ambience: production?.ambient ?? null, music: production?.music ?? null, effect: production?.effect ?? null,
-            effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null, variants },
+            effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null, variants, equipmentImage },
           dialogue: { turns: dialogue, reported, portraits, voice: dialogue ? 'local-device' : null },
           navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: variants.length ? 'automatic-inline' :
             rule ? (rule.routes ? 'automatic' : 'assisted') : null,
@@ -110,10 +113,12 @@ try {
         };
       });
       return { sections, setup: { intro: guide.intro.length, disciplines: guide.names.length, selection: guide.count,
-        equipmentOptions: equipment?.options.length ?? 0, equipmentLimit: equipment?.limit, randomEquipment: equipment?.randomItem } };
+        equipmentOptions: equipment?.options.length ?? 0, equipmentLimit: equipment?.limit, randomEquipment: equipment?.randomItem,
+        combatTable: Boolean(await combatTable(data)) } };
     }, { slot, filename, encoded: bytes.toString('base64') });
     if (sections.length !== (slot.number === 5 ? 400 : 350)) throw new Error(`Número inesperado de secciones en ${slot.title}.`);
     if (!setup.intro || !setup.disciplines || !setup.selection || !setup.equipmentOptions) throw new Error(`Preparación incompleta en ${slot.title}.`);
+    if (!setup.combatTable) throw new Error(`No se reconoció la tabla de combate de ${slot.title}.`);
     const stats = Object.fromEntries(counts.map(name => [name, 0]));
     for (const entry of sections) {
       stats.sections++;
@@ -144,7 +149,7 @@ try {
       stats.originalInlineOutcomes += produced.variants.length;
       stats.pendingOriginalMedia += Number(!mediaComplete);
       stats.review += Number(entry.review.length > 0);
-      const original = [produced.image, produced.ambience, produced.music, produced.effect, ...entry.dialogue.portraits,
+      const original = [produced.image, produced.ambience, produced.music, produced.effect, produced.equipmentImage, ...entry.dialogue.portraits,
         ...produced.variants.flatMap(({ image, effect }) => [image, effect])];
       for (const asset of [entry.visual.fallback, entry.visual.composition?.wash, entry.sound.ambient, entry.sound.music, entry.sound.primary, entry.sound.secondary,
         ...original]) {

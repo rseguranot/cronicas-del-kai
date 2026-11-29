@@ -1,0 +1,62 @@
+import { weaponMasteryReady } from './character-setup.js';
+
+const encounters = {
+  169: { names: ['Bichos de la cripta'], victory: '137', escape: '23', escapeAfter: 1 },
+  170: { names: ['Alacrán zapador'], victory: '319', dark: true, psychicImmune: true },
+  180: { names: ['Jefe', 'Soldado 1', 'Soldado 2'], victory: '62', escape: '22' }
+};
+const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
+
+export function combatEncounter(book, run) {
+  if (book.id !== 'ls-1' || book.mode !== 'manual' || !Object.hasOwn(encounters, run.scene)) return null;
+  const encounter = encounters[run.scene];
+  const scene = book.scenes[run.scene];
+  const enemies = scene.text.flatMap(line => {
+    const match = line.match(/^(.+?):\s*destreza en el combate\s+(\d+)\s+resistencia\s+(\d+)$/iu);
+    return match ? [{ name: match[1], skill: Number(match[2]), endurance: Number(match[3]) }] : [];
+  });
+  if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
+      !scene.choices?.some(choice => choice.to === encounter.victory) ||
+      (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
+  return { ...encounter, enemies };
+}
+
+export function torchLit(run) {
+  return run.scene === '170' && ['antorcha', 'yesca'].every(object =>
+    run.inventory.some(item => item.trim().toLowerCase() === object));
+}
+
+export function combatStatus(run, encounter) {
+  const saved = run.bookCombat?.turn === run.turn && run.bookCombat.scene === run.scene ? run.bookCombat : null;
+  const current = saved?.current ?? 0;
+  const enemy = encounter.enemies[current];
+  const round = saved?.round ?? 0;
+  return {
+    current, enemy, enemyEndurance: saved?.enemyEndurance ?? enemy?.endurance ?? 0,
+    round, last: saved?.last, won: !enemy,
+    canEscape: Boolean(run.endurance > 0 && enemy && encounter.escape && (encounter.escapeAfter == null || round === encounter.escapeAfter))
+  };
+}
+
+export function resolveBookCombat(run, encounter, table, { escape = false, random = Math.random } = {}) {
+  const status = combatStatus(run, encounter);
+  if (!run.endurance || !status.enemy || (escape && !status.canEscape) || run.combatSkill == null) return run;
+  const lit = torchLit(run);
+  const mind = !encounter.psychicImmune && run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim()));
+  const skill = run.combatSkill + (weaponMasteryReady(run) ? 2 : 0) + (mind ? 2 : 0) - (encounter.dark && !lit ? 3 : 0);
+  const difference = skill - status.enemy.skill;
+  const value = Math.floor(random() * 10);
+  const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
+  if (!result) return run;
+  const [enemyLoss, kaiLoss] = result;
+  const received = Math.min(run.endurance, kaiLoss ?? run.endurance);
+  const dealt = escape ? 0 : Math.min(status.enemyEndurance, enemyLoss ?? status.enemyEndurance);
+  const remaining = status.enemyEndurance - dealt;
+  const current = status.current + Number(remaining === 0);
+  return { ...run, endurance: run.endurance - received,
+    bookCombat: {
+      scene: run.scene, turn: run.turn, current, enemyEndurance: remaining || encounter.enemies[current]?.endurance || 0,
+      round: status.round + 1, last: { value, received, dealt, difference }
+    }
+  };
+}

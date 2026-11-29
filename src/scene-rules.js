@@ -30,6 +30,11 @@ export function resolveLightning(book, run, random = Math.random) {
 
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
+  if (isFirstVolume(book) && run.scene === '181' && scene.text.some(text => /has perdido las armas y el equipo/iu.test(text))) {
+    return { ...scene, text: scene.text.filter(text => !/^\[5\]/u.test(text)).map(text =>
+      text.replace(/\s*Has perdido las armas y el equipo,?\s*5?\s*pero no la vida\./iu,
+        run.last?.from === '205' ? ' Has perdido las armas y el equipo, pero sigues con vida.' : '')) };
+  }
   if (hasLightningTrial(book, run.scene)) {
     const outcome = lightningOutcome(run);
     const intro = scene.text.slice(0, 1).map(text => !outcome && run.endurance === 0
@@ -71,6 +76,7 @@ export function sceneInjury(book, id) {
 
 const gearLoss = {
   162: /te han quitado la mochila y las armas/iu,
+  174: /perder la mochila y las armas/iu,
   258: /has perdido la mochila y las armas/iu,
   294: /has perdido el arma \(o las armas\) y la mochila/iu
 };
@@ -80,6 +86,9 @@ export function applySceneEntry(book, run) {
   const { scene } = run;
   const loss = sceneInjury(book, scene);
   const next = loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
+  if (scene === '205' && sectionContains(book, scene, /su jefe recoge el equipo que t[uú] has echado a un lado/iu)) {
+    return { ...next, backpackLost: true, inventory: [], gold: 0 };
+  }
   if (Object.hasOwn(gearLoss, scene) && sectionContains(book, scene, gearLoss[scene])) {
     return { ...next, backpackLost: true, inventory: next.inventory.filter(item => specialItem.test(item.trim())) };
   }

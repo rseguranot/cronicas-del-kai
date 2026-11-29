@@ -168,11 +168,25 @@ const pilot = [
   'Dos botas visibles detrás de una roca cubierta de musgo',
   'Baúles y fardos sobre el techo del carruaje al anochecer',
   'Siluetas aladas junto a nichos de piedra en una cripta',
-  'Una sombra que se proyecta sobre la pared de un túnel frío'
+  'Una sombra que se proyecta sobre la pared de un túnel frío',
+  'El lindero del bosque y una manta de montar abandonada',
+  'Un caballo junto al lago y una figura alada que deja la orilla opuesta',
+  'Una cerradura en una puerta de madera junto al pasaje bloqueado',
+  'Un remolino arrastra una mochila frente a la ribera arbolada',
+  'Jinetes que se retiran junto al vado con lobos a lo lejos',
+  'Un caballo blanco oculto entre los arbustos junto al camino',
+  'Armarios vacíos en una cabaña junto al sendero',
+  'Las botas de un soldado junto a una roca cubierta de musgo',
+  'Un sendero abierto entre una garita y el bosque',
+  'Tres hombres en un recodo del camino a la ciudad',
+  'Una manga rasgada junto a la calzada que lleva a las murallas',
+  'Jinetes que cruzan junto al río vistos entre los juncos',
+  'Un oficial ofrece las riendas de un caballo al borde del camino',
+  'Un carruaje detenido y sus caballos exhaustos',
+  'Una libélula verde sobre una hebilla bajo las copas de los árboles'
 ];
 const branches = {
-  171: 'El lindero del bosque y una manta de montar abandonada',
-  173: 'Una cerradura en una puerta de madera junto al pasaje bloqueado',
+  205: 'Equipo abandonado junto al camino bajo las torres lejanas',
   245: 'Ondas y salpicaduras frente a una orilla cubierta de raíces',
   258: 'Una cuerda abandonada en la espesura junto al camino',
   274: 'Una raíz al descubierto y un bastón roto en un camino polvoriento',
@@ -188,7 +202,7 @@ const branches = {
 const speakers = { 82: 'Príncipe', 88: 'Soldado', 155: 'Refugiado' };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
-  '141', '142', '147', '149', '150', '151', '153', '160', '167']);
+  '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183']);
 
 const lightning = {
   esquiva: 'Un rayo se estrella contra la pared de la escalera',
@@ -200,11 +214,13 @@ export function sceneProduction(bookId, section, outcome = null) {
   const description = pilot[Number(section) - 1] ?? branches[section];
   if (!description) return null;
   const base = `media/scenes/${bookId}/${section}`;
-  const variant = section === '158' && Object.hasOwn(lightning, outcome) ? outcome : null;
+  const bolt = section === '158' && Object.hasOwn(lightning, outcome) ? outcome : null;
+  const torch = section === '170' && outcome === 'antorcha';
+  const variant = bolt ?? (torch ? outcome : null);
   const frame = variant ? `${base}-${variant}` : base;
   return {
-    image: `${frame}.jpg`, description: variant ? lightning[variant] : description,
-    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${frame}-effect.mp3`,
+    image: `${frame}.jpg`, description: torch ? 'Una antorcha ilumina el túnel y su sombra sobre la piedra' : lightning[bolt] ?? description,
+    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${bolt ? frame : base}-effect.mp3`,
     dialogue: speakers[section] ? [{ speaker: speakers[section], portrait: `${base}-portrait.jpg` }] : []
   };
 }

@@ -3,6 +3,13 @@ import { addMeals } from './scene-meals.js';
 const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|arco)\b/iu;
 
 const finds = {
+  62: {
+    matches: /28 coronas de oro y dos mochilas/iu,
+    items: [{ id: '62:coronas', label: 'Recoger 28 coronas', gold: 28 },
+      { id: '62:mochila', label: 'Recoger una mochila', backpack: true },
+      { id: '62:comidas', label: 'Guardar tres comidas', meals: 3 },
+      { id: '62:espada', label: 'Guardar una espada', item: 'Espada', weapon: true }]
+  },
   113: {
     matches: /\bcomida de laumspur\b.*\b2 comidas\b/iu,
     items: [{ id: '113:laumspur', label: 'Guardar dos comidas de Laumspur', item: '2 Comidas de Laumspur' }]
@@ -29,6 +36,11 @@ const finds = {
     items: [{ id: '184:coronas', label: 'Recoger 40 coronas', gold: 40 },
       { id: '184:espada', label: 'Guardar la espada', item: 'Espada', weapon: true },
       { id: '184:comidas', label: 'Guardar cuatro comidas', meals: 4 }]
+  },
+  319: {
+    matches: /encuentras en su interior 20 coronas de oro/iu,
+    items: [{ id: '319:coronas', label: 'Recoger 20 coronas', gold: 20 },
+      { id: '319:daga', label: 'Guardar la daga', item: 'Daga', weapon: true }]
   }
 };
 
@@ -38,7 +50,8 @@ export function availableFinds(book, run) {
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   const weapons = run.inventory.filter(item => weapon.test(item.trim()));
   return scene.items.filter(find => !run.collectedFinds?.includes(find.id) &&
-    (!run.backpackLost || find.gold || find.weapon || find.special) &&
+    (!find.backpack || run.backpackLost) &&
+    (!run.backpackLost || find.gold || find.weapon || find.special || find.backpack) &&
     (!find.weapon || (weapons.length < 2 && !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase()))));
 }
 
@@ -50,5 +63,6 @@ export function collectFind(book, run, id) {
   const hasItem = find.item && run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'));
   const inventory = find.meals ? addMeals(run.inventory, find.meals) :
     find.item && !hasItem ? [...run.inventory, find.item] : run.inventory;
-  return { ...run, gold, inventory, collectedFinds: [...(run.collectedFinds ?? []), id] };
+  return { ...run, gold, inventory, ...(find.backpack ? { backpackLost: false } : {}),
+    collectedFinds: [...(run.collectedFinds ?? []), id] };
 }

@@ -178,7 +178,21 @@ const scenes = [
   { id: 169, air: .18, ripple: .047, ticks: .059, base: 87.31, motifGap: .148, notes: [0, 1, 6, 5], effect: 'crypt-wings' },
   { id: 170, air: .16, ripple: .043, ticks: .062, base: 82.41, motifGap: .149, notes: [0, 2, 6, 4], effect: 'tumble', times: [.52, .78, 1.17] },
   { id: 171, air: .57, ripple: .012, ticks: .025, base: 98, motifGap: .33, notes: [0, 1, 6, 4], effect: 'wing-landing' },
+  { id: 172, air: .37, ripple: .57, ticks: .027, base: 92.5, motifGap: .155, notes: [0, 1, 7, 6], effect: 'wagon-and-wings' },
   { id: 173, air: .13, ripple: .064, ticks: .057, base: 87.31, notes: [0, 3, 6, 1], effect: 'collapse' },
+  { id: 174, air: .63, ripple: .82, ticks: .05, base: 98, motifGap: .156, notes: [0, 2, 7, 5], effect: 'river-escape' },
+  { id: 175, air: .55, ripple: .4, ticks: .037, base: 110, motifGap: .157, notes: [0, 3, 8, 6], effect: 'river-riders' },
+  { id: 176, air: .39, ripple: .015, ticks: .027, base: 123.47, motifGap: .158, notes: [0, 2, 6, 9], musicLevel: .61 },
+  { id: 177, air: .11, ripple: .006, ticks: .024, base: 146.83, motifGap: .159, notes: [0, 4, 7, 11], musicLevel: .57 },
+  { id: 178, air: .29, ripple: .033, ticks: .035, base: 130.81, motifGap: .161, notes: [0, 3, 7, 10], musicLevel: .64 },
+  { id: 179, air: .42, ripple: .012, ticks: .031, base: 98, motifGap: .162, notes: [0, 2, 8, 5] },
+  { id: 180, air: .58, ripple: .01, ticks: .029, base: 110, motifGap: .163, notes: [0, 3, 6, 10] },
+  { id: 181, air: .51, ripple: .015, ticks: .037, base: 87.31, motifGap: .164, notes: [0, 2, 5, 7], effect: 'unseated' },
+  { id: 182, air: .45, ripple: .51, ticks: .041, base: 116.54, motifGap: .165, notes: [0, 1, 6, 8], effect: 'river-riders' },
+  { id: 183, air: .34, ripple: .023, ticks: .033, base: 146.83, motifGap: .166, notes: [0, 4, 9, 12], musicLevel: .73 },
+  { id: 184, air: .36, ripple: .02, ticks: .044, base: 130.81, motifGap: .167, notes: [0, 2, 7, 11], effect: 'wagon-brakes' },
+  { id: 185, air: .13, ripple: .01, ticks: .014, base: 73.42, motifGap: .168, notes: [0, 1, 7, 4], effect: 'unseated', musicLevel: .5 },
+  { id: 205, air: .47, ripple: .013, ticks: .025, base: 103.83, motifGap: .169, notes: [0, 1, 6, 5], effect: 'catch' },
   { id: 245, air: .28, ripple: .73, ticks: .067, base: 123.47, motifGap: .151, notes: [0, 5, 7, 11], effect: 'bank-splash' },
   { id: 258, air: .49, ripple: .015, ticks: .057, base: 130.81, motifGap: .152, notes: [0, 2, 9, 7], effect: 'branch', times: [.23, .39, .74, 1.14, 1.24, 1.63] },
   { id: 274, air: .42, ripple: .018, ticks: .031, base: 98, notes: [0, 2, 7, 3], effect: 'tumble', times: [.27, .4, .81, 1.31, 1.56] },
@@ -259,7 +273,7 @@ function foley(scene) {
   const random = noise(4117 + scene.id * 513);
   if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath', 'growl', 'thunder', 'carriage-door',
     'gems', 'wagon-panic', 'unseated', 'farm-door', 'drawer', 'voices-fade', 'bolt-hit', 'bolt-miss',
-    'bank-splash', 'bottles', 'crypt-wings'].includes(scene.effect)) {
+    'bank-splash', 'bottles', 'crypt-wings', 'wagon-brakes', 'catch'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
     return t => {
@@ -326,6 +340,12 @@ function foley(scene) {
         case 'crypt-wings':
           return .32 * knock(.31, 357, 24) + .25 * knock(.44, 144, 26) + .31 * grit * puff(.42, .12) +
             (.64 * low + .18 * grit) * (puff(.92, .11) + puff(1.22, .09) + .71 * puff(1.52, .14));
+        case 'wagon-brakes':
+          return .33 * knock(.19, 77, 12) + .27 * knock(.42, 96, 15) + .55 * grit * puff(.87, .21) +
+            .12 * puff(1.17, .11) * Math.sin(tau * (481 * t - 84 * t * t));
+        case 'catch':
+          return .17 * grit * puff(.48, .09) + .19 * knock(.79, 232, 25) +
+            .22 * knock(1.12, 376, 23) + .18 * knock(1.38, 144, 19);
         default:
           return (.61 * low + .37 * grit) * (puff(.42, .17) + .72 * puff(1.27, .26)) +
             .08 * puff(.49, .18) * Math.sin(tau * (121 * t - 32 * t * t));

@@ -10,8 +10,9 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 156 + index), 245, 258, 286, 294];
-const variantScenes = ['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome));
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 171 + index), 205];
+const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
+  sceneProduction('ls-1', '170', 'antorcha')];
 const newestBatch = [...new Set([...batchSections.map(section => sceneProduction('ls-1', String(section))), ...variantScenes]
   .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.map(line => line.portrait)].filter(Boolean)))];
 const assetHashes = await Promise.all(newestBatch.map(async path =>
@@ -343,6 +344,76 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.doesNotMatch(carried, /Hacha|Llave de plata|Comida/u);
     assert.equal(Number(await gold.inputValue()), beforeGold + 15);
     await button('Cerrar').click();
+    const setCombatStats = async (skill, inventory) => {
+      await button('Ficha').click();
+      await stamina.fill('20');
+      await page.getByLabel('Destreza de combate', { exact: true }).fill(String(skill));
+      await page.getByLabel('Disciplinas (separadas por comas)').fill('');
+      if (inventory) await page.getByLabel('Inventario (separado por comas)').fill(inventory);
+      await button('Guardar ficha').click();
+      await modal.waitFor({ state: 'hidden' });
+    };
+    const combat = page.getByRole('group', { name: 'Combate', exact: true });
+    await resumeScene(169);
+    await setCombatStats(16);
+    const nextRound = button('Tirar para el próximo asalto');
+    await nextRound.waitFor();
+    assert.equal(await page.locator('.choice').count(), 0);
+    await button('Activar sonido').click();
+    await page.evaluate(() => { window.kaiPlayed.length = 0; });
+    await page.evaluate(() => { Math.random = () => .1; });
+    await nextRound.click();
+    await combat.getByText('Asalto 1 · Tirada 1 · Infliges 3 · Recibes 5').waitFor();
+    await combat.getByText('Tu resistencia: 15').waitFor();
+    await page.waitForFunction(() => ['hit', 'damage'].every(cue => window.kaiPlayed.includes(`/media/event-${cue}.wav`)));
+    await button('Silenciar').click();
+    await page.evaluate(() => { Math.random = () => .99; });
+    await page.locator('.choice').filter({ hasText: /eludir el combate/i }).click();
+    await page.locator('[data-scene="23"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '15');
+    await button('Cerrar').click();
+
+    await resumeScene(170);
+    await setCombatStats(17);
+    await combat.getByText(/Oscuridad · −3/iu).waitFor();
+    await setCombatStats(17, 'Antorcha, Yesca');
+    await page.locator('.scene-art img[src$="/170-antorcha.jpg"]').evaluate(image => image.decode());
+    assert.equal(await combat.getByText(/Oscuridad · −3/iu).count(), 0);
+    await page.evaluate(() => { Math.random = () => .99; });
+    await nextRound.click();
+    await combat.getByText('Has vencido.').waitFor();
+    await page.reload();
+    await button('Continuar').click();
+    await combat.getByText('Has vencido.').waitFor();
+    await page.locator('.choice').filter({ hasText: /si vences/i }).click();
+    await page.locator('[data-scene="319"]').waitFor();
+    await button('Recoger 20 coronas').waitFor();
+
+    await resumeScene(180);
+    await setCombatStats(32);
+    await page.evaluate(() => { Math.random = () => .99; });
+    await nextRound.click();
+    await combat.getByText(/Soldado 1 · Resistencia/).waitFor();
+    await nextRound.click();
+    await combat.getByText(/Soldado 2 · Resistencia/).waitFor();
+    await nextRound.click();
+    await combat.getByText('Has vencido.').waitFor();
+    await page.locator('.choice').filter({ hasText: /si matas a los tres/i }).click();
+    await page.locator('[data-scene="62"]').waitFor();
+    await button('Recoger una mochila').click();
+    await button('Guardar tres comidas').waitFor();
+
+    await resumeScene(22);
+    await page.evaluate(() => { Math.random = () => .1; });
+    await button('Tirar y continuar').click();
+    await page.locator('[data-scene="181"]').waitFor();
+    assert.doesNotMatch(await page.locator('.story-text').innerText(), /has perdido las armas/iu);
+    await resumeScene(205);
+    await page.evaluate(async () => { Math.random = () => .1; });
+    await button('Tirar y continuar').click();
+    await page.locator('[data-scene="181"]').waitFor();
+    assert.match(await page.locator('.story-text').innerText(), /Has perdido las armas/u);
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

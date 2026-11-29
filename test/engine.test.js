@@ -9,6 +9,7 @@ import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { availableFinds, collectFind } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { hasLightningTrial, lightningOutcome, resolveLightning, sceneForRun } from '../src/scene-rules.js';
+import { combatEncounter, combatStatus, resolveBookCombat, torchLit } from '../src/book-combat.js';
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
   validateBook(demo);
@@ -203,6 +204,58 @@ test('la captura y la corriente quitan la mochila y dejan las coronas y el mapa'
     assert.equal(next.gold, run.gold);
     assert.deepEqual(next.inventory, ['Mapa de Sommerlund', 'Casco']);
   }
+});
+
+test('la ronda de huida aplica solo el daño del lector y la victoria cierra el combate', () => {
+  const book = { id: 'ls-1', mode: 'manual', start: '169', scenes: { 169: {
+    text: ['Bichos de la cripta: DESTREZA EN EL COMBATE 16 RESISTENCIA 16'],
+    choices: [{ to: '23' }, { to: '137' }]
+  } } };
+  const run = { ...newRun(book), phase: 'story', combatSkill: 16 };
+  const encounter = combatEncounter(book, run);
+  const table = Array.from({ length: 10 }, (_, index) =>
+    Array.from({ length: 13 }, (_, column) => column === 6 ? (index === 9 ? [null, 0] : [3, 5]) : [0, 0]));
+  assert.equal(resolveBookCombat(run, encounter, table, { escape: true }), run);
+  const first = resolveBookCombat(run, encounter, table, { random: () => .1 });
+  assert.deepEqual([first.endurance, combatStatus(first, encounter).enemyEndurance], [15, 13]);
+  const escape = resolveBookCombat(first, encounter, table, { escape: true, random: () => .1 });
+  assert.deepEqual([escape.endurance, combatStatus(escape, encounter).enemyEndurance], [10, 13]);
+  const won = resolveBookCombat(first, encounter, table, { random: () => .99 });
+  assert.equal(combatStatus(won, encounter).won, true);
+  assert.equal(resolveBookCombat(won, encounter, table), won);
+});
+
+test('el combate del túnel depende de la luz y descarta ataque psíquico', () => {
+  const book = { id: 'ls-1', mode: 'manual', start: '170', scenes: { 170: {
+    text: ['Alacrán zapador: DESTREZA EN EL COMBATE 17 RESISTENCIA 7'],
+    choices: [{ to: '319' }]
+  } } };
+  const run = { ...newRun(book), combatSkill: 17, disciplines: ['Ataque psíquico'], inventory: ['Antorcha'] };
+  const encounter = combatEncounter(book, run);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [2, 1]));
+  assert.equal(torchLit(run), false);
+  assert.equal(resolveBookCombat(run, encounter, table).bookCombat.last.difference, -3);
+  const prepared = { ...run, inventory: ['Antorcha', 'Yesca'] };
+  assert.equal(torchLit(prepared), true);
+  assert.equal(resolveBookCombat(prepared, encounter, table).bookCombat.last.difference, 0);
+});
+
+test('la huida conserva el equipo cuando venías de combatir en el camino', () => {
+  const book = { id: 'ls-1', mode: 'manual', start: 'a', scenes: {
+    a: { text: [], choices: [{ to: '205' }, { to: '22' }] },
+    205: { text: ['Su jefe recoge el equipo que tú has echado a un lado.'], choices: [{ to: '181' }] },
+    22: { text: [], choices: [{ to: '181' }] },
+    181: { text: ['Vuelves a la calzada. Has perdido las armas y el equipo,5 pero no la vida.'] }
+  } };
+  const run = { ...newRun(book), inventory: ['Hacha', 'Mapa de Sommerlund'], gold: 11 };
+  const fled = advance(book, advance(book, run, 1), 0);
+  const surrendered = advance(book, advance(book, run, 0), 0);
+  assert.deepEqual(fled.inventory, run.inventory);
+  assert.equal(fled.gold, 11);
+  assert.equal(sceneForRun(book, fled).text[0], 'Vuelves a la calzada.');
+  assert.deepEqual(surrendered.inventory, []);
+  assert.equal(surrendered.gold, 0);
+  assert.match(sceneForRun(book, surrendered).text[0], /Has perdido las armas/iu);
 });
 
 test('un grito audible gana al ambiente y el silencio suprime la mezcla automática', () => {

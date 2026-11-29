@@ -8,6 +8,8 @@ import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
+import { combatEncounter, combatStatus, resolveBookCombat, torchLit } from './book-combat.js';
+import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
 import { addAttachment } from './personal-media.js';
@@ -32,6 +34,7 @@ let accessKey;
 let fetching = false;
 let lastBook;
 const objectUrls = new Map();
+const combatTables = new WeakMap();
 const mobileLayout = window.matchMedia('(max-width: 700px), (pointer: coarse)');
 const names = { ambiente: 'Ambiente', musica: 'Música', efectos: 'Efectos', voces: 'Voces' };
 const filePicker = document.createElement('input');
@@ -321,10 +324,43 @@ async function choose(index) {
   const choices = sceneForRun(book, run).choices ?? [];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];
   if (!decision?.available) return;
+  const encounter = combatEncounter(book, run);
+  if (encounter && combatTables.get(active)) {
+    const state = combatStatus(run, encounter);
+    if (choices[index].to === encounter.escape && state.canEscape) return performCombatRound(encounter, index);
+    if (!state.won || choices[index].to !== encounter.victory || run.endurance === 0) return;
+  }
   const check = choices[index]?.check;
   const next = advance(book, run, index);
   if (next !== run && decision.payment && choices[index].gold == null && !check) next.gold -= decision.payment;
   await applyTurn(next, { dice: check && next !== run ? { value: next.last.roll, sides: check.sides } : null });
+}
+
+function encounterTable(data) {
+  if (!combatTables.has(data)) {
+    combatTables.set(data, undefined);
+    combatTable(data).then(table => {
+      combatTables.set(data, table);
+      if (active === data && !changing && main.querySelector('[data-scene]')?.dataset.scene === run.scene &&
+          combatEncounter(data.book, run)) renderReader();
+    });
+  }
+  return combatTables.get(data);
+}
+
+function performCombatRound(encounter, escapeIndex = null) {
+  if (changing || !active) return;
+  const table = combatTables.get(active);
+  if (!table) return;
+  const round = resolveBookCombat(run, encounter, table, { escape: escapeIndex != null });
+  if (round === run) return;
+  const { value, received } = round.bookCombat.last;
+  let next = round;
+  if (escapeIndex != null && round.endurance > 0) {
+    next = advance(active.book, round, escapeIndex);
+    next.last = { ...next.last, roll: value, combatEffect: received ? 'damage' : 'dodge' };
+  }
+  return applyTurn(next, { dice: { value, sides: 10 } });
 }
 
 function outOfEndurance(book) {
@@ -406,7 +442,7 @@ function updateAudio() {
   const scene = active.book.scenes[run.scene];
   const profile = scenePresentation(active.book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
   const outcome = hasLightningTrial(active.book, run.scene) ? lightningOutcome(run) : null;
-  const production = sceneProduction(active.book.id, run.scene, outcome);
+  const production = sceneProduction(active.book.id, run.scene, outcome ?? (torchLit(run) ? 'antorcha' : null));
   const authored = scene.audio ?? [];
   const step = run.dialogueStep ?? 0;
   const spoken = readingContent(scene, active.book.mode === 'manual').lines[step];
@@ -422,6 +458,14 @@ function updateAudio() {
       ...(outcome ? { key: primary } : {}),
       fallback: primary !== profile.effect ? profile.effect : null });
     if (!production && profile.secondary) layers.push({ src: profile.secondary, category: 'efectos', frequency: 'entrada', key: 'context-secondary', delay: 1550, strength: 0.5 });
+    const fight = run.bookCombat?.turn === run.turn && run.bookCombat.scene === run.scene ? run.bookCombat : null;
+    if (fight) {
+      const cues = [fight.last.dealt ? 'hit' : null, fight.last.received ? 'damage' : 'dodge'].filter(Boolean);
+      for (const [index, cue] of cues.entries()) {
+        layers.push({ src: combatAsset(cue), category: 'efectos', frequency: 'entrada',
+          key: `combat-${fight.round}-${cue}`, delay: index * 400 });
+      }
+    }
   }
   const audioScene = { ...scene, audio: [...authored, ...layers, ...voice] };
   playScene({ scene: audioScene, run, settings, resolveMedia: path => layers.some(clip => clip.src === path || clip.fallback === path) ? path : resolveMedia(path),
@@ -540,10 +584,13 @@ function renderReader(focus = false) {
   if (run.phase && run.phase !== 'story') return renderPreparation(focus);
   const { book } = active;
   const scene = sceneForRun(book, run);
+  const encounter = combatEncounter(book, run);
+  const table = encounter ? encounterTable(active) : null;
+  const battle = table ? combatStatus(run, encounter) : null;
   const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
   const lightning = hasLightningTrial(book, run.scene);
   const outcome = lightning ? lightningOutcome(run) : null;
-  const production = sceneProduction(book.id, run.scene, outcome);
+  const production = sceneProduction(book.id, run.scene, outcome ?? (torchLit(run) ? 'antorcha' : null));
   const artwork = resolveMedia(scene.image);
   const ownArt = production && !scene.image?.startsWith('personal/') ? production : null;
   const art = ownArt?.image ?? artwork ?? profile.image;
@@ -573,7 +620,12 @@ function renderReader(focus = false) {
   const rule = book.mode === 'manual' && !lightning ? tableRule(scene) : null;
   const roll = lightning && !outcome ? button('Intentar esquivar el rayo', evadeLightning, 'primary') :
     rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
-  const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => choice.available).map(({ index, label }) => button([
+  const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => {
+    if (!choice.available || table === undefined) return false;
+    if (!battle) return true;
+    const destination = scene.choices[choice.index].to;
+    return battle.won ? destination === encounter.victory : battle.canEscape && destination === encounter.escape;
+  }).map(({ index, label }) => button([
     element('span', {}, label), element('span', { 'aria-hidden': 'true' }, '›')
   ], () => choose(index), 'choice'));
   const { parts, lines } = readingContent(scene, book.mode === 'manual');
@@ -584,8 +636,18 @@ function renderReader(focus = false) {
   const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = ['manual', 'linked-special'].includes(route) ? button('Resolver acertijo', showPuzzle, 'secondary') : null;
-  const next = outOfEndurance(book) ? element('div', { class: 'actions end reader-next' },
+  const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': 'Combate' },
+    element('p', {}, battle.enemy ? `${battle.enemy.name} · Resistencia ${battle.enemyEndurance}` : 'Has vencido.'),
+    element('p', {}, `Tu resistencia: ${run.endurance}`),
+    battle.last ? element('p', { role: 'status' }, `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
+    encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
+    !battle.won && run.endurance ? (run.combatSkill == null
+      ? button('Completar destreza en la ficha', showSheet, 'primary')
+      : button('Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
+  const next = outOfEndurance(book) || (battle && run.endurance === 0) ? element('div', { class: 'actions end reader-next' },
     element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', confirmRestart, 'primary')) :
+    table === undefined ? element('p', { role: 'status' }, 'Preparando la tabla de combate…') :
+    combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
     meal.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Comida' },
       meal.map(option => button(option.label, () => resolveMeal(option.id), 'secondary'))) :
     rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
@@ -652,6 +714,7 @@ function toggleSound() {
 
 function showSheet() {
   const { book } = active;
+  const automaticCombat = combatEncounter(book, run) && combatTables.get(active);
   const field = (title, key, type = 'text') => element('label', { class: 'field' }, title,
     element('input', { name: key, type, min: type === 'number' ? 0 : null, value: run[key], maxlength: type === 'text' ? 120 : null }));
   const form = element('form', { onsubmit: async event => {
@@ -673,12 +736,12 @@ function showSheet() {
     run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,
       weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
     form,
-    book.mode === 'manual' && !hasLightningTrial(book, run.scene) ? button('Número al azar (0 a 9)', () => {
+    book.mode === 'manual' && !hasLightningTrial(book, run.scene) && !automaticCombat ? button('Número al azar (0 a 9)', () => {
       if (changing) return;
       dialog.close();
       chance({ routes: null });
     }, 'quiet') : null,
-    button('Registrar ronda', showCombatRound),
+    automaticCombat ? null : button('Registrar ronda', showCombatRound),
     element('details', {}, element('summary', {}, 'Efectos de combate'), element('div', { class: 'actions combat-previews' },
       Object.entries(combatEffects).map(([id, { label }]) => button(label, () => {
         if (!settings.volume.efectos) return notify('Sube el volumen de Efectos en Ajustes.');
