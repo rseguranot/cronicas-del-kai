@@ -152,8 +152,8 @@ export function scriptedChance(book, run) {
   }
   const corridor = castilloCorridorCheck(book, run.scene);
   if (corridor && (!corridor.arrow || bowReady(run))) {
-    const bonus = corridor.arrow ? bowMasteryBonus(run) : corridor.discipline && knows(run, /^invisibilidad$/iu) ? 3 : 0;
-    const label = bonus ? corridor.label + (corridor.arrow ? ' con Maestría · +3' : ' con Invisibilidad · +3') : corridor.label;
+    const bonus = corridor.arrow ? bowMasteryBonus(run) : corridor.discipline && knows(run, corridor.discipline) ? 3 : 0;
+    const label = bonus ? corridor.label + (corridor.arrow ? ' con Maestría · +3' : ' con ' + corridor.disciplineLabel + ' · +3') : corridor.label;
     return { kind: 'castillo-corridor', buttons: [{ bonus, label }], check: corridor };
   }
   const shot = castilloDhaxShot(book, run.scene);

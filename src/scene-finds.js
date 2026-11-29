@@ -439,6 +439,20 @@ const castilloArmory = {
 };
 
 const castilloFinds = {
+  15: {
+    matches: /un amuleto de platino/iu,
+    items: [{ id: 'castillo:15:amuleto', label: 'Guardar el Amuleto de platino', item: 'Amuleto de platino', special: true, unique: true }]
+  },
+  227: {
+    matches: /su mochila y los bolsillos de su armadura de cuero/iu,
+    items: [{ id: 'castillo:227:comida', label: 'Guardar una comida', meals: 1, slots: 1 },
+      { id: 'castillo:227:cuerda', label: 'Guardar la Cuerda', item: 'Cuerda', slots: 1, unique: true },
+      { id: 'castillo:227:manta', label: 'Guardar la Manta', item: 'Manta', slots: 1, unique: true },
+      { id: 'castillo:227:daga', label: 'Guardar la Daga de Tavig en la mochila', item: 'Daga de Tavig (mochila)', slots: 1 },
+      { id: 'castillo:227:pildoras', label: 'Guardar el frasco de píldoras azules', item: 'Frasco de píldoras azules', slots: 1 },
+      { id: 'castillo:227:agua', label: 'Guardar la Botella de agua', item: 'Botella de agua', slots: 1, unique: true },
+      { id: 'castillo:227:llave', label: 'Guardar la Llave de energía', item: 'Llave de energía', special: true, unique: true }]
+  },
   31: {
     matches: /una llave de hueso y un pergamino/iu,
     items: [{ id: 'castillo:31:llave', item: 'Llave de hueso', special: true, automatic: true },

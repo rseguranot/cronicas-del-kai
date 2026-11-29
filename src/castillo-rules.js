@@ -1,17 +1,20 @@
 import { bowReady, emptyQuiver, isWeapon, loseBackpackPositions, petardCount, spendArrow, spendPetard } from './magnakai-inventory.js';
+import { castilloLabyrinthEntry, labyrinthSword } from './castillo-labyrinth.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { mealCount } from './scene-meals.js';
 
 const initialKey = 'Llave mágica';
 const carries = (inventory, pattern) => inventory.some(item => pattern.test(item.trim()));
 const soakedPackText = /has perdido dos objetos de la mochila y toda la comida se ha estropeado/iu;
-const wornOrSpecial = /^(?:mapa\b|carcaj\b|(?:\d+\s+)?(?:flechas?|petardos?)\b|llave (?:m[aá]gica|de oro|de hueso)\b|diamante\b|pergamino\b|sommerswerd\b|escudo\b|cota de mallas?\b|casco\b|yelmo\b|colgante de la estrella de cristal\b)/iu;
+const wornOrSpecial = /^(?:mapa\b|carcaj\b|(?:\d+\s+)?(?:flechas?|petardos?)\b|llave (?:m[aá]gica|de oro|de hueso|de energ[ií]a)\b|amuleto de platino\b|diamante\b|pergamino\b|sommerswerd\b|escudo\b|cota de mallas?\b|casco\b|yelmo\b|colgante de la estrella de cristal\b)/iu;
 const twoHanded = /^(?:espad[oó]n|lanza|estaca)\b/iu;
 const hasDiscipline = (run, discipline) => run.disciplines?.some(name => name.trim().localeCompare(discipline, 'es', { sensitivity: 'base' }) === 0);
 const backpackObjects = inventory => inventory.flatMap((item, index) =>
   !mealCount(item) && !isWeapon(item) && !wornOrSpecial.test(item.trim()) ? [{ item, index }] : []);
 
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
+const anySword = /^(?:sommerswerd|espada\b|espad[oó]n\b)/iu;
+const platinumAmulet = /^amuleto de platino$/iu;
 const goldKey = /^llave de oro$/iu;
 const serpentClue = /n[uú]mero 123\b.*anota este n[uú]mero/iu;
 const lightDestinations = { 16: '61', 258: '289', 348: '49' };
@@ -27,6 +30,9 @@ function lightFor(inventory) {
 }
 
 const injuries = {
+  88: { loss: 2, text: /chamusc[aá]ndote el pelo.*pierdes 2 puntos de resistencia/iu },
+  107: { loss: 6, text: /falta de aire en esta transparente prisi[oó]n.*pierdes 6 puntos/iu },
+  324: { loss: 4, text: /el calor es insoportable.*pierdes 4 puntos/iu },
   59: { loss: 3, text: /debido al calor y al humo sofocantes/iu, protects: 'Concentración', minimumRank: 4 },
   104: { loss: 3, text: /3 puntos de resistencia debido al efecto de la abrasadora arena/iu, protects: 'Concentración' },
   108: { loss: 5, text: /debido a la falta de ox[ií]geno, pierdes 5 puntos de resistencia/iu },
@@ -69,13 +75,17 @@ export function castilloDhaxShot(book, id) {
   return null;
 }
 
+const fallingWall = { source: /arte de cazar.*suma/iu, threshold: 5, discipline: /^arte de cazar$/iu, disciplineLabel: 'Arte de Cazar',
+  label: 'Pasar por debajo del muro', outcomes: ['El muro cierra la abertura', 'Escapas por debajo del muro'] };
 const corridorChecks = {
+  169: { ...fallingWall, destinations: '237,326' },
+  337: { ...fallingWall, destinations: '237,188' },
   185: { destinations: '241,106', source: /el n[uú]mero est[aá] entre el 0 y el 8/iu, threshold: 9,
     label: 'Correr hacia el túnel opuesto', outcomes: ['Llegas bajo el fuego de los Dhax', 'El rayo te alcanza en la pasarela'], reverse: true },
   266: { destinations: '75,162', source: /si el total es 6 o menos/iu, threshold: 7, arrow: true,
     label: 'Disparar antes de que suene la campana', outcomes: ['El guardia hace sonar la campana', 'La flecha impide que suene la alarma'] },
   343: { destinations: '69,197', source: /invisibilidad, suma 3 al n[uú]mero/iu, threshold: 8,
-    label: 'Cruzar la cámara', discipline: 'Invisibilidad', outcomes: ['Las criaturas te descubren', 'Cruzas la cámara sin ser visto'] }
+    label: 'Cruzar la cámara', discipline: /^invisibilidad$/iu, disciplineLabel: 'Invisibilidad', outcomes: ['Las criaturas te descubren', 'Cruzas la cámara sin ser visto'] }
 };
 
 export function castilloCorridorCheck(book, id) {
@@ -135,6 +145,56 @@ export function castilloScene(book, run, scene) {
         [shot ? { to: '241', label: 'Escapar por la arcada opuesta' } : { to: '40', label: 'Prepararte para la alarma' }] : scene.choices };
   }
   const destinations = scene.choices.map(choice => choice.to).join(',');
+  if (['264', '335'].includes(run.scene) && destinations === '286') {
+    return { ...scene, text: scene.text.filter(line => !/^tacha en tu carta de acci[oó]n todas las armas/iu.test(line)), choices: [{ to: '286', label: 'Entrar al laberinto' }] };
+  }
+  if (run.scene === '15') {
+    return { ...scene, text: scene.text.map(line =>
+      line.replace(/\s*\(apunta en tu carta de acci[oó]n todo lo que te fue arrebatado[^)]*\)/iu, '')
+        .replace(/\s*Si quieres quedarte con el Amuleto, an[oó]talo en tu Carta de Acci[oó]n[^.]*\./iu, '')) };
+  }
+  if (run.scene === '90' && destinations === '24,324') {
+    const amulet = carries(run.inventory, platinumAmulet);
+    const concentration = hasDiscipline(run, 'Concentración');
+    return { ...scene, choices: [
+      ...(concentration ? [{ to: '24', label: 'Atravesar el calor con Concentración' }] : []),
+      ...(amulet ? [{ to: '24', label: 'Atravesar el calor con el Amuleto de platino' }] : []),
+      ...(!amulet && !concentration ? [{ to: '324', label: 'Correr por el tubo ardiente' }] : [])
+    ] };
+  }
+  if (['111', '151'].includes(run.scene) && ['68,224,298,322', '39,261'].includes(destinations)) {
+    const senses = ['Adivinación', 'Pantalla Psíquica'].some(name => hasDiscipline(run, name));
+    return { ...scene, choices: senses ? [{ to: scene.choices[0].to, label: run.scene === '111' ?
+      'Examinar el aura de la espada' : 'Buscar el puente invisible' }] :
+      run.scene === '111' ? scene.choices.slice(1) : [{ to: '261', label: 'Buscar otra salida' }] };
+  }
+  if (run.scene === '68' && destinations === '124,182,298,322') {
+    return { ...scene, choices: [
+      ...(hasDiscipline(run, 'Concentración') ? [{ to: '124', label: 'Examinar la espada con Concentración' }] : []),
+      ...(carries(run.inventory, /^cuerda$/iu) ? [{ to: '182', label: 'Recuperar la espada con la cuerda' }] : []),
+      ...scene.choices.slice(2)
+    ] };
+  }
+  if (run.scene === '24' && !run.inventory.some(handWeapon)) return { ...scene, choices: scene.choices.filter(choice => choice.to !== '138') };
+  if (run.scene === '298' && !carries(run.inventory, anySword)) return { ...scene, choices: scene.choices.filter(choice => choice.to !== '151') };
+  if (run.scene === '107' && destinations === '26,51,145,292') {
+    const sword = carries(run.inventory, anySword);
+    const torch = carries(run.inventory, /^linterna$/iu) ||
+      (carries(run.inventory, /^antorcha$/iu) && carries(run.inventory, /^yesca$/iu));
+    const orb = carries(run.inventory, /^esfera de fuego(?: de kalte)?$/iu);
+    return { ...scene, choices: [
+      ...(sword ? [{ to: '26', label: 'Cortar la burbuja con la espada' }] : []),
+      ...(torch ? [{ to: '51', label: 'Encender una luz para escapar' }] : []),
+      ...(orb ? [{ to: '145', label: 'Usar la Esfera de Fuego de Kalte' }] : []),
+      ...(!sword && !torch && !orb ? [{ to: '292', label: 'Forcejear para salir de la burbuja' }] : [])
+    ] };
+  }
+  if (run.scene === '227' && destinations === '43,323') {
+    return { ...scene, choices: [
+      ...(hasDiscipline(run, 'Medicina') ? [{ to: '43', label: 'Identificar las píldoras con Medicina' }] : []),
+      { to: '323', label: 'Continuar hacia el otro túnel' }
+    ], text: scene.text.filter(line => !/^todos estos objetos, a excepci[oó]n/iu.test(line)) };
+  }
   if (['31', '197'].includes(run.scene) && destinations === '266,40') {
     return { ...scene, choices: [
       ...(bowReady(run) ? [{ to: '266', label: 'Usar el arco contra el guardia' }] : []),
@@ -292,6 +352,11 @@ export function castilloScene(book, run, scene) {
 }
 
 export function applyCastilloEntry(book, run) {
+  if (run.last?.from === '133' && book.scenes['133']?.text.some(line => /el verde.*significa.*muerte/iu.test(line))) {
+    run = { ...run, castilloGreenClue: true };
+  }
+  const labyrinth = castilloLabyrinthEntry(book, run);
+  if (labyrinth) return labyrinth;
   if (run.scene === '158' && run.soakedPackTurn !== run.turn && book.scenes['158']?.text.some(line => soakedPackText.test(line))) {
     const inventory = run.inventory.filter(item => !mealCount(item));
     return { ...run, inventory, soakedPackTurn: run.turn, soakedPackLosses: Math.min(2, backpackObjects(inventory).length) };
@@ -346,11 +411,11 @@ export function castilloCombatSkill(run, encounter) {
     return { mastery: 0, skillBonus: 0, unarmed: true,
       skillPenalty: hasDiscipline(run, 'Concentración') ? 0 : 4, penaltyLabel: 'Peso de la puerta' };
   }
-  const handWeapons = run.inventory.filter(item => /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|espad[ií]n|sommerswerd)\b/iu.test(item.trim()) &&
+  const handWeapons = run.inventory.filter(item => handWeapon(item) &&
     (!encounter.oneHanded || !twoHanded.test(item.trim())));
   const knowsMastery = run.disciplines?.some(name => /^maestr[ií]a en el manejo de armas$/iu.test(name.trim()));
   const mastered = knowsMastery && handWeapons.some(item => run.magnakaiMasteries?.some(weapon =>
-    item.localeCompare(weapon, 'es', { sensitivity: 'base' }) === 0 ||
+    (item === labyrinthSword ? 'Espada' : item).localeCompare(weapon, 'es', { sensitivity: 'base' }) === 0 ||
     /^sommerswerd$/iu.test(item.trim()) && /^espada$/iu.test(weapon)));
   const lightCircle = hasMagnakaiCircle(run.disciplines, 'luz');
   const shield = carries(run.inventory, /^escudo$/iu) ? 2 : 0;

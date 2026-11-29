@@ -1,3 +1,4 @@
+import { castilloWeaponChoices, leaveCastilloWeapon } from '../src/castillo-labyrinth.js';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { demo } from './fixtures/branching-book.mjs';
@@ -1111,4 +1112,79 @@ test('Castillo protege del calor al Primado y guarda el diamante y los hallazgos
   assert.deepEqual(key.inventory, ['Llave de hueso', 'Pergamino']);
   const jewel = applySceneEntry(book, { ...key, scene: '305' });
   assert.deepEqual(applySceneEntry(book, jewel).inventory, ['Llave de hueso', 'Pergamino', 'Diamante']);
+});
+
+test('Castillo confisca, devuelve y deja elegir el exceso de armas una sola vez', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '335', scenes: {
+    335: { text: ['Tacha en tu Carta de Acción todas las armas.', 'Pierdes 1 punto de Resistencia.'], choices: [] },
+    264: { text: ['Tacha en tu Carta de Acción todas las armas.'], choices: [] },
+    182: { text: ['Has logrado enlazar la empuñadura de la Espada con tu cuerda.'], choices: [] },
+    15: { text: ['Encuentras las armas que te fueron confiscadas.', 'Laumspur concentrado que te devuelve 8 puntos de RESISTENCIA.',
+      'También ves un Amuleto de platino.'], choices: [{ to: '90', label: 'Continuar' }] },
+    90: { text: [], choices: [{ to: '24', label: 'Calor' }, { to: '324', label: 'Sin protección' }] }
+  } };
+  const start = { ...newRun(book), endurance: 20, initialEndurance: 22, gold: 13, inventory: [
+    'Arco', 'Daga', 'Sommerswerd', 'Carcaj', '6 Flechas', '3 Petardos', 'Escudo', '2 Raciones'
+  ] };
+  const judged = applySceneEntry(book, start);
+  assert.equal(judged.endurance, 19);
+  assert.equal(judged.gold, 13);
+  assert.deepEqual(judged.inventory, ['Carcaj', '6 Flechas', 'Escudo', '2 Raciones']);
+  assert.deepEqual(judged.castilloConfiscated, ['Arco', 'Daga', 'Sommerswerd', '3 Petardos']);
+  assert.equal(applySceneEntry(book, judged), judged);
+  assert.equal(applySceneEntry(book, { ...start, scene: '264' }).endurance, 20);
+  const armed = applySceneEntry(book, { ...judged, scene: '182', turn: 1 });
+  assert.ok(armed.inventory.includes('Espada del laberinto'));
+  const recovered = applySceneEntry(book, { ...armed, scene: '15', turn: 2, endurance: 10 });
+  assert.equal(recovered.endurance, 18);
+  assert.ok(recovered.inventory.includes('Sommerswerd'));
+  assert.deepEqual(recovered.castilloConfiscated, []);
+  assert.deepEqual(castilloWeaponChoices(book, recovered), ['Espada del laberinto', 'Arco', 'Daga']);
+  assert.equal(advance(book, recovered, 0), recovered);
+  const lighter = leaveCastilloWeapon(book, recovered, 'Espada del laberinto');
+  assert.deepEqual(castilloWeaponChoices(book, lighter), []);
+  assert.equal(applySceneEntry(book, { ...lighter, endurance: 3 }).endurance, 3);
+  const equipped = collectFind(book, lighter, 'castillo:15:amuleto');
+  assert.deepEqual(sceneForRun(book, { ...equipped, scene: '90' }).choices.map(choice => choice.to), ['24']);
+  assert.deepEqual(sceneForRun(book, { ...lighter, scene: '90' }).choices.map(choice => choice.to), ['324']);
+});
+
+test('Castillo aplica Arte de Cazar en ambos muros y conserva sus desenlaces distintos', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '169', scenes: {
+    169: { text: ['Con Arte de Cazar puedes sumar 3.'], choices: [{ to: '237', label: 'Muro' }, { to: '326', label: 'Atrás' }] },
+    337: { text: ['Con Arte de Cazar puedes sumar 3.'], choices: [{ to: '237', label: 'Muro' }, { to: '188', label: 'Delante' }] }
+  } };
+  const run = { ...newRun(book), disciplines: ['Arte de Cazar'] };
+  assert.equal(resolveScriptedRoll(book, run, 3, () => .19).run.scene, '237');
+  assert.equal(resolveScriptedRoll(book, run, 3, () => .29).run.scene, '326');
+  assert.equal(resolveScriptedRoll(book, { ...run, scene: '337' }, 3, () => .29).run.scene, '188');
+});
+
+test('Castillo distingue la pista de Tavig y las dos vías de equipo contra las burbujas', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '133', scenes: {
+    133: { text: ['El verde... significa... muerte.'], choices: [{ to: '227', label: 'Registrar' }] },
+    227: { text: ['Su mochila y los bolsillos de su armadura de cuero contienen varios objetos.'], choices: [] },
+    107: { text: ['Por la falta de aire en esta transparente prisión pierdes 6 puntos de resistencia.'],
+      choices: [{ to: '26', label: 'Espada' }, { to: '51', label: 'Luz' }, { to: '145', label: 'Esfera' }, { to: '292', label: 'Nada' }] }
+  } };
+  const start = { ...newRun(book), inventory: [], endurance: 20 };
+  const loot = advance(book, start, 0);
+  assert.equal(loot.castilloGreenClue, true);
+  const withDagger = collectFind(book, loot, 'castillo:227:daga');
+  assert.ok(withDagger.inventory.includes('Daga de Tavig (mochila)'));
+  assert.deepEqual(sceneForRun(book, { ...withDagger, scene: '107' }).choices.map(choice => choice.to), ['292']);
+  const trapped = applySceneEntry(book, { ...withDagger, scene: '107',
+    inventory: ['Espada del laberinto', 'Linterna', 'Esfera de Fuego de Kalte'] });
+  assert.equal(trapped.endurance, 14);
+  assert.deepEqual(sceneForRun(book, trapped).choices.map(choice => choice.to), ['26', '51', '145']);
+});
+
+test('el chat conserva los versos de la calavera entre los párrafos del laberinto', () => {
+  const { lines, parts } = readingContent({ text: [
+    'La voz de la calavera pronuncia los siguientes versos:',
+    '‘Encuentra el puente.’',
+    'El corredor está vacío.'
+  ] }, true);
+  assert.deepEqual(lines.map(line => line.text), ['Encuentra el puente.']);
+  assert.equal(parts[2].text, 'El corredor está vacío.');
 });

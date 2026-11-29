@@ -7,6 +7,7 @@ import { narrate, stopNarration } from './narration.js';
 import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { acceptCalderoInvitation, calderoInvitation } from './caldero-rules.js';
+import { castilloWeaponChoices, leaveCastilloWeapon } from './castillo-labyrinth.js';
 import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
@@ -808,6 +809,7 @@ function renderReader(focus = false) {
   const visibleParts = visibleReadingParts(parts, step);
   const prose = visibleParts.flatMap(part => part.text == null ? [] : [readingParagraph(part.text)]).filter(Boolean);
   const finds = availableFinds(book, run);
+  const extraWeapons = castilloWeaponChoices(book, run);
   const brokenWeapons = brokenWeaponOptions(book, run);
   const soakedPack = soakedPackOptions(book, run);
   const crushedPack = crushedKaltePackOptions(book, run);
@@ -874,6 +876,11 @@ function renderReader(focus = false) {
       element('p', {}, 'Elige qué objeto de la mochila pierdes al cruzar la puerta.'),
       crushedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
         if (!changing) applyTurn(discardCrushedKalteObject(book, run, index));
+      }, 'secondary'))) :
+    extraWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Límite de armas' },
+      element('p', {}, 'Puedes llevar dos armas. Elige cuál dejar aquí.'),
+      extraWeapons.map(item => button('Dejar ' + item, () => {
+        if (!changing) applyTurn(leaveCastilloWeapon(book, run, item));
       }, 'secondary'))) :
     brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de arma' },
       element('p', {}, book.id === 'ls-7' ? 'Elige el arma que perdiste entre las telarañas.' : 'Elige el arma que se rompió en la caída.'),
@@ -985,13 +992,16 @@ function showSheet() {
     if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }
   } }, element('div', { class: 'stats' }, field('Resistencia', 'endurance', 'number'), field('Oro', 'gold', 'number'), field('Destreza de combate', 'combatSkill', 'number'),
-    ['ls-1', 'ls-2', 'ls-3'].includes(book.id) ? field('Resistencia inicial', 'initialEndurance', 'number') : null),
+    (['ls-1', 'ls-2', 'ls-3'].includes(book.id) || (book.id === 'ls-7' && run.initialEndurance == null && sceneRestoresEndurance(book, run.scene))) ?
+      field('Resistencia inicial', 'initialEndurance', 'number') : null),
     element('label', { class: 'field' }, 'Disciplinas (separadas por comas)', element('input', { name: 'disciplines', value: (run.disciplines ?? []).join(', '), maxlength: 2000 })),
     element('label', { class: 'field' }, 'Inventario (separado por comas)', element('input', { name: 'inventory', value: run.inventory.join(', '), maxlength: 3000 })),
     element('label', { class: 'field' }, 'Notas', element('textarea', { name: 'notes', rows: 4, maxlength: 8000 }, run.notes)),
     element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Guardar ficha'), button('Exportar partida', exportRun, 'secondary'), button('Restaurar partida', () => pickRun(), 'secondary')));
   showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
+    book.id === 'ls-7' && run.castilloGreenClue ? element('p', {}, 'Advertencia de Tavig · El verde significa muerte') : null,
+    book.id === 'ls-7' && run.castilloConfiscated?.length ? element('p', {}, 'Equipo confiscado · ' + run.castilloConfiscated.join(', ')) : null,
     book.id === 'ls-7' && run.castilloSerpentClue ? element('p', {}, 'Pista de la serpiente · 123') : null,
     run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,
       !encounter?.unarmed && weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,

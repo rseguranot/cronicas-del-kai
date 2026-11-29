@@ -10,7 +10,7 @@ const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.tx
 const archive = local ? await readFile('.private/books/07meec.zip') : null;
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const sections = [1, 3, 5, 7, 9, 10, 11, 12, 13, 16, 19, 21, 23, 25, 27, 30, 31, 33, 35, 38, 40, 41, 45, 47, 49, 50, 52, 54, 57, 59, 61, 65, 67, 69, 70, 75, 76, 79, 82, 85, 87, 89, 91, 93, 95, 97, 99, 101, 102, 104, 106, 108, 112, 114, 117, 119, 121, 123, 127, 131, 135, 137, 139, 141, 143, 146, 150, 152, 154, 156, 158, 160, 161, 162, 164, 165, 167, 170, 173, 175, 177, 180, 181, 183, 185, 187, 190, 193, 196, 197, 199, 201, 203, 205, 206, 208, 211, 214, 216, 217, 219, 221, 223, 225, 229, 232, 234, 236, 239, 241, 243, 244, 246, 248, 249, 251, 253, 255, 256, 258, 260, 262, 265, 266, 268, 269, 271, 272, 274, 276, 277, 280, 283, 285, 288, 289, 291, 293, 295, 296, 299, 301, 303, 305, 306, 308, 310, 314, 316, 317, 318, 323, 325, 328, 329, 331, 332, 333, 336, 339, 342, 343, 345, 348];
+const sections = [1, 3, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 23, 24, 25, 27, 29, 30, 31, 33, 35, 37, 38, 40, 41, 43, 45, 47, 49, 50, 52, 54, 57, 59, 61, 65, 67, 68, 69, 70, 71, 74, 75, 76, 79, 82, 85, 87, 88, 89, 90, 91, 93, 95, 96, 97, 99, 101, 102, 104, 106, 107, 108, 111, 112, 114, 117, 119, 121, 123, 124, 125, 127, 131, 133, 135, 137, 139, 141, 143, 144, 146, 150, 151, 152, 154, 156, 158, 160, 161, 162, 164, 165, 167, 169, 170, 171, 173, 175, 177, 180, 181, 182, 183, 185, 187, 188, 190, 193, 195, 196, 197, 199, 201, 203, 205, 206, 208, 211, 214, 216, 217, 219, 221, 223, 224, 225, 227, 229, 232, 234, 236, 237, 239, 240, 241, 243, 244, 246, 248, 249, 251, 253, 255, 256, 258, 260, 262, 264, 265, 266, 268, 269, 271, 272, 274, 276, 277, 279, 280, 283, 285, 286, 288, 289, 291, 293, 295, 296, 298, 299, 301, 303, 305, 306, 308, 310, 314, 316, 317, 318, 322, 323, 324, 325, 326, 328, 329, 331, 332, 333, 335, 336, 337, 339, 342, 343, 345, 348];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
   return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
@@ -557,6 +557,85 @@ try {
   await scene(106).waitFor();
   await art(106);
   await button('Reiniciar partida').waitFor();
+
+
+  const fullGear = [...tunnelKit.filter(item => item !== 'Espada'), 'Sommerswerd', 'Daga', 'Arco', 'Cuerda', 'Carcaj', '4 Flechas', '3 Petardos'];
+  await atJunction(165, { inventory: fullGear, disciplines: ['Pantalla Psíquica', 'Concentración', 'Arte de Cazar'], endurance: 18, initialEndurance: 24, gold: 12 });
+  await checkConversation(['Voz del juicio', 'Lord Zahda', 'Lord Zahda', 'Asamblea', 'Lord Zahda', 'Asamblea']);
+  await go(/ver qu[eé] hacen con la espada del sol/iu, 335);
+  await art(335);
+  const seized = await saved();
+  assert.equal(seized.endurance, 17);
+  assert.equal(seized.gold, 12);
+  assert.deepEqual(seized.castilloConfiscated, ['Sommerswerd', 'Daga', 'Arco', '3 Petardos']);
+  assert.ok(seized.inventory.includes('Cuerda') && seized.inventory.includes('4 Flechas'));
+  await checkConversation(['Lord Zahda']);
+  await go(/entrar al laberinto/iu, 286);
+  await art(286);
+  await checkConversation(['Lord Zahda', 'Calavera', 'Calavera']);
+  await go(/continuar/iu, 111);
+  await art(111);
+  await go(/examinar el aura/iu, 68);
+  await go(/recuperar la espada con la cuerda/iu, 182);
+  await art(182);
+  assert.ok((await saved()).inventory.includes('Espada del laberinto'));
+
+  await atJunction(74, { endurance: 10 });
+  await go(/abrir la puerta/iu, 15);
+  await art(15);
+  const recoveredGear = await saved();
+  assert.equal(recoveredGear.endurance, 18);
+  assert.ok(recoveredGear.inventory.includes('Sommerswerd') && recoveredGear.inventory.includes('3 Petardos'));
+  await page.getByRole('group', { name: 'Límite de armas', exact: true }).waitFor();
+  await button('Dejar Espada del laberinto').click();
+  await button('Guardar el Amuleto de platino').click();
+  await button('Guardar el Amuleto de platino').waitFor({ state: 'detached' });
+  await go(/continuar/iu, 90);
+  await go(/atravesar el calor con el amuleto/iu, 24);
+  await art(24);
+
+  await atJunction(165, { inventory: ['Espada', 'Escudo', 'Cuerda'], disciplines: [], endurance: 18 });
+  await checkConversation(['Voz del juicio', 'Lord Zahda', 'Lord Zahda', 'Asamblea', 'Lord Zahda', 'Asamblea']);
+  await go(/esperar a que ejecuten la sentencia/iu, 264);
+  await art(264);
+  assert.deepEqual((await saved()).inventory, ['Escudo', 'Cuerda']);
+  assert.equal((await saved()).endurance, 18);
+  await checkConversation(['Lord Zahda']);
+
+  await atJunction(291, { inventory: ['Espada', 'Linterna'], disciplines: ['Medicina'], endurance: 18 });
+  await go(/atender a Tavig con Medicina/iu, 133);
+  await art(133);
+  await checkConversation(['Tavig']);
+  await go(/registrar el cad[aá]ver/iu, 227);
+  assert.ok((await saved()).castilloGreenClue);
+  await button('Guardar la Llave de energía').click();
+  await button('Guardar la Llave de energía').waitFor({ state: 'detached' });
+  await button('Guardar el frasco de píldoras azules').click();
+  await button('Guardar el frasco de píldoras azules').waitFor({ state: 'detached' });
+  await go(/identificar las p[ií]ldoras con Medicina/iu, 43);
+  await art(43);
+  assert.ok((await saved()).inventory.includes('Frasco de píldoras azules'));
+
+  await atJunction(71, { inventory: tunnelKit, disciplines: ['Arte de Cazar'], endurance: 20 });
+  await go(/lanzarte de cabeza/iu, 337);
+  await preference(.29);
+  await button('Pasar por debajo del muro con Arte de Cazar · +3').click();
+  await scene(188).waitFor();
+  await art(188);
+
+  await atJunction(71, { inventory: tunnelKit, disciplines: ['Arte de Cazar'], endurance: 20 });
+  await go(/escabullirte/iu, 169);
+  await preference(.29);
+  await button('Pasar por debajo del muro con Arte de Cazar · +3').click();
+  await scene(326).waitFor();
+  await art(326);
+
+  await atJunction(111, { inventory: [], disciplines: [], endurance: 20, castilloLabSword: false });
+  await go(/agarrar la espada/iu, 224);
+  await art(224);
+  await checkConversation(['Calavera']);
+  await go(/a[uú]n deseas llevarte la espada|llevarte la espada/iu, 96);
+  assert.ok((await saved()).inventory.includes('Espada del laberinto'));
 
   assert.deepEqual(errors, []);
   console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);

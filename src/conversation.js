@@ -5,9 +5,10 @@ export function mentionsSpeech(scene) {
   return scene.text.some(text => speechAbbreviation.test(text) || /\b(?:te explic[aó]|te cuent[aó]|te adviert[eió]|te inform[aó]|te orden[aó]|le dices|le preguntas|le respondes|le cuentas)\b/iu.test(text));
 }
 
-function directSpeech(paragraph) {
+function directSpeech(paragraph, previous) {
   const quoted = paragraph.match(/^\s*[‘«“](\s*[-–—])?\s*(.+?)[’»”](.*)$/su);
-  if (quoted && (quoted[1] || speechAbbreviation.test(quoted[3]))) {
+  const spokenVerse = /(?:voz de la calavera pronuncia los siguientes versos:|retorno de la calavera\.)$/iu;
+  if (quoted && (quoted[1] || speechAbbreviation.test(quoted[3]) || spokenVerse.test(previous ?? ''))) {
     return { text: quoted[2].trim(), tail: quoted[3].trim().replace(/^\s*[-–—]\s*/, '') };
   }
   const dash = paragraph.match(/^\s*[–—]\s*(.+?)(?:\s+[–—]\s*([^]+))?$/u);
@@ -47,10 +48,10 @@ export function readingContent(scene, detectSpeech = false) {
     group.chat.push(lines.length);
     lines.push({ ...line, ...scene.chatMedia?.[lines.length] });
   };
-  for (const text of scene.text) {
+  for (const [index, text] of scene.text.entries()) {
     const embedded = !authored.length && detectSpeech ? text.match(/^(\p{L}[^:]*:)\s+([-–—].+)$/su) : null;
     const lead = embedded && speechAbbreviation.test(embedded[1]) ? embedded : null;
-    const speech = !authored.length && detectSpeech ? directSpeech(lead?.[2] ?? text) : null;
+    const speech = !authored.length && detectSpeech ? directSpeech(lead?.[2] ?? text, scene.text[index - 1]) : null;
     if (!speech?.text) { parts.push({ text }); continue; }
     if (lead) parts.push({ text: lead[1] });
     addLine({ speaker: speech.speaker ?? 'Interlocutor', side: speech.side, text: speech.text });

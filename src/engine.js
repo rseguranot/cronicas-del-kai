@@ -1,4 +1,5 @@
 import { calderoInvitation } from './caldero-rules.js';
+import { castilloWeaponChoices } from './castillo-labyrinth.js';
 import { soakedPackOptions } from './castillo-rules.js';
 import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, sceneForRun } from './scene-rules.js';
@@ -83,6 +84,11 @@ export function validRun(book, run) {
     (run.weaponLossTurn == null || (nonnegative(run.weaponLossTurn) && run.weaponLossTurn <= run.turn)) &&
     (run.backpackLost == null || typeof run.backpackLost === 'boolean') &&
     (run.baknarOil == null || typeof run.baknarOil === 'boolean') &&
+    (run.castilloConfiscated == null || (Array.isArray(run.castilloConfiscated) && run.castilloConfiscated.every(item => typeof item === 'string'))) &&
+    (run.castilloConfiscatedTurn == null || (nonnegative(run.castilloConfiscatedTurn) && run.castilloConfiscatedTurn <= run.turn)) &&
+    (run.castilloLabLaumspur == null || typeof run.castilloLabLaumspur === 'boolean') &&
+    (run.castilloLabSword == null || typeof run.castilloLabSword === 'boolean') &&
+    (run.castilloGreenClue == null || typeof run.castilloGreenClue === 'boolean') &&
     (run.castilloSerpentClue == null || typeof run.castilloSerpentClue === 'boolean') &&
     (run.visitedCemetery == null || typeof run.visitedCemetery === 'boolean') &&
     (run.visitedRagadorn == null || typeof run.visitedRagadorn === 'boolean') &&
@@ -106,7 +112,7 @@ export function validRun(book, run) {
 }
 
 export function advance(book, run, index, random = Math.random) {
-  if (brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || calderoInvitation(book, run)) return run;
+  if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || calderoInvitation(book, run)) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];
