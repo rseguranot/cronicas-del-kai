@@ -57,12 +57,23 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const navigate = request.mode === 'navigate' && request.url.startsWith(self.registration.scope);
-  const mediaKey = sceneMedia.get(request.url);
-  if (!navigate && !mediaKey && !paths.has(request.url)) return;
+  const upgradedAudio = request.url.endsWith('.wav') ? request.url.replace(/\.wav$/, '.mp3') : null;
+  const upgrade = upgradedAudio && (sceneMedia.has(upgradedAudio) || paths.has(upgradedAudio));
+  const url = upgrade ? upgradedAudio : request.url;
+  const mediaKey = sceneMedia.get(url);
+  if (!navigate && !mediaKey && !paths.has(url)) return;
   event.respondWith((async () => {
-    const cached = await (await caches.open(mediaKey ? sceneCacheName : cacheName)).match(mediaKey ?? (navigate ? index : request.url));
-    if (!cached) return fetch(request);
+    const cache = await caches.open(mediaKey ? sceneCacheName : cacheName);
+    let response = await cache.match(mediaKey ?? (navigate ? index : url));
+    if (!response) {
+      try { return await fetch(upgrade ? new Request(url, { headers: request.headers }) : request); }
+      catch (error) {
+        if (!mediaKey || !url.endsWith('.mp3')) throw error;
+        response = await cache.match(url.replace(/\.mp3$/, '.wav'), { ignoreSearch: true });
+        if (!response) throw error;
+      }
+    }
     const range = request.headers.get('Range');
-    return range ? partial(cached, range) : cached;
+    return range ? partial(response, range) : response;
   })());
 });

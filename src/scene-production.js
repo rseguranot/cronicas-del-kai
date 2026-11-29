@@ -63,14 +63,29 @@ const pilot = [
   'Unas monedas y bolsas de provisiones junto al camino',
   'Un banco y un bastón junto a una puerta de tablas gastadas',
   'Un camino al amanecer visto desde un carruaje, con lobos a lo lejos',
-  'La luz exterior que perfila una puerta abierta desde un refugio oscuro'
+  'La luz exterior que perfila una puerta abierta desde un refugio oscuro',
+  'Figuras en el umbral iluminado de un salón de piedra',
+  'Huellas recientes de oso en el barro junto a los helechos',
+  'Un sendero que cruza entre árboles de tronco claro',
+  'Tejados y humo de chimeneas más allá de un seto espinoso',
+  'Una pasarela estrecha entre el arroyo y dos senderos del bosque',
+  'Un sarcófago de piedra junto a un túnel abovedado',
+  'Sombras de lobos sobre hojas secas y corteza',
+  'Figuras lejanas vistas por entre las hojas junto al arroyo',
+  'Una sombra alada y polvo en un sendero visto desde las zarzas',
+  'Jinetes a lo lejos sobre una orilla abierta',
+  'Una gema rojiza que brilla envuelta en tela verde',
+  'Una mochila abierta junto a las raíces de un árbol',
+  'La escalerilla de un carruaje y su portezuela trasera entreabierta',
+  'Un puente de madera sobre una corriente rápida',
+  'Humo que sale de la puerta de una tienda junto a la calle'
 ];
 const branches = {
   277: 'Una mochila junto a un bastón partido al pie de la pendiente',
   338: 'Una mochila y un bastón intacto visibles cuesta arriba',
   339: 'Fragmentos de cristal sobre el mostrador frente a un biombo'
 };
-const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65']);
+const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79']);
 
 export function sceneProduction(bookId, section) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;
@@ -79,6 +94,6 @@ export function sceneProduction(bookId, section) {
   const base = `media/scenes/${bookId}/${section}`;
   return {
     image: `${base}.jpg`, description,
-    ambient: `${base}-ambient.wav`, music: `${base}-music.wav`, effect: withoutEffect.has(section) ? null : `${base}-effect.wav`
+    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${base}-effect.mp3`
   };
 }

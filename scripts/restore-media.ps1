@@ -27,7 +27,10 @@ function Restore-Prefix([string]$Prefix, [string]$Destination) {
 }
 
 Restore-Prefix 'project/media' 'media'
-if ($IncludeImageSources) { Restore-Prefix 'project/image-sources' '.private/image-sources' }
+if ($IncludeImageSources) {
+  Restore-Prefix 'project/image-sources' '.private/image-sources'
+  Restore-Prefix 'private/image-sources/scenes' '.private/image-sources/scenes'
+}
 if ($IncludeBooks) { Restore-Prefix 'private/books' '.private/books' }
 if ($IncludeSceneAudit) { Restore-Prefix 'private/scene-audit' '.private/scene-audit' }
 if ($IncludeCollection) { Restore-Prefix 'private/collections' '.private/collections' }

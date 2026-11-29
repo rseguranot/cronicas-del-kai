@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 51 + index), 277, 338, 339];
+const batchSections = Array.from({ length: 15 }, (_, index) => 66 + index);
 const newestBatch = batchSections.map(section => sceneProduction('ls-1', String(section)))
   .flatMap(({ image, ambient, music, effect }) => [image, ambient, music, effect].filter(Boolean));
 const assetHashes = await Promise.all(newestBatch.map(async path =>
@@ -105,7 +105,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.getByRole('button', { name: /Sexto sentido/i }).waitFor();
     assert.match(await page.getByRole('img', { name: 'Sendero entre pinos humeantes y brasas al amanecer' }).getAttribute('src'), /scenes\/ls-1\/1\.jpg$/);
     await button('Activar sonido').click();
-    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/1-${track}.wav`)));
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/1-${track}.mp3`)));
     await button('Silenciar').click();
     await page.screenshot({ path: `${screenshots}/${engine.name()}-lectura.png` });
 
@@ -128,6 +128,27 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       }));
     }, newestBatch);
     assert.deepEqual(offlineHashes, assetHashes);
+    if (mock) {
+      const master = await readFile('media/scenes/ls-1/56-effect.wav');
+      const recovered = await page.evaluate(async encoded => {
+        const path = new URL('media/scenes/ls-1/56-effect.mp3', document.baseURI).href;
+        const cache = await caches.open('kai-scene-media-v1');
+        const compressed = (await cache.keys()).find(request => request.url.startsWith(path + '?'));
+        const original = await cache.match(compressed);
+        const legacy = path.replace('.mp3', '.wav') + '?kai-revision=legacy';
+        const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
+        await cache.put(legacy, new Response(bytes, { headers: { 'Content-Type': 'audio/wav' } }));
+        await cache.delete(compressed);
+        try {
+          const response = await fetch(path, { headers: { Range: 'bytes=0-11' } });
+          return [response.status, response.headers.get('Content-Type'), new TextDecoder().decode(await response.arrayBuffer())];
+        } finally {
+          await cache.put(compressed, original);
+          await cache.delete(legacy);
+        }
+      }, master.toString('base64'));
+      assert.deepEqual(recovered, [206, 'audio/wav', master.subarray(0, 12).toString('utf8')]);
+    }
     await main.getByRole('button', { name: 'Continuar', exact: true }).click();
     await page.locator('[data-scene="85"]').waitFor();
     await button('Ficha').click();
@@ -170,19 +191,20 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Guardar ficha').click();
     await page.locator('.choice').filter({ hasText: /trepar al tronco/i }).waitFor();
     assert.equal(await page.locator('.choice').filter({ hasText: /Afinidad animal/i }).count(), 0);
-    await resumeScene(56);
-    const originalImage = page.locator('[data-scene="56"] .scene-art img');
+    await resumeScene(76);
+    const originalImage = page.locator('[data-scene="76"] .scene-art img');
     await originalImage.evaluate(image => image.decode());
-    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/56\.jpg$/);
+    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/76\.jpg$/);
     const range = await page.evaluate(async () => {
-      const response = await fetch('./media/scenes/ls-1/56-effect.wav', { headers: { Range: 'bytes=0-31' } });
-      return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength];
+      const response = await fetch('./media/scenes/ls-1/76-effect.wav', { headers: { Range: 'bytes=0-31' } });
+      return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength, response.headers.get('Content-Type')];
     });
     assert.equal(range[0], 206);
     assert.match(range[1], /^bytes 0-31\//);
     assert.equal(range[2], 32);
+    assert.match(range[3], /^audio\/mpeg\b/u);
     await button('Activar sonido').click();
-    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/56-${track}.wav`)));
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/76-${track}.mp3`)));
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

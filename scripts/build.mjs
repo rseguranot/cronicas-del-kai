@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { cp, lstat, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { access, cp, lstat, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -14,9 +14,19 @@ if (existing) await rm(target, { recursive: true });
 await mkdir(target);
 const core = ['index.html', 'styles.css', 'manifest.webmanifest', 'src', 'media'];
 const exampleMedia = /^(?:dialogo-(?:barranco|refugio).*\.wav|(?:hero|scout|traveler|grip|miss|rope|lantern)\.jpg|(?:wind|score|grip|miss)\.wav)$/;
+const sceneMaster = /^media\/scenes\/ls-\d+\/\d+-(?:ambient|music|effect)\.wav$/u;
 for (const name of core) {
   await cp(join(root, name), join(target, name), { recursive: true,
-    filter: source => name !== 'media' || !exampleMedia.test(source.split(/[\\/]/).at(-1)) });
+    filter: async source => {
+      if (name !== 'media') return true;
+      if (exampleMedia.test(source.split(/[\\/]/).at(-1))) return false;
+      if (!sceneMaster.test(relative(root, source).replaceAll('\\', '/'))) return true;
+      await access(source.replace(/\.wav$/u, '.mp3')).catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+        throw new Error(`Falta la pista comprimida de ${relative(root, source)}. Ejecuta scripts/compress-scene-audio.py.`);
+      });
+      return false;
+    } });
 }
 const config = await readFile(join(root, '.private', 'library-config.json'), 'utf8')
   .then(value => JSON.parse(value.replace(/^\uFEFF/, '')))
