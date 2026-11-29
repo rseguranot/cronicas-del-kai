@@ -415,7 +415,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const torch = button('Guardar una Antorcha · 1 espacio');
         const tinder = button('Guardar la Caja de Yescas · 1 espacio');
         await torch.click();
+        await page.locator('main:not([inert])').waitFor();
         await torch.click();
+        await page.locator('main:not([inert])').waitFor();
         await tinder.click();
         await torch.waitFor({ state: 'hidden' });
         assert.equal(await page.locator('.choice').count(), 1);
@@ -424,6 +426,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.deepEqual((await getRun(book.id)).inventory, ['5 Comidas', 'Antorcha', 'Caja de Yescas']);
         await resumeAt(269, ['Comida']);
         await button('Comer una ración').click();
+        await page.locator('main:not([inert])').waitFor();
         await button('Guardar una Pala · 2 espacios').click();
         assert.equal(await page.locator('.choice').count(), 1);
         await page.locator('.choice').first().click();
