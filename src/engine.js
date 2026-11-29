@@ -39,10 +39,21 @@ export function newRun(book) {
   return { scene: book.start, turn: 0, inventory: [], endurance: 20, gold: 0, notes: '', last: null, heard: [], dialogueStep: 0 };
 }
 
+const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
+
+export function applyCombatRound(run, enemy, received, dealt) {
+  if (![enemy, received, dealt].every(nonnegative)) throw new Error('Usa números enteros no negativos para registrar la ronda.');
+  return { ...run, endurance: Math.max(0, run.endurance - received),
+    combat: { scene: run.scene, enemy: Math.max(0, enemy - dealt), received, dealt } };
+}
+
 export function validRun(book, run) {
   return Boolean(run && typeof run.scene === 'string' && Object.hasOwn(book.scenes, run.scene) &&
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     typeof run.notes === 'string' && Array.isArray(run.inventory) && run.inventory.every(item => typeof item === 'string') &&
+    (run.combatSkill == null || (Number.isSafeInteger(run.combatSkill) && run.combatSkill >= 0)) &&
+    (run.disciplines == null || (Array.isArray(run.disciplines) && run.disciplines.every(item => typeof item === 'string'))) &&
+    (run.combat == null || (Object.hasOwn(book.scenes, run.combat.scene) && [run.combat.enemy, run.combat.received, run.combat.dealt].every(nonnegative))) &&
     Array.isArray(run.heard) && run.heard.every(item => typeof item === 'string') &&
     (run.tableRoll == null || (Number.isInteger(run.tableRoll) && run.tableRoll >= 0 && run.tableRoll <= 9)) &&
     (run.dialogueStep == null || (Number.isSafeInteger(run.dialogueStep) && run.dialogueStep >= 0)) &&

@@ -22,7 +22,7 @@ function checksum(bytes) {
   return (state ^ 0xffffffff) >>> 0;
 }
 
-async function unzip(file, include = name => htmlName.test(name) || supportedMedia.test(name) || /(?:^|\/)book\.json$/i.test(name)) {
+export async function unzip(file, include = name => htmlName.test(name) || supportedMedia.test(name) || /(?:^|\/)book\.json$/i.test(name)) {
   if (file.size > maxBytes) throw new Error('El archivo supera el límite de 96 MiB.');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const view = new DataView(bytes.buffer);

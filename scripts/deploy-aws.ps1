@@ -2,13 +2,19 @@ param(
   [string]$Profile = 'personal',
   [string]$Region = 'us-east-1',
   [string]$AppName = 'senderos-del-kai',
-  [string]$Branch = 'main'
+  [string]$Branch = 'main',
+  [string]$ArchivePath
 )
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $Dist = Join-Path $Root 'dist'
-$Archive = Join-Path ([IO.Path]::GetTempPath()) ('senderos-kai-' + [guid]::NewGuid() + '.zip')
+$TemporaryArchive = !$ArchivePath
+$Archive = if ($TemporaryArchive) {
+  Join-Path ([IO.Path]::GetTempPath()) ('senderos-kai-' + [guid]::NewGuid() + '.zip')
+} else {
+  (Resolve-Path -LiteralPath $ArchivePath).Path
+}
 
 function Invoke-Aws([string[]]$CliArgs) {
   $RawOutput = & aws @CliArgs --profile $Profile --region $Region --output json --no-cli-pager
@@ -17,10 +23,12 @@ function Invoke-Aws([string[]]$CliArgs) {
 }
 
 try {
-  & node (Join-Path $PSScriptRoot 'build.mjs')
-  if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación.' }
-  Add-Type -AssemblyName System.IO.Compression.FileSystem
-  [IO.Compression.ZipFile]::CreateFromDirectory($Dist, $Archive, [IO.Compression.CompressionLevel]::Optimal, $false)
+  if ($TemporaryArchive) {
+    & node (Join-Path $PSScriptRoot 'build.mjs')
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación.' }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::CreateFromDirectory($Dist, $Archive, [IO.Compression.CompressionLevel]::Optimal, $false)
+  }
 
   $AppList = Invoke-Aws @('amplify', 'list-apps')
   $MatchesByName = @($AppList.apps | Where-Object { $_.name -eq $AppName })
@@ -54,5 +62,5 @@ try {
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Root '.aws-deploy.json')
   Write-Output $Url
 } finally {
-  if (Test-Path -LiteralPath $Archive) { Remove-Item -LiteralPath $Archive }
+  if ($TemporaryArchive -and (Test-Path -LiteralPath $Archive)) { Remove-Item -LiteralPath $Archive }
 }

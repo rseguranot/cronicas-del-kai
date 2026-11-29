@@ -10,7 +10,9 @@ import { catalog } from '../src/catalog.js';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourceDir = resolve(process.argv[2] ?? join(root, '.private/books'));
 const destination = resolve(process.argv[3] ?? join(root, '.private/scene-audit'));
-const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech', 'secondaryCues', 'review'];
+const routeKinds = ['linked', 'linked-special', 'manual', 'ending', 'unlinked'];
+const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech',
+  'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'automaticRoll', 'assistedRoll', ...routeKinds];
 const seenAssets = new Set();
 
 function serverAddress(server) {
@@ -43,14 +45,20 @@ try {
       const { importBook } = await import('./src/import.js');
       const { sceneComposition, scenePresentation } = await import('./src/scene-effects.js');
       const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
+      const { reachableSections, routeStatus, routeTargets } = await import('./src/navigation.js');
+      const { tableRule } = await import('./src/table-roll.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
       const { book } = await importBook(new File([bytes], filename), slot);
+      const reached = reachableSections(book);
       return Object.entries(book.scenes).map(([id, scene]) => {
         const profile = scenePresentation(book.id, scene);
         const composition = scene.image ? null : sceneComposition(book.id, id, profile);
         const dialogue = readingContent(scene, true).lines.length;
         const reported = !dialogue && mentionsSpeech(scene);
         const illustrationCount = Number(Boolean(scene.image)) + (scene.gallery?.length ?? 0);
+        const navigation = routeStatus(scene);
+        const targets = routeTargets(scene);
+        const rule = tableRule(scene);
         if (!scene.image && !profile.image) throw new Error(`La sección ${id} carece de recursos visuales.`);
         if (!profile.quiet && (!profile.ambient || !profile.music)) throw new Error(`La sección ${id} carece de ambiente o música.`);
         return {
@@ -58,11 +66,14 @@ try {
           visual: { kind: scene.image ? 'edition' : profile.effect ? 'context' : 'setting', editionIllustrations: illustrationCount, fallback: profile.image, composition },
           sound: { quiet: profile.quiet, ambient: profile.ambient, music: profile.music, primary: profile.effect, secondary: profile.secondary, signals: profile.signals },
           dialogue: { turns: dialogue, reported, voice: dialogue ? 'local-device' : null },
+          navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: rule ? (rule.routes ? 'automatic' : 'assisted') : null },
           review: [
             !scene.image && 'arte-especifico',
             dialogue > 0 && 'voces-y-retratos',
             reported && 'habla-narrada',
-            !profile.quiet && profile.signals.length > 2 && 'mezcla-de-efectos'
+            !profile.quiet && profile.signals.length > 2 && 'mezcla-de-efectos',
+            !reached.has(id) && 'acceso-fuera-del-grafo',
+            navigation === 'unlinked' && 'salida-por-verificar'
           ].filter(Boolean)
         };
       });
@@ -80,6 +91,12 @@ try {
       stats.dialogue += Number(entry.dialogue.turns > 0);
       stats.reportedSpeech += Number(entry.dialogue.reported);
       stats.secondaryCues += Number(!entry.sound.quiet && entry.sound.signals.length > 1);
+      stats.multiSignal += Number(!entry.sound.quiet && entry.sound.signals.length > 2);
+      stats[entry.navigation.kind]++;
+      stats.withoutLinks += Number(!entry.navigation.targets.length);
+      stats.outsideLinkGraph += Number(!entry.navigation.reachableByLinks);
+      stats.automaticRoll += Number(entry.navigation.roll === 'automatic');
+      stats.assistedRoll += Number(entry.navigation.roll === 'assisted');
       stats.review += Number(entry.review.length > 0);
       for (const asset of [entry.visual.fallback, entry.visual.composition?.wash, entry.sound.ambient, entry.sound.music, entry.sound.primary, entry.sound.secondary]) {
         if (!asset || seenAssets.has(asset)) continue;
@@ -93,7 +110,7 @@ try {
     console.log(`${slot.number} ${slot.title}: ${stats.sections} secciones; ${stats.effects} con efecto; ${stats.dialogue} con diálogo; ${stats.quiet} en silencio.`);
   }
   const totals = Object.fromEntries(counts.map(field => [field, volumes.reduce((sum, volume) => sum + volume.totals[field], 0)]));
-  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 2, method: 'clasificación automática de indicios en copias locales', totals, volumes }, null, 2) + '\n');
+  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 3, method: 'clasificación automática de indicios en copias locales y recorrido de enlaces explícitos', totals, volumes }, null, 2) + '\n');
   console.log(JSON.stringify(totals));
 } finally {
   await browser?.close();

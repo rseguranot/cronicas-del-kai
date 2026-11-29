@@ -24,3 +24,31 @@ export const load = (store, id) => useStore(store, 'readonly', items => items.ge
 export const save = (store, id, value) => useStore(store, 'readwrite', items => items.put(value, id));
 export const remove = (store, id) => useStore(store, 'readwrite', items => items.delete(id));
 export const list = store => useStore(store, 'readonly', items => items.getAll());
+
+export async function savedRuns() {
+  const database = await db;
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction('runs', 'readonly');
+    const store = transaction.objectStore('runs');
+    const keys = store.getAllKeys();
+    const values = store.getAll();
+    transaction.oncomplete = () => resolve(new Map(keys.result.map((id, index) => [id, values.result[index]])));
+    transaction.onabort = () => reject(transaction.error ?? new Error('No se pudieron leer las partidas.'));
+  });
+}
+
+export async function restoreRecords(records, settings) {
+  const database = await db;
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(['books', 'runs', 'settings'], 'readwrite');
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error ?? new Error('No se pudo restaurar el respaldo.'));
+    try {
+      for (const { id, data, run } of records) {
+        if (data) transaction.objectStore('books').put(data, id);
+        if (run) transaction.objectStore('runs').put(run, id);
+      }
+      transaction.objectStore('settings').put(settings, 'preferences');
+    } catch (error) { transaction.abort(); reject(error); }
+  });
+}

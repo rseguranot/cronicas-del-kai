@@ -75,6 +75,8 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .reading h1 { margin: 6px 0 16px; font-size: clamp(36px, 6vw, 66px); line-height: .99; letter-spacing: -.045em; }
 .reading h1:focus { outline: none; }
 .story-text { color: #e4ddd1; font: 1.15rem/1.73 Georgia, serif; }
+html[data-text-size="grande"] :is(.story-text, .chat-bubble) { font-size: 1.32rem; }
+html[data-text-size="muy-grande"] :is(.story-text, .chat-bubble) { font-size: 1.55rem; }
 .story-text p + p { margin-top: 12px; }
 .result { display: inline-block; margin-bottom: 10px; border-radius: 2rem; background: #3d2b2b; padding: 5px 10px; color: #f9baba; font-size: .78rem; }
 .result.success { background: #263832; color: #b7dfc4; }

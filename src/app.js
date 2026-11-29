@@ -1,13 +1,17 @@
 import { catalog, demo } from './catalog.js';
-import { categories, advance, newRun, validRun } from './engine.js';
+import { categories, advance, applyCombatRound, newRun, validRun } from './engine.js';
 import { collectionFile, importBook, unpackCollection } from './import.js';
-import { list, load, remove, save } from './storage.js';
+import { list, load, remove, restoreRecords, save, savedRuns } from './storage.js';
 import { playScene, playEffect, stopAudio, unlockAudio } from './audio.js';
 import { narrate, stopNarration } from './narration.js';
 import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { readingContent } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
+import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
+import { editionFingerprint } from './edition.js';
+import { addAttachment } from './personal-media.js';
+import { jumpToSection, routeStatus } from './navigation.js';
 
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#dialog');
@@ -15,14 +19,13 @@ const dialogContent = document.querySelector('#dialog-content');
 const status = document.querySelector('#status');
 const installed = new Map();
 const objectUrls = new Map();
-const initialSettings = { sound: false, diceAnimation: true, volume: { ambiente: 0.4, musica: 0.27, efectos: 0.72, voces: 0.86 } };
 const names = { ambiente: 'Ambiente', musica: 'Música', efectos: 'Efectos', voces: 'Voces' };
 const filePicker = document.createElement('input');
 filePicker.type = 'file';
 filePicker.accept = '.json,.zip,.xhtml,.htm,.html';
 filePicker.hidden = true;
 document.body.append(filePicker);
-let settings = structuredClone(initialSettings);
+let settings = structuredClone(defaultPreferences);
 let installPrompt;
 let selectedSlot;
 let active;
@@ -146,24 +149,27 @@ async function openBook(id) {
   try {
     const packageData = id === 'demo' ? { book: demo, media: {} } : installed.get(id);
     if (!packageData) return;
-    const saved = await load('runs', id);
+    const [saved, edition] = await Promise.all([load('runs', id), editionFingerprint(packageData.book)]);
     if (revision !== viewRevision) return;
     stopAudio();
     stopNarration();
     for (const url of objectUrls.values()) URL.revokeObjectURL(url);
     objectUrls.clear();
     active = packageData;
-    run = validRun(active.book, saved) ? saved : newRun(active.book);
+    const compatible = validRun(active.book, saved) && (!saved.edition || saved.edition === edition);
+    run = { ...(compatible ? saved : newRun(active.book)), edition };
     updateMode(true);
     if (dialog.open) dialog.close();
     renderReader(true);
     updateAudio();
+    if (saved?.edition && saved.edition !== edition) notify('Hay una partida guardada para otra edición de este libro.');
   } catch (error) { report(error); }
 }
 
 function commit(next) {
   const id = active.book.id;
-  const write = saveQueue.then(() => save('runs', id, next));
+  const edition = next.edition ?? run.edition;
+  const write = saveQueue.then(() => save('runs', id, { ...next, edition }));
   saveQueue = write.catch(() => {});
   return write;
 }
@@ -265,7 +271,13 @@ function showConversation(indices, lines, scene, step) {
     return element('li', { class: `chat-message${line.side === 'right' ? ' chat-right' : ''}` },
       portrait ? cover(portrait, { class: 'chat-avatar' }) : element('span', { class: 'chat-avatar chat-avatar-generic', 'aria-hidden': 'true' }),
       element('div', { class: 'chat-bubble' }, element('strong', {}, line.speaker), element('p', {}, line.text),
-        line.audio ? null : button('Escuchar mensaje', () => readAloud([line.text], line.speaker), 'quiet chat-listen')));
+        button('Escuchar mensaje', () => {
+          const audio = resolveMedia(line.audio);
+          if (!audio) return readAloud([line.text], line.speaker);
+          if (!settings.volume.voces) return notify('Sube el volumen de Voces en Ajustes.');
+          unlockAudio();
+          playEffect(audio, settings.volume.voces).catch(report);
+        }, 'quiet chat-listen')));
   });
   return element('section', { class: 'conversation', 'aria-label': 'Conversación' },
     element('ol', { class: 'chat-messages', 'aria-live': 'polite' }, messages),
@@ -301,11 +313,15 @@ function renderReader(focus = false) {
   const { parts, lines } = readingContent(scene, book.mode === 'manual');
   const step = run.dialogueStep ?? 0;
   const prose = parts.flatMap(part => part.text == null ? [] : [part.text]);
-  const next = rule?.routes ? element('div', { class: 'actions end reader-next' }, roll) : choiceList.length || roll ? element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList) : element('div', { class: 'actions end reader-next' }, button('Volver a la biblioteca', renderLibrary, 'primary'), button('Reiniciar partida', confirmRestart, 'quiet'));
+  const route = book.mode === 'manual' ? routeStatus(scene) : null;
+  const jump = ['manual', 'linked-special', 'unlinked'].includes(route) ? button('Ir a una sección', showSectionJump, 'secondary') : null;
+  const next = rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, jump) : choiceList.length || roll ?
+    element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList, jump) :
+    element('div', { class: 'actions end reader-next' }, jump, button('Volver a la biblioteca', renderLibrary, jump ? 'quiet' : 'primary'), button('Reiniciar partida', confirmRestart, 'quiet'));
   main.replaceChildren(element('div', { class: 'reader-layout' },
     element('div', { class: 'reader-top' }, button('← Biblioteca', renderLibrary, 'quiet'),
       element('div', { class: 'actions' }, button(audioEnabled ? 'Silenciar' : 'Activar sonido', toggleSound, 'quiet'),
-        book.reference?.length ? button('Guía', showReference, 'quiet') : null, button('Ficha', showSheet, 'secondary'))),
+        book.mode === 'manual' || book.reference?.length ? button('Guía', showReference, 'quiet') : null, button('Ficha', showSheet, 'secondary'))),
     sceneArt, element('article', { class: 'reading' }, element('p', { class: 'eyebrow' }, book.title), title, last,
       run.last?.automatic ? element('p', { class: 'route-result' }, run.last.label) : null,
       book.mode === 'manual' && prose.length ? element('div', { class: 'actions narration-tools' },
@@ -317,9 +333,25 @@ function renderReader(focus = false) {
 }
 
 function showReference() {
-  showDialog('Guía del libro', ...active.book.reference.map(section => element('details', { class: 'reference-section' },
+  showDialog('Guía del libro', active.book.mode === 'manual' ? button('Ir a una sección', showSectionJump) : null,
+    ...(active.book.reference ?? []).map(section => element('details', { class: 'reference-section' },
     element('summary', {}, section.title), ...section.text.map(line => element('p', {}, line)),
     ...section.images.map(path => cover(resolveMedia(path), { class: 'reference-art', alt: section.title })) )));
+}
+
+function showSectionJump() {
+  const { book } = active;
+  const form = element('form', { onsubmit: event => {
+    event.preventDefault();
+    if (changing || !active || active.book !== book) return;
+    const target = String(new FormData(event.currentTarget).get('section')).trim();
+    const next = jumpToSection(book, run, target);
+    if (next === run) return notify(target === run.scene ? 'Ya estás en esa sección.' : 'Ese número de sección no existe en este libro.');
+    dialog.close();
+    applyTurn(next);
+  } }, element('label', { class: 'field' }, 'Número de sección', element('input', { name: 'section', type: 'text', inputmode: 'numeric', pattern: '[0-9]+', required: true })),
+  element('button', { class: 'primary' }, 'Abrir sección'));
+  showDialog('Ir a una sección', element('p', {}, 'Escribe el número que obtuviste siguiendo las instrucciones del libro.'), form);
 }
 
 function toggleSound() {
@@ -339,10 +371,14 @@ function showSheet() {
   const form = element('form', { onsubmit: async event => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
-    const next = { ...run, endurance: Number(values.get('endurance')), gold: Number(values.get('gold')), notes: String(values.get('notes')), inventory: Array.from(new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))) };
-    if (![next.endurance, next.gold].every(value => Number.isSafeInteger(value) && value >= 0)) return notify('Usa números enteros en la ficha.');
+    const terms = key => [...new Set(String(values.get(key)).split(',').map(item => item.trim()).filter(Boolean))];
+    const skill = values.get('combatSkill');
+    const next = { ...run, endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
+      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: terms('inventory') };
+    if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }
-  } }, element('div', { class: 'stats' }, field('Resistencia', 'endurance', 'number'), field('Oro', 'gold', 'number')),
+  } }, element('div', { class: 'stats' }, field('Resistencia', 'endurance', 'number'), field('Oro', 'gold', 'number'), field('Destreza de combate', 'combatSkill', 'number')),
+    element('label', { class: 'field' }, 'Disciplinas (separadas por comas)', element('input', { name: 'disciplines', value: (run.disciplines ?? []).join(', '), maxlength: 2000 })),
     element('label', { class: 'field' }, 'Inventario (separado por comas)', element('input', { name: 'inventory', value: run.inventory.join(', '), maxlength: 3000 })),
     element('label', { class: 'field' }, 'Notas', element('textarea', { name: 'notes', rows: 4, maxlength: 8000 }, run.notes)),
     element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Guardar ficha'), button('Exportar partida', exportRun, 'secondary'), button('Restaurar partida', pickRun, 'secondary')));
@@ -353,6 +389,7 @@ function showSheet() {
       dialog.close();
       chance({ routes: null });
     }, 'quiet') : null,
+    button('Registrar ronda', showCombatRound),
     element('details', {}, element('summary', {}, 'Efectos de combate'), element('div', { class: 'actions combat-previews' },
       Object.entries(combatEffects).map(([id, { label }]) => button(label, () => {
         if (!settings.volume.efectos) return notify('Sube el volumen de Efectos en Ajustes.');
@@ -363,54 +400,87 @@ function showSheet() {
     book.license ? element('details', {}, element('summary', {}, 'Licencia de la edición'), element('p', {}, book.license)) : null, button('Reiniciar partida', confirmRestart, 'quiet'));
 }
 
+function showCombatRound() {
+  const current = run.combat?.scene === run.scene ? run.combat : null;
+  const number = (name, label, value) => element('label', { class: 'field' }, label,
+    element('input', { type: 'number', name, value, required: true, min: 0, inputmode: 'numeric' }));
+  const form = element('form', { onsubmit: async event => {
+    event.preventDefault();
+    const submit = event.submitter;
+    if (submit.disabled) return;
+    submit.disabled = true;
+    const values = new FormData(event.currentTarget);
+    try {
+      const next = applyCombatRound(run, ...['enemy', 'received', 'dealt'].map(name => Number(values.get(name))));
+      await commit(next);
+      run = next;
+      renderReader();
+      showCombatRound();
+      notify(`Ronda registrada. Tu resistencia: ${next.endurance}. Rival: ${next.combat.enemy}.`);
+      const effect = next.combat.received ? 'damage' : next.combat.dealt ? 'hit' : null;
+      if (audioEnabled && effect) await playEffect(combatAsset(effect), settings.volume.efectos);
+    } catch (error) { report(error); } finally { submit.disabled = false; }
+  } }, number('enemy', 'Resistencia del rival antes de la ronda', current?.enemy),
+  number('received', 'Tu pérdida de resistencia', 0), number('dealt', 'Pérdida de resistencia del rival', 0),
+  element('button', { class: 'primary' }, 'Aplicar pérdidas'));
+  showDialog('Registrar ronda', element('p', {}, `Tu resistencia actual es ${run.endurance}. Usa las pérdidas que indique la edición.`), form);
+}
+
 function editSceneMedia() {
-  const { book, media } = active;
+  const data = active;
+  const { book } = data;
   const id = run.scene;
+  const lines = readingContent(book.scenes[id], true).lines;
+  const fileField = (name, label, image = false) => element('label', { class: 'field' }, label,
+    element('input', { name, type: 'file', accept: image ? '.avif,.webp,.png,.jpg,.jpeg' : '.mp3,.m4a,.ogg,.wav' }));
   const form = element('form', { onsubmit: async event => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const files = ['image', ...categories].map(key => [key, formData.get(key)]).filter(([, file]) => file?.size);
+    const message = formData.get('message');
+    const files = ['image', ...categories, 'portrait', 'voice'].map(key => [key, formData.get(key)]).filter(([, file]) => file?.size);
     if (!files.length) return notify('Selecciona una imagen o un audio.');
-    const pathFor = key => `personal/${id}/${key}`;
-    const scene = { ...book.scenes[id], audio: [...(book.scenes[id].audio ?? [])] };
-    const nextMedia = { ...media };
-    for (const [key, file] of files) {
-      const allowed = key === 'image' ? ['image/avif', 'image/webp', 'image/jpeg', 'image/png'] : ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/ogg', 'audio/wav', 'audio/x-wav'];
-      if (!allowed.includes(file.type) || file.size > 32 * 1024 * 1024) return notify('Usa imágenes PNG/JPEG/WebP/AVIF o audio MP3/M4A/OGG/WAV de hasta 32 MiB por archivo.');
-      const path = pathFor(key);
-      try { nextMedia[path] = { bytes: new Uint8Array(await file.arrayBuffer()), type: file.type }; }
-      catch (error) { report(error); return; }
-      if (key === 'image') scene.image = path;
-      else {
-        scene.audio = scene.audio.filter(clip => clip.src !== path);
-        const loop = key === 'ambiente' || key === 'musica';
-        scene.audio.push({ src: path, category: key, loop, frequency: String(formData.get('frequency')) });
-      }
-    }
-    const updated = { book: { ...book, scenes: { ...book.scenes, [id]: scene } }, media: nextMedia };
+    const submit = event.submitter;
+    if (submit?.disabled) return;
+    if (submit) submit.disabled = true;
     try {
+      let updated = data;
+      for (const [key, file] of files) {
+        if (file.size > 32 * 1024 * 1024) throw new Error('Cada imagen o audio puede ocupar hasta 32 MiB.');
+        const kind = key === 'portrait' || key === 'voice' ? `${key}-${message}` : key;
+        updated = addAttachment(updated, id, { kind, bytes: new Uint8Array(await file.arrayBuffer()), type: file.type, frequency: formData.get('frequency') });
+      }
       await save('books', book.id, updated);
       installed.set(book.id, updated);
-      await openBook(book.id);
+      if (active === data) await openBook(book.id);
       notify('Escena personalizada en este dispositivo.');
-    } catch (error) { report(error); }
-  } }, ...['image', ...categories].map(key => element('label', { class: 'field' }, key === 'image' ? 'Ilustración' : names[key],
-    element('input', { name: key, type: 'file', accept: key === 'image' ? '.avif,.webp,.png,.jpg,.jpeg' : '.mp3,.m4a,.ogg,.wav' }))),
+    } catch (error) { report(error); } finally { if (submit) submit.disabled = false; }
+  } }, fileField('image', 'Ilustración', true), categories.map(key => fileField(key, names[key])),
   element('label', { class: 'field' }, 'Repetición de voces y efectos', element('select', { name: 'frequency' },
     element('option', { value: 'entrada' }, 'Una vez por entrada'), element('option', { value: 'partida' }, 'Una vez por partida'), element('option', { value: 'siempre' }, 'Cada vez'))),
+  lines.length ? element('fieldset', {}, element('legend', {}, 'Conversación'),
+    element('label', { class: 'field' }, 'Mensaje', element('select', { name: 'message', 'aria-label': 'Mensaje' },
+      lines.map(({ speaker }, index) => element('option', { value: index }, `${index + 1} · ${speaker}`)))),
+    fileField('portrait', 'Retrato del mensaje', true), fileField('voice', 'Voz grabada del mensaje')) : null,
   element('button', { class: 'primary' }, 'Guardar recursos'));
   showDialog('Personalizar escena', form);
 }
 
-function exportRun() {
-  const blob = new Blob([JSON.stringify({ version: 1, book: active.book.id, run }, null, 2)], { type: 'application/json' });
+function download(filename, blob) {
   const url = URL.createObjectURL(blob);
-  element('a', { download: `${active.book.id}-partida.json`, href: url }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const link = element('a', { download: filename, href: url, hidden: true });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function exportRun() {
+  download(`${active.book.id}-partida.json`, new Blob([JSON.stringify({ version: 2, book: active.book.id, run }, null, 2)], { type: 'application/json' }));
 }
 
 function pickRun() {
   const book = active.book;
+  const edition = run.edition;
   const picker = element('input', { type: 'file', accept: '.json' });
   picker.addEventListener('change', async () => {
     const [file] = picker.files;
@@ -418,12 +488,15 @@ function pickRun() {
     try {
       if (file.size > 1024 * 1024) throw new Error('El archivo de partida excede 1 MiB.');
       const backup = JSON.parse(await file.text());
-      if (backup.version !== 1 || backup.book !== book.id || !validRun(book, backup.run)) throw new Error('La partida no corresponde a esta edición o tiene un formato inválido.');
+      if (backup.book !== book.id || !validRun(book, backup.run) ||
+          !(backup.version === 1 || (backup.version === 2 && backup.run.edition === edition))) throw new Error('La partida no corresponde a esta edición o tiene un formato inválido.');
       showDialog('¿Restaurar esta partida?', element('p', {}, 'La copia seleccionada reemplazará el progreso guardado para este libro.'), button('Restaurar', async () => {
         try {
-          await commit(backup.run);
+          if (active?.book !== book) return;
+          const next = { ...backup.run, edition };
+          await commit(next);
           stopAudio();
-          run = backup.run;
+          run = next;
           dialog.close();
           renderReader(true);
           updateAudio();
@@ -437,7 +510,7 @@ function pickRun() {
 function confirmRestart() {
   showDialog('¿Reiniciar esta partida?', element('p', {}, 'Volverás al comienzo y se borrará el progreso de esta partida.'), button('Reiniciar', async () => {
     try {
-      const next = newRun(active.book);
+      const next = { ...newRun(active.book), edition: run.edition };
       await commit(next);
       stopAudio();
       run = next;
@@ -446,6 +519,48 @@ function confirmRestart() {
       updateAudio();
     } catch (error) { report(error); }
   }, 'primary'));
+}
+
+const backupBooks = () => new Map([...installed, ['demo', { book: demo, media: {} }]]);
+
+async function exportBackup() {
+  try {
+    await saveQueue;
+    download('senderos-kai-respaldo.zip', await makeBackup(backupBooks(), await savedRuns(), settings));
+    notify('Respaldo listo para guardar.');
+  } catch (error) { report(error); }
+}
+
+function pickBackup() {
+  const picker = element('input', { type: 'file', accept: '.zip,application/zip' });
+  picker.addEventListener('change', async () => {
+    const [file] = picker.files;
+    if (!file) return;
+    try {
+      const { records, skipped, settings: restored } = await readBackup(file, backupBooks());
+      const skippedTitles = skipped.map(id => catalog.find(item => item.id === id)?.title ?? installed.get(id)?.book.title ?? id);
+      showDialog('¿Restaurar respaldo?',
+        element('p', {}, records.length === 1 ? 'Se reemplazarán los ajustes y los datos de un libro o aventura.' :
+          `Se reemplazarán los ajustes y los datos de ${records.length} libros o aventuras.`),
+        skipped.length ? element('p', {}, `Importa la edición correspondiente y vuelve a seleccionar el respaldo para recuperar estos libros: ${skippedTitles.join(', ')}.`) : null,
+        button('Confirmar restauración', async event => {
+          const confirm = event.currentTarget;
+          confirm.disabled = true;
+          try {
+            await saveQueue;
+            await restoreRecords(records, restored);
+            for (const { id, data } of records) if (data) installed.set(id, data);
+            settings = restored;
+            if (!settings.sound) audioEnabled = false;
+            document.documentElement.dataset.textSize = settings.textSize;
+            dialog.close();
+            renderLibrary();
+            notify('Respaldo restaurado.');
+          } catch (error) { report(error); } finally { confirm.disabled = false; }
+        }, 'primary'));
+    } catch (error) { report(error); }
+  }, { once: true });
+  picker.click();
 }
 
 function showSettings() {
@@ -460,13 +575,22 @@ function showSettings() {
       settings.diceAnimation = event.target.checked;
       save('settings', 'preferences', settings).catch(report);
     } }), 'Animar los dados'),
+    element('label', { class: 'field' }, 'Tamaño de lectura', element('select', { 'aria-label': 'Tamaño de lectura', onchange: event => {
+      settings.textSize = event.target.value;
+      document.documentElement.dataset.textSize = settings.textSize;
+      save('settings', 'preferences', settings).catch(report);
+    } }, Object.entries({ normal: 'Normal', grande: 'Grande', 'muy-grande': 'Muy grande' }).map(([value, label]) =>
+      element('option', { value, selected: settings.textSize === value }, label)))),
+    element('fieldset', {}, element('legend', {}, 'Respaldo personal'),
+      element('p', {}, 'Guarda tus partidas, ajustes y recursos personales. Conserva también los archivos de los libros para restaurar la biblioteca.'),
+      element('div', { class: 'actions' }, button('Exportar respaldo', exportBackup), button('Restaurar respaldo', pickBackup))),
     element('p', {}, offlineReady ? 'La app está preparada para abrirse sin conexión.' : 'Abre la app con conexión para preparar la copia local.'),
     localBooks.length ? element('div', { class: 'stored-books' }, element('h3', {}, 'Archivos en este dispositivo'), localBooks) : null,
     button('Instalar app', showInstall, 'secondary'));
 }
 
 function confirmRemoval(book) {
-  showDialog('¿Quitar la copia local?', element('p', {}, `Se eliminarán los archivos de «${book.title}». Tu partida quedará guardada en este dispositivo.`),
+  showDialog('¿Quitar la copia local?', element('p', {}, `Se eliminarán los archivos y recursos personalizados de «${book.title}». Tu partida quedará guardada en este dispositivo.`),
     button('Quitar copia', async () => {
       try {
         await remove('books', book.id);
@@ -516,7 +640,15 @@ filePicker.addEventListener('change', async () => {
             if (batch && target && installed.has(target.id)) { skipped++; continue; }
             notify(`Guardando ${target?.title ?? file.name}…`);
             const data = await importBook(file, target);
-            if (batch && installed.has(data.book.id)) { skipped++; continue; }
+            const existing = installed.get(data.book.id);
+            if (existing) {
+              if (!batch && await editionFingerprint(existing.book) !== await editionFingerprint(data.book)) {
+                throw new Error('Ya hay otra edición guardada con el mismo identificador. Exporta tu respaldo y quita la copia anterior desde Ajustes para cambiar de edición.');
+              }
+              if (!batch) lastId = data.book.id;
+              skipped++;
+              continue;
+            }
             await save('books', data.book.id, data);
             installed.set(data.book.id, data);
             saved++;
@@ -532,7 +664,7 @@ filePicker.addEventListener('change', async () => {
       renderLibrary();
     }
     if (errors.length) notify(`${saved ? `${saved} guardados. ` : ''}${errors[0]}${errors.length > 1 ? ` (${errors.length} errores)` : ''}`);
-    else notify(batch ? `${saved} guardados${skipped ? ` · ${skipped} ya estaban instalados` : ''}.` : 'Libro guardado en este dispositivo.');
+    else notify(batch ? `${saved} guardados${skipped ? ` · ${skipped} ya estaban instalados` : ''}.` : skipped ? 'Se abrió la copia guardada en este dispositivo.' : 'Libro guardado en este dispositivo.');
   } finally { importing = false; }
 });
 
@@ -541,8 +673,9 @@ if ('serviceWorker' in navigator) {
 }
 
 try {
-  const [books, preferences] = await Promise.all([list('books'), load('settings', 'preferences')]);
+  const [books, stored] = await Promise.all([list('books'), load('settings', 'preferences')]);
   for (const data of books) installed.set(data.book.id, data);
-  if (preferences) settings = { sound: Boolean(preferences.sound), diceAnimation: preferences.diceAnimation !== false, volume: { ...initialSettings.volume, ...preferences.volume } };
+  settings = preferences(stored);
+  document.documentElement.dataset.textSize = settings.textSize;
 } catch (error) { report(error); }
 renderLibrary();

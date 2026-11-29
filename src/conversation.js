@@ -21,7 +21,7 @@ export function readingContent(scene, detectSpeech = false) {
     let group = parts.at(-1);
     if (!group?.chat) { group = { chat: [] }; parts.push(group); }
     group.chat.push(lines.length);
-    lines.push(line);
+    lines.push({ ...line, ...scene.chatMedia?.[lines.length] });
   };
   for (const [index, text] of scene.text.entries()) {
     const speech = !authored.length && detectSpeech ? directSpeech(text, scene.text[index - 1]) : null;

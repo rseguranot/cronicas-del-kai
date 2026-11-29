@@ -92,3 +92,15 @@ La versión publicada se probó con Chromium y WebKit en tamaños de móvil. Se 
 La biblioteca de ambiente incluye ocho nuevos pares de imágenes y sonidos reutilizables. Son detalles originales de fantasía para pasos sobre grava, cuerda, polvo de caída, cascos, gritos no verbales, gruñidos, salpicaduras y hielo. Las imágenes se generaron juntas en una lámina y se recortaron para la app. El lector aplica un efecto principal al entrar en una sección y reserva el silencio explícito para los pasajes donde el texto lo indica. Las coincidencias son orientativas y el inventario permite revisar las escenas con varias señales o con necesidades de retratos, voces e ilustraciones específicas.
 
 Se añadieron doce capas de luz originales generadas en una lámina de ambientes genéricos sin personajes. Para las secciones con arte contextual, la app combina la capa, el fondo y un encuadre estable para cada sección. Cuando identifica dos señales, el efecto secundario entra después y con menor volumen. El inventario registra ambas capas de audio y la composición aplicada. Los mensajes sin audio grabado emplean voces locales en español, con una selección estable por hablante cuando el sistema dispone de varias voces.
+
+### Recuperar la biblioteca y las partidas
+
+Desde **Ajustes → Exportar respaldo**, guarda un ZIP con las partidas, los ajustes y los archivos que agregaste a las escenas. En el otro dispositivo, importa primero los libros y después usa **Ajustes → Restaurar respaldo**. La restauración compara la huella de la edición antes de aplicar el progreso y la personalización. El paquete de libros y el respaldo personal son dos archivos distintos.
+
+Desde **Ficha → Personalizar escena**, agrega una ilustración, ambientes, música, efectos o voces. Cuando la escena contiene mensajes, elige uno para agregar su retrato y grabación. **Guía → Ir a una sección** permite escribir un número que indique la edición cuando un acertijo o una instrucción requiera un salto. **Ficha → Registrar ronda** aplica a la resistencia las pérdidas que indique la edición.
+
+El inventario ahora registra las tiradas, los destinos y la cobertura del grafo de enlaces. La clasificación de finales y saltos especiales se basa en indicios del texto. La ficha privada de cada sección indica los casos que requieren revisión manual, incluido el arte local, el habla descrita y las alternativas de sonido.
+
+`node scripts/smoke-release.mjs http://127.0.0.1:4173/` comprueba la colección de doce volúmenes, el combate, el salto por número y la restauración en un perfil nuevo sin conexión. Usa los ZIP privados ya recuperados y los perfiles móviles de Chromium y WebKit.
+
+Los paquetes desplegables se archivan por revisión en el prefijo privado `project/releases/`. Para recuperar una publicación anterior, descarga su ZIP y pásalo a `scripts/deploy-aws.ps1 -ArchivePath <archivo.zip> -Profile personal`. El script publica el paquete indicado y registra el trabajo confirmado de Amplify.
