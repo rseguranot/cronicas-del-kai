@@ -126,6 +126,12 @@ export function sceneForRun(book, run) {
   if (isCastillo(book)) return castilloScene(book, run, scene);
   if (isJungla(book)) return junglaScene(book, run, scene);
   if (isCaldero(book)) return calderoScene(run, scene);
+  if (book.id === 'ls-4' && book.mode === 'manual' && run.scene === '253' &&
+      sectionContains(book, '253', /rango de Guerrero del Kai/iu)) {
+    const destination = (run.disciplines?.length ?? 0) >= 8 ? '72' : '135';
+    return { ...scene, choices: scene.choices.filter(choice => choice.to === destination).map(choice =>
+      ({ ...choice, label: destination === '72' ? 'Dividir la compañía' : 'Decidir cómo escapar' })) };
+  }
   if (book.id === 'ls-4' && book.mode === 'manual' && run.scene === '95' &&
       sectionContains(book, '95', /mostrarle tu insignia/iu)) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '195' ?

@@ -670,6 +670,17 @@ function renderPreparation(focus) {
   const equipment = startingEquipment(book, guide);
   const firstRun = progress.get('ls-1');
   const secondRun = progress.get('ls-2');
+  const kaiVolume = book.mode === 'manual' && Number(book.id.match(/^ls-([2-5])$/u)?.[1]);
+  const previousId = kaiVolume && `ls-${kaiVolume - 1}`;
+  const previousRun = previousId && progress.get(previousId);
+  const previousBook = previousId && findBook(previousId)?.book;
+  const finishedPrevious = previousRun?.scene === '350' && previousRun.endurance > 0 &&
+    (!previousBook || completedVolume(previousBook, previousRun.scene) === book.id);
+  const learned = finishedPrevious ? guide.names.filter(name => previousRun.disciplines?.some(previous =>
+    previous.trim().localeCompare(name, 'es', { sensitivity: 'base' }) === 0)) : [];
+  const campaign = guide.count === 5 && learned.length >= guide.count && learned.length === previousRun.disciplines.length ?
+    element('input', { type: 'checkbox', name: 'keepDisciplines' }) : null;
+  const campaignCount = Math.min(guide.names.length, learned.length + 1);
   const previousStar = book.id === 'ls-2' && firstRun?.scene === '350' && firstRun.endurance > 0 ? firstRun.inventory?.find(item =>
     /^(?:colgante|medall[oó]n) de la estrella de cristal$/iu.test(item.trim())) : null;
   const previousSword = book.id === 'ls-3' && secondRun?.scene === '350' && secondRun.endurance > 0 ? secondRun.inventory?.find(item =>
@@ -678,6 +689,7 @@ function renderPreparation(focus) {
   const title = element('h1', { tabindex: '-1' }, intro ? 'Introducción' : 'Prepara tu personaje');
   const story = element('div', { class: 'story-text' }, guide.intro.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text)));
   const disciplineCount = guide.count ? element('p', { 'aria-live': 'polite' }, `0 de ${guide.count} seleccionadas`) : null;
+  const disciplineInstruction = guide.count ? element('p', {}, `Elige ${guide.count} disciplinas.`) : null;
   const masteryField = guide.names.some(name => hasMagnakaiMastery([name])) ? element('fieldset', { hidden: true, disabled: true },
     element('legend', {}, 'Maestría en el manejo de armas'),
     element('p', {}, 'Elige las tres armas que dominas.'),
@@ -687,10 +699,17 @@ function renderPreparation(focus) {
     element('input', { type: 'number', name, min: 0, required: true, value: initial, inputmode: 'numeric' }));
   const form = element('form', { class: 'character-setup', onchange: event => {
     const boxes = [...event.currentTarget.querySelectorAll('input[name="discipline"]')];
+    const inherited = campaign?.checked ? learned : [];
+    const limit = campaign?.checked ? campaignCount : guide.count;
+    if (event.target === campaign) {
+      for (const box of boxes) box.checked = inherited.includes(box.value);
+      disciplineInstruction.textContent = campaign.checked ? (campaignCount > learned.length ?
+        'Conservas tus disciplinas. Elige una más.' : 'Ya dominas todas las disciplinas del Kai.') : `Elige ${limit} disciplinas.`;
+    }
     const selected = boxes.filter(box => box.checked);
     if (disciplineCount) {
-      disciplineCount.textContent = `${selected.length} de ${guide.count} seleccionadas`;
-      for (const box of boxes) box.disabled = !box.checked && selected.length >= guide.count;
+      disciplineCount.textContent = `${selected.length} de ${limit} seleccionadas`;
+      for (const box of boxes) box.disabled = inherited.includes(box.value) || (!box.checked && selected.length >= limit);
     }
     if (masteryField) {
       masteryField.hidden = masteryField.disabled = !hasMagnakaiMastery(selected.map(box => box.value));
@@ -702,8 +721,10 @@ function renderPreparation(focus) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const disciplines = guide.names.length ? values.getAll('discipline') : String(values.get('discipline')).split(',');
-    const selected = [...new Set(disciplines.map(item => item.trim()).filter(Boolean))];
-    if (guide.count && selected.length !== guide.count) return notify(`Elige ${guide.count} disciplinas para iniciar la partida.`);
+    const continuing = campaign?.checked;
+    const selected = [...new Set([...(continuing ? learned : []), ...disciplines.map(item => item.trim()).filter(Boolean)])];
+    const limit = continuing ? campaignCount : guide.count;
+    if (limit && selected.length !== limit) return notify(`Completa la selección de ${limit} disciplinas.`);
     const masteries = values.getAll('magnakaiWeapon');
     if (masteryField && hasMagnakaiMastery(selected) && masteries.length !== 3) return notify('Elige las tres armas que dominas.');
     const gear = equipment ? values.getAll('gear').map(index => equipment.options[Number(index)]) : [];
@@ -716,13 +737,14 @@ function renderPreparation(focus) {
       combatSkill: Number(values.get('combatSkill')), endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       inventory: [...new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))] };
     if (changing) return;
-    const mastery = startingWeapon(book, selected);
+    const inheritedWeapon = continuing && learned.some(name => /^dominio en el manejo de armas$/iu.test(name)) ? previousRun.weaponMastery : null;
+    const mastery = inheritedWeapon ? null : startingWeapon(book, selected);
     const extras = [previousStar && values.has('keepStar') ? previousStar : null, carrySword].filter(Boolean);
     const inventory = extras.length ? [...new Set([...sheet.inventory, ...extras])] : sheet.inventory;
     const bonuses = masteryField ? magnakaiBonuses(selected) : { combatSkill: 0, endurance: 0 };
     const endurance = sheet.endurance + bonuses.endurance;
     const next = applySceneEntry(book, { ...run, ...sheet, inventory, combatSkill: sheet.combatSkill + bonuses.combatSkill,
-      endurance, initialEndurance: endurance, phase: 'story', disciplines: selected, weaponMastery: mastery?.weapon ?? null,
+      endurance, initialEndurance: endurance, phase: 'story', disciplines: selected, weaponMastery: inheritedWeapon ?? mastery?.weapon ?? null,
       ...(masteries.length ? { magnakaiMasteries: masteries } : {}),
       ...(book.id === 'ls-3' && firstRun?.visitedCemetery ? { visitedCemetery: true } : {}),
       ...(book.id === 'ls-3' && secondRun?.visitedRagadorn ? { visitedRagadorn: true } : {}) });
@@ -730,7 +752,8 @@ function renderPreparation(focus) {
       .then(() => { if (mastery && run === next) notify(`Arma que dominas: ${mastery.weapon}.`); });
   } },
   element('fieldset', {}, element('legend', {}, 'Disciplinas'),
-    guide.count ? element('p', {}, `Elige ${guide.count} disciplinas.`) : null, disciplineCount,
+    campaign ? element('label', { class: 'checkbox-field' }, campaign, 'Conservar las disciplinas de la aventura anterior') : null,
+    disciplineInstruction, disciplineCount,
     guide.names.length ? element('div', { class: 'discipline-options' }, guide.names.map(name =>
       element('label', { class: 'checkbox-field discipline-card' },
         element('input', { type: 'checkbox', name: 'discipline', value: name, 'aria-label': name }),
