@@ -22,6 +22,26 @@ function arrowsInQuiver(inventory) {
   return counts.length ? counts.reduce((total, count) => total + count, 0) : 6;
 }
 
+export function emptyQuiver(inventory) {
+  const remaining = inventory.filter(item => !arrows.test(item.trim()));
+  return carries(inventory, /^carcaj$/iu) ? [...remaining, '0 Flechas'] : remaining;
+}
+
+export function petardCount(inventory) {
+  return inventory.reduce((total, item) => {
+    const stack = petards.exec(item.trim());
+    return total + (stack ? quantity(stack) : 0);
+  }, 0);
+}
+
+export function spendPetard(inventory) {
+  const index = inventory.findIndex(item => {
+    const stack = petards.exec(item.trim());
+    return stack && quantity(stack) > 0;
+  });
+  return index < 0 ? inventory : removeSpecialObject(inventory, index);
+}
+
 export function startingArrows(inventory) {
   return carries(inventory, /^carcaj$/iu) ? [...inventory, '6 Flechas'] : inventory;
 }

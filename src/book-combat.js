@@ -190,14 +190,16 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const defense = run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()));
   const surprise = status.round === 0 ? encounter.surpriseBonus ?? 0 : 0;
   const influence = status.round >= (encounter.psychicPenaltyStart ?? 1) && !defense ? encounter.psychicPenalty ?? 0 : 0;
-  const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence;
-  const sunSword = encounter.sunSword && !encounter.unarmed && !encounter.forcedLance &&
+  const disarmed = status.round < (encounter.disarmedRounds ?? 0);
+  const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence +
+    (disarmed && !encounter.unarmed ? 4 : 0);
+  const sunSword = encounter.sunSword && !encounter.unarmed && !disarmed && !encounter.forcedLance &&
     run.inventory.some(item => /^(?:sommerswerd|espada del sol|espada de sommer)$/iu.test(item.trim()));
   const masteredSword = /^(?:espada(?: corta)?|espad[oó]n)$/iu.test(run.weaponMastery ?? '') &&
     run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const lanceMastery = /^lanza$/iu.test(run.weaponMastery ?? '') && run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const masteredWeapon = encounter.forcedLance ? lanceMastery : weaponMasteryReady(run);
-  const mastery = encounter.magnakai ? (sunSword ? 8 : 0) + encounter.mastery :
+  const mastery = encounter.magnakai ? (sunSword ? 8 : 0) + (disarmed ? 0 : encounter.mastery) :
     sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
   const alether = run.aletherTurn === run.turn ? 4 : 0;
   const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) + surprise + alether - penalty;

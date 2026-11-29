@@ -1,4 +1,35 @@
 const captions = {
+  7: 'Un carcaj vacío yace junto a las flechas enterradas en el nido',
+  10: 'Unas chispas amarillas iluminan la fisura y la bolsa en la arena',
+  21: 'Una luz roja atraviesa la rejilla más allá de los huevos gigantes',
+  23: 'Una escalera rota asciende hasta la brecha que dejó la torre',
+  35: 'El viajero concentra su voluntad frente a la esfera suspendida',
+  54: 'El viajero se aparta de la puerta encantada y vuelve a la escalera',
+  89: 'Las grietas del estrecho puente se distinguen sobre el torrente',
+  91: 'Un túnel corto conduce a una nidada entre ropas y fardos viejos',
+  97: 'La esfera sigue fuera de la fisura tras resistir la orden del viajero',
+  127: 'Una escalera con telarañas llega a una trampilla iluminada en verde',
+  137: 'La culebra se recoge y deja visible una abertura al fondo',
+  143: 'Una sombra flexible cruza las rocas a la entrada de la fisura',
+  150: 'Varios metros de escalera faltan bajo la muralla de Kazan-Oud',
+  164: 'Un único ojo amarillo brilla bajo la rejilla de la cámara',
+  170: 'La esfera estalla y el resplandor ilumina la entrada de la fisura',
+  183: 'Bajo el polvo de la losa aparece una serpiente grabada',
+  193: 'En el rellano, una losa cuadrada ocupa la entrada del túnel',
+  217: 'Un destello dorado cubre al viajero mientras la esfera pierde fuerza',
+  219: 'Un rayo rojo cae de la rejilla junto a un arma en el suelo',
+  243: 'El puente natural se rompe y los bloques caen al torrente',
+  246: 'La criatura queda suspendida con una llama amarilla bajo su cuerpo',
+  258: 'El reflejo verde alcanza la boca de la cueva, pero se pierde dentro',
+  260: 'Huevos gigantes se amontonan entre bultos y ropas desgarradas',
+  274: 'Un agujero diminuto revela la cerradura al pie de la puerta lisa',
+  289: 'La luz atraviesa las estalactitas hacia una cámara de piedra tallada',
+  301: 'El Hactaraton de un ojo se yergue junto al túnel de la cámara',
+  317: 'La Espada del Sol ilumina la arena frente a la esfera',
+  331: 'Una capa queda abandonada junto a la orilla vacía',
+  333: 'Una serpiente grabada queda entre un anaquel y dos túneles',
+  342: 'La esfera se detiene frente a la fisura y deforma el reflejo del lago',
+  348: 'La tormenta azota la escalera intacta que conduce a la cueva',
   1: 'Un bote cruza el escudo verde del lago Khor rumbo a Kazan-Oud',
   45: 'Las ratas gigantes se abalanzan por la arena de la bahía',
   76: 'El Lekhor arroja veneno mientras el viajero se aferra a su cuerpo',
@@ -43,11 +74,14 @@ export function castilloProduction(section) {
   const description = captions[section];
   if (!description) return null;
   const directory = 'media/scenes/ls-7';
+  const quiet = section === '331';
   const base = `${directory}/${section}`;
   const speeches = section === '1' ? ['Rimoah', 'Paido', 'Paido', 'Paido', 'Ardan', 'Ardan'] : [];
   return {
-    description, image: `${base}.jpg`, ambient: `${base}-ambient.mp3`,
-    music: `${base}-music.mp3`, effect: `${base}-effect.mp3`,
+    description, image: `${base}.jpg`, quiet,
+    ambient: quiet ? null : `${base}-ambient.mp3`,
+    music: quiet ? null : `${base}-music.mp3`,
+    effect: quiet ? null : `${base}-effect.mp3`,
     dialogue: speeches.map((speaker, index) => ({
       speaker, portrait: `${directory}/${speaker.toLowerCase()}-portrait.jpg`,
       voice: `${base}-voz-${index + 1}.mp3`

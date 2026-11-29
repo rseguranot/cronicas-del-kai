@@ -1,5 +1,5 @@
 import { advance } from './engine.js';
-import { castilloBowShot } from './castillo-rules.js';
+import { castilloBowShot, castilloSphereCheck } from './castillo-rules.js';
 import { junglaBrewCheck } from './jungla-rules.js';
 import { bowMasteryBonus, bowReady, spendArrow } from './magnakai-inventory.js';
 import { swampPhase } from './scene-rules.js';
@@ -143,6 +143,12 @@ export function scriptedChance(book, run) {
     const bonus = bowMasteryBonus(run);
     return { kind: 'castillo-bow', buttons: [{ bonus, label: bonus ? 'Disparar con Maestría en el Arco · +3' : 'Disparar una flecha' }] };
   }
+  if (castilloSphereCheck(book, run.scene)) {
+    const buttons = [{ bonus: 0, label: 'Ordenar a la esfera que se detenga' }];
+    if ((run.disciplines?.length ?? 0) >= 4) buttons.push({ bonus: 1, label: 'Usar el rango de Primado · +1' });
+    return { kind: 'castillo-sphere', buttons,
+      check: { threshold: 5, outcomes: ['La esfera resiste la orden', 'La esfera vacila'] } };
+  }
   if (junglaBrewCheck(book, run.scene)) {
     const bonus = (run.disciplines?.length ?? 0) >= 4 ? 3 : 0;
     return { kind: 'jungla-brew', buttons: [{ bonus, label: bonus ? 'Probar la Bor Brew como Primado · +3' : 'Probar la Bor Brew' }],
@@ -192,13 +198,13 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew') {
+  if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew' || rule.kind === 'castillo-sphere') {
     const result = raw + bonus;
     const outcome = Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
     const next = terminal ? { ...run, endurance: 0 } : advance(book, run, outcome);
     if (next === run) return null;
-    const success = rule.check.reverse || ['94', '96', '142'].includes(run.scene) ? outcome === 0 : outcome === 1;
+    const success = rule.check.reverse || (rule.kind === 'kalte-check' && ['94', '96', '142'].includes(run.scene)) ? outcome === 0 : outcome === 1;
     return { run: { ...next, last: { ...next.last, automatic: true, roll: result, success,
       label: rule.check.outcomes[outcome] } }, raw };
   }

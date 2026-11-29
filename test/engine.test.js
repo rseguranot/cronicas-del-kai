@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { demo } from './fixtures/branching-book.mjs';
-import { advance, cueKey, newRun, validateBook, validRun } from '../src/engine.js';
+import { jumpToSection } from '../src/navigation.js';
+import { advance, applyCombatRound, cueKey, newRun, validateBook, validRun } from '../src/engine.js';
 import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
@@ -111,6 +112,101 @@ test('El Caldero pide entregar un objeto especial si la Invitación excede el l�
   assert.ok(next.inventory.includes('Invitación'));
   assert.equal(advance(book, next, 0).scene, '274');
   assert.equal(acceptCalderoInvitation(book, next), next);
+});
+
+
+test('Castillo dirige la orden psíquica a sus dos desenlaces y gasta un Petardo en la huida', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '342', scenes: {
+    342: { text: [], choices: [{ to: '217', label: 'Pantalla' }, { to: '35', label: 'Control' }, { to: '143', label: 'Resistir' }] },
+    35: { text: ['Con el rango de Primado del Magnakai, puedes sumar 1 al número.'], choices: [
+      { to: '97', label: 'No cede' }, { to: '246', label: 'Vacila' }
+    ] },
+    97: { text: [], choices: [{ to: '10', label: 'Petardo' }, { to: '317', label: 'Espada' }, { to: '331', label: 'Resistir' }] },
+    143: { text: [], choices: [{ to: '10', label: 'Petardo' }, { to: '317', label: 'Espada' }, { to: '331', label: 'Resistir' }] },
+    10: { text: ['Tacha un Petardo.'], choices: [] },
+    246: { text: [], choices: [] }, 217: { text: [], choices: [] }, 317: { text: [], choices: [] }, 331: { text: [], choices: [] }
+  } };
+  const reader = { ...newRun(book), disciplines: ['Control Animal', 'Pantalla Psíquica', 'Concentración'],
+    inventory: ['3 Petardos'] };
+  assert.deepEqual(sceneForRun(book, reader).choices.map(({ to }) => to), ['217', '35']);
+  const attempt = advance(book, reader, 1);
+  const resisted = resolveScriptedRoll(book, attempt, 0, () => .49).run;
+  assert.equal(resisted.scene, '97');
+  assert.equal(advance(book, resisted, 0).inventory[0], '2 Petardos');
+  const primado = { ...attempt, disciplines: [...attempt.disciplines, 'Adivinación'] };
+  const success = resolveScriptedRoll(book, primado, 1, () => .49).run;
+  assert.equal(success.scene, '246');
+  assert.equal(success.last.roll, 5);
+  const withoutSkill = { ...reader, disciplines: [], inventory: [] };
+  assert.equal(advance(book, advance(book, withoutSkill, 0), 0).scene, '331');
+});
+
+test('Castillo protege del veneno con Medicina y deja recuperar el arma en el tercer asalto', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '219', scenes: {
+    219: { text: ['El arma se te cae de los dedos insensibles (pierdes 6 puntos de RESISTENCIA).',
+      'Hactaraton gigante: DESTREZA EN EL COMBATE 20 RESISTENCIA 45'], choices: [{ to: '21', label: 'Continuar' }] },
+    301: { text: ['Hactaraton gigante: DESTREZA EN EL COMBATE 22 RESISTENCIA 60'],
+      choices: [{ to: '91', label: 'Huir' }, { to: '21', label: 'Vencer' }] },
+    21: { text: [], choices: [] }, 91: { text: [], choices: [] }
+  } };
+  const original = { ...newRun(book), combatSkill: 19, endurance: 28,
+    disciplines: ['Maestría en el Manejo de Armas'], magnakaiMasteries: ['Daga', 'Arco', 'Lanza'], inventory: ['Daga'] };
+  const wounded = applySceneEntry(book, original);
+  assert.equal(wounded.endurance, 22);
+  const poison = combatEncounter(book, wounded);
+  const numbers = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 2]));
+  const first = resolveBookCombat(wounded, poison, numbers, { random: () => .49 });
+  assert.equal(first.bookCombat.last.difference, -5);
+  assert.equal(first.bookCombat.last.received, 4);
+  const second = resolveBookCombat(first, poison, numbers, { random: () => .49 });
+  const third = resolveBookCombat(second, poison, numbers, { random: () => .49 });
+  assert.equal(third.bookCombat.last.difference, 2);
+
+  let reader = { ...original, scene: '301', disciplines: ['Medicina'] };
+  const protectedEncounter = combatEncounter(book, reader);
+  for (let index = 0; index < 4; index++) {
+    assert.equal(combatStatus(reader, protectedEncounter).canEscape, false);
+    reader = resolveBookCombat(reader, protectedEncounter, numbers, { random: () => .49 });
+    assert.equal(reader.bookCombat.last.received, 2);
+  }
+  assert.equal(combatStatus(reader, protectedEncounter).canEscape, true);
+  const escaped = resolveBookCombat(reader, protectedEncounter, numbers, { escape: true, random: () => .49 });
+  assert.equal(escaped.bookCombat.last.dealt, 0);
+  assert.equal(advance(book, escaped, 0).scene, '91');
+});
+
+test('Medicina recupera un punto al dejar una sección sin combate y se aplica también en los saltos', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '16', scenes: {
+    16: { text: [], choices: [{ to: '61', label: 'Pasar' }] },
+    61: { text: [], choices: [{ to: '16', label: 'Volver' }] }
+  } };
+  const reader = { ...newRun(book), endurance: 18, initialEndurance: 20, disciplines: ['Medicina'] };
+  const next = advance(book, reader, 0);
+  assert.equal(next.endurance, 19);
+  assert.equal(jumpToSection(book, next, '16').endurance, 20);
+  const fought = applyCombatRound(reader, 10, 1, 2);
+  assert.equal(advance(book, fought, 0).endurance, 17);
+  // A fight at this scene in an earlier turn must not suppress healing on the current visit.
+  assert.equal(advance(book, { ...fought, turn: 2 }, 0).endurance, 18);
+});
+
+test('Castillo conserva la pista del mármol, consume la Llave de Oro y vacía el carcaj tras la caída', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '333', scenes: {
+    333: { text: ['La Llave desaparece.', 'Ves el número 123. Anota este número.'], choices: [] },
+    164: { text: [], choices: [{ to: '137', label: 'Control' }, { to: '7', label: 'Arco' }, { to: '301', label: 'Enfrentarte' }] },
+    7: { text: ['Tu Carcaj está vacío.'], choices: [] },
+    137: { text: [], choices: [] }, 301: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Llave de Oro', 'Arco', 'Carcaj', '6 Flechas'] };
+  const clue = applySceneEntry(book, run);
+  assert.equal(clue.castilloSerpentClue, true);
+  assert.ok(!clue.inventory.includes('Llave de Oro'));
+  const empty = advance(book, { ...clue, scene: '164' }, 0);
+  assert.equal(empty.scene, '7');
+  assert.deepEqual(empty.inventory, ['Arco', 'Carcaj', '0 Flechas']);
+  const novice = { ...clue, scene: '164', inventory: ['Carcaj', '5 Flechas'], disciplines: ['Control Animal'] };
+  assert.equal(advance(book, novice, 0).scene, '301');
+  assert.ok(advance(book, novice, 0).inventory.includes('0 Flechas'));
 });
 
 test('la poción curativa recupera hasta tres puntos sin exceder la resistencia inicial', () => {

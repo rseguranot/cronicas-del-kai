@@ -404,6 +404,11 @@ function shopFinds(prices, run) {
 }
 
 const castilloFinds = {
+  333: {
+    matches: /en un anaquel colgado del techo, hay una lanza y una estaca/iu,
+    items: [{ id: 'castillo:333:lanza', label: 'Guardar la Lanza', item: 'Lanza', weapon: true },
+      { id: 'castillo:333:estaca', label: 'Guardar la Estaca', item: 'Estaca', weapon: true }]
+  },
   271: {
     matches: /una llave de oro.+objeto especial/iu,
     items: [{ id: 'castillo:271:llave', label: 'Guardar la Llave de Oro', item: 'Llave de Oro', special: true }]

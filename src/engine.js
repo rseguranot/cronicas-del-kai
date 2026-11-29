@@ -4,6 +4,7 @@ import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, sceneForRun } from './scene-rules.js';
 import { characterGuide, magnakaiWeapons } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
+import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
 import { validPortholes } from './scene-portholes.js';
 import { brokenWeaponOptions, collectSceneRewards } from './scene-finds.js';
 
@@ -51,7 +52,7 @@ const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
 export function applyCombatRound(run, enemy, received, dealt) {
   if (![enemy, received, dealt].every(nonnegative)) throw new Error('Usa números enteros no negativos para registrar la ronda.');
   return { ...run, endurance: Math.max(0, run.endurance - received),
-    combat: { scene: run.scene, enemy: Math.max(0, enemy - dealt), received, dealt } };
+    combat: { scene: run.scene, turn: run.turn, enemy: Math.max(0, enemy - dealt), received, dealt } };
 }
 
 export function validRun(book, run) {
@@ -82,12 +83,15 @@ export function validRun(book, run) {
     (run.weaponLossTurn == null || (nonnegative(run.weaponLossTurn) && run.weaponLossTurn <= run.turn)) &&
     (run.backpackLost == null || typeof run.backpackLost === 'boolean') &&
     (run.baknarOil == null || typeof run.baknarOil === 'boolean') &&
+    (run.castilloSerpentClue == null || typeof run.castilloSerpentClue === 'boolean') &&
     (run.visitedCemetery == null || typeof run.visitedCemetery === 'boolean') &&
     (run.visitedRagadorn == null || typeof run.visitedRagadorn === 'boolean') &&
     (run.knowsPortBaxPassword == null || typeof run.knowsPortBaxPassword === 'boolean') &&
     (run.lightning == null || (nonnegative(run.lightning.turn) && run.lightning.turn <= run.turn &&
       nonnegative(run.lightning.value) && run.lightning.value <= 9)) &&
-    (run.combat == null || (Object.hasOwn(book.scenes, run.combat.scene) && [run.combat.enemy, run.combat.received, run.combat.dealt].every(nonnegative))) &&
+    (run.combat == null || (Object.hasOwn(book.scenes, run.combat.scene) &&
+      [run.combat.enemy, run.combat.received, run.combat.dealt].every(nonnegative) &&
+      (run.combat.turn == null || (nonnegative(run.combat.turn) && run.combat.turn <= run.turn)))) &&
     (run.bookCombat == null || (Object.hasOwn(book.scenes, run.bookCombat.scene) &&
       [run.bookCombat.turn, run.bookCombat.current, run.bookCombat.enemyEndurance, run.bookCombat.round,
         run.bookCombat.last?.value, run.bookCombat.last?.received, run.bookCombat.last?.dealt].every(nonnegative) &&
@@ -115,7 +119,7 @@ export function advance(book, run, index, random = Math.random) {
   const inventory = [...new Set([...rewarded.inventory, ...(outcome.take ?? [])])].filter(item => !(outcome.drop ?? []).includes(item));
   return applySceneEntry(book, {
     ...rewarded, scene: outcome.to, turn: run.turn + 1, inventory,
-    endurance: Math.max(0, run.endurance + (outcome.endurance ?? 0)),
+    endurance: Math.max(0, magnakaiEnduranceAfterPassage(book, run) + (outcome.endurance ?? 0)),
     gold: Math.max(0, rewarded.gold + (outcome.gold ?? (!check ? -(decision.payment ?? 0) : 0))),
     tableRoll: null,
     dialogueStep: 0,

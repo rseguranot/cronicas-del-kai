@@ -828,7 +828,9 @@ function renderReader(focus = false) {
     encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos ${encounter.deadlineGoal}.`) : null,
     prepared !== run ? button('Beber Alether · +4 de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
     run.aletherTurn === run.turn ? element('p', {}, 'Alether · +4 de destreza durante el combate') : null,
-    encounter.receivedMultiplier ? element('p', {}, 'Veneno del Lekhor · Daño recibido en combate ×3') : null,
+    encounter.poisonLabel ? element('p', {}, encounter.poisonLabel + ' · Daño recibido en combate ×' + encounter.receivedMultiplier) : null,
+    battle.round < (encounter.disarmedRounds ?? 0) && !encounter.unarmed ?
+      element('p', {}, 'Arma caída · −4 de destreza durante los dos primeros asaltos') : null,
     !battle.won && run.combatSkill != null && canUsePsychicSurge(run, encounter) ?
       button('Usar Acometida Psíquica · −2 de resistencia', () => performCombatRound(encounter, null, true), 'secondary') : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
@@ -978,6 +980,7 @@ function showSheet() {
     element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Guardar ficha'), button('Exportar partida', exportRun, 'secondary'), button('Restaurar partida', () => pickRun(), 'secondary')));
   showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
+    book.id === 'ls-7' && run.castilloSerpentClue ? element('p', {}, 'Pista de la serpiente · 123') : null,
     run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,
       !encounter?.unarmed && weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
     run.magnakaiMasteries?.length && hasMagnakaiMastery(run.disciplines ?? []) ?

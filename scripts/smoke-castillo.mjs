@@ -10,10 +10,10 @@ const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.tx
 const archive = local ? await readFile('.private/books/07meec.zip') : null;
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const sections = [1, 16, 30, 41, 45, 57, 61, 65, 70, 76, 82, 104, 108, 112, 117, 121, 135, 158, 173, 177, 190, 196, 203, 221, 225, 229, 234, 239, 251, 265, 271, 277, 283, 288, 296, 303, 325, 336];
+const sections = [1, 7, 10, 16, 21, 23, 30, 35, 41, 45, 54, 57, 61, 65, 70, 76, 82, 89, 91, 97, 104, 108, 112, 117, 121, 127, 135, 137, 143, 150, 158, 164, 170, 173, 177, 183, 190, 193, 196, 203, 217, 219, 221, 225, 229, 234, 239, 243, 246, 251, 258, 260, 265, 271, 274, 277, 283, 288, 289, 296, 301, 303, 317, 325, 331, 333, 336, 342, 348];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
-  return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])];
+  return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
 }))];
 const expected = await Promise.all(assets.map(async path =>
   createHash('sha256').update(await readFile('dist/' + path)).digest('hex')));
@@ -209,7 +209,7 @@ try {
   assert.equal((await saved()).endurance, beforeAttack.endurance - 2);
   await go(/usar acometida psíquica/iu, 190);
   await art(190);
-  assert.equal((await saved()).endurance, beforeAttack.endurance - 4);
+  assert.equal((await saved()).endurance, beforeAttack.endurance - 3);
   await go(/continuar/iu, 41);
   await go(/saltar sobre la superficie/iu, 177);
 
@@ -223,7 +223,7 @@ try {
   await go(/invisibilidad/iu, 70);
   await art(70);
   const afterEscape = await saved();
-  assert.equal(afterEscape.endurance, beforeEscape.endurance);
+  assert.equal(afterEscape.endurance, Math.min(beforeEscape.endurance + 1, beforeEscape.initialEndurance));
   assert.equal(afterEscape.bookCombat, beforeEscape.bookCombat);
   await restart();
   await setup(['Maestría en el Manejo de Armas', 'Acometida Psíquica', 'Invisibilidad'], gear);
@@ -291,6 +291,49 @@ try {
   await go(/introduciéndote en la fisura/iu, 16);
   await go(/iluminar el pasadizo con la linterna/iu, 61);
   await art(61);
+  await go(/examinar la puerta/iu, 274);
+  await art(274);
+  await go(/seguir sin .*llave/iu, 54);
+  await art(54);
+  await go(/continuar/iu, 193);
+  await go(/golpear la losa/iu, 183);
+  await art(183);
+  await button('Ficha').click();
+  await page.getByText('Pista de la serpiente · 123', { exact: true }).waitFor();
+  await button('Cerrar', page.getByRole('dialog')).click();
+  await go(/andando sobre la losa/iu, 277);
+  await go(/continuar/iu, 164);
+  await art(164);
+  await go(/preparar el arco/iu, 7);
+  assert.ok((await saved()).inventory.includes('0 Flechas'));
+  await go(/continuar/iu, 301);
+  await art(301);
+  await page.getByText('Veneno del Hactaraton · Daño recibido en combate ×2', { exact: true }).waitFor();
+  await preference(.99);
+  await round.click();
+  await page.getByText(/^Asalto 1 /u).waitFor();
+
+  await restart();
+  const petardGear = gear.map(label => label.source.startsWith('^Poción') ? /^3 petardos$/iu : label);
+  await setup(['Adivinación', 'Control Animal', 'Pantalla Psíquica'], petardGear);
+  await reachBeachFromWest();
+  await go(/evitar las piedras/iu, 104);
+  await go(/sacar tu arma/iu, 342);
+  await art(342);
+  assert.equal(await choice(/usar pantalla psíquica/iu).count(), 1);
+  await go(/usar control animal/iu, 35);
+  await art(35);
+  await preference(.49);
+  await button('Ordenar a la esfera que se detenga').click();
+  await scene(97).waitFor();
+  await art(97);
+  await go(/usar un petardo/iu, 10);
+  await art(10);
+  const beforeExplosion = await saved();
+  assert.ok(beforeExplosion.inventory.includes('2 Petardos'));
+  await go(/continuar/iu, 170);
+  await art(170);
+  assert.equal((await saved()).endurance, beforeExplosion.endurance - 4);
   assert.deepEqual(errors, []);
   console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);
 } finally {
