@@ -122,7 +122,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await scene(275).waitFor();
         await button('← Biblioteca').click();
         await button(`Opciones de ${book.title}`).click();
-        await button('Nueva partida').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
         await button('Reiniciar').click();
         await enterStory(book, true);
         await button('Usar Sexto sentido').click();
@@ -143,7 +143,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 176);
         await button('← Biblioteca').click();
         await button(`Opciones de ${book.title}`).click();
-        await button('Nueva partida').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
         await button('Reiniciar').click();
         await enterStory(book);
         await choices.last().click();

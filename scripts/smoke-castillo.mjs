@@ -115,7 +115,7 @@ try {
   const restart = async () => {
     await button('← Biblioteca').click();
     await button('Opciones de Muerte en el Castillo').click();
-    await button('Nueva partida').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
     await button('Reiniciar').click();
   };
   await restart();

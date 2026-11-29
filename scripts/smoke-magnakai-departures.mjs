@@ -159,7 +159,7 @@ try {
 
       await button('← Biblioteca').click();
       await options();
-      await button('Nueva partida').click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
       await button('Reiniciar').click();
       await prepare();
       await choice(second.label).click();

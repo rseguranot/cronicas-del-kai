@@ -101,7 +101,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.locator('[data-scene="85"]').waitFor();
     await button('← Biblioteca').click();
     await button('Opciones de Huida de la Oscuridad').click();
-    await button('Nueva partida').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
     await button('Reiniciar').click();
     await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
     await button('Preparar personaje').click();
