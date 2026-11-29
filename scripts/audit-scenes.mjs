@@ -51,7 +51,7 @@ try {
       const { characterGuide, startingEquipment } = await import('./src/character-setup.js');
       const { readerChoices, readingParagraph } = await import('./src/reader-choices.js');
       const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
-      const { reachableSections, routeStatus, routeTargets } = await import('./src/navigation.js');
+      const { reachableSections, readerPuzzle, routeStatus, routeTargets } = await import('./src/navigation.js');
       const { tableRule } = await import('./src/table-roll.js');
       const { completedVolume, sceneForRun } = await import('./src/scene-rules.js');
       const { scriptedChance } = await import('./src/scene-chance.js');
@@ -80,18 +80,21 @@ try {
         }
         const reported = !dialogue && mentionsSpeech(scene);
         const illustrationCount = Number(Boolean(scene.image)) + (scene.gallery?.length ?? 0);
-        const navigation = completedVolume(book, id) ? 'ending' : routeStatus(scene);
         const targets = routeTargets(scene);
         const effectRequired = production ? Boolean(production.effect) : !profile.quiet && profile.signals.length > 0;
         const emptySheet = { scene: id, turn: 0, inventory: [], disciplines: [], gold: 0, endurance: 20 };
         const scoredEncounter = scene.text.some(text => /^.+?:\s*destreza en el combate\s+\d+\s+resistencia\s+\d+$/iu.test(text));
         const automaticEncounter = Boolean(combatEncounter(book, emptySheet));
         const visible = sceneForRun(book, emptySheet);
+        const puzzle = readerPuzzle(book, id, visible);
+        const navigation = completedVolume(book, id) ? 'ending' :
+          puzzle ? (visible.choices?.length ? 'linked-special' : 'manual') : routeStatus(scene);
         const rule = tableRule(visible);
         const scripted = scriptedChance(book, emptySheet);
         const missingOutcomeMedia = rule?.routes || scripted ? targets.filter(target => !sceneProduction(book.id, target)) : null;
         const initial = readerChoices(visible.choices ?? [], emptySheet, guide.names);
-        const visiblePageDirections = [...initial.map(choice => choice.label), ...visible.text.map(readingParagraph)]
+        const spoken = readingContent(visible, true).lines.map(line => line.text);
+        const visiblePageDirections = [...initial.map(choice => choice.label), ...[...visible.text, ...spoken].map(readingParagraph)]
           .filter(text => /\b(?:p[aá]gina|secci[oó]n|apartado)\b.{0,15}\d+|\b(?:vas|pasar|contin[uú][ae]|dir[ií]gete|pasa|ve|regresa|vuelve)\s+(?:a|al|por|en)\s+(?:(?:el|la)\s+)?\d+\b/iu.test(text)).length;
         if (!scene.image && !profile.image) throw new Error(`La sección ${id} carece de recursos visuales.`);
         if (!profile.quiet && (!profile.ambient || !profile.music)) throw new Error(`La sección ${id} carece de ambiente o música.`);
@@ -104,7 +107,7 @@ try {
           dialogue: { turns: dialogue, reported, portraits, recordings, voice: dialogue ? 'local-device' : null },
           navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: variants.length ? 'automatic-inline' :
             scripted ? 'automatic' : rule ? (rule.routes ? 'automatic' : 'assisted') : null,
-            missingOutcomeMedia },
+            missingOutcomeMedia, puzzle: puzzle?.answers ? { outcomes: puzzle.answers, incorrectOutcome: puzzle.miss ?? null } : null },
           encounter: { scored: scoredEncounter, automatic: automaticEncounter },
           decisions: { filteredWithEmptySheet: initial.filter(choice => !choice.available).length, visiblePageDirections },
           review: [

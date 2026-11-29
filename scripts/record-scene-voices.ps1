@@ -83,6 +83,16 @@ if ($Volume -eq 'ls-2') {
     @{ File = '163-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'En todos mis años de mar, jamás he visto venir a los de Lakuri tan al norte. <break time="250ms"/> Deben de buscar algo de mucho valor.' }
     @{ File = '236-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '103%'; Body = 'Venid conmigo, señor. Necesito deciros algo en privado.' }
     @{ File = '326-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '124%'; Body = '¡Agarraos todos! ¡Nos vamos a estrellar contra su costado!' }
+    @{ File = '123-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'Venid, caballero. Salvamos un obstáculo. Aún tenemos que disponer el viaje de vuelta a Sommerlund.' }
+    @{ File = '126-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '111%'; Body = 'Estos papeles no fueron expedidos aquí. <break time="190ms"/> ¡Guardias! Llevad al forastero fuera.' }
+    @{ File = '130-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '89%'; Body = 'Todos necesitamos refugio esta noche. Entiendo que andéis corto de dinero. Permitidme invitaros.' }
+    @{ File = '130-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '93%'; Body = 'Posadero, una habitación para mi compañero. Aquí está la corona.' }
+    @{ File = '131-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '125%'; Body = '¡Cerradle el paso! ¡Que no llegue al puente!' }
+    @{ File = '135-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '98%'; Body = 'Allí, entre aquellos árboles, tenéis donde pasar la noche.' }
+    @{ File = '184-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'Me alegro de teneros con nosotros, Señor del Kai. Hoy habéis luchado por todos los que vamos a bordo.' }
+    @{ File = '222-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '91%'; Body = 'Mirad esa vasija y los trapos. Los encontré junto a las provisiones, empapados en aceite. <break time="240ms"/> Alguien ha prendido fuego a la bodega para que no lleguemos a Durenor.' }
+    @{ File = '222-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '122%'; Body = '¡Barco a la vista! ¡Por la proa, a babor!' }
+    @{ File = '294-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'Mirad esta cimitarra. La forjaron en Helgedad. Ningún hombre de Lakuri trabaja así el acero.' }
     @{ File = '108-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '92%'; Body = 'No fue un accidente... <break time="250ms"/> Vi a alguien...' }
     @{ File = '119-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '78%'; Body = 'Fueron... <break time="250ms"/> piratas.' }
     @{ File = '119-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '93%'; Body = 'Conozco ese modo de atacar. Son los piratas de Lakuri. <break time="270ms"/> Algo valioso debió traerlos tan lejos de sus islas.' }

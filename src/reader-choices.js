@@ -1,6 +1,6 @@
 const move = /\b(?:(?:antes|despu[eé]s) de pasar|(?:y|o|debes) pasar|pas(?:as?|ando)|repasa|vas|ve|v[eé]te|dir[ií]gete|acude|salta|contin[uú](?:a|as|ando)|sigue|rem[ií]tete|vuelve|regresa)\s+(?:(?:entonces|ahora|directamente|inmediatamente|de nuevo|otra vez|en (?:ese|tal) caso)\s+)*(?:(?:al|a\s+(?:la|el)|el|la|a|en\s+(?:la|el))\s+)?(?:(?:n[uú]mero|p[aá]gina|secci[oó]n|apartado|n[.°º]+)\s+(?:n(?:úm(?:ero)?|[.°º])\s*)?)?(\d{1,4})\b/giu;
 const page = /\b(?:(?:el|la)\s+)?(?:p[aá]gina|secci[oó]n|apartado)\s+(?:n(?:úmero|[.°º])\s*)?\d{1,4}\b/giu;
-const calculatedMove = /\b(?:pasa|ve|dir[ií]gete)\s+(?:a la|al)\s+(?:secci[oó]n|apartado|referencia|n[uú]mero|p[aá]gina|entrada)\s+(?:del mismo n[uú]mero|correspondiente al resultado|que (?:indican|lleva ese n[uú]mero|tenga (?:el mismo n[uú]mero que el total|la cifra resultante))|cuyo n[uú]mero (?:coincida con la respuesta|sea el de ese total)|de la respuesta)(?:[.]\s*\d{1,4}\b)?/giu;
+const calculatedMove = /\b(?:pasa|ve|dir[ií]gete)\s+(?:a la|al)\s+(?:secci[oó]n|apartado|referencia|n[uú]mero|p[aá]gina|entrada)\s+(?:d(?:el mismo|e ese) n[uú]mero|correspondiente al resultado|que (?:indican|lleva ese n[uú]mero|tenga (?:el mismo n[uú]mero que el total|la cifra resultante))|cuyo n[uú]mero (?:coincida con la respuesta|sea el de ese total)|de la respuesta)(?:[.]\s*\d{1,4}\b)?/giu;
 const fold = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 const capital = text => text ? text[0].toLocaleUpperCase('es') + text.slice(1) : text;
 const ranks = {

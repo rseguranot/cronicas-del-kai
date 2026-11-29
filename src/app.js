@@ -13,7 +13,7 @@ import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
 import { addAttachment } from './personal-media.js';
-import { jumpToSection, routeStatus } from './navigation.js';
+import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
 import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon } from './scene-finds.js';
@@ -523,6 +523,7 @@ function showConversation(indices, lines, scene, step) {
     const line = lines[index];
     const dialogue = production?.dialogue?.[index];
     const speaker = line.speaker === 'Interlocutor' ? dialogue?.speaker ?? line.speaker : line.speaker;
+    const spoken = readingParagraph(line.text);
     const portrait = resolveMedia(line.image ?? scene.character) ?? dialogue?.portrait;
     const playVoice = audio => {
       if (!settings.volume.voces) return notify('Sube el volumen de Voces en Ajustes.');
@@ -532,11 +533,11 @@ function showConversation(indices, lines, scene, step) {
     };
     return element('li', { class: `chat-message${line.side === 'right' ? ' chat-right' : ''}` },
       portrait ? cover(portrait, { class: 'chat-avatar' }) : element('span', { class: 'chat-avatar chat-avatar-generic', 'aria-hidden': 'true' }),
-      element('div', { class: 'chat-bubble' }, element('strong', {}, speaker), element('p', {}, line.text),
+      element('div', { class: 'chat-bubble' }, element('strong', {}, speaker), element('p', {}, spoken),
         button('Escuchar mensaje', () => {
           const audio = resolveMedia(line.audio);
           if (audio) playVoice(audio);
-          else readAloud([line.text], speaker);
+          else readAloud([spoken], speaker);
         }, 'quiet chat-listen'),
         dialogue?.voice ? button('Escuchar dramatización', () => playVoice(dialogue.voice), 'quiet chat-listen') : null));
   });
@@ -663,12 +664,14 @@ function renderReader(focus = false) {
   const qualifier = success == null ? '' : success ? 'Éxito · ' : 'Fallo · ';
   const last = result == null ? null : element('p', { class: `result${qualifier ? success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
   const scripted = scriptedChance(book, run);
+  const puzzleSpec = readerPuzzle(book, run.scene, scene);
   const rule = book.mode === 'manual' && !trial && !scripted ? tableRule(scene) : null;
   const roll = scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
     trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
     rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
   const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => {
     if (!choice.available || table === undefined || scripted) return false;
+    if (puzzleSpec?.hideMiss && scene.choices[choice.index].to === puzzleSpec.miss) return false;
     if (!battle) return true;
     if (encounter.afterRoll && rule?.routes) return false;
     const destination = scene.choices[choice.index].to;
@@ -684,8 +687,8 @@ function renderReader(focus = false) {
   const brokenWeapons = brokenWeaponOptions(book, run);
   const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
-  const puzzle = ['manual', 'linked-special'].includes(route) ? button('Resolver acertijo', showPuzzle, 'secondary') : null;
-  const referenceArt = resolveMedia(scene.referenceArt);
+  const puzzle = puzzleSpec ? button('Resolver acertijo', () => showPuzzle(puzzleSpec), 'secondary') : null;
+  const referenceArt = resolveMedia(scene.referenceArt ?? book.scenes[puzzleSpec?.imageScene]?.image);
   const recovered = battle?.won ? drinkCombatLaumspur(book, run, encounter) : run;
   const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': 'Combate' },
     element('p', {}, battle.enemy ? `${battle.enemy.name} · Resistencia ${battle.enemyEndurance}` : 'Has vencido.'),
@@ -699,14 +702,14 @@ function renderReader(focus = false) {
       ? button('Completar destreza en la ficha', showSheet, 'primary')
       : button('Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
   const next = outOfEndurance() ? element('div', { class: 'actions end reader-next' },
-    element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', confirmRestart, 'primary')) :
+    element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', () => confirmRestart(), 'primary')) :
     table === undefined ? element('p', { role: 'status' }, 'Preparando la tabla de combate…') :
     recoveryPending ? element('div', { class: 'actions end reader-next' }, button('Registrar resistencia inicial', showSheet, 'primary')) :
     sequel ? element('div', { class: 'actions end reader-next' },
       button(`Abrir ${sequel.title}`, () => prepare(sequel, 'read'), 'primary'),
       button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
     route === 'ending' ? element('div', { class: 'actions end reader-next' },
-      button('Reiniciar partida', confirmRestart, 'primary'),
+      button('Reiniciar partida', () => confirmRestart(), 'primary'),
       button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
     combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' },
       battle.won && encounter.afterRoll && rule?.routes ? roll : null, choiceList)) :
@@ -729,7 +732,7 @@ function renderReader(focus = false) {
     rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
     element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList, puzzle) :
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
-      element('div', { class: 'actions end reader-next' }, button('Volver a la biblioteca', () => renderLibrary('library'), 'primary'), button('Reiniciar partida', confirmRestart, 'quiet')));
+      element('div', { class: 'actions end reader-next' }, button('Volver a la biblioteca', () => renderLibrary('library'), 'primary'), button('Reiniciar partida', () => confirmRestart(), 'quiet')));
   const downloadable = catalog.find(item => item.id === book.id && !installed.has(book.id));
   main.replaceChildren(element('div', { class: 'reader-layout' },
     element('div', { class: 'reader-top' }, button('← Biblioteca', () => renderLibrary('library'), 'quiet'),
@@ -747,8 +750,8 @@ function renderReader(focus = false) {
         return text ? element('p', {}, text) : null;
       })),
       [ownArt && artwork, ...(scene.gallery ?? []).map(path => resolveMedia(path))].map(path => path ? cover(path, { class: 'reference-art', loading: 'lazy' }) : null),
-      step >= lines.length && referenceArt ? button('Ver los símbolos de la puerta', () =>
-        showDialog('Símbolos de la puerta', cover(referenceArt, { class: 'reference-art', alt: 'Secuencia de símbolos que falta completar' })), 'secondary') : null,
+      step >= lines.length && referenceArt ? button(puzzleSpec?.imageScene ? 'Ver el dibujo del acertijo' : 'Ver los símbolos de la puerta', () =>
+        showDialog('Ilustración del acertijo', cover(referenceArt, { class: 'reference-art', alt: 'Dibujo para resolver el acertijo' })), 'secondary') : null,
       step >= lines.length && finds.length ? element('div', { class: 'actions', role: 'group', 'aria-label': 'Hallazgos' },
         finds.map(find => button(find.label, () => claimFind(find.id), 'secondary'))) : null,
       step >= lines.length ? next : null)));
@@ -765,13 +768,13 @@ function showReference(data = active) {
     references.length ? null : element('p', {}, 'Consulta las instrucciones en el texto de cada sección.'));
 }
 
-function showPuzzle() {
+function showPuzzle(puzzle) {
   const { book } = active;
   const form = element('form', { onsubmit: event => {
     event.preventDefault();
     if (changing || !active || active.book !== book) return;
     const target = String(new FormData(event.currentTarget).get('answer')).trim();
-    const next = jumpToSection(book, run, target);
+    const next = answerPuzzle(book, run, puzzle, target);
     if (next === run) return notify('Revisa el resultado del acertijo.');
     dialog.close();
     applyTurn(next);
@@ -832,7 +835,7 @@ function showSheet() {
         playEffect(combatAsset(id), settings.volume.efectos).catch(report);
       }, 'secondary')))),
     book.original ? null : button('Personalizar escena', editSceneMedia, 'secondary'),
-    book.license ? element('details', {}, element('summary', {}, 'Licencia de la edición'), element('p', {}, book.license)) : null, button('Reiniciar partida', confirmRestart, 'quiet'));
+    book.license ? element('details', {}, element('summary', {}, 'Licencia de la edición'), element('p', {}, book.license)) : null, button('Reiniciar partida', () => confirmRestart(), 'quiet'));
 }
 
 function showCombatRound() {

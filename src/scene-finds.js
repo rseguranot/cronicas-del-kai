@@ -152,6 +152,12 @@ const fuegoFinds = {
     matches: /si ganas la pelea, puedes conservar la lanza/iu,
     items: [{ id: 'fuego:106:lanza', item: 'Lanza Mágica', special: true, automatic: true }]
   },
+  124: {
+    matches: /encuentras 42 coronas de oro, una espada corta y una daga/iu,
+    items: [{ id: 'fuego:124:coronas', label: 'Recoger las coronas', gold: 42, goldLimit: 50 },
+      { id: 'fuego:124:espada', label: 'Recoger la espada corta', item: 'Espada corta', weapon: true },
+      { id: 'fuego:124:daga', label: 'Recoger la daga', item: 'Daga', weapon: true }]
+  },
   196: {
     matches: /toma la espada del sol, lobo solitario/iu,
     items: [{ id: 'fuego:196:sommerswerd', item: 'Sommerswerd', special: true, automatic: true }]
@@ -182,6 +188,12 @@ const fuegoFinds = {
   329: {
     matches: /te entrega una bolsita con 10 coronas de oro/iu,
     items: [{ id: 'fuego:329:apuesta', gold: 10, automatic: true }]
+  },
+  331: {
+    matches: /encuentras una espada, una daga y 3 coronas de oro/iu,
+    items: [{ id: 'fuego:331:espada', label: 'Recoger la espada', item: 'Espada', weapon: true },
+      { id: 'fuego:331:daga', label: 'Recoger la daga', item: 'Daga', weapon: true },
+      { id: 'fuego:331:coronas', label: 'Recoger las coronas', gold: 3, goldLimit: 50 }]
   }
 };
 
@@ -218,6 +230,7 @@ function eligibleFinds(book, run) {
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
   return [...scene.items, ...trades].filter(find => !run.collectedFinds?.includes(find.id) &&
     (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
+    (find.goldLimit == null || run.gold < find.goldLimit) &&
     (!find.afterRoll || run.tableRoll != null) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (!find.backpack || run.backpackLost) &&
@@ -227,6 +240,10 @@ function eligibleFinds(book, run) {
 
 export function availableFinds(book, run) {
   return eligibleFinds(book, run).filter(find => !find.automatic).map(find => {
+    if (find.goldLimit != null) {
+      const amount = Math.min(find.gold, find.goldLimit - run.gold);
+      return { ...find, label: `Recoger ${amount} ${amount === 1 ? 'corona' : 'coronas'}` };
+    }
     if (!find.reducedPrice) return find;
     const price = Math.min(run.gold, -find.gold);
     return { ...find, label: price ? `${find.label} · ${price} ${price === 1 ? 'corona' : 'coronas'}` : `${find.label} gratis` };
@@ -236,7 +253,7 @@ export function availableFinds(book, run) {
 export function collectFind(book, run, id) {
   const find = eligibleFinds(book, run).find(candidate => candidate.id === id);
   if (!find) return run;
-  const gold = Math.max(0, run.gold + (find.gold ?? 0));
+  const gold = Math.min(find.goldLimit ?? Infinity, Math.max(0, run.gold + (find.gold ?? 0)));
   if (!Number.isSafeInteger(gold)) return run;
   const hasItem = find.item && run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'));
   const exchanged = find.trade ? run.inventory.indexOf(find.trade) : -1;

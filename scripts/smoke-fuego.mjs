@@ -274,6 +274,50 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     assert.equal(await stamina.inputValue(), '16');
     await button('Cerrar').click();
 
+    await resume(195, { gold: 0 });
+    await skipChat(1);
+    await choice(/explicar que no tienes oro/iu).waitFor();
+    assert.equal(await choice(/pagar 1 corona de peaje/iu).count(), 0);
+    await resume(195, { gold: 1 });
+    await skipChat(1);
+    await choice(/pagar 1 corona de peaje/iu).click();
+    await scene(249).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '0');
+    await button('Cerrar').click();
+    await resume(299, { inventory: ['Hacha', 'Lanza Mágica'] });
+    await skipChat(1);
+    await choice(/entregar la lanza m[aá]gica/iu).click();
+    await scene(118).waitFor();
+    await button('Ficha').click();
+    assert.equal(await inventory.inputValue(), 'Hacha');
+    await button('Cerrar').click();
+    await resume(124, { gold: 47, inventory: ['Espada', 'Estaca'] });
+    await button('Recoger 3 coronas').click();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '50');
+    await button('Cerrar').click();
+    assert.equal(await button('Recoger la espada corta').count(), 0);
+    assert.equal(await button('Recoger la daga').count(), 0);
+
+    await resume(128, { endurance: 20, combatSkill: 50, inventory: ['Sommerswerd'] });
+    await page.evaluate(() => { Math.random = () => .99; });
+    await button('Tirar para el próximo asalto').click();
+    await page.getByText('Has vencido.', { exact: true }).waitFor();
+    await page.locator('.choice').click();
+    await scene(237).waitFor();
+
+    await resume(101);
+    assert.equal(await page.locator('.choice').count(), 0);
+    await skipChat(2);
+    await page.locator('.choice').click();
+    await scene(222).waitFor();
+    await page.getByText('Capitán Kelman', { exact: true }).waitFor();
+    assert.equal(await page.locator('.choice').count(), 0);
+    await skipChat(2);
+    await choice(/seguirle/iu).waitFor();
+    await choice(/registrar r[aá]pidamente/iu).waitFor();
+
     await resume(91, { inventory: [], backpackLost: false });
     await button('Recoger la manta').click();
     await button('Recoger los 10 metros de cuerda').click();

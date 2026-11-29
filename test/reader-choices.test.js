@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { actionLabel, readerChoices, readingParagraph } from '../src/reader-choices.js';
-import { routeStatus } from '../src/navigation.js';
+import { answerPuzzle, readerPuzzle, routeStatus } from '../src/navigation.js';
 
 test('oculta el destino interno sin borrar números que sirven de pista', () => {
   assert.equal(readingParagraph('El número 65 está grabado. Pasa al número 90.'), 'El número 65 está grabado.');
@@ -43,6 +43,21 @@ test('distingue un acertijo calculado de una escena que solo menciona uno', () =
   assert.equal(routeStatus({ text: [clue], choices: [] }), 'manual');
   assert.equal(readingParagraph(clue), 'Suma las dos cifras.');
   assert.equal(routeStatus({ text: ['El acertijo está grabado bajo el número 7.'], choices: [{ to: '4' }] }), 'linked');
+});
+
+test('un acertijo del Kai lleva solo al desenlace previsto para la respuesta', () => {
+  const scene = { text: ['La puerta tiene una cerradura.'] };
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 58: scene, 67: scene, 98: scene, 275: scene } };
+  const run = { scene: '58', turn: 2 };
+  const puzzle = readerPuzzle(book, run.scene, scene);
+  assert.equal(puzzle.hideMiss, true);
+  assert.equal(answerPuzzle(book, run, puzzle, '67').scene, '67');
+  assert.equal(answerPuzzle(book, run, puzzle, '275').scene, '98');
+  const lock = { ...book, scenes: { 331: scene, 373: scene, 275: scene } };
+  const attempt = { ...run, scene: '331' };
+  const retryable = readerPuzzle(lock, attempt.scene, scene);
+  assert.equal(answerPuzzle(lock, attempt, retryable, '275'), attempt);
+  assert.equal(answerPuzzle(lock, attempt, retryable, '373').scene, '373');
 });
 
 test('evalúa combinaciones de disciplinas y de objetos en la ficha', () => {

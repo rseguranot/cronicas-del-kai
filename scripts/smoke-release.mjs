@@ -104,6 +104,32 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Nueva partida').click();
     await button('Reiniciar').click();
     await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
+    await button('Preparar personaje').click();
+    await page.getByText('0 de 5 seleccionadas', { exact: true }).waitFor();
+    for (const index of [0, 1, 2, 3, 4]) await disciplines.nth(index).check();
+    await button('Comenzar aventura').click();
+    await page.locator('[data-scene="1"]').waitFor();
+    await button('Usar Sexto sentido').click();
+    await page.locator('[data-scene="141"]').waitFor();
+    const resumeFirstVolume = async (scene, inventory) => {
+      await page.evaluate(async ({ scene, inventory }) => {
+        const { load, save } = await import('./src/storage.js');
+        const current = await load('runs', 'ls-1');
+        await save('runs', 'ls-1', { ...current, scene, inventory, dialogueStep: 0 });
+      }, { scene, inventory });
+      await page.reload();
+      await button('Continuar').click();
+      await page.locator(`[data-scene="${scene}"]`).waitFor();
+    };
+    await resumeFirstVolume('287', []);
+    assert.equal(await button('Abrirte paso con el hacha').count(), 0);
+    await resumeFirstVolume('287', ['Hacha']);
+    await button('Abrirte paso con el hacha').click();
+    await page.locator('[data-scene="330"]').waitFor();
+    await button('Ficha').click();
+    await button('Reiniciar partida').click();
+    await button('Reiniciar').click();
+    await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
     await page.evaluate(async () => {
       const { load, save } = await import('./src/storage.js');
       const prior = await load('runs', 'ls-1');

@@ -150,10 +150,22 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: run.gold >= 1 ? [{ to: '314', label: 'Pagar 1 corona por la habitación', gold: -1 }] :
         [{ to: '25', label: 'Entrar en la taberna' }] };
     }
-    if (run.scene === '307' && scene.choices?.some(choice => choice.to === '140' && /si a[uú]n lo tienes/iu.test(choice.label))) {
-      return { ...scene, choices: scene.choices.map(choice => choice.to === '140' ? {
+    const sealDestination = { 149: '223', 232: '223', 250: '223', 307: '140' }[run.scene];
+    if (sealDestination && scene.choices?.some(choice => choice.to === sealDestination && /mostrar(?:le|les)? el sello de hammerdal/iu.test(choice.label))) {
+      return { ...scene, choices: scene.choices.map(choice => choice.to === sealDestination ? {
         ...choice, label: 'Mostrar el Sello de Hammerdal', requires: ['Sello de Hammerdal']
       } : choice) };
+    }
+    if (run.scene === '195' && scene.choices?.map(choice => choice.to).join(',') === '249,50' &&
+        sectionContains(book, '195', /una corona de oro por pasajero/iu)) {
+      return { ...scene, choices: [run.gold > 0 ? { to: '249', label: 'Pagar 1 corona de peaje', gold: -1 } :
+        { to: '50', label: 'Explicar que no tienes oro' }] };
+    }
+    if (run.scene === '299' && scene.choices?.map(choice => choice.to).join(',') === '118,102' &&
+        /darle tu lanza m[aá]gica/iu.test(scene.choices[0].label)) {
+      const spear = run.inventory.find(item => /^lanza m[aá]gica$/iu.test(item.trim()));
+      return { ...scene, choices: spear ? [{ to: '118', label: 'Entregar la Lanza Mágica a Rhygar', drop: [spear] },
+        { to: '102', label: 'Conservar la Lanza Mágica' }] : [{ to: '118', label: 'Despedirte de Rhygar y entrar en el túnel' }] };
     }
     if (run.scene === '346' && scene.choices?.map(choice => choice.to).join(',') === '280,205' &&
         sectionContains(book, '346', /comida que te cuesta 1 corona/iu)) {
@@ -230,6 +242,12 @@ export function sceneForRun(book, run) {
       scene.choices?.some(choice => choice.to === '159' && /objetos que llevas en la mochila/iu.test(choice.label))) {
     return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '159' ? [choice] :
       hasBackpackItem(run) ? [{ ...choice, label: 'Ofrecerle algo de la mochila' }] : []) };
+  }
+  if (isFirstVolume(book) && run.scene === '287' &&
+      scene.choices?.some(choice => choice.to === '330' && /a golpe de hacha/iu.test(choice.label))) {
+    return { ...scene, choices: scene.choices.map(choice => choice.to === '330' ? {
+      ...choice, label: 'Abrirte paso con el hacha', requires: ['Hacha']
+    } : choice) };
   }
   if (isFirstVolume(book) && run.scene === '277') {
     return { ...scene, text: scene.text.map(text => text.replace(
