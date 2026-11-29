@@ -81,7 +81,15 @@ const captions = {
   129: 'La pasarela queda atrás, tendida sobre la grieta',
   201: 'Los hongos rotos dejan polvo sobre la roca',
   214: 'Una nube de esporas rosas ocupa el túnel',
-  309: 'Varias rampas de piedra comunican los niveles de la mina'
+  309: 'Varias rampas de piedra comunican los niveles de la mina',
+  22: 'Una tabla rota deja al descubierto la grieta de la pasarela',
+  99: 'La abertura de la pasarela queda muy por encima del fondo',
+  138: 'Una botella volcada queda junto al recodo de la rampa',
+  157: 'Un saliente de roca ofrece refugio al otro lado de la pasarela',
+  244: 'Las antorchas de la galería iluminan dos túneles',
+  250: 'Restos de la excavación quedan en el túnel de la derecha',
+  256: 'Las luces de los insectos delinean el otro extremo de la pasarela',
+  298: 'Se disipan las esporas y vuelve a quedar visible el túnel'
 };
 
 const speakers = {
@@ -120,9 +128,9 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '4', '48', '54', '95', '120', '162', '210', '239', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '4', '48', '54', '95', '120', '157', '162', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(section === '324' ? { effectAfterMeal: true } : {}),
-    ...(['192', '242'].includes(section) ? { musicOnce: true } : {}),
+    ...(['99', '192', '242'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null

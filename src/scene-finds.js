@@ -662,6 +662,23 @@ export function abismoBackpackSlots(inventory) {
   return backpackSlots(inventory) + inventory.filter(item => /^(?:pico|pala)$/iu.test(item.trim())).length;
 }
 
+export function maakenLossOptions(book, run) {
+  if (book.id !== 'ls-4' || book.mode !== 'manual' || run.scene !== '22' || run.maakenLossTurn === run.turn ||
+      !book.scenes['22']?.text.some(text => /uno de los objetos que llevabas cae por la grieta/iu.test(text))) return [];
+  const indexed = run.inventory.map((item, index) => ({ item, index }));
+  const pack = run.backpackLost ? [] : indexed.filter(({ item }) => abismoBackpackSlots([item]) > 0);
+  const options = pack.length ? pack : indexed.filter(({ item }) => isWeapon(item) && !specialObjects([item]).length);
+  return options.filter(({ item }, index) => options.findIndex(option => option.item === item) === index).map(option =>
+    ({ ...option, label: mealCount(option.item) > 1 ? `Perder una ración de «${option.item}»` : `Perder ${option.item}` }));
+}
+
+export function discardMaakenItem(book, run, index) {
+  if (!maakenLossOptions(book, run).some(option => option.index === index)) return run;
+  const inventory = run.inventory.map((item, at) => at !== index ? item :
+    mealCount(item) ? removeMealUnits(item, 1) : null).filter(Boolean);
+  return { ...run, inventory, maakenLossTurn: run.turn };
+}
+
 const abismoFinds = {
   7: {
     matches: /recuperas un cuerno de combate/iu,

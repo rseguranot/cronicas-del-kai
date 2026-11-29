@@ -8,7 +8,7 @@ import { characterGuide, magnakaiWeapons } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
 import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
 import { validPortholes } from './scene-portholes.js';
-import { brokenWeaponOptions, collectSceneRewards, junglaRemedyOptions } from './scene-finds.js';
+import { brokenWeaponOptions, collectSceneRewards, junglaRemedyOptions, maakenLossOptions } from './scene-finds.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
 const frequencies = ['entrada', 'partida', 'siempre'];
@@ -64,6 +64,10 @@ export function validRun(book, run) {
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
     (run.abismoInjuryTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoInjuryTurn) && run.abismoInjuryTurn <= run.turn)) &&
     (run.abismoRestTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoRestTurn) && run.abismoRestTurn <= run.turn)) &&
+    (run.maakenLossTurn == null || (book.id === 'ls-4' && nonnegative(run.maakenLossTurn) && run.maakenLossTurn <= run.turn)) &&
+    (run.desiertoConfiscation == null || (book.id === 'ls-5' && nonnegative(run.desiertoConfiscation.gold) &&
+      typeof run.desiertoConfiscation.backpackLost === 'boolean' && Array.isArray(run.desiertoConfiscation.inventory) &&
+      run.desiertoConfiscation.inventory.every(item => typeof item === 'string'))) &&
     (run.startingItemRoll == null || (book.id === 'ls-1' && nonnegative(run.startingItemRoll) && run.startingItemRoll <= 9)) &&
     (run.adgana == null || ([1, 2].includes(run.adgana.doses) && nonnegative(run.adgana.turn) && run.adgana.turn <= run.turn &&
       (run.adgana.roll == null || (nonnegative(run.adgana.roll) && run.adgana.roll <= 9 && nonnegative(run.adgana.loss) && run.adgana.loss <= 4)))) &&
@@ -129,7 +133,7 @@ export function validRun(book, run) {
 }
 
 export function advance(book, run, index, random = Math.random) {
-  if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || calderoInvitation(book, run) ||
+  if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || maakenLossOptions(book, run).length || calderoInvitation(book, run) ||
       junglaReward(book, run) || (isJungla(book) && junglaRemedyOptions(book, run).some(option => option.temple))) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];

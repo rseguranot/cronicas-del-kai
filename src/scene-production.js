@@ -3,6 +3,7 @@ import { junglaScenes } from './jungla-production.js';
 import { castilloProduction } from './castillo-production.js';
 import { kalteProduction, kalteProductionVariants } from './kalte-production.js';
 import { abismoProduction } from './abismo-production.js';
+import { desiertoScenes } from './desierto-production.js';
 
 const pilot = [
   'Sendero entre pinos humeantes y brasas al amanecer',
@@ -791,7 +792,7 @@ export function sceneProduction(bookId, section, outcome = null) {
   if (bookId === 'ls-3') return kalteProduction(section, outcome);
   if (bookId === 'ls-4') return abismoProduction(section);
   if (bookId === 'ls-7') return castilloProduction(section);
-  const arrival = bookId === 'ls-8' ? junglaScenes[section] : bookId === 'ls-9' ? calderoScenes[section] : null;
+  const arrival = bookId === 'ls-5' ? desiertoScenes[section] : bookId === 'ls-8' ? junglaScenes[section] : bookId === 'ls-9' ? calderoScenes[section] : null;
   if (arrival) {
     const directory = `media/scenes/${bookId}`;
     const base = `${directory}/${section}`;
@@ -800,8 +801,9 @@ export function sceneProduction(bookId, section, outcome = null) {
       ambient: arrival.quiet ? null : `${base}-ambient.mp3`,
       music: arrival.quiet ? null : `${base}-music.mp3`,
       effect: arrival.quiet ? null : `${base}-effect.mp3`,
+      effectAfterDialogue: arrival.effectAfterDialogue,
       dialogue: (arrival.speakers ?? []).map(([speaker, portrait], index) => ({
-        speaker, portrait: `${directory}/${portrait}-portrait.jpg`, voice: arrival.deviceVoice ? null : `${base}-voz-${index + 1}.mp3`
+        speaker, portrait: portrait ? `${directory}/${portrait}-portrait.jpg` : null, voice: arrival.deviceVoice ? null : `${base}-voz-${index + 1}.mp3`
       }))
     };
   }

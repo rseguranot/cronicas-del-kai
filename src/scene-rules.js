@@ -809,6 +809,11 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '176' && !run.desiertoConfiscation &&
+      sectionContains(book, '176', /te despojan de la mochila, de las armas, del dinero/iu)) {
+    return { ...run, inventory: [], gold: 0, backpackLost: true,
+      desiertoConfiscation: { inventory: [...run.inventory], gold: run.gold, backpackLost: Boolean(run.backpackLost) } };
+  }
   if (isCastillo(book)) return collectSceneRewards(book, applyCastilloEntry(book, run));
   if (isJungla(book)) {
     const next = applyJunglaEntry(book, run);
@@ -817,9 +822,10 @@ export function applySceneEntry(book, run) {
   }
   if (isCaldero(book)) return applyCalderoEntry(book, run);
   if (book.id === 'ls-4' && book.mode === 'manual') {
-    if (run.scene === '322' && run.endurance && run.abismoRestTurn !== run.turn &&
-        sectionContains(book, '322', /recobras 2 puntos de resistencia/iu)) {
-      return { ...run, endurance: Math.max(run.endurance, Math.min(run.endurance + 2, run.initialEndurance ?? Infinity)), abismoRestTurn: run.turn };
+    const recovery = { 157: 1, 322: 2 }[run.scene];
+    if (recovery && run.endurance && run.abismoRestTurn !== run.turn &&
+        sectionContains(book, run.scene, new RegExp(`recobras ${recovery} puntos? de resistencia`, 'iu'))) {
+      return { ...run, endurance: Math.max(run.endurance, Math.min(run.endurance + recovery, run.initialEndurance ?? Infinity)), abismoRestTurn: run.turn };
     }
     const injury = { 67: 1, 75: 2, 176: 3, 236: 4, 263: 4, 284: 3 }[run.scene];
     const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&

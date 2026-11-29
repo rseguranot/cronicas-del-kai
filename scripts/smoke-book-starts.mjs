@@ -191,10 +191,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 126);
         const cachedResources = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const ids = [1, 4, 7, 16, 19, 25, 30, 33, 37, 44, 48, 51, 54, 58, 63, 65, 67, 72, 75, 78, 84, 89, 92, 95,
-            102, 106, 114, 117, 120, 123, 126, 129, 132, 135, 141, 145, 154, 160, 162, 165, 169, 171, 176, 182, 192,
-            195, 196, 201, 205, 210, 211, 214, 217, 222, 227, 233, 236, 239, 242, 247, 253, 259, 263, 266, 269, 273, 278,
-            284, 287, 290, 292, 295, 301, 306, 309, 312, 315, 322, 324, 328, 332, 339, 345];
+          const ids = [1, 4, 7, 16, 19, 22, 25, 30, 33, 37, 44, 48, 51, 54, 58, 63, 65, 67, 72, 75, 78, 84, 89, 92,
+            95, 99, 102, 106, 114, 117, 120, 123, 126, 129, 132, 135, 138, 141, 145, 154, 157, 160, 162, 165, 169, 171,
+            176, 182, 192, 195, 196, 201, 205, 210, 211, 214, 217, 222, 227, 233, 236, 239, 242, 244, 247, 250, 253, 256,
+            259, 263, 266, 269, 273, 278, 284, 287, 290, 292, 295, 298, 301, 306, 309, 312, 315, 322, 324, 328, 332, 339, 345];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -212,7 +212,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 326);
+        assert.equal(cachedResources.length, 356);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -356,10 +356,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await page.getByText('Mochila · 7 de 8 espacios', { exact: true }).waitFor();
         await button('Cerrar', page.getByRole('dialog')).click();
         const light = engine === webkit ? 'Esfera de Fuego de Kalte' : 'Caja de Yescas';
-        await resumeAt(117, ['Antorcha', light]);
+        await resumeAt(117, ['Antorcha', light], 17);
         await button(engine === webkit ? 'Usar la Esfera de Fuego' : 'Encender otra Antorcha').click();
         await scene(22).waitFor();
         assert.deepEqual((await getRun(book.id)).inventory, engine === webkit ? ['Antorcha', light] : [light]);
+        assert.equal(await page.locator('.choice').count(), 0);
+        await button(engine === webkit ? 'Perder Antorcha' : 'Perder Caja de Yescas').click();
+        await page.locator('.choice').first().click();
+        await scene(157).waitFor();
+        assert.deepEqual((await getRun(book.id)).inventory, engine === webkit ? [light] : []);
+        assert.equal((await getRun(book.id)).endurance, 18);
         await resumeAt(117, ['Antorcha']);
         assert.equal(await button('Encender otra Antorcha').count(), 0);
         await page.evaluate(escaped => { Math.random = () => escaped ? .95 : 0; }, engine === webkit);
@@ -369,6 +375,26 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Pasar entre los hongos').click();
         await scene(65).waitFor();
         await button('Tirar para el próximo asalto').waitFor();
+        await context.setOffline(false);
+      } else if (book.number === 5) {
+        await page.locator('.choice').filter({ hasText: /rendir/iu }).click();
+        await scene(176).waitFor();
+        const captive = await getRun(book.id);
+        assert.equal(captive.gold, 0);
+        assert.deepEqual(captive.inventory, []);
+        assert.ok(captive.backpackLost);
+        assert.deepEqual(captive.desiertoConfiscation, { inventory: run.inventory, gold: run.gold, backpackLost: false });
+        await reopenOffline(book, 176);
+        const checked = await page.evaluate(async () => {
+          const { sceneProduction } = await import('./src/scene-production.js');
+          const assets = [1, 36, 104, 176].flatMap(id => {
+            const { image, ambient, music, effect } = sceneProduction('ls-5', String(id));
+            return [image, ambient, music, effect];
+          });
+          const responses = await Promise.all(assets.map(path => fetch(path)));
+          return responses.filter(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type'))).length;
+        });
+        assert.equal(checked, 16);
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

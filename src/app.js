@@ -21,7 +21,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, useJunglaRemedy } from './scene-finds.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, discardMaakenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, useJunglaRemedy } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
@@ -597,7 +597,9 @@ function updateAudio() {
   if (!production?.quiet && (active.book.mode === 'manual' || run.last?.combatEffect) &&
       !authored.some(clip => clip.category === 'efectos')) {
     const previousCombat = run.last?.combatEffect;
-    const effect = production?.effectAfterMeal && mealOptions(active.book, run).length ? null : production?.effect;
+    const pendingMeal = production?.effectAfterMeal && mealOptions(active.book, run).length;
+    const pendingSpeech = step < (production?.effectAfterDialogue ?? 0);
+    const effect = pendingMeal || pendingSpeech ? null : production?.effect;
     const primary = previousCombat || !production ? profile.effect : effect;
     const portholesRound = portholesOffer(active.book, run)?.last?.round;
     if (primary) layers.push({ src: primary, category: 'efectos', frequency: 'entrada',
@@ -1016,6 +1018,7 @@ function renderReader(focus = false) {
   const brokenWeapons = brokenWeaponOptions(book, run);
   const soakedPack = soakedPackOptions(book, run);
   const crushedPack = crushedKaltePackOptions(book, run);
+  const maakenItems = maakenLossOptions(book, run);
   const junglaObject = junglaReward(book, run);
   const specialReward = junglaObject ?? calderoInvitation(book, run);
   const rewardName = junglaObject ? junglaRewardName(book, run) : 'Invitación';
@@ -1097,6 +1100,11 @@ function renderReader(focus = false) {
       element('p', {}, 'Elige qué objeto de la mochila pierdes al cruzar la puerta.'),
       crushedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
         if (!changing) applyTurn(discardCrushedKalteObject(book, run, index));
+      }, 'secondary'))) :
+    maakenItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida en la pasarela' },
+      element('p', {}, 'Elige qué pierdes por la grieta antes de seguir.'),
+      maakenItems.map(({ label, index }) => button(label, () => {
+        if (!changing) applyTurn(discardMaakenItem(book, run, index));
       }, 'secondary'))) :
     extraWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Límite de armas' },
       element('p', {}, 'Puedes llevar dos armas. Elige cuál dejar aquí.'),
@@ -1238,6 +1246,8 @@ function showSheet() {
   showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
     book.id === 'ls-4' && !run.backpackLost ? element('p', {}, `Mochila · ${abismoBackpackSlots(run.inventory)} de 8 espacios`) : null,
+    book.id === 'ls-5' && run.desiertoConfiscation ? element('p', {},
+      ['Equipo confiscado', ...run.desiertoConfiscation.inventory, run.desiertoConfiscation.gold === 1 ? '1 corona' : `${run.desiertoConfiscation.gold} coronas`].join(' · ')) : null,
     book.id === 'ls-8' && run.junglaMoons ? element('p', {}, 'Cambio suelto · ' + run.junglaMoons + (run.junglaMoons === 1 ? ' luna' : ' lunas')) : null,
     book.id === 'ls-8' && run.junglaInfected ? element('p', {}, 'Herida infectada por korovax') : null,
     run.junglaBurnLoss != null ? element('p', {}, `Quemaduras · −${run.junglaBurnLoss} de destreza en combate`) : null,
