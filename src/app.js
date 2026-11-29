@@ -20,6 +20,7 @@ import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon, 
 import { mealOptions, takeMeal } from './scene-meals.js';
 import { applySceneEntry, completedVolume, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
+import { spinWheel, wheelOffer } from './scene-wheel.js';
 import { saveSceneMedia } from './offline-media.js';
 import { characterGuide, disciplineDescription, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
@@ -367,7 +368,7 @@ function performCombatRound(encounter, escapeIndex = null) {
     if (forced) {
       const destination = sceneForRun(active.book, round).choices.findIndex(choice => choice.to === forced);
       next = advance(active.book, round, destination);
-      if (next !== round) next.last = { ...next.last, roll: value, ...(received ? { combatEffect: 'damage' } : {}) };
+      if (next !== round) next.last = { ...next.last, roll: value, ...(received && !encounter.contestLoss ? { combatEffect: 'damage' } : {}) };
     }
   }
   return applyTurn(next, { dice: { value, sides: 10 } });
@@ -485,9 +486,15 @@ function updateAudio() {
     if (run.last?.combatEffect && production?.effect && production.effect !== primary) {
       layers.push({ src: production.effect, category: 'efectos', frequency: 'entrada', key: 'scene-after-combat', delay: 550, strength: .65 });
     }
+    if (wheelOffer(active.book, run)?.last && production?.effect) {
+      layers.push({ src: production.effect, category: 'efectos', frequency: 'entrada', key: `rueda-${run.wheel.spins ?? 1}` });
+    }
     if (!production && profile.secondary) layers.push({ src: profile.secondary, category: 'efectos', frequency: 'entrada', key: 'context-secondary', delay: 1550, strength: 0.5 });
     const fight = run.bookCombat?.turn === run.turn && run.bookCombat.scene === run.scene ? run.bookCombat : null;
-    if (fight) {
+    if (fight?.contestEndurance != null) {
+      const src = production?.effect;
+      if (src) layers.push({ src, category: 'efectos', frequency: 'entrada', key: `pulso-${fight.round}` });
+    } else if (fight) {
       const cues = [fight.last.dealt ? 'hit' : null, fight.last.received ? 'damage' : 'dodge'].filter(Boolean);
       for (const [index, cue] of cues.entries()) {
         layers.push({ src: combatAsset(cue), category: 'efectos', frequency: 'entrada',
@@ -624,6 +631,34 @@ function renderPreparation(focus) {
   if (focus) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
 }
 
+function renderWheel(book, wheel) {
+  const result = wheel.last;
+  const outcome = result?.multiplier ? (result.delta ? `Ganas ${result.delta} coronas.` : 'Acertaste con la bolsa llena.') :
+    result?.useToken ? 'Pierdes la ficha de plata.' :
+    result ? `Pierdes ${-result.delta} ${result.delta === -1 ? 'corona' : 'coronas'}.` : '';
+  const form = wheel.remaining > 0 && (wheel.token || run.gold > 0) ? element('form', {
+    class: 'actions', onsubmit: event => {
+      event.preventDefault();
+      if (changing) return;
+      const data = new FormData(event.currentTarget);
+      const token = event.submitter?.value === 'token';
+      const rawNumber = data.get('wheelNumber');
+      if (rawNumber === '') return notify('Elige un número del 0 al 9.');
+      const next = spinWheel(book, run, Number(rawNumber), token ? 1 : Number(data.get('wheelStake')), token);
+      if (next !== run) applyTurn(next, { dice: { value: next.tableRoll, sides: 10 } });
+    }
+  }, element('label', { class: 'field' }, 'Tu número',
+    element('input', { type: 'number', name: 'wheelNumber', value: result?.number ?? 0, min: 0, max: 9, required: true, inputmode: 'numeric' })),
+  run.gold > 0 ? element('label', { class: 'field' }, 'Coronas para apostar',
+    element('input', { type: 'number', name: 'wheelStake', value: 1, min: 1, max: run.gold, required: true, inputmode: 'numeric' })) : null,
+  run.gold > 0 ? element('button', { class: 'primary', type: 'submit', value: 'gold' }, 'Apostar coronas') : null,
+  wheel.token ? element('button', { class: 'secondary', type: 'submit', value: 'token', formnovalidate: true }, 'Jugar la ficha de plata') : null) : null;
+  return element('section', { class: 'reader-next', 'aria-label': 'Rueda de carro' },
+    form ? element('p', {}, 'Acertar paga 8 coronas por cada una apostada. Un número vecino paga 5. El 9 y el 0 son vecinos.') : null,
+    element('p', {}, `Llevas ${run.gold} coronas. Puedes ganar hasta ${wheel.remaining} más en la rueda.`),
+    result ? element('p', { role: 'status' }, `Elegiste ${result.number}. La bola cae en el ${result.value}. ${outcome}`) : null, form);
+}
+
 function renderReader(focus = false) {
   if (run.phase && run.phase !== 'story') return renderPreparation(focus);
   const { book } = active;
@@ -665,8 +700,9 @@ function renderReader(focus = false) {
   const qualifier = success == null ? '' : success ? 'Éxito · ' : 'Fallo · ';
   const last = result == null ? null : element('p', { class: `result${qualifier ? success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
   const scripted = scriptedChance(book, run);
+  const wheel = wheelOffer(book, run);
   const puzzleSpec = readerPuzzle(book, run.scene, scene);
-  const rule = book.mode === 'manual' && !trial && !scripted ? tableRule(scene) : null;
+  const rule = book.mode === 'manual' && !trial && !scripted && !wheel ? tableRule(scene) : null;
   const roll = scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
     trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
     rule ? button(rule.routes ? scene.rollAction ?? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
@@ -691,17 +727,18 @@ function renderReader(focus = false) {
   const puzzle = puzzleSpec ? button('Resolver acertijo', () => showPuzzle(puzzleSpec), 'secondary') : null;
   const referenceArt = resolveMedia(scene.referenceArt ?? book.scenes[puzzleSpec?.imageScene]?.image);
   const recovered = battle?.won ? drinkCombatLaumspur(book, run, encounter) : run;
-  const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': 'Combate' },
+  const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': encounter.contestLoss ? 'Pulso' : 'Combate' },
     element('p', {}, battle.enemy ? `${battle.enemy.name} · Resistencia ${battle.enemyEndurance}` : 'Has vencido.'),
-    element('p', {}, `Tu resistencia: ${run.endurance}`),
-    battle.last ? element('p', { role: 'status' }, `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
+    element('p', {}, encounter.contestLoss ? `Tu resistencia en el pulso: ${battle.kaiEndurance}` : `Tu resistencia: ${run.endurance}`),
+    battle.last ? element('p', { role: 'status' }, encounter.contestLoss ? `Ronda ${battle.round} · Tirada ${battle.last.value}` :
+      `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
     encounter.skillPenalty ? element('p', {},
       `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
     !battle.won && run.endurance ? (run.combatSkill == null
       ? button('Completar destreza en la ficha', showSheet, 'primary')
-      : button('Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
+      : button(encounter.contestLoss ? 'Resolver una ronda del pulso' : 'Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
   const next = outOfEndurance() ? element('div', { class: 'actions end reader-next' },
     element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', () => confirmRestart(), 'primary')) :
     table === undefined ? element('p', { role: 'status' }, 'Preparando la tabla de combate…') :
@@ -730,6 +767,7 @@ function renderReader(focus = false) {
     } }, element('label', { class: 'field' }, 'Coronas para donar',
       element('input', { name: 'donation', type: 'number', inputmode: 'numeric', min: 0, max: run.gold, value: 0, required: true })),
     element('button', { type: 'submit', class: 'primary' }, 'Continuar')) :
+    wheel ? element('div', {}, renderWheel(book, wheel), element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
     rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
     element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList, puzzle) :
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
@@ -831,7 +869,7 @@ function showSheet() {
       await applyTurn(next);
       if (run === next) dialog.close();
     }, 'secondary') : null,
-    book.mode === 'manual' && !sceneTrial(book, run.scene) && !scriptedChance(book, run) && !automaticCombat ? button('Número al azar (0 a 9)', () => {
+    book.mode === 'manual' && !sceneTrial(book, run.scene) && !scriptedChance(book, run) && !automaticCombat && !wheelOffer(book, run) ? button('Número al azar (0 a 9)', () => {
       if (changing) return;
       dialog.close();
       chance({ routes: null });

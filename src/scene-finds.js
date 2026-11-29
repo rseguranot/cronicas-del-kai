@@ -226,6 +226,10 @@ const fuegoFinds = {
       { id: 'fuego:302:mochila', label: 'Recoger la mochila', backpack: true },
       { id: 'fuego:302:coronas', gold: 12, goldLimit: 50 }]
   },
+  305: {
+    matches: /recoges de la mesa las 5 coronas de oro/iu,
+    items: [{ id: 'fuego:305:premio', gold: 5, goldLimit: 50, automatic: true }]
+  },
   327: {
     matches: /con estos papeles conseguir[aá] un salvoconducto rojo/iu,
     items: [{ id: 'fuego:327:documentos', label: 'Conseguir los documentos de acceso', item: 'Documentos de acceso',

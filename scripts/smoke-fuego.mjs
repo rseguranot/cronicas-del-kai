@@ -405,6 +405,72 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await scene(159).waitFor();
     await page.locator('.route-result').filter({ hasText: 'La caída te deja sin fuerzas' }).waitFor();
 
+    await resume(9, { inventory: ['Sello de Hammerdal'], disciplines: [] });
+    await page.locator('.choice').click();
+    await scene(196).waitFor();
+    await page.getByText('Rey Alin IV', { exact: true }).first().waitFor();
+    await skipChat(2);
+    await page.locator('.choice').click();
+    await scene(123).waitFor();
+    await button('Ficha').click();
+    assert.equal(await inventory.inputValue(), 'Sommerswerd');
+    await button('Cerrar').click();
+
+    await resume(238, { gold: 0, wheel: null, inventory: ['Daga'] });
+    await page.getByRole('spinbutton', { name: 'Tu número', exact: true }).fill('9');
+    await page.evaluate(() => { Math.random = () => .01; });
+    await button('Jugar la ficha de plata').click();
+    await page.getByText('Elegiste 9. La bola cae en el 0. Ganas 5 coronas.', { exact: true }).waitFor();
+    await page.reload();
+    await button('Continuar').click();
+    await scene(238).waitFor();
+    assert.equal(await button('Jugar la ficha de plata').count(), 0);
+    await page.getByText('Elegiste 9. La bola cae en el 0. Ganas 5 coronas.', { exact: true }).waitFor();
+    await page.evaluate(() => { Math.random = () => .55; });
+    await page.getByRole('spinbutton', { name: 'Tu número', exact: true }).fill('0');
+    await page.getByRole('spinbutton', { name: 'Coronas para apostar', exact: true }).fill('5');
+    await button('Apostar coronas').click();
+    await page.getByText('Elegiste 0. La bola cae en el 5. Pierdes 5 coronas.', { exact: true }).waitFor();
+    await choice(/Salir sin una corona/iu).click();
+    await scene(169).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '0');
+    assert.equal(await inventory.inputValue(), 'Daga');
+    await button('Cerrar').click();
+
+    await resume(276, { disciplines: [], endurance: 1, combatSkill: 0, combatLoss: 6, gold: 1 });
+    await skipChat(1);
+    await page.evaluate(() => { Math.random = () => .11; });
+    await button('Resolver una ronda del pulso').click();
+    await scene(192).waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '1');
+    await button('Cerrar').click();
+    await resume(276, { disciplines: ['Ataque psíquico'], endurance: 17, gold: 2 });
+    await skipChat(1);
+    await choice(/Usar Ataque psíquico/iu).click();
+    await scene(14).waitFor();
+    await page.locator('.choice').click();
+    await scene(305).waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '17');
+    assert.equal(await money.inputValue(), '7');
+    await button('Cerrar').click();
+    await resume(276, { disciplines: [], endurance: 17, combatSkill: 50, inventory: ['Sommerswerd'] });
+    await skipChat(1);
+    await page.evaluate(() => { Math.random = () => 0; });
+    for (let round = 1; round <= 4; round++) {
+      if (await choice(/Recoger el premio/iu).isVisible()) break;
+      await button('Resolver una ronda del pulso').click();
+      await page.getByRole('status').filter({ hasText: new RegExp(`Ronda ${round} ·`, 'u') }).waitFor();
+    }
+    await choice(/Recoger el premio/iu).click();
+    await scene(305).waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '17');
+    assert.equal(await money.inputValue(), '7');
+    await button('Cerrar').click();
+
     await resume(101);
     assert.equal(await page.locator('.choice').count(), 0);
     await skipChat(2);

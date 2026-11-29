@@ -10,6 +10,7 @@ import { availableFinds, collectFind, drinkHealingPotion } from '../src/scene-fi
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatEncounter, combatStatus, resolveBookCombat, torchLit } from '../src/book-combat.js';
+import { spinWheel } from '../src/scene-wheel.js';
 
 test('la poción curativa recupera hasta tres puntos sin exceder la resistencia inicial', () => {
   const book = { id: 'ls-2', mode: 'manual', start: '302' };
@@ -25,6 +26,19 @@ test('la poción curativa recupera hasta tres puntos sin exceder la resistencia 
   for (const state of [{ ...run, endurance: 0 }, { ...run, initialEndurance: undefined }]) {
     assert.equal(drinkHealingPotion(book, state), state);
   }
+});
+
+test('la rueda suma ganancias hasta el límite y no repone la ficha gastada', () => {
+  const book = { id: 'ls-2', mode: 'manual', start: '238',
+    scenes: { 238: { text: ['La rueda de carro empieza a girar.'] } } };
+  const run = newRun(book);
+  const adjacent = spinWheel(book, run, 9, 1, true, () => 0);
+  assert.equal(adjacent.gold, 5);
+  assert.equal(spinWheel(book, adjacent, 9, 1, true, () => 0), adjacent);
+  const capped = spinWheel(book, adjacent, 0, 5, false, () => 0);
+  assert.equal(capped.gold, 40);
+  assert.equal(capped.wheel.earnings, 40);
+  assert.equal(spinWheel(book, capped, 0, 1, false, () => 0), capped);
 });
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {

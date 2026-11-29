@@ -1,4 +1,5 @@
 import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon } from './scene-finds.js';
+import { wheelOffer } from './scene-wheel.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
@@ -98,7 +99,22 @@ const fuegoChanceActions = {
 
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
+  const wheel = wheelOffer(book, run);
+  if (wheel && scene.choices?.map(choice => choice.to).join(',') === '169,186') {
+    const canLeave = wheel.token || run.gold > 0;
+    return { ...scene, text: scene.text.map(text => text.replace(/\s*Para tomar parte en ese juego, primero debes decidir.*$/iu, ''))
+      .filter(text => !/^\[\d+\]/u.test(text)),
+      choices: [canLeave ? { to: '186', label: 'Dejar la rueda y volver a la estación' } :
+        { to: '169', label: 'Salir sin una corona' }] };
+  }
   if (isFuego(book)) {
+    if (run.scene === '276' && scene.choices?.map(choice => choice.to).join(',') === '14,192,305' &&
+        sectionContains(book, '276', /echa el pulso como si fuera un combate/iu)) {
+      if (run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim()))) {
+        return { ...scene, choices: [{ to: '14', label: 'Usar Ataque psíquico durante el pulso' }] };
+      }
+      return { ...scene, choices: [{ to: '192', label: 'Apartarte de la mesa' }, { to: '305', label: 'Recoger el premio' }] };
+    }
     const chance = fuegoChanceActions[run.scene];
     if (chance && scene.choices?.length === Object.keys(chance.results).length &&
         scene.choices.every(({ to, label }) => Object.hasOwn(chance.results, to) && /entre el \d y el \d|el n[uú]mero es el 0/iu.test(label))) {
@@ -135,6 +151,11 @@ export function sceneForRun(book, run) {
         choices: [{ to: '186', label: 'Salir de la tienda' }] };
       return { ...scene, choices: [{ to: '165', label: payout ? `Vender el Sello de Hammerdal · +${payout} coronas` : 'Entregar el Sello de Hammerdal · bolsa llena',
         gold: payout, drop: [seal] }, { to: '186', label: 'Conservar el Sello y salir' }] };
+    }
+    if (run.scene === '217' && scene.choices?.map(choice => choice.to).join(',') === '199,143' &&
+        sectionContains(book, '217', /por una corona de oro le dir[eé]/iu)) {
+      return { ...scene, choices: [run.gold > 0 && { to: '199', label: 'Pagar 1 corona por las indicaciones', gold: -1 },
+        { to: '143', label: 'Salir del mesón' }].filter(Boolean) };
     }
     if (run.scene === '338' && scene.choices?.map(choice => choice.to).join(',') === '269,349' &&
         sectionContains(book, '338', /la sacudida del impacto te arroja hacia atr[aá]s/iu)) {
@@ -350,6 +371,7 @@ export function sceneInjury(book, id) {
     if (id === '141' && sectionContains(book, id, /aturdido y pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '154' && sectionContains(book, id, /tan pobre en realidad que pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '189' && sectionContains(book, id, /te ha rozado el brazo con la espada y pierdes 2 puntos de resistencia/iu)) return 2;
+    if (id === '198' && sectionContains(book, id, /derrib[aá]ndote al suelo\. pierdes 1 punto de resistencia/iu)) return 1;
     if (id === '106' && sectionContains(book, id, /te desplomas en el suelo\. pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '145' && sectionContains(book, id, /sigues encontr[aá]ndote terriblemente mal\. pierdes 5 puntos de resistencia/iu)) return 5;
     if (id === '258' && sectionContains(book, id, /el hedor del barco te sofoca\. pierdes 1 punto de resistencia/iu)) return 1;
@@ -389,6 +411,10 @@ export function applySceneEntry(book, run) {
     if (run.last?.from === '15' && scene === '244' && sectionContains(book, '15', portBaxPassword)) return { ...run, knowsPortBaxPassword: true };
     if (scene === '10') return collectFind(book, run, 'fuego:10:billete');
     if (scene === '139') return collectFind(book, run, 'fuego:139:larnuma');
+    if (scene === '305') return collectFind(book, run, 'fuego:305:premio');
+    if (scene === '196' && sectionContains(book, scene, /lord axim retira el sello de hammerdal de tu dedo/iu)) {
+      return { ...run, inventory: run.inventory.filter(item => !/^sello de hammerdal$/iu.test(item.trim())) };
+    }
     if (scene === '58' || scene === '329') return collectFind(book, run, `fuego:${scene}:apuesta`);
     if (scene === '337' && sectionContains(book, scene, /has perdido las armas que ten[ií]as antes/iu)) {
       return { ...run, inventory: run.inventory.filter(item => !isWeapon(item) || /^(?:lanza m[aá]gica|espada del sol)$/iu.test(item.trim())) };

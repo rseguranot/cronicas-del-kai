@@ -789,6 +789,22 @@ function foley(scene) {
       }
     };
   }
+  if (scene.effect === 'wheel-ball') {
+    const clicks = [.24, .31, .39, .48, .58, .69, .81, .94, 1.09, 1.26, 1.46, 1.69];
+    let rolling = 0;
+    return t => {
+      const noise = random();
+      rolling += (noise - rolling) * .13;
+      const rumble = (.11 * rolling + .04 * noise) * Math.max(0, 1 - t / 1.75) * Math.min(1, t * 16);
+      return clicks.reduce((sum, at, index) => {
+        const age = t - at;
+        if (age < 0 || age > .24) return sum;
+        const pitch = index === clicks.length - 1 ? 1390 : 730 + index * 24;
+        const tap = .16 * Math.sin(tau * pitch * age) + .18 * (noise - rolling);
+        return sum + tap * Math.min(1, age * 950) * Math.exp(-age * (index === clicks.length - 1 ? 27 : 42));
+      }, rumble);
+    };
+  }
   const colors = { embers: [620, 29, .45], branch: [193, 19, .32], stone: [102, 10, .22], wood: [172, 7, .18],
     ford: [412, 14, .6], gallop: [74, 15, .21], crowd: [88, 23, .28], snap: [458, 41, .39],
     tiles: [205, 20, .33], coins: [1820, 18, .055], tumble: [61, 11, .78], cloth: [108, 13, .48] };

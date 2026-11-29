@@ -130,6 +130,21 @@ if ($Volume -eq 'ls-2') {
     @{ File = '189-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '126%'; Body = '¡Sois un impostor!' }
     @{ File = '271-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '117%'; Body = '¡Quieto ahí! <break time="160ms"/> Di el santo y seña.' }
     @{ File = '289-voz-1'; Voice = 'Lupe'; Language = 'es-US'; Rate = '91%'; Body = 'Qué anillo tan hermoso lleváis. <break time="270ms"/> ¿Por cuánto os desprenderíais de él?' }
+    @{ File = '196-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '87%'; Body = 'Otra vez marchan los Señores de la Oscuridad. <break time="280ms"/> Rogué que mi reinado se recordara por la paz. Ahora es Sommerlund quien viene a pedir nuestra ayuda.' }
+    @{ File = '196-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'Tomad la Espada del Sol, Lobo Solitario. <break time="290ms"/> Solo un verdadero hijo de Sommerlund puede despertar el poder de esta hoja.' }
+    @{ File = '199-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '106%'; Body = '¿Cómo se llega? <break time="200ms"/> Ponga un pie delante del otro, forastero.' }
+    @{ File = '202-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '103%'; Body = '¡Estáis vivo, Señor del Kai! <break time="180ms"/> Las pocas noticias que nos llegan del oeste nos tenían en vilo. Venid conmigo.' }
+    @{ File = '203-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '96%'; Body = '¿Tenéis hambre? <break time="320ms"/> Quizá os apetezca un poco de queso.' }
+    @{ File = '211-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '90%'; Body = '¿El consulado? Sí, claro. Está en la plaza Alin, junto al puerto. <break time="200ms"/> Doblad dos veces a la derecha. La Puerta Roja exige un salvoconducto.' }
+    @{ File = '211-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '91%'; Body = 'Pedídselo al capitán de la guardia del puerto. Su atalaya queda al final de la avenida, justo antes del desvío.' }
+    @{ File = '217-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '99%'; Body = 'Esta tarde parte una diligencia hacia Port Bax. <break time="210ms"/> Por una corona os diré cómo llegar a la estación.' }
+    @{ File = '223-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '92%'; Body = 'No os detendré. Seguid el sendero hasta un roble pequeño. Allí tomad el camino de la izquierda. Es el más corto hacia Port Bax.' }
+    @{ File = '224-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '125%'; Body = '¡Tierra a la vista! ¡A babor, por la proa!' }
+    @{ File = '224-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '95%'; Body = 'Mannon. Los mercantes la llaman Punta Naufragio. <break time="200ms"/> Demasiados barcos han acabado contra esas rocas. Mirad por el catalejo.' }
+    @{ File = '224-voz-3'; Voice = 'Pedro'; Language = 'es-US'; Rate = '122%'; Body = '¡Alarma en cubierta! ¡Preparad las armas!' }
+    @{ File = '225-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'La noche está de nuestra parte. Entraremos en el puerto sin que nos vean. <break time="250ms"/> Al amanecer romperemos el cerco.' }
+    @{ File = '226-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Lachlan y sus mercenarios nos exprimen con impuestos. Y al que se atreve a protestar lo encuentran al día siguiente flotando en el puerto.' }
+    @{ File = '276-voz-1'; Voice = 'Lupe'; Language = 'es-US'; Rate = '89%'; Body = 'No os fiéis de él, forastero. <break time="260ms"/> A los que pierden les rompe el brazo. A los que ganan, los espera a la salida.' }
     @{ File = '167-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '98%'; Body = 'Confieso que no esperaba esa maniobra. Aun así, creo que puedo cerraros el paso con esta pieza.' }
     @{ File = '167-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '101%'; Body = 'Entonces quedamos en empate.' }
     @{ File = '167-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = '¡Habéis encontrado una salida que yo no veía! Cada vez aprendo algo distinto de un caballero del Kai.' }

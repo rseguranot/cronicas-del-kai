@@ -612,7 +612,35 @@ const fuegoBranches = {
   287: 'La caja abierta deja al descubierto un pergamino y la aguja de la trampa',
   289: 'Una mercader vestida de blanco señala el anillo junto a una taza humeante',
   302: 'Las provisiones de la atalaya esperan sobre una mesa',
-  319: 'Una atalaya de piedra cierra la calle'
+  319: 'Una atalaya de piedra cierra la calle',
+  196: 'Alin contempla las montañas desde su trono',
+  198: 'El caballo huye mientras el viajero cae entre las hojas',
+  199: 'El mesonero se guarda una corona al otro lado del mostrador',
+  200: 'Los viajeros esperan al Kai alrededor de la mesa',
+  202: 'El guardia abre paso por la Puerta Roja del puerto',
+  203: 'El viajero y el marinero miran hacia los ratones en la bodega',
+  204: 'El viajero reconoce el creciente y la estrella de la vara negra',
+  206: 'Las ramas altas ofrecen refugio del aullido de los lobos',
+  207: 'El sendero termina al borde del precipicio sobre el Rymerift',
+  208: 'El viajero se vuelve al oír un ruido entre la diligencia y las casas',
+  211: 'Un anciano recibe al viajero dentro del ayuntamiento',
+  212: 'El cochero permanece sobre el techo de la diligencia',
+  213: 'La capa verde apenas resguarda del viento en el pajar frío',
+  214: 'Una mesa solitaria ocupa el cuartel de la Hermandad Silenciosa',
+  215: 'Las voces del mesón salen a la calle del Percebe',
+  217: 'El mesonero ofrece indicaciones a cambio de una corona',
+  221: 'El viajero escucha la calle desde el umbral del mesón',
+  223: 'El guardia contempla el Sello de Hammerdal',
+  224: 'Kelman señala los acantilados de Mannon bajo las gaviotas',
+  225: 'La flota se acerca a Holmgard al caer la noche',
+  226: 'El mesonero conversa junto a las jarras de cerveza',
+  227: 'Una patrulla avanza mientras el viajero se aparta',
+  229: 'Las cortinas cerradas de la diligencia ocultan su interior',
+  230: 'La calle estrecha desemboca entre las casas de los mendigos',
+  238: 'Una joven dirige la rueda y suelta la bolita de plata',
+  270: 'Ganon y Dorier desenvainan sus espadas juntos',
+  276: 'La camarera advierte al viajero antes del pulso',
+  305: 'La camarera aparta al atacante con un rodillo de madera'
 };
 const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 37: 'Viajera de Ragadorn',
   47: 'Guardia del puente', 49: 'Lord Axim', 50: 'Sacerdote', 53: 'Capitán Kelman', 55: 'Armero', 56: 'Mesonero', 57: 'Guardia del puente',
@@ -627,24 +655,31 @@ const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26
   294: 'Capitán Kelman', 311: 'Rhygar', 314: 'Posadero',
   170: 'Guardia del puerto', 174: 'Caballero de la Montaña Blanca', 176: 'Rhygar',
   189: 'Caballero de la Montaña Blanca', 271: 'Guardia de la atalaya', 289: 'Mercader de Ragadorn',
+  196: 'Rey Alin IV', 199: 'Mesonero', 202: 'Oficial de Sommerlund', 203: 'Tú',
+  211: 'Funcionario del ayuntamiento', 217: 'Mesonero', 223: 'Guardia de Durenor',
+  224: 'Vigía', 225: 'Lord Axim', 226: 'Mesonero', 276: 'Camarera',
   327: 'Muchacho del puerto', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
 const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 73: 2, 74: 2, 75: 2, 99: 2, 100: 3,
-  101: 2, 119: 2, 120: 2, 130: 2, 144: 4, 160: 2, 163: 2, 167: 3, 168: 5, 209: 2, 222: 2, 284: 2, 314: 5, 327: 2 };
+  101: 2, 119: 2, 120: 2, 130: 2, 144: 4, 160: 2, 163: 2, 167: 3, 168: 5, 196: 2, 209: 2,
+  211: 2, 222: 2, 224: 3, 284: 2, 314: 5, 327: 2 };
 const fuegoPortraits = { 53: 12, 56: 342, 57: 47, 58: 12, 68: 47, 69: 311, 74: 119, 79: 49, 80: 15, 108: 136, 140: 47,
   81: 22, 99: 22, 100: 49, 115: 15, 117: 136, 120: 49, 123: 49, 126: 62, 130: 168, 135: 15,
   148: 136, 156: 136, 163: 12, 167: 12, 175: 12, 184: 12, 193: 49, 195: 136, 209: 12, 216: 49,
   222: 12, 236: 12, 243: 12,
-  170: 62, 174: 15, 176: 311, 189: 15, 271: 15, 273: 160, 284: 49, 294: 12, 326: 12, 329: 12 };
-const fuegoPlayerLine = { 58: 2, 101: 0, 167: 1 };
+  170: 62, 174: 15, 176: 311, 189: 15, 199: 342, 202: 62, 211: 75, 217: 342, 223: 47,
+  224: 22, 225: 49, 226: 342, 271: 15, 273: 160, 284: 49, 294: 12, 326: 12, 329: 12 };
+const fuegoPlayerLine = { 58: 2, 101: 0, 167: 1, 203: 0 };
 const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 74: [null, ['Capitán Kelman', 12]], 99: [null, ['Capitán Kelman', 12]],
   100: [null, ['Tripulación', 29], ['Tripulación', 29]], 101: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
   168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']],
-  222: [null, ['Vigía', 22]], 314: [null, ['Dorier', '168-dorier'], ['Dorier', '168-dorier'], ['Capitán Kelman', 12]] };
+  222: [null, ['Vigía', 22]], 224: [null, ['Capitán Kelman', 12], ['Tripulación', 29]],
+  314: [null, ['Dorier', '168-dorier'], ['Dorier', '168-dorier'], ['Capitán Kelman', 12]] };
 const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36', '40', '46', '53', '60', '62', '64', '136', '145', '160',
   '68', '75', '77', '81', '83', '84', '93', '96', '99', '103', '112', '113', '114', '122', '127',
   '137', '138', '139', '142', '147', '149', '151', '155', '163', '178', '210', '216', '219', '228', '240',
   '264', '275', '294', '304', '330', '342', '346',
-  '161', '164', '165', '171', '172', '179', '180', '181', '182', '186', '289', '319']);
+  '161', '164', '165', '171', '172', '179', '180', '181', '182', '186', '289', '319',
+  '203', '204', '207', '208', '212', '213', '217', '223', '225', '226', '229', '230']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',

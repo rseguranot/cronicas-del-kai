@@ -52,6 +52,8 @@ const fuegoEncounters = {
   162: { names: ['Caballero de la Montaña Blanca'], victories: ['302'], escape: '244' },
   185: { names: ['Drakkar 1', 'Drakkar 2'], victories: ['120'], escape: '286' },
   237: { names: ['Helghast'], victories: ['309'], psychicImmune: true, undead: true },
+  270: { names: ['Ganon y Dorier'], victories: ['33'], psychicImmune: true, surpriseBonus: 2 },
+  276: { names: ['Marinero'], victories: ['305'], contestLoss: '192', psychicImmune: true, unarmed: true },
   282: { names: ['Guardia 1', 'Guardia 2'], victories: ['187'] },
   326: { names: ['Drakkar'], victories: ['184'] },
   332: { names: ['Helghast'], victories: ['92'], escape: '183', psychicImmune: true, undead: true, psychicDamage: 2 },
@@ -64,6 +66,8 @@ export function combatEncounter(book, run) {
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
   const encounter = volume[run.scene];
   const scene = book.scenes[run.scene];
+  if (encounter.contestLoss && (!scene.choices?.some(choice => choice.to === encounter.contestLoss) ||
+      run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim())))) return null;
   const enemies = scene.text.flatMap(line => {
     const match = line.match(/^(.+?):\s*destreza en el combate\s+(\d+)\s+resistencia\s+(\d+)$/iu);
     return match ? [{ name: match[1], skill: Number(match[2]), endurance: Number(match[3]) }] : [];
@@ -74,7 +78,7 @@ export function combatEncounter(book, run) {
       (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
-  return { ...encounter, enemies, sunSword: volume === fuegoEncounters,
+  return { ...encounter, enemies, sunSword: volume === fuegoEncounters && !encounter.contestLoss,
     ...(unarmed ? { unarmed: true, skillPenalty: encounter.unarmedPenalty } : {}) };
 }
 
@@ -90,13 +94,14 @@ export function combatStatus(run, encounter) {
   const round = saved?.round ?? 0;
   return {
     current, enemy, enemyEndurance: saved?.enemyEndurance ?? enemy?.endurance ?? 0,
+    kaiEndurance: saved?.contestEndurance ?? run.endurance,
     round, last: saved?.last, won: !enemy,
     canEscape: Boolean(run.endurance > 0 && enemy && encounter.escape && (encounter.escapeAfter == null || round === encounter.escapeAfter))
   };
 }
 
 export function drinkCombatLaumspur(book, run, encounter) {
-  if (book.id !== 'ls-2' || !encounter || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
+  if (book.id !== 'ls-2' || !encounter || encounter.contestLoss || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
   const potion = run.inventory.indexOf('Poción de Laumspur');
   const restored = Math.min(5, (run.initialEndurance ?? Number.MAX_SAFE_INTEGER) - run.endurance);
   if (potion < 0 || restored <= 0) return run;
@@ -106,6 +111,7 @@ export function drinkCombatLaumspur(book, run, encounter) {
 
 export function combatDestination(round, encounter) {
   const state = combatStatus(round, encounter);
+  if (encounter.contestLoss && state.kaiEndurance === 0) return encounter.contestLoss;
   if (encounter.damageDestination && state.last?.received) return encounter.damageDestination;
   if (encounter.limitDestination && round.endurance > 0 && !state.won && state.round >= encounter.roundLimit) return encounter.limitDestination;
   return null;
@@ -113,7 +119,7 @@ export function combatDestination(round, encounter) {
 
 export function resolveBookCombat(run, encounter, table, { escape = false, random = Math.random } = {}) {
   const status = combatStatus(run, encounter);
-  if (!run.endurance || !status.enemy || (escape && !status.canEscape) || run.combatSkill == null) return run;
+  if (!status.kaiEndurance || !status.enemy || (escape && !status.canEscape) || run.combatSkill == null) return run;
   const lit = torchLit(run);
   const mind = !encounter.psychicImmune && run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim()));
   const defense = run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()));
@@ -133,15 +139,17 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   if (!result) return run;
   const [enemyLoss, kaiLoss] = result;
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
-  const received = status.round < (encounter.freeRounds ?? 0) ? 0 : Math.min(run.endurance, (kaiLoss ?? run.endurance) + psychicDamage);
+  const received = status.round < (encounter.freeRounds ?? 0) ? 0 : Math.min(status.kaiEndurance, (kaiLoss ?? status.kaiEndurance) + psychicDamage);
   const dealt = escape ? 0 : Math.min(status.enemyEndurance, (enemyLoss ?? status.enemyEndurance) * (sunSword && encounter.undead ? 2 : 1));
   const remaining = status.enemyEndurance - dealt;
   const current = status.current + Number(remaining === 0);
-  return { ...run, endurance: run.endurance - received,
+  const endurance = status.kaiEndurance - received;
+  return { ...run, endurance: encounter.contestLoss ? run.endurance : endurance,
     ...(encounter.sunSword ? { combatLoss: Math.min(Number.MAX_SAFE_INTEGER, (run.combatLoss ?? 0) + received) } : {}),
     bookCombat: {
       scene: run.scene, turn: run.turn, current, enemyEndurance: remaining || encounter.enemies[current]?.endurance || 0,
-      round: status.round + 1, last: { value, received, dealt, difference }
+      round: status.round + 1, last: { value, received, dealt, difference },
+      ...(encounter.contestLoss ? { contestEndurance: endurance } : {})
     }
   };
 }

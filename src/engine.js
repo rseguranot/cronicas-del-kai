@@ -57,6 +57,12 @@ export function validRun(book, run) {
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
     (run.combatLoss == null || nonnegative(run.combatLoss)) &&
+    (run.wheel == null || (typeof run.wheel.tokenUsed === 'boolean' && nonnegative(run.wheel.earnings) && run.wheel.earnings <= 40 &&
+      (run.wheel.spins == null || nonnegative(run.wheel.spins)) &&
+      nonnegative(run.wheel.last?.turn) && run.wheel.last.turn <= run.turn &&
+      [run.wheel.last.number, run.wheel.last.value].every(value => nonnegative(value) && value <= 9) &&
+      Number.isSafeInteger(run.wheel.last.delta) && typeof run.wheel.last.useToken === 'boolean' &&
+      [0, 5, 8].includes(run.wheel.last.multiplier))) &&
     typeof run.notes === 'string' && Array.isArray(run.inventory) && run.inventory.every(item => typeof item === 'string') &&
     (run.combatSkill == null || (Number.isSafeInteger(run.combatSkill) && run.combatSkill >= 0)) &&
     (run.disciplines == null || (Array.isArray(run.disciplines) && run.disciplines.every(item => typeof item === 'string'))) &&
@@ -74,6 +80,7 @@ export function validRun(book, run) {
       [run.bookCombat.turn, run.bookCombat.current, run.bookCombat.enemyEndurance, run.bookCombat.round,
         run.bookCombat.last?.value, run.bookCombat.last?.received, run.bookCombat.last?.dealt].every(nonnegative) &&
       run.bookCombat.turn <= run.turn && run.bookCombat.current <= 5 && run.bookCombat.last.value <= 9 &&
+      (run.bookCombat.contestEndurance == null || nonnegative(run.bookCombat.contestEndurance)) &&
       Number.isSafeInteger(run.bookCombat.last.difference))) &&
     Array.isArray(run.heard) && run.heard.every(item => typeof item === 'string') &&
     (run.tableRoll == null || (Number.isInteger(run.tableRoll) && run.tableRoll >= 0 && run.tableRoll <= 9)) &&
