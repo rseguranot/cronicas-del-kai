@@ -21,7 +21,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, discardMaakenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, useJunglaRemedy } from './scene-finds.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, discardMaakenItem, discardQuarlenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, useJunglaRemedy } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
@@ -1022,6 +1022,7 @@ function renderReader(focus = false) {
   const soakedPack = soakedPackOptions(book, run);
   const crushedPack = crushedKaltePackOptions(book, run);
   const maakenItems = maakenLossOptions(book, run);
+  const quarlenItems = quarlenLossOptions(book, run);
   const junglaObject = junglaReward(book, run);
   const specialReward = junglaObject ?? calderoInvitation(book, run);
   const rewardName = junglaObject ? junglaRewardName(book, run) : 'Invitación';
@@ -1109,6 +1110,12 @@ function renderReader(focus = false) {
       element('p', {}, 'Elige qué objeto de la mochila pierdes al cruzar la puerta.'),
       crushedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
         if (!changing) applyTurn(discardCrushedKalteObject(book, run, index));
+      }, 'secondary'))) :
+    quarlenItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de objetos en Quarlen' },
+      element('p', {}, Math.min(quarlenItems.length, run.quarlenPackLosses) === 1 ?
+        'Elige el objeto que se cayó de la mochila.' : 'Elige los dos objetos que se cayeron de la mochila.'),
+      quarlenItems.map(({ label, position }) => button(`Perder ${label}`, () => {
+        if (!changing) applyTurn(discardQuarlenItem(book, run, position));
       }, 'secondary'))) :
     maakenItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida en la pasarela' },
       element('p', {}, 'Elige qué pierdes por la grieta antes de seguir.'),

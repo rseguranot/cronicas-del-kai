@@ -810,6 +810,10 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '166' && run.quarlenPackTurn !== run.turn &&
+      sectionContains(book, '166', /tacha dos objetos de la mochila/iu)) {
+    return { ...run, quarlenPackTurn: run.turn, quarlenPackLosses: 2 };
+  }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.desiertoInfectionTurn !== run.turn) {
     if (run.desiertoInfectionTurn != null) {
       run = { ...run, endurance: Math.max(0, run.endurance - 2), desiertoInfectionTurn: run.turn };

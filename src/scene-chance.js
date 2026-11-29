@@ -159,6 +159,12 @@ export function scriptedChance(book, run) {
     return { kind: 'desierto-dagger', buttons: [{ bonus, label: bonus ? 'Reaccionar al lanzamiento · +3' : 'Reaccionar al lanzamiento' }],
       check: { threshold: 6, outcomeChoices: ['120', '193'], outcomes: ['La daga te alcanza', 'Esquivas la daga'] } };
   }
+  if (book.id === 'ls-6' && run.scene === '72' && choices.map(choice => choice.to).join(',') === '36,166,274' &&
+      scene.text.some(text => /control animal suma 2/iu.test(text))) {
+    const bonus = knows(run, /^control animal$/iu) ? 2 : 0;
+    return { kind: 'quarlen-jump', buttons: [{ bonus, label: bonus ? 'Saltar con Control Animal · +2' : 'Saltar el carro' }],
+      check: { threshold: 2, upperThreshold: 8, outcomes: ['El caballo rehúsa saltar', 'Caes y se abre la mochila', 'El caballo salva el carro'] } };
+  }
   const shadowGate = { 'ls-11': '20', 'ls-12': '94' }[book.id];
   if (shadowGate && run.scene === book.start && choices.length === 1 && choices[0].to === shadowGate &&
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
@@ -333,7 +339,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: rule.check.outcomes[outcome] } }, raw };
   }
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'desierto-balance', 'desierto-jakan', 'desierto-dagger',
-    'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere'].includes(rule.kind)) {
+    'quarlen-jump', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

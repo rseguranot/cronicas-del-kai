@@ -9,7 +9,7 @@ import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-setup.js';
-import { availableFinds, collectFind, discardBrokenWeapon, drinkHealingPotion, useJunglaRemedy } from '../src/scene-finds.js';
+import { availableFinds, collectFind, discardBrokenWeapon, discardQuarlenItem, drinkHealingPotion, quarlenLossOptions, useJunglaRemedy } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
@@ -18,6 +18,28 @@ import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
+
+test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    72: { text: ['Si posees Control Animal suma 2 al número.'], choices: ['36', '166', '274'].map(choice) },
+    166: { text: ['Tacha dos objetos de la mochila.'], choices: [choice('332')] },
+    36: { text: [], choices: [] }, 274: { text: [], choices: [] }, 332: { text: [], choices: [] }
+  } };
+  const run = { scene: '72', turn: 4, endurance: 20, gold: 0, disciplines: [], inventory: ['Espada', 'Yelmo', '2 Comidas', 'Cuerda'] };
+  assert.equal(resolveScriptedRoll(book, run, 0, () => 0).run.scene, '36');
+  const trained = { ...run, disciplines: ['Control Animal'] };
+  assert.equal(resolveScriptedRoll(book, trained, 2, () => .6).run.scene, '274');
+  const fallen = resolveScriptedRoll(book, trained, 2, () => 0).run;
+  assert.equal(fallen.scene, '166');
+  assert.deepEqual(quarlenLossOptions(book, fallen).map(option => option.position), [1, 2, 3]);
+  assert.equal(advance(book, fallen, 0), fallen);
+  const withoutMeal = discardQuarlenItem(book, fallen, 1);
+  assert.equal(advance(book, withoutMeal, 0), withoutMeal);
+  const withoutRope = discardQuarlenItem(book, withoutMeal, 2);
+  assert.deepEqual(withoutRope.inventory, ['Espada', 'Yelmo', 'Comida']);
+  assert.equal(advance(book, withoutRope, 0).scene, '332');
+});
 
 test('el jinete de Barrakeesh mantiene las dos retiradas y los tres desenlaces del combate', () => {
   const choices = ['142', '176', '125', '82', '161'].map(to => ({ to, label: to === '82' ? 'Si dura más de tres asaltos' : 'Continuar' }));

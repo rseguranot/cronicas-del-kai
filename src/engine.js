@@ -8,7 +8,7 @@ import { characterGuide, magnakaiWeapons } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
 import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
 import { validPortholes } from './scene-portholes.js';
-import { brokenWeaponOptions, collectSceneRewards, junglaRemedyOptions, maakenLossOptions } from './scene-finds.js';
+import { brokenWeaponOptions, collectSceneRewards, junglaRemedyOptions, maakenLossOptions, quarlenLossOptions } from './scene-finds.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
 const frequencies = ['entrada', 'partida', 'siempre'];
@@ -145,7 +145,7 @@ export function validRun(book, run) {
 
 export function advance(book, run, index, random = Math.random) {
   if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || maakenLossOptions(book, run).length || calderoInvitation(book, run) ||
-      junglaReward(book, run) || (isJungla(book) && junglaRemedyOptions(book, run).some(option => option.temple))) return run;
+      quarlenLossOptions(book, run).length || junglaReward(book, run) || (isJungla(book) && junglaRemedyOptions(book, run).some(option => option.temple))) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];

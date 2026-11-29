@@ -742,6 +742,17 @@ export function discardMaakenItem(book, run, index) {
   return { ...run, inventory, maakenLossTurn: run.turn };
 }
 
+export function quarlenLossOptions(book, run) {
+  if (book.id !== 'ls-6' || book.mode !== 'manual' || run.scene !== '166' || run.quarlenPackTurn !== run.turn ||
+      !run.quarlenPackLosses || run.backpackLost) return [];
+  return backpackPositions(run.inventory);
+}
+
+export function discardQuarlenItem(book, run, position) {
+  if (!quarlenLossOptions(book, run).some(option => option.position === position)) return run;
+  return { ...run, inventory: loseBackpackPositions(run.inventory, [position]), quarlenPackLosses: run.quarlenPackLosses - 1 };
+}
+
 const abismoFinds = {
   7: {
     matches: /recuperas un cuerno de combate/iu,
