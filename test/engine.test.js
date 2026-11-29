@@ -532,6 +532,57 @@ test('Kalte distingue vencer a tiempo de vencer después de que Loi-Kymar sucumb
   assert.equal(combatDestination(late, encounter), '324');
 });
 
+test('Kalte suma el ataque de Fenor y una herida decide incluso el último asalto', () => {
+  const book = { id: 'ls-3', mode: 'manual', start: '180', scenes: {
+    180: { text: ['Resta 3 puntos adicionales por el daño que inflige Fenor.',
+      'Kalkoth: DESTREZA EN EL COMBATE 11 RESISTENCIA 35'], choices: [
+      { to: '129', label: 'Si pierdes algún punto de RESISTENCIA, huye.' },
+      { to: '70', label: 'Si vences sin perder resistencia, continúa.' }] }
+  } };
+  const run = { ...newRun(book), combatSkill: 13 };
+  const encounter = combatEncounter(book, run);
+  const runRound = (saved, dealt, received) => resolveBookCombat(saved, encounter,
+    [Array.from({ length: 13 }, () => [dealt, received])], { random: () => 0 });
+  const first = runRound(run, 10, 0);
+  assert.equal(combatStatus(first, encounter).enemyEndurance, 22);
+  const last = runRound(first, 19, 1);
+  assert.equal(combatStatus(last, encounter).won, true);
+  assert.equal(combatDestination(last, encounter), '129');
+});
+
+test('Kalte termina el combate con el disfraz al tercer asalto aunque quede resistencia enemiga', () => {
+  const book = { id: 'ls-3', mode: 'manual', start: '296', scenes: {
+    296: { text: ['Al final del tercero, los guardianes se desplomarán sin sentido.',
+      'Bárbaros de los Hielos: DESTREZA EN EL COMBATE 17 RESISTENCIA 30'], choices: [{ to: '173', label: 'Continuar' }] }
+  } };
+  let run = { ...newRun(book), combatSkill: 17 };
+  const encounter = combatEncounter(book, run);
+  const table = [Array.from({ length: 13 }, () => [1, 1])];
+  for (const [round, enemyEndurance] of [[1, 29], [2, 28], [3, 0]]) {
+    run = resolveBookCombat(run, encounter, table, { random: () => 0 });
+    assert.equal(combatStatus(run, encounter).enemyEndurance, enemyEndurance);
+    assert.equal(combatStatus(run, encounter).won, round === 3);
+  }
+});
+
+test('Kalte convierte cero en diez al quitar el Brazalete y respeta la reducción de daño', () => {
+  const book = { id: 'ls-3', mode: 'manual', start: '258', scenes: {
+    258: { text: ['Pierdes resistencia antes de conseguir quitarte el Brazalete.'],
+      choices: [{ to: '63', label: 'Continuar' }] },
+    63: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Brazalete de Oro', 'Cuerda'], endurance: 10 };
+  assert.equal(resolveScriptedRoll(book, run, -2, () => 0), null);
+  const fatal = resolveScriptedRoll(book, run, 0, () => 0).run;
+  assert.equal(fatal.endurance, 0);
+  assert.equal(fatal.scene, '258');
+  const survivor = resolveScriptedRoll(book, { ...run, disciplines: ['Caza'] }, -2, () => 0).run;
+  assert.equal(survivor.endurance, 2);
+  assert.equal(survivor.scene, '63');
+  assert.deepEqual(survivor.inventory, ['Cuerda']);
+  assert.equal(resolveScriptedRoll(book, { ...run, disciplines: ['Sexto sentido'] }, -2, () => .1).run.endurance, 10);
+});
+
 test('la recompensa se entrega una vez y la caída quita solo las armas', () => {
   const path = { label: 'Continuar', to: '274' };
   const book = { id: 'ls-1', mode: 'manual', start: '1', scenes: {

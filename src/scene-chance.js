@@ -55,6 +55,29 @@ const kalteChecks = {
     buttons: run => [{ bonus: run.endurance < 10 ? -2 : run.endurance > 20 ? 1 : 0, label: 'Bajar por los escalones de hielo' }],
     outcomes: ['Pierdes pie en la escalera', 'Bajas sin caer']
   },
+  179: {
+    targets: '39,296', edition: /la escudilla escondida en tu chaquet[oó]n/iu, threshold: 5,
+    buttons: () => [{ bonus: 0, label: 'Acercarte a los guardias con el disfraz' }],
+    outcomes: ['El disfraz engaña a los guardias', 'Los guardias sospechan de ti'], reverse: true
+  },
+  183: {
+    targets: '89,215', edition: /disciplina kai de caza, suma 2/iu, threshold: 4,
+    buttons: run => knows(run, /^caza$/iu)
+      ? [{ bonus: 2, label: 'Avanzar con Caza · +2' }] : [{ bonus: 0, label: 'Avanzar por el corredor' }],
+    outcomes: ['Los lobos te alcanzan', 'Dejas atrás a los lobos']
+  },
+  185: {
+    targets: '22,326', edition: /sexto sentido, puedes sumar 2/iu, threshold: 5,
+    buttons: run => [{ bonus: 0, label: 'Concentrarte en la cerradura' },
+      ...(hasSixthSense(run) ? [{ bonus: 2, label: 'Usar Sexto Sentido · +2' }] : [])],
+    outcomes: ['El encantamiento protege la cerradura', 'Abres el cofre con la mente']
+  },
+  211: {
+    targets: '95,196', edition: /inferior a 10, resta 3 al n[uú]mero/iu, threshold: 4,
+    buttons: run => [{ bonus: run.endurance < 10 ? -3 : 0,
+      label: run.endurance < 10 ? 'Correr hacia la arcada · −3' : 'Correr hacia la arcada' }],
+    outcomes: ['El ciclón te arrastra', 'Alcanzas la arcada']
+  },
   284: {
     targets: '94,176', edition: /si tu total actual de resistencia es inferior a 8, resta 2/iu, threshold: 4,
     buttons: run => {
@@ -84,6 +107,12 @@ export function scriptedChance(book, run) {
   if (book.id === 'ls-3' && run.scene === '152' && choices.map(choice => choice.to).join(',') === '319,181' &&
       scene.text.some(text => /arrojando unas coronas de oro/iu.test(text))) {
     return { kind: 'coin-distraction', buttons: [] };
+  }
+  if (book.id === 'ls-3' && run.scene === '258' && choices[0]?.to === '63' &&
+      scene.text.some(text => /antes de conseguir quitarte el brazalete/iu.test(text))) {
+    return { kind: 'remove-bracelet',
+      buttons: [{ bonus: 0, label: 'Quitarte el Brazalete' },
+        ...(knows(run, /^(?:caza|sexto sentido)$/iu) ? [{ bonus: -2, label: 'Quitarte el Brazalete con disciplina · −2 al daño' }] : [])] };
   }
   if (book.id === 'ls-1' && run.scene === '21' && choices.length === 3 &&
       choices[0].to === '189' && choices[1].to === '189' && choices[2].to === '312' &&
@@ -142,13 +171,22 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...run, tableRoll: raw, gold: Math.max(0, run.gold - (raw || 10)) }, raw };
   }
   if (rule.kind === 'cup-game') return { run: { ...run, tableRoll: raw, gold: Math.min(Number.MAX_SAFE_INTEGER, run.gold + raw + 5) }, raw };
+  if (rule.kind === 'remove-bracelet') {
+    const loss = Math.max(0, (raw || 10) + bonus);
+    const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
+    const next = weakened.endurance ? advance(book, {
+      ...weakened, inventory: run.inventory.filter(item => !/^brazalete(?: de oro)?$/iu.test(item.trim()))
+    }, 0) : weakened;
+    return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
+      label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
+  }
   if (rule.kind === 'kalte-check') {
     const result = raw + bonus;
     const outcome = Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
     const next = terminal ? { ...run, endurance: 0 } : advance(book, run, outcome);
     if (next === run) return null;
-    const success = ['94', '96', '142'].includes(run.scene) ? outcome === 0 : outcome === 1;
+    const success = rule.check.reverse || ['94', '96', '142'].includes(run.scene) ? outcome === 0 : outcome === 1;
     return { run: { ...next, last: { ...next.last, automatic: true, roll: result, success,
       label: rule.check.outcomes[outcome] } }, raw };
   }

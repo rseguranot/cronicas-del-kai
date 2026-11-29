@@ -9,7 +9,8 @@ const local = ['127.0.0.1', 'localhost'].includes(site.hostname);
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
 const archive = local ? await readFile('.private/books/03lcdk.zip') : null;
 const scenes = Array.from({ length: 350 }, (_, index) => sceneProduction('ls-3', String(index + 1))).filter(Boolean);
-const variants = [88, 94, 170].flatMap(id => sceneProductionVariants('ls-3', id).map(outcome => sceneProduction('ls-3', id, outcome)));
+const variants = Array.from({ length: 350 }, (_, index) => String(index + 1))
+  .flatMap(id => sceneProductionVariants('ls-3', id).map(outcome => sceneProduction('ls-3', id, outcome)));
 const assets = [...new Set([...scenes, ...variants].flatMap(scene => [scene.image, scene.ambient, scene.music, scene.effect,
   ...scene.dialogue.flatMap(line => [line.portrait, line.voice])]).filter(Boolean))];
 const expected = await Promise.all(assets.map(async asset =>
@@ -320,6 +321,64 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     assert.equal(await button('Beber Alether · +4 de destreza').count(), 0);
     await button('Ficha').click();
     assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '14');
+    await button('Cerrar').click();
+
+    for (const [sample, target] of [[.49, 39], [.50, 296]]) {
+      await resume(179, { disciplines: [], inventory: [], combatSkill: 17, endurance: 23 });
+      await page.evaluate(value => { Math.random = () => value; }, sample);
+      await button('Acercarte a los guardias con el disfraz').click();
+      await art(target);
+    }
+    for (let round = 1; round <= 3; round++) {
+      await page.evaluate(() => { Math.random = () => .35; });
+      await button('Tirar para el próximo asalto').click();
+    }
+    await scene(296).locator('img[src$="/296-collapse.jpg"]').evaluate(image => image.decode());
+    await scene(296).locator('.choice').click();
+    await art(173);
+
+    await resume(180, { disciplines: [], inventory: [], combatSkill: 11, endurance: 23, baknarOil: false });
+    await art(180);
+    await page.getByText('Fenor', { exact: true }).waitFor();
+    await page.locator('.chat-continue').click();
+    await page.evaluate(() => {
+      Math.random = () => .1;
+      window.kaiTestAudio = [];
+      HTMLMediaElement.prototype.play = function () {
+        window.kaiTestAudio.push(new URL(this.src).pathname);
+        return Promise.resolve();
+      };
+    });
+    await button('Activar sonido').click();
+    await button('Tirar para el próximo asalto').click();
+    await art(129);
+    await page.waitForFunction(() => window.kaiTestAudio.some(path => path.endsWith('/129-effect.mp3')));
+    assert.deepEqual(await page.evaluate(() => window.kaiTestAudio.filter(path =>
+      /\/(?:event-damage\.wav|129-effect\.mp3)$/.test(path)).map(path => path.split('/').at(-1))),
+    ['event-damage.wav', '129-effect.mp3']);
+    await button('Silenciar').click();
+
+    for (const [id, discipline, action, target] of [
+      [183, 'Caza', 'Avanzar con Caza · +2', 215],
+      [185, 'Sexto Sentido', 'Usar Sexto Sentido · +2', 326],
+      [185, '', 'Concentrarte en la cerradura', 22]
+    ]) {
+      await resume(id, { disciplines: discipline ? [discipline] : [], endurance: 20 });
+      await page.evaluate(() => { Math.random = () => .3; });
+      await button(action).click();
+      if (target === 22) await scene(22).locator('img[src$="/22-retirada.jpg"]').evaluate(image => image.decode());
+      else await art(target);
+    }
+
+    await resume(187, { disciplines: ['Defensa Psíquica', 'Caza'], inventory: ['Brazalete de Oro', 'Cuerda'], endurance: 20 });
+    await button('Resistir con Defensa Psíquica').click();
+    await art(258);
+    await page.evaluate(() => { Math.random = () => 0; });
+    await button('Quitarte el Brazalete con disciplina · −2 al daño').click();
+    await scene(63).waitFor();
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '12');
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Cuerda');
     await button('Cerrar').click();
 
     assert.deepEqual(errors, []);

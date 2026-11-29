@@ -222,14 +222,39 @@ const captions = {
   311: 'La luz revela la poción naranja de Alether',
   324: 'El viajero descubre a Loi-Kymar inmóvil junto al foso',
   337: 'El explorador se detiene y desenvaina una espada de hueso',
+  178: 'La ventisca oculta la grieta que se abre bajo los pies del viajero',
+  179: 'Disfrazado con pieles, el viajero se acerca a los guardias con la escudilla escondida',
+  180: 'Fenor intenta detener al Kalkoth que se abalanza sobre el viajero',
+  182: 'Unas huellas extrañas conducen a los dos túneles de la cueva',
+  183: 'El viajero se apresura por el corredor con el tobillo lesionado',
+  184: 'Dos figuras inmóviles y cubiertas de pieles yacen en la caverna helada',
+  185: 'El viajero se concentra en la cerradura del cofre de piedra',
+  187: 'El brazalete se cierra antes de que el viajero perciba el ataque mental',
+  189: 'El viajero escucha los gruñidos detrás de una puerta de piedra gigantesca',
+  190: 'Los perros kanu arrastran el trineo hacia las montañas bajo una lluvia de flechas',
+  192: 'El viajero se detiene con la mano junto a su bolsa',
+  193: 'El viajero descubre al borde de una hendidura dónde estuvo a punto de caer',
+  196: 'El ciclón arrebata las armas del viajero cuando alcanza la arcada',
+  197: 'Un corredor se abre al norte, más allá de las criaturas dormidas',
+  198: 'Los gritos de los mutantes llenan el corredor ante la puerta cerrada',
+  199: 'Una cascada cae sobre mineral plateado y oculta una pequeña cueva',
+  215: 'El viajero dobla el pasillo y oye un retumbar tras la puerta lateral',
+  258: 'El viajero se esfuerza por quitarse el brazalete en medio del ataque mental',
+  267: 'El resplandor del cristal hace retroceder a Loi-Kymar',
+  296: 'Los guardias sospechan del disfraz mientras el humo de las hierbas los debilita',
+  326: 'El cofre se abre y deja ver un Yelmo de Plata',
+  348: 'El viajero abandona el trineo y se vuelve hacia las cuevas del sur',
 };
 
 const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '104', '117',
-  '124', '126', '127', '131', '133', '141', '145', '155', '156', '159', '166', '167', '170', '176', '209', '269', '297', '311', '327']);
+  '124', '126', '127', '131', '133', '141', '145', '155', '156', '159', '166', '167', '170', '176', '182', '184',
+  '192', '197', '209', '269', '297', '311', '327']);
 const variants = {
+  22: { retirada: 'El viajero deja atrás el cofre cerrado y se dirige a la escalera' },
   88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
   94: { fatal: 'El agua helada se cierra sobre el viajero' },
-  170: { reveal: 'Tyan revela que es un Helghast y se abalanza sobre el viajero' }
+  170: { reveal: 'Tyan revela que es un Helghast y se abalanza sobre el viajero' },
+  296: { collapse: 'Los guardias caen inconscientes y el viajero hace una seña a Loi-Kymar' }
 };
 const fenor = ['Fenor', '8-fenor'];
 const dyce = ['Dyce', '12-dyce'];
@@ -243,7 +268,8 @@ const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor
   119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian], 257: [irian, fenor, irian],
   273: [irian], 291: [irian, fenor, fenor], 307: [irian, irian], 79: [loi, loi],
   117: [dyce], 128: [tyan, tyan], 141: [tyan], 146: [fenor], 151: [dyce],
-  157: [loi, loi], 159: [tyan], 170: [tyan], 173: [vonotar], 301: [loi, loi, loi, loi] };
+  157: [loi, loi], 159: [tyan], 170: [tyan], 173: [vonotar], 180: [fenor],
+  267: [loi, loi], 301: [loi, loi, loi, loi] };
 
 export function kalteProductionVariants(section) {
   return Object.keys(variants[section] ?? {});

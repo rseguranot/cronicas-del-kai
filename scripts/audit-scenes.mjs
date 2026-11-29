@@ -108,7 +108,9 @@ try {
         return {
           section: id, setting: profile.setting,
           visual: { kind: scene.image ? 'edition' : profile.effect ? 'context' : 'setting', editionIllustrations: illustrationCount, fallback: profile.image, composition },
-          sound: { quiet: profile.quiet, ambient: profile.ambient, music: profile.music, primary: profile.effect, secondary: profile.secondary, signals: profile.signals },
+          sound: { quiet: profile.quiet && !production, ambient: production?.ambient ?? profile.ambient,
+            music: production?.music ?? profile.music, primary: production ? production.effect : profile.effect,
+            secondary: production ? null : profile.secondary, signals: profile.signals },
           production: { image: production?.image ?? null, ambience: production?.ambient ?? null, music: production?.music ?? null, effect: production?.effect ?? null,
             effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null, variants, equipmentImage },
           dialogue: { turns: dialogue, reported, portraits, recordings, voice: dialogue ? 'local-device' : null },

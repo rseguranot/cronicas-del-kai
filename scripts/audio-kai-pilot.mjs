@@ -432,6 +432,17 @@ function score(scene) {
 }
 
 function foley(scene) {
+  if (scene.effect === 'door-growl') {
+    const behindDoor = foley({ ...scene, effect: 'growl' });
+    const vibration = foley({ ...scene, effect: 'distant-clamor' });
+    return time => .34 * behindDoor(time) + .22 * vibration(time);
+  }
+  if (scene.effect === 'sled-escape') {
+    const runners = foley({ ...scene, effect: 'wagon-brakes' });
+    const arrows = foley({ ...scene, effect: 'bolt-miss', times: [.38, .85] });
+    const impact = foley({ ...scene, effect: 'bolt-hit', times: [1.21] });
+    return time => .48 * runners(time) + .57 * arrows(time) + .64 * impact(time);
+  }
   const random = noise(4117 + scene.id * 513);
   if (scene.effect === 'rat-squeals') {
     const squeaks = Array.from({ length: 18 }, (_, index) =>
@@ -883,6 +894,14 @@ if (volume === 'ls-3' && selected(88)) {
   const hiss = foley({ id: 8802, effect: 'marsh-hiss' });
   await wav('88-protected-effect', 2.2, second => cloth(second) * .6 + hiss(second) * .45, .05);
   await wav('88-fatal-effect', 2.2, foley({ id: 8809, effect: 'bolt-hit' }), .05);
+}
+if (volume === 'ls-3' && selected(296)) {
+  const furs = foley({ id: 29601, effect: 'cloth', times: [.21, .56, .86] });
+  const falls = foley({ id: 29602, effect: 'tumble', times: [.54, 1.07] });
+  await wav('296-collapse-effect', 2.2, time => .47 * furs(time) + .65 * falls(time), .05);
+}
+if (volume === 'ls-3' && selected(22)) {
+  await wav('22-retirada-effect', 2.2, foley({ id: 2201, effect: 'hall-steps', times: [.68, 1.06, 1.47] }), .05);
 }
 if (volume === 'ls-3' && selected(94)) {
   await wav('94-fatal-effect', 2.2, foley({ id: 9409, effect: 'river-escape' }), .05);

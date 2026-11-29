@@ -235,6 +235,9 @@ if ($Volume -eq 'ls-3') {
     @{ File = '159-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '80%'; Body = 'Se llama Ragad.' }
     @{ File = '170-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '83%'; Body = 'Os agradezco que me hayáis sacado. Si salimos de aquí, pagaré mi deuda. <break time="260ms"/> Id delante, por favor. La ceguera de la nieve todavía me hace doler los ojos.' }
     @{ File = '173-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = '¿Quién entra en mi salón sin permiso? ¡Mostraos!' }
+    @{ File = '180-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '126%'; Body = '¡Ah! ¡Un Kalkoth!' }
+    @{ File = '267-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '88%'; Body = '¿Por qué lleváis esa piedra maldita, señor del Kai? ¿No sabéis lo peligrosa que es?' }
+    @{ File = '267-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '108%'; Body = '¡Ah! ¡Arrojadla ahora, antes de que nos alcance su maleficio! <break time="230ms"/> Los Ancianos maldijeron esa piedra. Su belleza solo atrae desgracias.' }
   )
 }
 

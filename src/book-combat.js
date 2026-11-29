@@ -85,7 +85,9 @@ const kalteEncounters = {
   158: { names: ['Explorador Bárbaro'], victories: ['165', '271', '337'], compareFirstRound: ['165', '271', '337'] },
   161: { names: ['Bárbaro de los Hielos'], victories: ['210'], psychicImmune: true },
   164: { names: ['Akraa’Neonor'], victories: ['272', '324'], undead: true, victoryDeadline: 5 },
+  180: { names: ['Kalkoth'], victories: ['70'], damageDestination: '129', allyDamage: 3 },
   200: { names: ['Akraa’Neonor'], victories: ['272', '324'], undead: true, victoryDeadline: 7 },
+  296: { names: ['Bárbaros de los Hielos'], victories: ['173'], collapseAfter: 3 },
   304: { names: ['Helghast'], victories: ['20'], psychicImmune: true, undead: true, psychicDamage: 2 }
 };
 
@@ -105,6 +107,8 @@ export function combatEncounter(book, run) {
       !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||
       (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination &&
         /pierdes (?:alg[uú]n )?puntos? de resistencia/iu.test(choice.label))) ||
+      (encounter.allyDamage && !scene.text.some(line => /resta 3 puntos adicionales.*fenor/iu.test(line))) ||
+      (encounter.collapseAfter && !scene.text.some(line => /al final del tercero, los guardianes se desplomar[aá]n/iu.test(line))) ||
       (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
@@ -205,14 +209,17 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
   const received = venomRoll === null ? hit : venomRoll === 9 ? status.kaiEndurance : 0;
   const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) ? 2 : 1;
-  const dealt = escape ? 0 : Math.min(status.enemyEndurance, (enemyLoss ?? status.enemyEndurance) * multiplier);
+  const dealt = escape ? 0 : Math.min(status.enemyEndurance,
+    (enemyLoss ?? status.enemyEndurance) * multiplier + (encounter.allyDamage ?? 0));
   const remaining = status.enemyEndurance - dealt;
-  const current = status.current + Number(remaining === 0);
+  const collapsed = encounter.collapseAfter === status.round + 1;
+  const current = status.current + Number(remaining === 0 || collapsed);
   const endurance = status.kaiEndurance - received;
   return { ...run, endurance: encounter.contestLoss ? run.endurance : endurance,
     ...(encounter.sunSword ? { combatLoss: Math.min(Number.MAX_SAFE_INTEGER, (run.combatLoss ?? 0) + received) } : {}),
     bookCombat: {
-      scene: run.scene, turn: run.turn, current, enemyEndurance: remaining || encounter.enemies[current]?.endurance || 0,
+      scene: run.scene, turn: run.turn, current,
+      enemyEndurance: collapsed ? 0 : remaining || encounter.enemies[current]?.endurance || 0,
       round: status.round + 1, last: { value, received, dealt, difference, ...(venomRoll != null ? { venomRoll } : {}) },
       ...(encounter.contestLoss ? { contestEndurance: endurance } : {})
     }

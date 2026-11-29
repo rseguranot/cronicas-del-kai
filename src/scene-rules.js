@@ -200,6 +200,30 @@ export function sceneForRun(book, run) {
     return { ...scene, choices: [key ? { to: '41', label: 'Encajar el Triángulo Azul de Piedra' } :
       { to: '265', label: 'Apartarte de la puerta' }] };
   }
+  if (isKalte(book) && run.scene === '187' && scene.choices?.map(choice => choice.to).join(',') === '258,93' &&
+      sectionContains(book, '187', /al cerrar en torno a tu mu[ñn]eca/iu)) {
+    const choice = run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim())) ?
+      { to: '258', label: 'Resistir con Defensa Psíquica' } : { to: '93', label: 'Resistir el ataque mental' };
+    return { ...scene, choices: [choice] };
+  }
+  if (isKalte(book) && run.scene === '190' && scene.choices?.map(choice => choice.to).join(',') === '348,27,314' &&
+      sectionContains(book, '190', /un viento del oeste que presagia una tempestad nocturna/iu)) {
+    const knows = run.disciplines?.some(name => /^(?:rastreo|sexto sentido)$/iu.test(name.trim()));
+    return { ...scene, choices: knows ? [{ to: '348', label: 'Localizar un refugio con tu disciplina' }] :
+      [{ to: '27', label: 'Buscar refugio al norte' }, { to: '314', label: 'Buscar refugio al sur' }] };
+  }
+  if (isKalte(book) && run.scene === '192' && scene.choices?.map(choice => choice.to).join(',') === '267,44' &&
+      !scene.text.length && /piedra centelleante/iu.test(scene.choices[0].label)) {
+    const hasStone = run.inventory.some(item => /^piedra centelleante$/iu.test(item.trim()));
+    return { ...scene, choices: [hasStone ? { to: '267', label: 'Mostrarle la Piedra Centelleante' } :
+      { to: '44', label: 'Seguir a Loi-Kymar' }] };
+  }
+  if (isKalte(book) && run.scene === '296' && scene.choices?.[0]?.to === '173' &&
+      sectionContains(book, '296', /al final del tercero, los guardianes se desplomar[aá]n/iu)) {
+    const won = run.bookCombat?.scene === run.scene && run.bookCombat.turn === run.turn && run.bookCombat.enemyEndurance === 0;
+    return { ...scene, text: won ? scene.text : scene.text.filter(line =>
+      !/^(?:si sigues vivo, al finalizar el combate|vuestra alegr[ií]a es grande)/iu.test(line)) };
+  }
   if (isKalte(book) && run.scene === '171' && scene.choices?.map(choice => choice.to).join(',') === '311,10' &&
       sectionContains(book, '171', /hueles el l[ií]quido naranja/iu)) {
     const knows = run.disciplines?.some(name => /^(?:sexto sentido|dominio en el manejo de (?:las )?armas)$/iu.test(name.trim()));
@@ -634,6 +658,20 @@ export function applySceneEntry(book, run) {
     }
     if (scene === '267' && sectionContains(book, scene, /arrojas lejos el cristal/iu)) {
       return { ...run, inventory: run.inventory.filter(item => !/^piedra centelleante$/iu.test(item.trim())) };
+    }
+    if (scene === '187' && sectionContains(book, scene, /al cerrar en torno a tu mu[ñn]eca/iu) &&
+        !run.inventory.some(item => /^brazalete(?: de oro)?$/iu.test(item.trim()))) {
+      return { ...run, inventory: [...run.inventory, 'Brazalete de Oro'] };
+    }
+    if (scene === '196' && sectionContains(book, scene, /bombardeo de hielo y piedras que has sufrido/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2),
+        inventory: run.inventory.filter(item => !isWeapon(item) && !sunSword.test(item.trim())) };
+    }
+    if ((scene === '193' && sectionContains(book, scene, /golpeado contra una estalactita/iu)) ||
+        (scene === '129' && !run.baknarOil && sectionContains(book, scene, /aceite de baknar pierdes 3 puntos/iu)) ||
+        (scene === '326' && sectionContains(book, scene, /sientes muy fatigado y pierdes 1 punto/iu))) {
+      const loss = scene === '326' ? 1 : scene === '129' ? 3 : 2;
+      return { ...run, endurance: Math.max(0, run.endurance - loss) };
     }
     if (scene === '12' && sectionContains(book, scene, /provisiones suficientes para tres comidas, mantas de piel y una cuerda/iu)) {
       const inventory = [...new Set([...run.inventory, 'Mantas de piel', 'Cuerda'])];
