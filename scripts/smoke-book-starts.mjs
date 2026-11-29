@@ -171,8 +171,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 126);
         const cachedResources = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const ids = [1, 7, 19, 25, 30, 37, 44, 51, 58, 63, 72, 78, 84, 89, 95, 102, 114, 120, 126, 135, 141, 160,
-            165, 171, 176, 182, 195, 196, 205, 211, 222, 233, 239, 247, 253, 259, 266, 273, 284, 290, 306, 312, 324, 332, 339];
+          const ids = [1, 7, 19, 25, 30, 33, 37, 44, 51, 58, 63, 72, 78, 84, 89, 92, 95, 102, 114, 120, 126, 135, 141,
+            154, 160, 165, 171, 176, 182, 195, 196, 205, 211, 217, 222, 227, 233, 239, 247, 253, 259, 266, 273, 284,
+            290, 295, 306, 312, 324, 328, 332, 339, 345];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -190,7 +191,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 180);
+        assert.equal(cachedResources.length, 212);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -244,16 +245,19 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await readDialogue();
           await button('Tirar para el próximo asalto').waitFor();
         }
-        const saved = await getRun(book.id);
-        await page.evaluate(async ({ id, saved }) => {
-          const { save } = await import('./src/storage.js');
-          await save('runs', id, { ...saved, scene: '324', turn: saved.turn + 1, endurance: 20,
-            inventory: ['Comida'], dialogueStep: 0, bookCombat: null, last: null });
-        }, { id: book.id, saved });
-        await page.reload();
-        await button(`Opciones de ${book.title}`).click();
-        await button('Continuar', page.getByRole('dialog')).click();
-        await scene(324).waitFor();
+        const resumeAt = async (section, inventory) => {
+          const saved = await getRun(book.id);
+          await page.evaluate(async ({ id, saved, section, inventory }) => {
+            const { save } = await import('./src/storage.js');
+            await save('runs', id, { ...saved, scene: String(section), turn: saved.turn + 1, endurance: 20,
+              inventory, dialogueStep: 0, bookCombat: null, last: null });
+          }, { id: book.id, saved, section, inventory });
+          await page.reload();
+          await button(`Opciones de ${book.title}`).click();
+          await button('Continuar', page.getByRole('dialog')).click();
+          await scene(section).waitFor();
+        };
+        await resumeAt(324, ['Comida']);
         assert.equal(await dialogue.count(), 0);
         assert.equal(await page.locator('.choice').count(), 0);
         await button('Comer una ración').click();
@@ -261,6 +265,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await readDialogue();
         assert.equal(await page.locator('.choice').count(), 2);
         assert.deepEqual((await getRun(book.id)).inventory, []);
+        await page.locator('.choice').last().click();
+        await scene(196).waitFor();
+        await button('Tirar para el próximo asalto').waitFor();
+        await resumeAt(345, []);
+        await page.evaluate(roll => { Math.random = () => roll; }, engine === webkit ? .65 : .75);
+        await button('Tirar y continuar').click();
+        await scene(engine === webkit ? 51 : 120).waitFor();
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

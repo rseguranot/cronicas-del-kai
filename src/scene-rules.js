@@ -130,7 +130,7 @@ export function sceneForRun(book, run) {
     const meal = scene.text.find(text => /debes hacer una comida antes de dormir/iu.test(text));
     return { ...scene, text: [meal.split(/\s+Llevas un par de horas/iu)[0]], choices: [] };
   }
-  if (book.id === 'ls-4' && book.mode === 'manual' && ['211', '312'].includes(run.scene) &&
+  if (book.id === 'ls-4' && book.mode === 'manual' && ['154', '211', '312', '345'].includes(run.scene) &&
       sectionContains(book, run.scene, /tabla de la suerte/iu)) {
     return { ...scene, rollAction: 'Tirar y continuar', choices: scene.choices.map(choice => ({
       ...choice, rollResult: choice.to === '51' ? 'Divisas una bandada sobre la colina' : 'Llegas al cruce de caminos'

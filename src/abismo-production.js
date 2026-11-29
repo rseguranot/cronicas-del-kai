@@ -4,6 +4,7 @@ const captions = {
   19: 'Una fogata arde bajo la cúpula del refugio',
   25: 'Las ruinas de un templo se alzan bajo las nubes de tormenta',
   30: 'Dos rastros se acercan en un valle iluminado por la luna',
+  33: 'El camino se adentra en el valle arbolado al anochecer',
   37: 'Un carromato de madera se detiene junto al puente',
   44: 'Un frasco queda entre las piedras mojadas de las ruinas',
   51: 'Una bandada negra describe círculos sobre la colina',
@@ -13,6 +14,7 @@ const captions = {
   78: 'Un frasco y dos amuletos de madera descansan sobre el mármol',
   84: 'El fuego ilumina la mesa dentro de la cabaña',
   89: 'Las huellas suben por un repecho cubierto de barro',
+  92: 'La calle de Eshnar se abre al pie de las montañas nevadas',
   95: 'Una ventana encendida da al camino junto al portón',
   102: 'El líquido del cuenco roto se extiende sobre las losas',
   114: 'La lluvia moja el umbral abierto de la posada',
@@ -20,6 +22,7 @@ const captions = {
   126: 'La hoguera arde junto al camino al anochecer',
   135: 'La llanura abierta ofrece tres rumbos sin refugio',
   141: 'El aguacero convierte el camino en un lodazal',
+  154: 'Los rastros se alejan hacia el norte mientras amanece',
   160: 'Un sendero rocoso sube hacia la cabaña',
   165: 'Un puchero humea junto al escenario de los juglares',
   171: 'Una posada de piedra ofrece refugio al borde del camino',
@@ -29,7 +32,9 @@ const captions = {
   196: 'Un relámpago ilumina el heno bajo el techo roto',
   205: 'La luz revela una nube de polvo en el suelo de piedra',
   211: 'Los caminos divergen ante el bosque occidental',
+  217: 'El agua cae sobre el heno por la abertura del techo',
   222: 'Una empuñadura de bronce brilla dentro del carromato',
+  227: 'Los cuervos se posan en un espino sobre la llanura',
   233: 'Un farol caído ilumina las columnas bajo la lluvia',
   239: 'Un farol ilumina la tronera de la posada',
   247: 'Una fogata ilumina las alforjas antes de reanudar la marcha',
@@ -39,11 +44,14 @@ const captions = {
   273: 'Varios carromatos avanzan por el valle',
   284: 'Las huellas de cascos se cruzan en la llanura',
   290: 'La lluvia cae más allá de la cúpula de mármol',
+  295: 'Las puertas abiertas del establo dan al patio mojado',
   306: 'La puerta rota deja al descubierto el interior de la cabaña',
   312: 'Un farol arde junto al lugar donde ataron los caballos',
   324: 'La posada y el establo quedan separados por un patio oscuro',
+  328: 'Las piedras recién apiladas sobresalen entre la hierba seca',
   332: 'Una franja de luz marca la puerta trasera del carromato',
-  339: 'Dos faroles alumbran la guardia nocturna entre los arcos'
+  339: 'Dos faroles alumbran la guardia nocturna entre los arcos',
+  345: 'La luz del amanecer entra por las puertas del establo'
 };
 
 const speakers = {
@@ -61,6 +69,7 @@ const speakers = {
   253: ['Explorador'],
   259: ['Primera voz de la posada', 'Segunda voz de la posada'],
   266: ['Posadero'],
+  295: ['Tú'],
   306: ['Explorador'],
   324: ['Posadero']
 };
