@@ -14,5 +14,11 @@ export const piedraAudioScenes = [
   { id: 248, air: .33, ripple: .028, ticks: .041, base: 78.5, motifGap: .48, notes: [0, 1, 7, 10],
     times: [.23, .54, .69, 1.10, 1.45], effect: 'hall-steps' },
   { id: 346, air: .14, ripple: .009, ticks: .078, base: 146.2, motifGap: .98, notes: [0, 5, 7, 10],
-    times: [.13, .32, .57, .83, 1.29, 1.39, 1.68], effect: 'embers' }
+    times: [.13, .32, .57, .83, 1.29, 1.39, 1.68], effect: 'embers' },
+  { id: 36, air: .23, ripple: .031, ticks: .029, base: 65.3, motifGap: 1.02, notes: [0, 1, 5, 8],
+    times: [.26, .62, .92, 1.41], effect: 'tumble' },
+  { id: 166, air: .24, ripple: .048, ticks: .051, base: 103.4, motifGap: .71, notes: [0, 3, 8, 10],
+    times: [.39, .67, .81, .93, 1.19, 1.64], effect: 'wood' },
+  { id: 274, air: .35, ripple: .24, ticks: .031, base: 130.1, motifGap: .62, notes: [0, 4, 7, 9],
+    times: [.37, .46, .55, .87, .95, 1.04, 1.32, 1.39, 1.47], effect: 'gallop' }
 ];
