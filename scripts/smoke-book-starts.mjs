@@ -1031,12 +1031,20 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await restoreBranchPoint({ ...mound, inventory: withoutLight(mound) });
           assert.equal(await button('Usar una fuente de luz').count(), 0);
           await followWithSheet(choices.first(), 334);
+          const hungry = await getRun(book.id);
+          await button('Ficha').click();
+          await page.getByRole('dialog').getByLabel('Resistencia', { exact: true }).fill(String(hungry.endurance - 3));
+          await button('Guardar ficha').click();
+          await page.getByRole('dialog').waitFor({ state: 'hidden' });
+          assert.equal((await getRun(book.id)).endurance, hungry.endurance - 3);
+          await followWithSheet(choices.first(), 112);
           await restoreBranchPoint(storm);
           await followWithSheet(choices.last(), 89);
           await followWithSheet(choices.first(), 126);
           const fissure = await getRun(book.id);
           await restoreBranchPoint({ ...fissure, inventory: [...withoutLight(fissure), 'Linterna'] });
           await followWithSheet(button('Usar una fuente de luz'), 61);
+          await followWithSheet(choices.first(), 161);
           const inDarkness = {
             ...fissure, inventory: withoutLight(fissure),
             disciplines: [...new Set([...fissure.disciplines, 'Invisibilidad'])]
@@ -1044,6 +1052,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await restoreBranchPoint(inDarkness);
           assert.equal(await choices.count(), 2);
           await followWithSheet(choices.first(), 313);
+          await followWithSheet(choices.first(), 161);
           await restoreBranchPoint(inDarkness);
           await followWithSheet(choices.last(), 236);
           await button('Reiniciar partida').waitFor();
@@ -1077,9 +1086,24 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await readDialogue();
           assert.equal(await choices.count(), 2);
           await followWithSheet(choices.first(), 339, { effect: false });
+          await readDialogue();
+          await followWithSheet(choices.first(), 241);
           await restoreBranchPoint(safePassage);
           await readDialogue();
           await followWithSheet(choices.last(), 142, { effect: false });
+          const orders = await getRun(book.id);
+          await readDialogue();
+          assert.equal(await choices.count(), 2);
+          await followWithSheet(choices.first(), 24, { effect: false });
+          await readDialogue();
+          await followWithSheet(choices.first(), 241);
+          await restoreBranchPoint(orders);
+          await readDialogue();
+          await followWithSheet(choices.last(), 115, { effect: false });
+          await readDialogue();
+          await followWithSheet(choices.first(), 24, { effect: false });
+          await readDialogue();
+          await followWithSheet(choices.first(), 241);
           await restoreBranchPoint(unprepared);
           await followAutomaticRoll(2, 180);
           await readDialogue();
@@ -1092,6 +1116,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           assert.equal(wound.endurance, wounded.endurance - 3);
           await reopenSavedSection(book, 71);
           assert.deepEqual(await getRun(book.id), wound);
+          await restoreBranchPoint(wounded);
+          await page.evaluate(() => { Math.random = () => 0; });
+          await button('Resolver las heridas de metralla').click();
+          await assertOriginalSceneMedia(book.id, 71);
+          const zero = await getRun(book.id);
+          assert.equal(zero.last.roll, 0);
+          assert.equal(zero.endurance, wounded.endurance - 10);
+          await reopenSavedSection(book, 71);
+          assert.deepEqual(await getRun(book.id), zero);
           await restoreBranchPoint({ ...branchPoint, inventory: [...branchPoint.inventory, 'Sommerswerd'] });
           await continueToAudience();
           await choices.first().click();
