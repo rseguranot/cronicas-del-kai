@@ -23,6 +23,18 @@ test('el chat conserva el nombre compuesto cuando el narrador se intercala en el
     ['dice Loi-Kymar.', 'Susurra Loi-Kymar, señalando la puerta.']);
 });
 
+test('el chat separa una orden tras dos puntos y conserva el turno del jugador', () => {
+  const { parts, lines } = readingContent({ text: [
+    'El capitán se vuelve y ordena a sus hombres: -¡Esperad en el muelle!',
+    '-Seguiremos al amanecer -comentas, mirando el mapa.',
+    '-Si escampa -replica Paido.'
+  ] }, true);
+  assert.equal(parts[0].text, 'El capitán se vuelve y ordena a sus hombres:');
+  assert.deepEqual(lines.map(({ text }) => text), ['¡Esperad en el muelle!', 'Seguiremos al amanecer', 'Si escampa']);
+  assert.equal(lines[1].speaker, 'Tú');
+  assert.equal(lines[1].side, 'right');
+});
+
 test('la poción curativa recupera hasta tres puntos sin exceder la resistencia inicial', () => {
   const book = { id: 'ls-2', mode: 'manual', start: '302' };
   const run = { ...newRun(book), initialEndurance: 23, endurance: 21, combatLoss: 4,

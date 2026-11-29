@@ -1,5 +1,5 @@
-const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vocifera|anuncia|anunció|interrumpe|interrumpió|replica|replicó)\b/iu;
-const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras)\b/iu;
+const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vocifera|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|anuncia|anunció|interrumpe|interrumpió)\b/iu;
+const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras|comentas)\b/iu;
 
 export function mentionsSpeech(scene) {
   return scene.text.some(text => speechAbbreviation.test(text) || /\b(?:te explic[aó]|te cuent[aó]|te adviert[eió]|te inform[aó]|te orden[aó]|le dices|le preguntas|le respondes|le cuentas)\b/iu.test(text));
@@ -48,8 +48,11 @@ export function readingContent(scene, detectSpeech = false) {
     lines.push({ ...line, ...scene.chatMedia?.[lines.length] });
   };
   for (const text of scene.text) {
-    const speech = !authored.length && detectSpeech ? directSpeech(text) : null;
+    const embedded = !authored.length && detectSpeech ? text.match(/^(\p{L}[^:]*:)\s+([-–—].+)$/su) : null;
+    const lead = embedded && speechAbbreviation.test(embedded[1]) ? embedded : null;
+    const speech = !authored.length && detectSpeech ? directSpeech(lead?.[2] ?? text) : null;
     if (!speech?.text) { parts.push({ text }); continue; }
+    if (lead) parts.push({ text: lead[1] });
     addLine({ speaker: speech.speaker ?? 'Interlocutor', side: speech.side, text: speech.text });
     if (speech.tail) parts.push({ text: speech.tail });
   }
