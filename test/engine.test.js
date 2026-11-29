@@ -19,6 +19,17 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('El cobertizo de Maaken cobra dos espacios por cada herramienta grande', () => {
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    213: { text: ['El Pico y la Pala ocupan el mismo espacio que dos Objetos de la Mochila.'] }
+  } };
+  const run = { scene: '213', inventory: ['Espada', '6 Comidas'], gold: 0 };
+  const afterPick = collectFind(book, run, 'abismo:213:pico');
+  assert.deepEqual(afterPick.inventory, ['Espada', '6 Comidas', 'Pico']);
+  assert.deepEqual(availableFinds(book, afterPick).map(find => find.id), ['abismo:213:hacha']);
+  assert.equal(collectFind(book, afterPick, 'abismo:213:pala'), afterPick);
+});
+
 test('La daga de Torgar separa los dos combates con Halgar y la herida solo se aplica una vez', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const halgar = 'Halgar: DESTREZA EN EL COMBATE 24 RESISTENCIA 30';

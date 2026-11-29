@@ -152,5 +152,14 @@ export const abismoAudioScenes = [
   { id: 187, air: .53, ripple: .07, ticks: .041, base: 116.75, motifGap: .78, notes: [0, 4, 7, 9], effect: 'embers', times: [.42, .99, 1.33] },
   { id: 191, air: .51, ripple: .12, ticks: .068, base: 81.19, motifGap: .73, notes: [0, 3, 6, 8], effect: 'branch', times: [.27, .61, 1.20] },
   { id: 254, air: .12, ripple: .42, ticks: .087, base: 65.62, motifGap: .66, notes: [0, 2, 6, 11], effect: 'wood', times: [.49, .92, 1.46] },
-  { id: 299, air: .52, ripple: .03, ticks: .097, base: 74.81, motifGap: .38, notes: [0, 1, 5, 10], effect: 'curved-blade', times: [.34, .66, 1.11] }
+  { id: 299, air: .52, ripple: .03, ticks: .097, base: 74.81, motifGap: .38, notes: [0, 1, 5, 10], effect: 'curved-blade', times: [.34, .66, 1.11] },
+  { id: 101, air: .31, ripple: .61, ticks: .027, base: 89.69, motifGap: .93, notes: [0, 2, 6, 9], effect: 'oar', times: [.62, 1.14, 1.51] },
+  { id: 121, air: .57, ripple: .04, ticks: .113, base: 68.51, motifGap: .28, notes: [0, 1, 5, 7], effect: 'distant-clamor', times: [.19, .42, .77, 1.26] },
+  { id: 156, air: .45, ripple: .17, ticks: .058, base: 58.34, motifGap: .79, notes: [0, 1, 6, 8], effect: 'ladder', times: [.37, .66, .96, 1.27] },
+  { id: 180, air: .52, ripple: .95, ticks: .063, base: 76.88, motifGap: .45, notes: [0, 3, 5, 9], effect: 'river-escape', times: [.24, .59, 1.17] },
+  { id: 200, air: .64, ripple: .036, ticks: .042, base: 112.44, motifGap: .66, notes: [0, 2, 5, 10], effect: 'branch', times: [.49, .68, 1.31] },
+  { id: 213, air: .27, ripple: .32, ticks: .074, base: 103.64, motifGap: .86, notes: [0, 3, 7, 10], effect: 'wood', times: [.25, .71, 1.32] },
+  { id: 248, air: .27, ripple: .061, ticks: .105, base: 52.37, motifGap: .36, notes: [0, 1, 4, 6], effect: 'roof-collapse', times: [.23, .61, .89, 1.55] },
+  { id: 326, air: .19, ripple: .15, ticks: .038, base: 63.71, motifGap: .89, notes: [0, 2, 7, 8], effect: 'hall-steps', times: [.48, .84, 1.34] },
+  { id: 331, air: .34, ripple: .29, ticks: .085, base: 73.48, motifGap: .74, notes: [0, 1, 5, 11], effect: 'ladder', times: [.39, .72, 1.06, 1.41] }
 ];

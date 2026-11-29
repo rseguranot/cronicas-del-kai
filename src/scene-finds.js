@@ -804,6 +804,17 @@ const abismoFinds = {
     items: [...mineTorches,
       { id: 'abismo:123:yescas', label: 'Guardar la Caja de Yescas · 1 espacio', item: 'Caja de Yescas', slots: 1, unique: true }]
   },
+  213: {
+    matches: /el pico y la pala ocupan el mismo espacio que dos objetos de la mochila/iu,
+    items: [
+      { id: 'abismo:213:pico', label: 'Guardar un Pico · 2 espacios', item: 'Pico', slots: 2, duplicate: true },
+      { id: 'abismo:213:pala', label: 'Guardar una Pala · 2 espacios', item: 'Pala', slots: 2, duplicate: true },
+      { id: 'abismo:213:hacha', label: 'Guardar el Hacha', item: 'Hacha', weapon: true },
+      { id: 'abismo:213:antorcha', label: 'Guardar la Antorcha', item: 'Antorcha', slots: 1, duplicate: true },
+      { id: 'abismo:213:yesca', label: 'Guardar la Caja de Yescas', item: 'Caja de Yescas', slots: 1, unique: true },
+      { id: 'abismo:213:reloj', label: 'Guardar el Reloj de Arena', item: 'Reloj de Arena', slots: 1 }
+    ]
+  },
   222: {
     matches: /si decides conservar la espada, an[oó]tala como arma/iu,
     items: [{ id: 'abismo:222:espada', label: 'Guardar la espada del capitán', item: 'Espada del capitán', weapon: true }]

@@ -1,4 +1,13 @@
 const captions = {
+  101: 'Un bote amarrado espera junto al río subterráneo',
+  121: 'La entrada de la mina queda a la sombra frente a los escudos dispersos',
+  156: 'Una escalera se alza por el pozo hasta la galería superior',
+  180: 'El río se precipita bajo una cornisa de granito',
+  200: 'Una bandera raída ondea sobre la torre entre las ruinas de Ruanon',
+  213: 'El pico y la pala descansan junto al bote del cobertizo',
+  248: 'El derrumbe cierra la galería y deja las antorchas de este lado',
+  326: 'Dos vías abandonadas cruzan una cámara húmeda de Maaken',
+  331: 'El suelo agrietado de la cámara oval refleja una luz pálida',
   27: 'Un bosquecillo se abre junto a la vía de las vagonetas',
   52: 'La vía sale del socavón y se pierde entre los helechos',
   68: 'Un bote descansa sobre caballetes dentro del cobertizo',
@@ -141,6 +150,7 @@ const captions = {
 };
 
 const speakers = {
+  121: ['Tú'],
   161: ['Prisionero', 'Prisionero'],
   38: ['Tú'],
   1: ['Tú'],
@@ -179,6 +189,7 @@ export function abismoProduction(section) {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
     effect: ['1', '4', '48', '54', '95', '120', '157', '162', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
+    ...(section === '121' ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
     ...(['99', '192', '242'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({

@@ -258,7 +258,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             176, 182, 192, 195, 196, 201, 205, 210, 211, 214, 217, 222, 227, 233, 236, 239, 242, 244, 247, 250, 253, 256,
             259, 263, 266, 269, 273, 278, 284, 287, 290, 292, 295, 298, 301, 306, 309, 312, 315, 322, 324, 328, 332, 339, 345,
             6, 15, 18, 21, 55, 82, 113, 134, 150, 161, 164, 226, 252, 264, 281, 288, 291, 297, 337, 349,
-            27, 52, 68, 80, 91, 130, 187, 191, 254, 299];
+            27, 52, 68, 80, 91, 130, 187, 191, 254, 299, 101, 121, 156, 180, 200, 213, 248, 326, 331];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -276,7 +276,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 476);
+        assert.equal(cachedResources.length, 512);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -345,6 +345,19 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await resumeAt(299, ['Espada']);
         await button('Tirar para el próximo asalto').waitFor();
         assert.equal(await page.locator('.choice').count(), 0);
+        await resumeAt(68, ['Espada', '6 Comidas']);
+        await scene(68).locator('.choice').filter({ hasText: /registrar.*cobertizo/iu }).click();
+        await scene(213).waitFor();
+        await button('Guardar un Pico · 2 espacios').click();
+        assert.deepEqual((await getRun(book.id)).inventory, ['Espada', '6 Comidas', 'Pico']);
+        assert.equal(await button('Guardar una Pala · 2 espacios').count(), 0);
+        await scene(213).locator('.choice').click();
+        await scene(180).waitFor();
+        await resumeAt(121, ['Espada']);
+        await dialogue.waitFor();
+        await readDialogue();
+        await scene(121).locator('.choice').click();
+        await scene(248).waitFor();
         await resumeAt(324, ['Comida']);
         assert.equal(await dialogue.count(), 0);
         assert.equal(await page.locator('.choice').count(), 0);
