@@ -569,15 +569,31 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await assertOriginalSceneMedia(book.id, destination, { effect: book.number === 11 });
         await assertOriginalSceneMedia(book.id, 1, { visible: false });
         const choices = page.locator('.choice');
+        async function reopenSavedSection(section) {
+          await page.reload();
+          await button(`Opciones de ${book.title}`).click();
+          await button('Continuar', page.getByRole('dialog')).click();
+          await scene(section).waitFor();
+        }
+
         async function restoreBranchPoint(saved) {
           await page.evaluate(async ({ id, saved }) => {
             const { save } = await import('./src/storage.js');
             await save('runs', id, saved);
           }, { id: book.id, saved });
-          await page.reload();
-          await button(`Opciones de ${book.title}`).click();
-          await button('Continuar', page.getByRole('dialog')).click();
-          await scene(destination).waitFor();
+          await reopenSavedSection(saved.scene);
+        }
+
+        async function followWithSheet(choice, section, media) {
+          const before = await getRun(book.id);
+          await choice.click();
+          await assertOriginalSceneMedia(book.id, section, media);
+          const after = await getRun(book.id);
+          const fields = ['endurance', 'initialEndurance', 'combatSkill', 'gold', 'inventory', 'disciplines', 'magnakaiMasteries', 'notes'];
+          for (const field of fields) assert.deepEqual(after[field], before[field], `${book.title}, sección ${section}, ${field}`);
+          assert.equal(after.turn, before.turn + 1);
+          await reopenSavedSection(section);
+          assert.deepEqual(await getRun(book.id), after);
         }
 
         const branchPoint = await getRun(book.id);
@@ -593,6 +609,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await assertOriginalSceneMedia(book.id, 145);
           await choices.first().click();
           await scene(297).waitFor();
+          const storm = await getRun(book.id);
+          assert.equal(await choices.count(), 2);
+          await followWithSheet(choices.first(), 212);
+          await restoreBranchPoint(storm);
+          await followWithSheet(choices.last(), 89);
         } else {
           async function continueToAudience() {
             await readDialogue();
@@ -605,6 +626,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await continueToAudience();
           await choices.first().click();
           await assertOriginalSceneMedia(book.id, 229, { effect: false });
+          await readDialogue();
+          await followWithSheet(choices.first(), 325);
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 256);
           await restoreBranchPoint({ ...branchPoint, inventory: [...branchPoint.inventory, 'Sommerswerd'] });
           await continueToAudience();
           await choices.first().click();
@@ -612,6 +637,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await readDialogue();
           await choices.first().click();
           await scene(229).waitFor();
+          await readDialogue();
+          await followWithSheet(choices.first(), 325);
+          const atSea = await getRun(book.id);
+          const veteran = [...new Set([...atSea.disciplines, 'Control Animal', 'Medicina', 'Invisibilidad',
+            'Acometida Psíquica', 'Pantalla Psíquica', 'Concentración', 'Adivinación'])].slice(0, 9);
+          assert.equal(veteran.length, 9);
+          assert.ok(veteran.includes('Arte de Cazar'));
+          await restoreBranchPoint({ ...atSea, disciplines: veteran });
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 47, { effect: false });
         }
         await context.setOffline(false);
       } else {
