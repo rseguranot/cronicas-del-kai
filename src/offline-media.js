@@ -7,9 +7,9 @@ export function saveSceneMedia(volume, onProgress) {
     job.promise = download(volume, progress => {
       job.latest = progress;
       for (const listener of job.listeners) listener(progress);
-    }).then(result => { job.listeners.clear(); return result; }, error => {
+    }).finally(() => {
       downloads.delete(volume);
-      throw error;
+      job.listeners.clear();
     });
     downloads.set(volume, job);
   }

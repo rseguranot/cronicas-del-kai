@@ -10,6 +10,11 @@ import { catalog } from '../src/catalog.js';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourceDir = resolve(process.argv[2] ?? join(root, '.private/books'));
 const destination = resolve(process.argv[3] ?? join(root, '.private/scene-audit'));
+const requestedVolumes = new Set(process.argv.slice(4));
+const selectedVolumes = catalog.filter(book => !requestedVolumes.size || requestedVolumes.has(String(book.number)));
+if (requestedVolumes.size && selectedVolumes.length !== requestedVolumes.size) {
+  throw new Error('Indica los números de volumen del 1 al 12, separados por espacios.');
+}
 const routeKinds = ['linked', 'linked-special', 'manual', 'ending', 'unlinked'];
 const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech',
   'directLines', 'pendingDirectLines', 'scoredEncounters', 'automaticEncounters', 'pendingEncounters',
@@ -40,7 +45,7 @@ try {
   const page = await browser.newPage();
   await page.goto(url);
   const volumes = [];
-  for (const slot of catalog) {
+  for (const slot of selectedVolumes) {
     const filename = slot.download.split('/').at(-1);
     const bytes = await readFile(join(sourceDir, filename));
     const sha256 = createHash('sha256').update(bytes).digest('hex');
