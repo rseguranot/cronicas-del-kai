@@ -1,4 +1,14 @@
 const captions = {
+  6: 'Un carromato calcinado yace en la cuneta junto a la bifurcación',
+  21: 'Un sendero estrecho atraviesa de este a oeste los árboles del valle',
+  113: 'Los torrentes menores se precipitan sobre las terrazas del río Xane',
+  134: 'Dos rastros de pisadas se pierden dentro de la boca de la mina',
+  161: 'Una rendija de la vagoneta deja ver la luz que se acerca',
+  164: 'La luz roja cruza el follaje junto a la entrada de la mina',
+  252: 'Un cobertizo desvencijado para botes se asoma al río Xane',
+  264: 'Las huellas del caballo se alejan hacia el este sobre el polvo',
+  288: 'Las antorchas iluminan el estrecho hueco sobre el corrimiento de tierra',
+  337: 'Los remaches del chasis quemado apenas sobresalen de la ceniza',
   15: 'Una hilera de huellas frescas cruza el polvo del sendero',
   18: 'Dos rastros de cascos se internan por el camino del este',
   55: 'Una fila de vagonetas desaparece entre los recodos del túnel',
@@ -121,6 +131,7 @@ const captions = {
 };
 
 const speakers = {
+  161: ['Prisionero', 'Prisionero'],
   38: ['Tú'],
   1: ['Tú'],
   37: ['Yesu', 'Juglaresa', 'Juglaresa', 'Juglaresa'],

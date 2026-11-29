@@ -132,5 +132,15 @@ export const abismoAudioScenes = [
   { id: 281, air: .17, ripple: .061, ticks: .046, base: 61.93, motifGap: .87, notes: [0, 2, 6, 9], effect: 'embers', times: [.32, .80, 1.42] },
   { id: 349, air: .48, ripple: .095, ticks: .027, base: 106.51, motifGap: .77, notes: [0, 3, 7, 11], effect: 'hall-steps', times: [.29, .59, .91, 1.33] },
   { id: 55, air: .18, ripple: .064, ticks: .072, base: 73.11, motifGap: .37, notes: [0, 2, 3, 8], effect: 'hall-steps', times: [.20, .39, .66, .96, 1.21] },
-  { id: 291, air: .13, ripple: .034, ticks: .049, base: 82.32, motifGap: .47, notes: [0, 1, 5, 7], effect: 'voices-fade' }
+  { id: 291, air: .13, ripple: .034, ticks: .049, base: 82.32, motifGap: .47, notes: [0, 1, 5, 7], effect: 'voices-fade' },
+  { id: 113, air: .53, ripple: .86, ticks: .034, base: 88.21, motifGap: .79, notes: [0, 2, 6, 11], effect: 'ford', times: [.31, .68, 1.21] },
+  { id: 252, air: .46, ripple: .64, ticks: .047, base: 79.43, motifGap: .58, notes: [0, 1, 5, 10], effect: 'oar', times: [.46, .88, 1.36] },
+  { id: 264, air: .39, ripple: .06, ticks: .074, base: 103.27, motifGap: .52, notes: [0, 3, 6, 8], effect: 'scree', times: [.27, .76, 1.25] },
+  { id: 134, air: .25, ripple: .14, ticks: .031, base: 71.35, motifGap: .88, notes: [0, 2, 5, 9], effect: 'hall-steps', times: [.41, .79, 1.42] },
+  { id: 164, air: .49, ripple: .081, ticks: .081, base: 63.58, motifGap: .42, notes: [0, 1, 6, 8], effect: 'fanfare' },
+  { id: 288, air: .15, ripple: .14, ticks: .061, base: 78.83, motifGap: .65, notes: [0, 2, 7, 10], effect: 'scree', times: [.30, .68, 1.25] },
+  { id: 6, air: .52, ripple: .07, ticks: .038, base: 106.87, motifGap: .75, notes: [0, 3, 7, 9], effect: 'wood', times: [.38, .76, 1.17] },
+  { id: 337, air: .34, ripple: .04, ticks: .061, base: 93.56, motifGap: .57, notes: [0, 2, 5, 8], effect: 'gallop', times: [.65, .77, .89, 1.25, 1.38] },
+  { id: 21, air: .45, ripple: .11, ticks: .066, base: 117.62, motifGap: .82, notes: [0, 4, 7, 10], effect: 'branch', times: [.28, .68, 1.29] },
+  { id: 161, air: .17, ripple: .04, ticks: .088, base: 67.32, motifGap: .36, notes: [0, 1, 6, 7], effect: 'wagon', times: [.23, .49, .75, 1.10] }
 ];
