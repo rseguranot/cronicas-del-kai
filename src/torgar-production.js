@@ -12,6 +12,7 @@ export const torgarScenes = {
   218: { description: 'Una taza de madera y fichas lisas de cobre junto al farol' },
   232: { description: 'Un rayo de luz sobre madera chamuscada y lajas oscuras' },
   244: { description: 'Tiendas de lona en un prado con humo ligero al atardecer', ambientOnly: true },
+  280: { description: 'Un prado alto cubierto de escarcha sobre un valle al amanecer' },
   308: { description: 'Polvo suspendido junto a una abertura de piedra y madera' },
   313: { description: 'Raíces y piedras sueltas atraviesan una vereda entre hojas oscuras' }
 };

@@ -19,6 +19,8 @@ export const torgarAudioScenes = [
   { id: 232, air: .10, ripple: .007, ticks: .068, base: 103.83, motifGap: .88, notes: [0, 1, 7, 9],
     effect: 'wood', times: [.24, .61, .92, 1.43] },
   { id: 244, air: .37, ripple: .026, ticks: .033, base: 123.47, motifGap: .77, notes: [0, 7, 5, 12] },
+  { id: 280, air: .33, ripple: .012, ticks: .018, base: 110, motifGap: .92, notes: [0, 5, 7, 10],
+    effect: 'fanfare' },
   { id: 308, air: .61, ripple: .035, ticks: .06, base: 98, motifGap: .60, notes: [0, 3, 7, 8],
     effect: 'march', times: [.14, .37, .60, .86, 1.11, 1.38, 1.65] },
   { id: 313, air: .27, ripple: .034, ticks: .055, base: 146.83, motifGap: .69, notes: [0, 5, 8, 7],

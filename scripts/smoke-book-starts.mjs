@@ -546,6 +546,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await readDialogue();
         await choices.first().click();
         await assertTorgarMedia(29, { effect: false });
+        await choices.first().click();
+        await assertTorgarMedia(280);
 
         await enterTorgarValley();
         await choices.first().click();
