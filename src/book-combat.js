@@ -106,6 +106,8 @@ const abismoEncounters = {
   36: { names: ['Dogo de Vassagonia'], victories: ['155', '277'], victoryDeadline: 3,
     deadlineGoal: 'para salir antes de que llegue el resto de la jauría', unarmedPenalty: 4 },
   46: { names: ['Monstruo del Túnel'], victories: ['281'], unarmedPenalty: 4 },
+  47: { names: ['Pulpo Gigante'], victories: ['32', '340'], victoryDeadline: 5,
+    deadlineGoal: 'para salir del agua antes de agotarte', unarmedPenalty: 4 },
   65: { names: ['Monstruos del túnel'], victories: ['298'], unarmedPenalty: 4 },
   88: { names: ['Gusano de piedra'], victories: ['321'], psychicImmune: true, unarmedPenalty: 4 },
   89: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
@@ -117,6 +119,7 @@ const abismoEncounters = {
   194: { names: ['Pulpo gigante'], victories: ['32'], rollForBreath: true, unarmedPenalty: 4 },
   196: { names: ['Guerrero Bandido'], victories: ['217'], unarmedPenalty: 4 },
   233: { names: ['Guerrero Bandido'], victories: ['312'], unarmedPenalty: 4 },
+  234: { names: ['Pulpo Gigante'], victories: ['32'], rollForBreath: true, unarmedPenalty: 4 },
   277: { names: ['Dogos de Vassagonia'], victories: ['155'], unarmedPenalty: 4 },
   284: { names: ['Guerrero Bandido'], victories: ['7'], escape: '89', unarmedPenalty: 4 },
   287: { names: ['Guerrero Bandido'], victories: ['75'], unarmedPenalty: 4 },
@@ -198,7 +201,8 @@ export function combatEncounter(book, run) {
       ([encounter.invisibleEscape, encounter.freeEscape].some(destination => destination &&
         !scene.choices.some(choice => choice.to === destination)))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
-  if (encounter.rollForBreath && (run.tableRoll == null || !scene.text.some(line => /aguantar bajo el agua, perder[aá]s 2 puntos/iu.test(line)))) return null;
+  if (encounter.rollForBreath && (run.tableRoll == null || !scene.text.some(line =>
+    /(?:aguantar|soportar) bajo el agua, (?:perder[aá]s|tendr[aá]s que restarte) 2 puntos/iu.test(line)))) return null;
   const breath = encounter.rollForBreath ? (run.tableRoll || 10) +
     (run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim())) ? 2 : 0) : null;
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));

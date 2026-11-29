@@ -1,4 +1,4 @@
-import { brokenWeaponOptions, collectFind, collectSceneRewards, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending } from './scene-finds.js';
+import { abismoBackpackSlots, brokenWeaponOptions, collectFind, collectSceneRewards, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { castilloLabyrinthRecovery } from './castillo-labyrinth.js';
 import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.js';
@@ -1038,10 +1038,14 @@ export function applySceneEntry(book, run) {
         sectionContains(book, run.scene, new RegExp(`recobras ${recovery} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(run.endurance, Math.min(run.endurance + recovery, run.initialEndurance ?? Infinity)), abismoRestTurn: run.turn };
     }
-    const injury = { 52: 1, 67: 1, 75: 2, 176: 3, 236: 4, 263: 4, 284: 3 }[run.scene];
+    const injury = { 52: 1, 67: 1, 75: 2, 158: 3, 176: 3, 236: 4, 263: 4, 284: 3, 340: 2 }[run.scene];
     const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&
       sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'));
     const next = injuredOnEntry ? { ...run, endurance: Math.max(0, run.endurance - injury), abismoInjuryTurn: run.turn } : run;
+    if (!next.backpackLost && ['94', '158'].includes(next.scene) &&
+        sectionContains(book, next.scene, /has perdido la mochila (?:junto )?con todo (?:su|el) contenido|has perdido la mochila y todo su contenido/iu)) {
+      return { ...next, backpackLost: true, inventory: next.inventory.filter(item => abismoBackpackSlots([item]) === 0) };
+    }
     return collectSceneRewards(book, next);
   }
   const { scene } = run;

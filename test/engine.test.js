@@ -19,6 +19,21 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('La catarata se lleva la mochila y la herida se cobra una vez', () => {
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    94: { text: ['Has perdido la Mochila junto con todo su contenido.'] },
+    158: { text: ['Pierdes 3 puntos de RESISTENCIA.', 'Has perdido la Mochila y todo su contenido.'] }
+  } };
+  const run = { scene: '158', turn: 8, endurance: 18, gold: 15, inventory: ['Espada', 'Pergamino', 'Pico', 'Comida'] };
+  const washedAshore = applySceneEntry(book, run);
+  assert.equal(washedAshore.endurance, 15);
+  assert.equal(washedAshore.gold, 15);
+  assert.equal(washedAshore.backpackLost, true);
+  assert.deepEqual(washedAshore.inventory, ['Espada', 'Pergamino']);
+  assert.deepEqual(applySceneEntry(book, washedAshore), washedAshore);
+  assert.equal(applySceneEntry(book, { ...run, scene: '94' }).endurance, 18);
+});
+
 test('El Dogo de Vassagonia abre el desenlace que corresponde a la duración del combate', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     36: { text: ['Dogo de Vassagonia: DESTREZA EN EL COMBATE 17 RESISTENCIA 25'],

@@ -165,8 +165,8 @@ export function scriptedChance(book, run) {
     return { kind: 'maaken-river', buttons: [{ bonus, label: 'Esquivar el tentáculo' + (bonus === 3 ? ' · +3' : bonus === -2 ? ' · −2' : '') }],
       check: { threshold: 7, outcomes: ['El golpe te derriba al río', 'Te mantienes a bordo'] } };
   }
-  if (book.id === 'ls-4' && run.scene === '194' && run.tableRoll == null && choices[0]?.to === '32' &&
-      scene.text.some(text => /el 0 equivale a 10.*aguantar bajo el agua/iu.test(text))) {
+  if (book.id === 'ls-4' && ['194', '234'].includes(run.scene) && run.tableRoll == null && choices[0]?.to === '32' &&
+      scene.text.some(text => /0 equivale a 10.*(?:aguantar|soportar) bajo el agua/iu.test(text))) {
     return { kind: 'maaken-breath', buttons: [{ bonus: 0, label: 'Tirar para saber cuánto aguantas bajo el agua' }] };
   }
   const tower = book.id === 'ls-5' ? desiertoTowerChecks[run.scene] : null;
