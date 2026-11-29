@@ -309,11 +309,22 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await scene(292).locator('.scene-art img[src$="/292.jpg"]').waitFor();
         await resumeAt(67, []);
         const escaped = engine === webkit;
+        if (!escaped) {
+          await button('Audio').click();
+          await button('Activar sonido', page.getByRole('dialog')).click();
+        }
         await page.evaluate(escaped => { Math.random = () => escaped ? .95 : 0; }, escaped);
         await button(/^Esquivar el disco/u).click();
         const ending = escaped ? 278 : 242;
         await scene(ending).locator(`.scene-art img[src$="/${ending}.jpg"]`).waitFor();
-        if (!escaped) await button('Reiniciar partida').waitFor();
+        if (!escaped) {
+          await button('Reiniciar partida').waitFor();
+          await page.waitForFunction(async id => {
+            const { load } = await import('./src/storage.js');
+            const saved = await load('runs', id);
+            return saved.heard.includes(`242:fin-musica:${saved.turn}`);
+          }, book.id);
+        }
         await resumeAt(75, []);
         await page.evaluate(() => { Math.random = () => .65; });
         await button(/^(?:Arrastrarte hacia|Llegar a) la puerta/u).click();
