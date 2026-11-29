@@ -250,6 +250,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(await button('Tirar y continuar').count(), 0);
         const meal = page.getByRole('button', { name: /^(?:Cazar para comer|Comer una ración|Seguir sin comer)/u });
         await meal.click();
+        await meal.waitFor({ state: 'hidden' });
         await reopenOffline(book, 126);
         const cachedResources = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
