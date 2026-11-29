@@ -178,6 +178,18 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await page.evaluate(roll => { Math.random = () => roll; }, roll);
         await button('Tirar y continuar').click();
         await scene(outcome).locator(`img[src$="/ls-4/${outcome}.jpg"]`).evaluate(image => image.decode());
+        if (outcome === 171) {
+          await page.locator('.choice').last().click();
+          await scene(141).waitFor();
+          assert.equal(await button('Cazar para comer').count(), 0);
+          await meal.click();
+          await page.locator('.choice').click();
+          await scene(253).waitFor();
+        } else {
+          await page.locator('.choice').first().click();
+          await scene(290).locator('img[src$="/ls-4/290.jpg"]').evaluate(image => image.decode());
+          assert.equal(await page.locator('.choice').count(), 3);
+        }
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();
