@@ -41,7 +41,22 @@ const scenes = [
   { id: 32, air: .49, ripple: .01, ticks: .019, base: 116.54, notes: [0, 5, 6, 10] },
   { id: 33, air: .08, ripple: .023, ticks: .029, base: 155.56, notes: [0, 7, 10, 2], effect: 'coins', times: [.53, .68, .93, 1.07] },
   { id: 34, air: .71, ripple: .01, ticks: .023, base: 87.31, notes: [0, 6, 1, 8], effect: 'howl' },
-  { id: 35, air: .37, ripple: .022, ticks: .026, base: 164.81, notes: [0, 3, 9, 7] }
+  { id: 35, air: .37, ripple: .022, ticks: .026, base: 164.81, notes: [0, 3, 9, 7] },
+  { id: 36, air: .57, ripple: .01, ticks: .028, base: 110, notes: [0, 3, 6, 9], effect: 'ladder' },
+  { id: 37, air: .31, ripple: .016, ticks: .038, base: 130.81, notes: [0, 7, 5, 2] },
+  { id: 38, air: .22, ripple: .82, ticks: .064, base: 174.61, notes: [0, 7, 12, 4], effect: 'ford', times: [.25, .61, .94, 1.41, 1.7] },
+  { id: 39, air: .17, ripple: .022, ticks: .044, base: 155.56, notes: [0, 5, 9, 3], effect: 'branch', times: [.34, .47, .97, 1.1] },
+  { id: 40, air: .29, ripple: .045, ticks: .022, base: 123.47, notes: [0, 1, 7, 5] },
+  { id: 41, air: .51, ripple: .65, ticks: .023, base: 98, notes: [0, 6, 2, 5], effect: 'river-riders' },
+  { id: 42, air: .28, ripple: .019, ticks: .028, base: 185, notes: [0, 7, 5, 9] },
+  { id: 43, air: .18, ripple: .027, ticks: .019, base: 73.42, notes: [0, 1, 6, 3], effect: 'growl' },
+  { id: 44, air: .66, ripple: .008, ticks: .053, base: 103.83, notes: [0, 5, 2, 1], effect: 'scree' },
+  { id: 45, air: .27, ripple: .014, ticks: .033, base: 116.54, notes: [0, 3, 7, 6] },
+  { id: 46, air: .33, ripple: .52, ticks: .022, base: 146.83, notes: [0, 2, 9, 7] },
+  { id: 47, air: .82, ripple: .004, ticks: .022, base: 92.5, notes: [0, 8, 7, 1], effect: 'wings' },
+  { id: 48, air: .17, ripple: .008, ticks: .011, base: 82.41, notes: [0, 1, 6, 10] },
+  { id: 49, air: .11, ripple: .028, ticks: .047, base: 130.81, notes: [0, 1, 7, 8], effect: 'stone', times: [.7, .97, 1.27] },
+  { id: 50, air: .61, ripple: .006, ticks: .018, base: 87.31, notes: [0, 6, 2, 3], effect: 'distant-clamor' }
 ];
 
 function noise(seed) {
@@ -98,7 +113,7 @@ function score(scene) {
   return t => {
     const pad = Math.sin(tau * scene.base * t / 2) * .072 + Math.sin(tau * scene.base * 0.749 * t) * .043;
     const motif = frequencies.reduce((mix, frequency, index) => {
-      const age = t - (0.6 + 2.8 * index + index * .04 * scene.id);
+      const age = t - (0.6 + 2.8 * index + index * .04 * Math.min(35, scene.id));
       if (age <= 0 || age > 5) return mix;
       const envelope = Math.min(1, age / .15) * Math.exp(-age * 1.04);
       return mix + ((Math.sin(tau * frequency * age) + .18 * Math.sin(tau * frequency * 2.003 * age)) * envelope * .16);
@@ -109,6 +124,38 @@ function score(scene) {
 
 function foley(scene) {
   const random = noise(4117 + scene.id * 513);
+  if (['ladder', 'river-riders', 'scree', 'distant-clamor'].includes(scene.effect)) {
+    let low = 0;
+    let mid = 0;
+    return t => {
+      const sample = random();
+      low += (sample - low) * .045;
+      mid += (sample - mid) * .17;
+      const grain = mid - low;
+      const puff = (at, width) => Math.exp(-(((t - at) / width) ** 2));
+      const strike = (at, pitch, decay) => {
+        const age = t - at;
+        return age < 0 ? 0 : Math.min(1, age * 230) * Math.exp(-decay * age) *
+          (.38 * Math.sin(tau * (pitch * age - pitch * .11 * age ** 2)) + .6 * grain);
+      };
+      if (scene.effect === 'ladder') {
+        return .12 * puff(.25, .16) * Math.sin(tau * (335 * t - 79 * t * t)) +
+          .73 * strike(.65, 248, 25) + .42 * strike(.94, 348, 31) + .23 * strike(1.42, 117, 13);
+      }
+      if (scene.effect === 'river-riders') {
+        return [.24, .34, .64, .74, 1.02, 1.13, 1.52, 1.63].reduce((mix, at, i) => mix +
+          (.14 - .008 * i) * strike(at, 81 + i * 3, 17), 0) + .31 * grain * puff(1.06, .59) +
+          .16 * (sample - mid) * (puff(1.41, .047) + .53 * puff(1.67, .07));
+      }
+      if (scene.effect === 'scree') {
+        return [.32, .55, .73, .85, 1.06, 1.20, 1.33, 1.57].reduce((mix, at, i) => mix +
+          (.28 - .017 * i) * strike(at, 203 - i * 11, 18), 0) + .54 * grain * (puff(.84, .39) + .48 * puff(1.44, .26));
+      }
+      const swell = puff(.69, .47) + .48 * puff(1.48, .31);
+      const clatter = .08 * strike(.48, 328, 21) + .07 * strike(.86, 407, 25) + .065 * strike(1.43, 286, 18);
+      return swell * (.49 * low + .11 * grain + .035 * Math.sin(tau * (103 * t - 4 * t * t)) * puff(.82, .22)) + clatter;
+    };
+  }
   if (scene.effect === 'hum') {
     return t => {
       const swell = Math.sin(Math.PI * t / 2.2) ** 1.4;

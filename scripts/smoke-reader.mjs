@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium, devices, webkit } from 'playwright-core';
+import { sceneProduction } from '../src/scene-production.js';
 
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4194/');
 const mock = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
@@ -8,6 +10,10 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
+const newestBatch = Array.from({ length: 15 }, (_, index) => sceneProduction('ls-1', String(36 + index)))
+  .flatMap(({ image, ambient, music, effect }) => [image, ambient, music, effect].filter(Boolean));
+const assetHashes = await Promise.all(newestBatch.map(async path =>
+  [path, createHash('sha256').update(await readFile(`dist/${path}`)).digest('hex')]));
 
 const engines = [[chromium, { channel: process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }, devices['Pixel 7']]];
 if (!mock) engines.push([webkit, {}, devices['iPhone 15']]);
@@ -110,6 +116,15 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
 
     await context.setOffline(true);
     await page.reload();
+    const offlineHashes = await page.evaluate(async paths => {
+      return Promise.all(paths.map(async path => {
+        const response = await fetch(new URL(path, document.baseURI));
+        if (!response.ok) throw new Error(`Recurso sin conexión: ${path} (${response.status})`);
+        const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+        return [path, Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')];
+      }));
+    }, newestBatch);
+    assert.deepEqual(offlineHashes, assetHashes);
     await main.getByRole('button', { name: 'Continuar', exact: true }).click();
     await page.locator('[data-scene="85"]').waitFor();
     await button('Ficha').click();
@@ -125,22 +140,22 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.evaluate(async () => {
       const { load, save } = await import('./src/storage.js');
       const prior = await load('runs', 'ls-1');
-      await save('runs', 'ls-1', { ...prior, scene: '30', turn: prior.turn + 1, heard: [] });
+      await save('runs', 'ls-1', { ...prior, scene: '36', turn: prior.turn + 1, heard: [] });
     });
     await page.reload();
     await button('Continuar').click();
-    const originalImage = page.locator('[data-scene="30"] .scene-art img');
+    const originalImage = page.locator('[data-scene="36"] .scene-art img');
     await originalImage.evaluate(image => image.decode());
-    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/30\.jpg$/);
+    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/36\.jpg$/);
     const range = await page.evaluate(async () => {
-      const response = await fetch('./media/scenes/ls-1/30-effect.wav', { headers: { Range: 'bytes=0-31' } });
+      const response = await fetch('./media/scenes/ls-1/36-effect.wav', { headers: { Range: 'bytes=0-31' } });
       return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength];
     });
     assert.equal(range[0], 206);
     assert.match(range[1], /^bytes 0-31\//);
     assert.equal(range[2], 32);
     await button('Activar sonido').click();
-    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/30-${track}.wav`)));
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/36-${track}.wav`)));
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

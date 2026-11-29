@@ -33,9 +33,24 @@ const pilot = [
   'Un sendero forestal que desciende hacia una pradera abierta',
   'Una bolsa de tela en una grieta polvorienta de la cueva',
   'Una ladera ventosa bajo un resplandor rojo entre las nubes',
-  'Una abertura estrecha entre zarzas y helechos junto a la senda'
+  'Una abertura estrecha entre zarzas y helechos junto a la senda',
+  'Una escalera de madera desgastada junto al muro de una torre',
+  'Una entrada vigilada al pie de una muralla de piedra',
+  'Un arroyo claro entre piedras cubiertas de musgo',
+  'Un tronco caído frente a cabañas en ruinas al otro lado del bosque',
+  'Cabañas en la niebla vistas por entre ramas y helechos',
+  'Jinetes lejanos junto a la orilla escarpada de un río',
+  'Una encrucijada bajo un dosel de árboles',
+  'Un oso negro sale detrás de una roca cubierta de musgo',
+  'Piedras sueltas en el borde de una pendiente pronunciada',
+  'Figuras junto a un farol, vistas desde los árboles',
+  'Una balsa amarrada junto a una choza a orillas del lago',
+  'La sombra de un ave cruza una ladera expuesta al viento',
+  'Una columna de viajeros entre niebla y reflejos violáceos',
+  'Una sombra al otro lado de un biombo junto a una piedra grabada',
+  'Nubes de polvo y siluetas lejanas vistas desde una pradera'
 ];
-const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35']);
+const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48']);
 
 export function sceneProduction(bookId, section) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;
