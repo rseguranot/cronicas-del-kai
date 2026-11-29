@@ -144,9 +144,21 @@ const fuegoFinds = {
       { id: 'fuego:91:daga', label: 'Recoger la daga', item: 'Daga', weapon: true },
       { id: 'fuego:91:cuerda', label: 'Recoger los 10 metros de cuerda', item: '10 metros de Cuerda' }]
   },
+  103: {
+    matches: /recoges hierbas suficientes para una comida/iu,
+    items: [{ id: 'fuego:103:laumspur', item: 'Comida de Laumspur', automatic: true }]
+  },
+  106: {
+    matches: /si ganas la pelea, puedes conservar la lanza/iu,
+    items: [{ id: 'fuego:106:lanza', item: 'Lanza Mágica', special: true, automatic: true }]
+  },
   196: {
     matches: /toma la espada del sol, lobo solitario/iu,
     items: [{ id: 'fuego:196:sommerswerd', item: 'Sommerswerd', special: true, automatic: true }]
+  },
+  228: {
+    matches: /recoges frutos suficientes para 2 comidas/iu,
+    items: [{ id: 'fuego:228:larnuma', meals: 2, automatic: true }]
   },
   231: {
     matches: /encuentras 5 coronas de oro, una daga/iu,
@@ -157,6 +169,10 @@ const fuegoFinds = {
   260: {
     matches: /uno de los pescadores te ofrece una magn[ií]fica espada/iu,
     items: [{ id: 'fuego:260:espada', label: 'Aceptar la espada de los pescadores', item: 'Espada', weapon: true }]
+  },
+  269: {
+    matches: /retiras la lanza m[aá]gica/iu,
+    items: [{ id: 'fuego:269:lanza', item: 'Lanza Mágica', special: true, automatic: true }]
   },
   327: {
     matches: /con estos papeles conseguir[aá] un salvoconducto rojo/iu,

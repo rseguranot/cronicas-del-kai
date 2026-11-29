@@ -41,7 +41,10 @@ const fuegoEncounters = {
   66: { names: ['Capitán Zombi'], victories: ['218'], psychicImmune: true, undead: true },
   85: { names: ['Viveka'], victories: ['124'] },
   90: { names: ['Aldeano 1', 'Szall 1', 'Aldeano 2', 'Szall 2', 'Aldeano 3'], victories: ['274'], escape: '132' },
+  106: { names: ['Helghast'], victories: ['320'], psychicImmune: true, psychicDamage: 2, forcedLance: true },
+  110: { names: ['Guardia de la atalaya'], victories: ['331'], escape: '65' },
   282: { names: ['Guardia 1', 'Guardia 2'], victories: ['187'] },
+  326: { names: ['Drakkar'], victories: ['184'] },
   332: { names: ['Helghast'], victories: ['92'], escape: '183', psychicImmune: true, undead: true, psychicDamage: 2 },
   345: { names: ['Drakkar'], victories: ['243'] }
 };
@@ -86,7 +89,8 @@ export function drinkCombatLaumspur(book, run, encounter) {
   const potion = run.inventory.indexOf('Poción de Laumspur');
   const restored = Math.min(5, (run.initialEndurance ?? Number.MAX_SAFE_INTEGER) - run.endurance);
   if (potion < 0 || restored <= 0) return run;
-  return { ...run, endurance: run.endurance + restored, inventory: run.inventory.filter((_, index) => index !== potion) };
+  return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored),
+    inventory: run.inventory.filter((_, index) => index !== potion) };
 }
 
 export function combatDestination(round, encounter) {
@@ -105,10 +109,12 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const surprise = status.round === 0 ? encounter.surpriseBonus ?? 0 : 0;
   const influence = status.round >= (encounter.psychicPenaltyStart ?? 1) && !defense ? encounter.psychicPenalty ?? 0 : 0;
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence;
-  const sunSword = encounter.sunSword && run.inventory.some(item => /^(?:sommerswerd|espada del sol)$/iu.test(item.trim()));
+  const sunSword = encounter.sunSword && !encounter.forcedLance && run.inventory.some(item => /^(?:sommerswerd|espada del sol)$/iu.test(item.trim()));
   const masteredSword = /^(?:espada(?: corta)?|espad[oó]n)$/iu.test(run.weaponMastery ?? '') &&
     run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
-  const mastery = sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && weaponMasteryReady(run) ? 2 : 0);
+  const lanceMastery = /^lanza$/iu.test(run.weaponMastery ?? '') && run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
+  const masteredWeapon = encounter.forcedLance ? lanceMastery : weaponMasteryReady(run);
+  const mastery = sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
   const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (mind ? 2 : 0) + surprise - penalty;
   const difference = skill - status.enemy.skill;
   const value = Math.floor(random() * 10);
@@ -121,6 +127,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const remaining = status.enemyEndurance - dealt;
   const current = status.current + Number(remaining === 0);
   return { ...run, endurance: run.endurance - received,
+    ...(encounter.sunSword ? { combatLoss: Math.min(Number.MAX_SAFE_INTEGER, (run.combatLoss ?? 0) + received) } : {}),
     bookCombat: {
       scene: run.scene, turn: run.turn, current, enemyEndurance: remaining || encounter.enemies[current]?.endurance || 0,
       round: status.round + 1, last: { value, received, dealt, difference }

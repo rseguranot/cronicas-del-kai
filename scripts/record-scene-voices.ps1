@@ -75,6 +75,14 @@ if ($Volume -eq 'ls-2') {
     @{ File = '100-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '118%'; Body = '¡Cada uno a su puesto de combate!' }
     @{ File = '100-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '121%'; Body = '¡A cubierta, todos! ¡Ahora!' }
     @{ File = '100-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '124%'; Body = '¡Salid del barco! ¡Se va a pique!' }
+    @{ File = '101-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '120%'; Body = '¡Capitán, sale humo de la bodega! ¡Hay fuego!' }
+    @{ File = '101-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'Quedaos conmigo, señor. Debo hablaros a solas.' }
+    @{ File = '115-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '105%'; Body = 'Decidme a qué venís. <break time="220ms"/> Pensad bien la respuesta. No tolero las mentiras ante mi puerta.' }
+    @{ File = '117-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '108%'; Body = 'Ragadorn, al mediodía. Son tres coronas si vais dentro o una si no os importa viajar en el techo.' }
+    @{ File = '163-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '108%'; Body = 'Con este velamen y esta proa, esa nave no puede alcanzarnos. Ya veréis cómo se queda atrás.' }
+    @{ File = '163-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'En todos mis años de mar, jamás he visto venir a los de Lakuri tan al norte. <break time="250ms"/> Deben de buscar algo de mucho valor.' }
+    @{ File = '236-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '103%'; Body = 'Venid conmigo, señor. Necesito deciros algo en privado.' }
+    @{ File = '326-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '124%'; Body = '¡Agarraos todos! ¡Nos vamos a estrellar contra su costado!' }
     @{ File = '108-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '92%'; Body = 'No fue un accidente... <break time="250ms"/> Vi a alguien...' }
     @{ File = '119-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '78%'; Body = 'Fueron... <break time="250ms"/> piratas.' }
     @{ File = '119-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '93%'; Body = 'Conozco ese modo de atacar. Son los piratas de Lakuri. <break time="270ms"/> Algo valioso debió traerlos tan lejos de sus islas.' }

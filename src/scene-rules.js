@@ -9,9 +9,11 @@ const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
 const isFuego = book => book.id === 'ls-2' && book.mode === 'manual';
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 const portBaxPassword = /responder[aá] con la palabra [«“‘]ocaso[»”’]/iu;
+const voyageRecovery = /s[oó]lo recuperas la mitad de los puntos perdidos en combate/iu;
 
 export function sceneRestoresEndurance(book, id) {
-  if (isFuego(book)) return id === '40' && sectionContains(book, id, /repone los puntos de resistencia que has perdido hasta ahora/iu);
+  if (isFuego(book)) return (id === '40' && sectionContains(book, id, /repone los puntos de resistencia que has perdido hasta ahora/iu)) ||
+    (id === '240' && sectionContains(book, id, voyageRecovery));
   return isFirstVolume(book) && id === '212' &&
     sectionContains(book, id, /restituye los puntos de resistencia que hab[ií]as perdido, hasta recuperar la cantidad original/iu);
 }
@@ -86,6 +88,18 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
   if (isFuego(book)) {
+    if (run.scene === '116' && scene.choices?.[0]?.to === '314' &&
+        sectionContains(book, '116', /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu)) {
+      const rolled = run.tableRoll != null;
+      return { ...scene, text: [...scene.text.slice(0, 1), ...(rolled ? [`Ganas ${run.tableRoll + 5} coronas antes de que el tahúr dé por terminado el juego.`] : [])],
+        choices: rolled ? [{ to: '314', label: 'Subir a la habitación' }] : [] };
+    }
+    if (run.scene === '117' && scene.choices?.map(choice => choice.to).join(',') === '37,148,292' &&
+        sectionContains(book, '117', /billete para el viaje cuesta 3 coronas de oro/iu)) {
+      return { ...scene, choices: [run.gold >= 3 && { to: '37', label: 'Viajar dentro · 3 coronas', gold: -3 },
+        run.gold >= 1 && { to: '148', label: 'Viajar en el techo · 1 corona', gold: -1 },
+        run.gold < 1 && { to: '292', label: 'Seguir a pie' }].filter(Boolean) };
+    }
     if (run.scene === '93' && scene.choices?.[0]?.to === '137' &&
         sectionContains(book, '93', /quita de tu carta de acci[oó]n las coronas que desees dar/iu)) {
       return { ...scene, donation: true, text: ['Un grupo de mendigos te pide limosna. Otros se acercan por la calle.'] };
@@ -273,6 +287,7 @@ export function sceneInjury(book, id) {
     if (id === '29' && sectionContains(book, id, /cara quemada\. pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '78' && sectionContains(book, id, /pierdes 1 punto de resistencia/iu)) return 1;
     if (id === '108' && sectionContains(book, id, /aturdido y pierdes 2 puntos de resistencia/iu)) return 2;
+    if (id === '106' && sectionContains(book, id, /te desplomas en el suelo\. pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '145' && sectionContains(book, id, /sigues encontr[aá]ndote terriblemente mal\. pierdes 5 puntos de resistencia/iu)) return 5;
     if (id === '258' && sectionContains(book, id, /el hedor del barco te sofoca\. pierdes 1 punto de resistencia/iu)) return 1;
     if (id === '219' && sectionContains(book, id, /pierdes 3 puntos de resistencia/iu)) return 3;
@@ -298,8 +313,14 @@ function withoutEquipment(run) {
 
 export function applySceneEntry(book, run) {
   const { scene } = run;
+  if (isFuego(book) && scene === '240' && sectionContains(book, scene, voyageRecovery) && run.initialEndurance != null) {
+    const healing = run.disciplines?.some(name => /^curaci[oó]n$/iu.test(name.trim()));
+    const missing = Math.max(0, run.initialEndurance - run.endurance);
+    const restored = run.endurance > 0 ? Math.min(missing, healing ? missing : Math.floor((run.combatLoss ?? 0) / 2)) : 0;
+    return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored) };
+  }
   if (sceneRestoresEndurance(book, scene) && run.initialEndurance != null && run.endurance < run.initialEndurance) {
-    return { ...run, endurance: run.initialEndurance };
+    return { ...run, endurance: run.initialEndurance, ...(isFuego(book) ? { combatLoss: 0 } : {}) };
   }
   if (isFuego(book)) {
     if (run.last?.from === '15' && scene === '244' && sectionContains(book, '15', portBaxPassword)) return { ...run, knowsPortBaxPassword: true };

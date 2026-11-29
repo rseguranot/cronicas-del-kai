@@ -26,6 +26,10 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /determinar cu[aá]nto dinero has perdido \(0\s*=\s*10 coronas/iu.test(text))) {
     return { kind: 'river-money', buttons: [{ label: 'Tirar por las coronas perdidas', bonus: 0 }] };
   }
+  if (book.id === 'ls-2' && run.scene === '116' && run.tableRoll == null && choices.length === 1 && choices[0].to === '314' &&
+      scene.text.some(text => /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu.test(text))) {
+    return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
+  }
   return null;
 }
 
@@ -40,6 +44,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   if (rule.kind === 'river-money') {
     return { run: { ...run, tableRoll: raw, gold: Math.max(0, run.gold - (raw || 10)) }, raw };
   }
+  if (rule.kind === 'cup-game') return { run: { ...run, tableRoll: raw, gold: Math.min(Number.MAX_SAFE_INTEGER, run.gold + raw + 5) }, raw };
   if (rule.kind === 'samor') {
     const result = raw + bonus;
     const choice = result <= 3 ? 0 : result <= 6 ? 1 : 2;

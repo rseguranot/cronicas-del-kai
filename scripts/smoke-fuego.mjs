@@ -230,6 +230,50 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await page.locator('.scene-art img[src$="/120.jpg"]').waitFor();
     await page.getByText('Lord Axim', { exact: true }).waitFor();
 
+    await resume(117, { gold: 1 });
+    await skipChat(1);
+    await choice(/viajar en el techo/iu).waitFor();
+    assert.equal(await choice(/viajar dentro/iu).count(), 0);
+    await choice(/viajar en el techo/iu).click();
+    await scene(148).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '0');
+    await button('Cerrar').click();
+
+    await resume(116, { gold: 4 });
+    await page.evaluate(() => { Math.random = () => .4; });
+    await button('Tirar por las coronas ganadas').click();
+    await choice(/subir a la habitaci[oó]n/iu).waitFor();
+    await page.reload();
+    await button('Continuar').click();
+    await scene(116).waitFor();
+    assert.equal(await button('Tirar por las coronas ganadas').count(), 0);
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '13');
+    await button('Cerrar').click();
+
+    await resume(106, { endurance: 21, combatSkill: 50, disciplines: ['Defensa Psíquica'], inventory: [] });
+    await page.evaluate(() => { Math.random = () => .99; });
+    for (let round = 1; round <= 3; round++) {
+      if (await page.getByText('Has vencido.', { exact: true }).isVisible()) break;
+      await button('Tirar para el próximo asalto').click();
+      await page.getByRole('status').filter({ hasText: new RegExp(`Asalto ${round} ·`, 'u') }).waitFor();
+    }
+    await page.getByText('Has vencido.', { exact: true }).waitFor();
+    await page.locator('.choice').click();
+    await scene(320).waitFor();
+    await button('Ficha').click();
+    assert.match(await inventory.inputValue(), /Lanza Mágica/iu);
+    await button('Cerrar').click();
+
+    await resume(163, { endurance: 12, initialEndurance: 24, combatLoss: 8, disciplines: [] });
+    await skipChat(2);
+    await page.locator('.choice').click();
+    await scene(240).waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '16');
+    await button('Cerrar').click();
+
     await resume(91, { inventory: [], backpackLost: false });
     await button('Recoger la manta').click();
     await button('Recoger los 10 metros de cuerda').click();

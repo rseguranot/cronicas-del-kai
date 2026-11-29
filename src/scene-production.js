@@ -508,7 +508,27 @@ const fuegoBranches = {
   312: 'Una diligencia aparece bajo la lluvia al otro lado del árbol',
   327: 'Un muchacho ofrece un sobre ante la entrada del puerto',
   332: 'El Helghast ataca desde el claro del bosque',
-  338: 'El viajero cae al suelo del túnel tras el choque con el Helghast'
+  338: 'El viajero cae al suelo del túnel tras el choque con el Helghast',
+  101: 'El viajero advierte al capitán del incendio',
+  102: 'La vía de Tarnalin atraviesa la montaña bajo una bóveda enorme',
+  103: 'El viajero recoge Laumspur cerca de la capilla',
+  104: 'Los pescadores vuelcan la mesa y se precipitan hacia la salida',
+  106: 'La lanza tallada brilla mientras el herido empieza a transformarse',
+  107: 'La carabela se aproxima al costado del mercante',
+  109: 'La nave capitana arde a la vista del viajero en el agua',
+  110: 'El guardia de la atalaya arremete con la espada',
+  112: 'El viajero reconoce la puerta de la Hermandad Silenciosa',
+  113: 'Vonotar se perfila en el castillo de popa',
+  114: 'El camino de la costa se pierde en una llanura al anochecer',
+  115: 'Las huellas se acumulan delante de la puerta de la atalaya',
+  116: 'El viajero distingue debajo de qué copa se oculta la canica',
+  117: 'El cochero detiene la diligencia en el camino de Ragadorn',
+  163: 'Las velas rojas piratas se pierden en el horizonte',
+  228: 'El viajero recoge frutos en un bosquecillo de larnumas',
+  236: 'La tripulación lleva cubos y mantas hacia la bodega en llamas',
+  240: 'Un hilo de humo rompe la calma de la cubierta',
+  269: 'El viajero recupera la Lanza Mágica en el túnel',
+  326: 'La proa del Cetro Verde golpea el costado de la nave pirata'
 };
 const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 37: 'Viajera de Ragadorn',
   47: 'Guardia del puente', 49: 'Lord Axim', 50: 'Sacerdote', 53: 'Capitán Kelman', 55: 'Armero', 56: 'Mesonero', 57: 'Guardia del puente',
@@ -516,18 +536,19 @@ const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26
   160: 'Ronan', 167: 'Capitán Kelman', 168: 'Sacerdote', 195: 'Cochero de Ragadorn', 205: 'Posadero', 243: 'Capitán Kelman', 273: 'Ronan', 329: 'Capitán Kelman',
   68: 'Soldado de Durenor', 69: 'Rhygar', 73: 'Brujo', 74: 'Náufrago', 75: 'Funcionario del puerto', 79: 'Lord Axim',
   80: 'Caballero de la torre', 81: 'Vigía', 99: 'Vigía', 100: 'Lord Axim', 108: 'Cochero', 120: 'Lord Axim',
+  101: 'Tú', 115: 'Caballero de la torre', 117: 'Cochero', 163: 'Capitán Kelman', 236: 'Capitán Kelman', 326: 'Capitán Kelman',
   311: 'Rhygar', 314: 'Posadero', 327: 'Muchacho del puerto', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
 const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 73: 2, 74: 2, 75: 2, 99: 2, 100: 3,
-  119: 2, 120: 2, 160: 2, 167: 3, 168: 5, 314: 5, 327: 2 };
+  101: 2, 119: 2, 120: 2, 160: 2, 163: 2, 167: 3, 168: 5, 314: 5, 327: 2 };
 const fuegoPortraits = { 53: 12, 56: 342, 57: 47, 58: 12, 68: 47, 69: 311, 74: 119, 79: 49, 80: 15, 108: 136, 140: 47,
-  81: 22, 99: 22, 100: 49, 120: 49, 156: 136, 167: 12, 195: 136, 243: 12, 273: 160, 329: 12 };
-const fuegoPlayerLine = { 58: 2, 167: 1 };
+  81: 22, 99: 22, 100: 49, 115: 15, 117: 136, 120: 49, 156: 136, 163: 12, 167: 12, 195: 136, 236: 12, 243: 12, 273: 160, 326: 12, 329: 12 };
+const fuegoPlayerLine = { 58: 2, 101: 0, 167: 1 };
 const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 74: [null, ['Capitán Kelman', 12]], 99: [null, ['Capitán Kelman', 12]],
-  100: [null, ['Tripulación', 29], ['Tripulación', 29]], 119: [null, ['Capitán Kelman', 12]],
+  100: [null, ['Tripulación', 29], ['Tripulación', 29]], 101: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
   168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']],
   314: [null, ['Dorier', '168-dorier'], ['Dorier', '168-dorier'], ['Capitán Kelman', 12]] };
 const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36', '40', '46', '53', '60', '62', '64', '136', '145', '160',
-  '68', '75', '77', '81', '83', '84', '93', '96', '99', '142', '178', '210', '219', '264', '275', '330', '342', '346']);
+  '68', '75', '77', '81', '83', '84', '93', '96', '99', '103', '112', '113', '114', '142', '163', '178', '210', '219', '228', '240', '264', '275', '330', '342', '346']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
