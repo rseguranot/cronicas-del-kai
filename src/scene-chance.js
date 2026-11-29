@@ -1,6 +1,6 @@
 import { advance } from './engine.js';
 import { hasMagnakaiCircle } from './character-setup.js';
-import { castilloBowShot, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck } from './castillo-rules.js';
+import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck } from './castillo-rules.js';
 import { junglaBrewCheck } from './jungla-rules.js';
 import { bowMasteryBonus, bowReady, spendArrow } from './magnakai-inventory.js';
 import { swampPhase } from './scene-rules.js';
@@ -144,6 +144,12 @@ export function scriptedChance(book, run) {
     const bonus = bowMasteryBonus(run);
     return { kind: 'castillo-bow', buttons: [{ bonus, label: bonus ? 'Disparar con Maestría en el Arco · +3' : 'Disparar una flecha' }] };
   }
+  const corridor = castilloCorridorCheck(book, run.scene);
+  if (corridor && (!corridor.arrow || bowReady(run))) {
+    const bonus = corridor.arrow ? bowMasteryBonus(run) : corridor.discipline && knows(run, /^invisibilidad$/iu) ? 3 : 0;
+    const label = bonus ? corridor.label + (corridor.arrow ? ' con Maestría · +3' : ' con Invisibilidad · +3') : corridor.label;
+    return { kind: 'castillo-corridor', buttons: [{ bonus, label }], check: corridor };
+  }
   const shot = castilloDhaxShot(book, run.scene);
   if (shot && bowReady(run)) {
     const mastery = bowMasteryBonus(run);
@@ -222,6 +228,15 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     }, 0) : weakened;
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
+  }
+  if (rule.kind === 'castillo-corridor') {
+    const result = raw + bonus;
+    const outcome = Number(result >= rule.check.threshold);
+    const next = advance(book, run, outcome);
+    if (next === run) return null;
+    const shot = rule.check.arrow ? spendArrow(next) : next;
+    return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: Boolean(outcome) !== Boolean(rule.check.reverse),
+      label: rule.check.outcomes[outcome] } }, raw };
   }
   if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew' || rule.kind === 'castillo-sphere') {
     const result = raw + bonus;

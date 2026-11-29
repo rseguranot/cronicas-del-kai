@@ -1,4 +1,41 @@
 const captions = {
+  25: 'El cetro de plata gira sobre el abismo, con una brasa naranja en el extremo',
+  31: 'La llave de hueso y el pergamino quedan a la vista sobre la mesa',
+  40: 'La campana ya oscila sobre el corredor por el que llegan los guardias',
+  50: 'El arco queda junto al viajero mientras los guardias ocupan el corredor',
+  59: 'El calor y el humo salen por una grieta roja en el pasadizo',
+  69: 'Las criaturas del pozo se alzan de la mesa y señalan al viajero',
+  75: 'El guardia alcanza la cuerda de la campana pese al disparo',
+  99: 'El túnel norte exhala aire caliente y el del oeste queda en sombra',
+  106: 'El rayo rojo ilumina la arcada occidental que queda fuera de alcance',
+  119: 'Tavig aparece un instante en lo alto de la escalera',
+  146: 'La chimenea conserva un pasadizo abierto detrás de la armadura',
+  156: 'Una espada yace sobre la capa de Tavig en el túnel oscuro',
+  160: 'Una puerta disimulada se abre y el vapor cubre el pasillo',
+  162: 'La escalera de caracol queda atrás antes de la bifurcación',
+  165: 'Dos cristales suspendidos iluminan el trono del anfiteatro',
+  181: 'La chispa del pedernal prende la antorcha junto al escondite',
+  185: 'La pasarela cruza la caverna mientras los cascos resuenan al este',
+  197: 'El guardia se vuelve y corre hacia la cuerda de la campana',
+  201: 'Un rayo rojo separa las puertas de hierro de la entrada',
+  206: 'Los guardias se vuelven cuando su jefe cae fuera de la vista',
+  223: 'Un destello naranja borra el contorno de la pasarela',
+  244: 'Desde el umbral se distinguen las dos criaturas que discuten',
+  248: 'El paso de los guardias queda atrás al bajar por la escalera',
+  256: 'La compuerta de hierro cae frente a la única luz del corredor',
+  266: 'La cuerda de la campana queda a un paso del guardia',
+  269: 'La losa cierra la salida mientras el vapor invade la cámara roja',
+  272: 'El túnel oriental desemboca directamente en la sala de tapices',
+  276: 'Las criaturas se ocultan detrás de la mesa cuando llegan los guardias',
+  280: 'El puño enorme desaparece en el túnel con Tavig entre los dedos',
+  291: 'El viajero se arrodilla junto a Tavig cuando el túnel queda libre',
+  295: 'Las túnicas púrpuras siguen inclinadas sobre el pergamino',
+  305: 'Un diamante sobresale entre los hilos del tapiz',
+  308: 'La losa irregular queda antes de la escalera de caracol',
+  316: 'Cuatro figuras de armadura negra cierran el corredor',
+  323: 'Tras las patrullas y la escalera aparece una cámara opulenta',
+  332: 'Un guardia desaparece por la galería y su grito alerta a la patrulla',
+  343: 'Las antorchas dejan poco espacio para pasar sin ser visto',
   161: 'Una lanza y un espadón brillan mientras los últimos murciélagos se alejan',
   167: 'La sombra de la palanca cruza el corredor mientras el viajero percibe la trampa',
   236: 'La panoplia queda entre los dos túneles iluminados con antorchas',
@@ -128,22 +165,48 @@ const captions = {
   303: 'El viajero se refugia en la fisura mientras la esfera se acerca desde el lago'
 };
 
+const dialogueSpeakers = {
+  1: ['Rimoah', 'Paido', 'Paido', 'Paido', 'Ardan', 'Ardan'],
+  12: ['Mercenario', 'Mercenario', 'Mercenario', 'Tavig', 'Tavig'],
+  87: ['Mercenario', 'Mercenario', 'Mercenario'],
+  95: ['Mercenario'],
+  160: ['Enano'],
+  165: ['Voz del juicio', 'Lord Zahda', 'Lord Zahda', 'Asamblea', 'Lord Zahda', 'Asamblea'],
+  244: ['Voz aguda', 'Voz grave', 'Voz aguda'],
+  299: ['Mercenario'],
+  339: ['Mercenario'],
+  345: ['Mercenario']
+};
+
+const voiceManifest = '__KAI_CASTILLO_VOICE_MANIFEST__';
+const availableVoices = Array.isArray(voiceManifest) ? new Set(voiceManifest) : null;
+
+const dialoguePortraits = {
+  Tavig: 'mercenario',
+  'Voz aguda': 'voz-aguda',
+  'Voz grave': 'voz-grave',
+  'Voz del juicio': 'asamblea',
+  'Lord Zahda': 'zahda'
+};
+
 export function castilloProduction(section) {
   const description = captions[section];
   if (!description) return null;
   const directory = 'media/scenes/ls-7';
   const quiet = section === '331';
   const base = `${directory}/${section}`;
-  const speeches = section === '1' ? ['Rimoah', 'Paido', 'Paido', 'Paido', 'Ardan', 'Ardan'] : section === '12' ? ['Mercenario', 'Mercenario', 'Mercenario', 'Tavig', 'Tavig'] :
-    Array(({ 87: 3, 95: 1, 299: 1, 339: 1, 345: 1 })[section] ?? 0).fill('Mercenario');
   return {
     description, image: `${base}.jpg`, quiet,
     ambient: quiet ? null : `${base}-ambient.mp3`,
     music: quiet ? null : `${base}-music.mp3`,
     effect: quiet ? null : `${base}-effect.mp3`,
-    dialogue: speeches.map((speaker, index) => ({
-      speaker, portrait: `${directory}/${speaker === 'Tavig' ? 'mercenario' : speaker.toLowerCase()}-portrait.jpg`,
-      voice: ['1', '95'].includes(section) ? `${base}-voz-${index + 1}.mp3` : null
-    }))
+    dialogue: (dialogueSpeakers[section] ?? []).map((speaker, index) => {
+      const voice = base + '-voz-' + (index + 1) + '.mp3';
+      const hasVoice = availableVoices?.has(voice) ?? ['1', '95'].includes(section);
+      return {
+        speaker, portrait: directory + '/' + (dialoguePortraits[speaker] ?? speaker.toLowerCase()) + '-portrait.jpg',
+        voice: hasVoice ? voice : null
+      };
+    })
   };
 }

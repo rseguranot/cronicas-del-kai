@@ -1,4 +1,4 @@
-import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending } from './scene-finds.js';
+import { brokenWeaponOptions, collectFind, collectSceneRewards, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.js';
 import { applyJunglaEntry, isJungla, junglaScene } from './jungla-rules.js';
@@ -730,7 +730,7 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
-  if (isCastillo(book)) return applyCastilloEntry(book, run);
+  if (isCastillo(book)) return collectSceneRewards(book, applyCastilloEntry(book, run));
   if (isJungla(book)) return applyJunglaEntry(book, run);
   if (isCaldero(book)) return applyCalderoEntry(book, run);
   const { scene } = run;

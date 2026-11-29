@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { chromium, devices, webkit } from 'playwright-core';
-import { sceneProduction } from '../src/scene-production.js';
+import { sceneProduction } from '../dist/src/scene-production.js';
 
 const site = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
 const local = ['localhost', '127.0.0.1'].includes(site.hostname);
@@ -10,7 +10,7 @@ const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.tx
 const archive = local ? await readFile('.private/books/07meec.zip') : null;
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const sections = [1, 3, 5, 7, 9, 10, 11, 12, 13, 16, 19, 21, 23, 27, 30, 33, 35, 38, 41, 45, 47, 49, 52, 54, 57, 61, 65, 67, 70, 76, 79, 82, 85, 87, 89, 91, 93, 95, 97, 101, 102, 104, 108, 112, 114, 117, 121, 123, 127, 131, 135, 137, 139, 141, 143, 150, 152, 154, 158, 161, 164, 167, 170, 173, 175, 177, 180, 183, 187, 190, 193, 196, 199, 203, 205, 208, 211, 214, 216, 217, 219, 221, 225, 229, 232, 234, 236, 239, 241, 243, 246, 249, 251, 253, 255, 258, 260, 262, 265, 268, 271, 274, 277, 283, 285, 288, 289, 293, 296, 299, 301, 303, 306, 310, 314, 317, 318, 325, 328, 329, 331, 333, 336, 339, 342, 345, 348];
+const sections = [1, 3, 5, 7, 9, 10, 11, 12, 13, 16, 19, 21, 23, 25, 27, 30, 31, 33, 35, 38, 40, 41, 45, 47, 49, 50, 52, 54, 57, 59, 61, 65, 67, 69, 70, 75, 76, 79, 82, 85, 87, 89, 91, 93, 95, 97, 99, 101, 102, 104, 106, 108, 112, 114, 117, 119, 121, 123, 127, 131, 135, 137, 139, 141, 143, 146, 150, 152, 154, 156, 158, 160, 161, 162, 164, 165, 167, 170, 173, 175, 177, 180, 181, 183, 185, 187, 190, 193, 196, 197, 199, 201, 203, 205, 206, 208, 211, 214, 216, 217, 219, 221, 223, 225, 229, 232, 234, 236, 239, 241, 243, 244, 246, 248, 249, 251, 253, 255, 256, 258, 260, 262, 265, 266, 268, 269, 271, 272, 274, 276, 277, 280, 283, 285, 288, 289, 291, 293, 295, 296, 299, 301, 303, 305, 306, 308, 310, 314, 316, 317, 318, 323, 325, 328, 329, 331, 332, 333, 336, 339, 342, 343, 345, 348];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
   return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
@@ -446,11 +446,14 @@ try {
   await go(/eludir el combate/iu, 277);
 
   const checkConversation = async speakers => {
+    const section = await page.locator('[data-scene]').getAttribute('data-scene');
+    const recordings = sceneProduction('ls-7', section)?.dialogue ?? [];
     for (const [index, speaker] of speakers.entries()) {
       const message = page.locator('.chat-message').nth(index);
       await message.getByText(speaker, { exact: true }).waitFor();
       await message.locator('.chat-avatar').evaluate(image => image.decode());
-      await message.getByRole('button', { name: 'Escuchar mensaje' }).waitFor();
+      const audioLabel = recordings[index]?.voice ? 'Escuchar dramatización' : 'Escuchar mensaje';
+      await message.getByRole('button', { name: audioLabel, exact: true }).waitFor();
       assert.equal(await page.locator('.choice').count(), 0);
       await page.locator('.chat-continue').click();
     }
@@ -482,6 +485,78 @@ try {
   await go(/defenderte de los murci[eé]lagos/iu, 285);
   await art(285);
   assert.equal(await page.getByText(/saliva de los murci[eé]lagos/iu).count(), 0);
+
+
+  const solaris = ['Invisibilidad', 'Arte de Cazar', 'Sentido de Orientación'];
+  const bowKit = ['Espada', 'Arco', 'Carcaj', '1 Flecha'];
+  await atJunction(216, { inventory: bowKit, disciplines: solaris, endurance: 23 });
+  await go(/reconocer a las criaturas/iu, 244);
+  await art(244);
+  await checkConversation(['Voz aguda', 'Voz grave', 'Voz aguda']);
+  await go(/atravesar la c[aá]mara/iu, 343);
+  await preference(.49);
+  await button('Cruzar la cámara con Invisibilidad · +3').click();
+  await scene(69).waitFor();
+  assert.equal((await saved()).last.roll, 7);
+
+  await atJunction(343, { inventory: bowKit, disciplines: solaris, endurance: 23 });
+  await preference(.59);
+  await button('Cruzar la cámara con Invisibilidad · +3').click();
+  await scene(197).waitFor();
+  await go(/usar el arco contra el guardia/iu, 266);
+  await preference(.69);
+  await button('Disparar antes de que suene la campana').click();
+  await scene(75).waitFor();
+  assert.ok((await saved()).inventory.includes('0 Flechas'));
+  await page.getByText('Bestias de Zahda · Resistencia 39', { exact: true }).waitFor();
+
+  await atJunction(119, { inventory: tunnelKit, disciplines: ['Medicina'], combatSkill: 34, endurance: 23 });
+  await go(/intentar salvarle/iu, 280);
+  await art(280);
+  await page.getByText('Puño gigante · Resistencia 42', { exact: true }).waitFor();
+  for (let number = 1; number <= 3 && await scene(280).count(); number++) {
+    await preference(.99);
+    await round.click();
+    await page.waitForFunction(round => document.querySelector('[data-scene="291"]') ||
+      [...document.querySelectorAll('[role="status"]')].some(el => el.textContent.startsWith('Asalto ' + round + ' ')), number);
+  }
+  await scene(291).waitFor();
+  assert.equal(await choice(/atender a tavig con medicina/iu).count(), 1);
+
+  await atJunction(323, { inventory: tunnelKit, disciplines: solaris, endurance: 23 });
+  await go(/examinar m[aá]s detenidamente los tapices/iu, 305);
+  await art(305);
+  assert.ok((await saved()).inventory.includes('Diamante'));
+  await go(/continuar/iu, 256);
+
+  await atJunction(201, { inventory: [...tunnelKit, 'Sommerswerd'], disciplines: solaris, endurance: 23 });
+  await go(/atravesar la luz roja/iu, 269);
+  await go(/continuar/iu, 165);
+  await art(165);
+  await checkConversation(['Voz del juicio', 'Lord Zahda', 'Lord Zahda', 'Asamblea', 'Lord Zahda', 'Asamblea']);
+  await choice(/ver qu[eé] hacen con la espada del sol/iu).waitFor();
+
+
+  await atJunction(295, { inventory: tunnelKit, disciplines: [], endurance: 23 });
+  await go(/atacarlas con un arma de mano/iu, 31);
+  await art(31);
+  const spoils = (await saved()).inventory;
+  assert.ok(spoils.includes('Llave de hueso') && spoils.includes('Pergamino'));
+  assert.equal(await choice(/usar el arco/iu).count(), 0);
+  await go(/prepararte para la alarma/iu, 40);
+  await page.getByText('Bestias de Zahda · Resistencia 39', { exact: true }).waitFor();
+
+  await atJunction(160, { inventory: tunnelKit, disciplines: solaris, endurance: 23 });
+  await art(160);
+  await checkConversation(['Enano']);
+  await go(/continuar/iu, 165);
+
+  await atJunction(185, { inventory: tunnelKit, disciplines: solaris, endurance: 23 });
+  await preference(.99);
+  await button('Correr hacia el túnel opuesto').click();
+  await scene(106).waitFor();
+  await art(106);
+  await button('Reiniciar partida').waitFor();
 
   assert.deepEqual(errors, []);
   console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);

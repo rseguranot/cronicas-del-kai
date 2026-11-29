@@ -1,4 +1,4 @@
-const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|vocea|voceó|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vocifera|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
+const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|vocea|voceó|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vociferan?|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
 const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras|comentas|sugieres|interrumpes)\b/iu;
 
 export function mentionsSpeech(scene) {

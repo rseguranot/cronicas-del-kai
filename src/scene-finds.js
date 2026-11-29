@@ -411,6 +411,15 @@ const castilloArmory = {
 };
 
 const castilloFinds = {
+  31: {
+    matches: /una llave de hueso y un pergamino/iu,
+    items: [{ id: 'castillo:31:llave', item: 'Llave de hueso', special: true, automatic: true },
+      { id: 'castillo:31:pergamino', item: 'Pergamino', special: true, automatic: true }]
+  },
+  305: {
+    matches: /un gran diamante.*lo arrancas del tapiz/iu,
+    items: [{ id: 'castillo:305:diamante', item: 'Diamante', special: true, automatic: true }]
+  },
   161: castilloArmory,
   236: castilloArmory,
   199: {

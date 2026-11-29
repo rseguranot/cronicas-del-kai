@@ -1059,3 +1059,56 @@ test('la panoplia de Castillo conserva el mismo inventario en las dos llegadas',
   const oriented = { ...hall, scene: '236', disciplines: ['Sentido de Orientación'] };
   assert.deepEqual(sceneForRun(book, oriented).choices.map(choice => choice.to), ['139']);
 });
+
+test('Castillo resuelve la cámara a 8 y cobra la última flecha del guardia una vez', () => {
+  const empty = { text: [], choices: [] };
+  const book = { id: 'ls-7', mode: 'manual', start: '343', scenes: {
+    343: { text: ['Si posees Invisibilidad, suma 3 al número.'], choices: [{ to: '69', label: 'Fallo' }, { to: '197', label: 'Éxito' }] },
+    266: { text: [], choices: [{ to: '75', label: 'Si el total es 6 o menos' }, { to: '162', label: 'Éxito' }] },
+    185: { text: [], choices: [{ to: '241', label: 'Si el número está entre el 0 y el 8' }, { to: '106', label: '9' }] },
+    69: empty, 197: empty, 162: empty, 75: empty, 241: empty, 106: empty
+  } };
+  const run = { ...newRun(book), disciplines: ['Invisibilidad'], inventory: ['Arco', 'Carcaj', '1 Flecha'] };
+  assert.equal(resolveScriptedRoll(book, run, 3, () => .49).run.scene, '69');
+  assert.equal(resolveScriptedRoll(book, run, 3, () => .59).run.scene, '197');
+  const shot = resolveScriptedRoll(book, { ...run, scene: '266' }, 0, () => .79).run;
+  assert.equal(shot.scene, '162');
+  assert.ok(shot.inventory.includes('0 Flechas'));
+  assert.equal(resolveScriptedRoll(book, { ...shot, scene: '266' }, 0, () => .79), null);
+  const chase = { ...run, scene: '185' };
+  assert.equal(resolveScriptedRoll(book, chase, 0, () => .89).run.last.success, true);
+  assert.equal(resolveScriptedRoll(book, chase, 0, () => .99).run.scene, '106');
+});
+
+test('Castillo espera a vencer antes de decidir el rescate de Tavig y la emboscada', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '280', scenes: {
+    280: { text: ['Puño gigante: DESTREZA EN EL COMBATE 10 RESISTENCIA 42'],
+      choices: [{ to: '291', label: 'Pronto' }, { to: '156', label: 'Tarde' }] },
+    40: { text: ['Bestias de Zahda: DESTREZA EN EL COMBATE 30 RESISTENCIA 39'],
+      choices: [{ to: '248', label: 'Pronto' }, { to: '160', label: 'Tarde' }] }
+  } };
+  for (const [id, expected] of [['280', ['291', '156']], ['40', ['248', '160']]]) {
+    const run = { ...newRun(book), scene: id, endurance: 20, inventory: ['Espada'] };
+    const encounter = combatEncounter(book, run);
+    const state = (round, won) => ({ ...run, bookCombat: { scene: id, turn: run.turn, current: won ? 1 : 0,
+      enemyEndurance: won ? 0 : 1, round } });
+    assert.equal(combatDestination(state(3, true), encounter), expected[0]);
+    assert.equal(combatDestination(state(4, false), encounter), null);
+    assert.equal(combatDestination(state(4, true), encounter), expected[1]);
+  }
+});
+
+test('Castillo protege del calor al Primado y guarda el diamante y los hallazgos una vez', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '59', scenes: {
+    59: { text: ['Debes restar 3, debido al calor y al humo sofocantes.'], choices: [] },
+    31: { text: ['Sobre la mesa descubres una Llave de hueso y un Pergamino.'], choices: [] },
+    305: { text: ['Ves un gran Diamante y lo arrancas del tapiz.'], choices: [] }
+  } };
+  const run = { ...newRun(book), endurance: 20, inventory: [], disciplines: ['Concentración'] };
+  assert.equal(applySceneEntry(book, run).endurance, 17);
+  assert.equal(applySceneEntry(book, { ...run, disciplines: ['Concentración', 'Adivinación', 'Medicina', 'Invisibilidad'] }).endurance, 20);
+  const key = applySceneEntry(book, { ...run, scene: '31' });
+  assert.deepEqual(key.inventory, ['Llave de hueso', 'Pergamino']);
+  const jewel = applySceneEntry(book, { ...key, scene: '305' });
+  assert.deepEqual(applySceneEntry(book, jewel).inventory, ['Llave de hueso', 'Pergamino', 'Diamante']);
+});

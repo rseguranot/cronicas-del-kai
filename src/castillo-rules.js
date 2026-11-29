@@ -5,7 +5,7 @@ import { mealCount } from './scene-meals.js';
 const initialKey = 'Llave mágica';
 const carries = (inventory, pattern) => inventory.some(item => pattern.test(item.trim()));
 const soakedPackText = /has perdido dos objetos de la mochila y toda la comida se ha estropeado/iu;
-const wornOrSpecial = /^(?:mapa\b|carcaj\b|(?:\d+\s+)?(?:flechas?|petardos?)\b|llave (?:m[aá]gica|de oro)\b|sommerswerd\b|escudo\b|cota de mallas?\b|casco\b|yelmo\b|colgante de la estrella de cristal\b)/iu;
+const wornOrSpecial = /^(?:mapa\b|carcaj\b|(?:\d+\s+)?(?:flechas?|petardos?)\b|llave (?:m[aá]gica|de oro|de hueso)\b|diamante\b|pergamino\b|sommerswerd\b|escudo\b|cota de mallas?\b|casco\b|yelmo\b|colgante de la estrella de cristal\b)/iu;
 const twoHanded = /^(?:espad[oó]n|lanza|estaca)\b/iu;
 const hasDiscipline = (run, discipline) => run.disciplines?.some(name => name.trim().localeCompare(discipline, 'es', { sensitivity: 'base' }) === 0);
 const backpackObjects = inventory => inventory.flatMap((item, index) =>
@@ -27,6 +27,7 @@ function lightFor(inventory) {
 }
 
 const injuries = {
+  59: { loss: 3, text: /debido al calor y al humo sofocantes/iu, protects: 'Concentración', minimumRank: 4 },
   104: { loss: 3, text: /3 puntos de resistencia debido al efecto de la abrasadora arena/iu, protects: 'Concentración' },
   108: { loss: 5, text: /debido a la falta de ox[ií]geno, pierdes 5 puntos de resistencia/iu },
   112: { loss: 1, text: /una oleada de calor te abrasa el rostro.*pierdes 1 punto de resistencia/iu },
@@ -68,7 +69,32 @@ export function castilloDhaxShot(book, id) {
   return null;
 }
 
+const corridorChecks = {
+  185: { destinations: '241,106', source: /el n[uú]mero est[aá] entre el 0 y el 8/iu, threshold: 9,
+    label: 'Correr hacia el túnel opuesto', outcomes: ['Llegas bajo el fuego de los Dhax', 'El rayo te alcanza en la pasarela'], reverse: true },
+  266: { destinations: '75,162', source: /si el total es 6 o menos/iu, threshold: 7, arrow: true,
+    label: 'Disparar antes de que suene la campana', outcomes: ['El guardia hace sonar la campana', 'La flecha impide que suene la alarma'] },
+  343: { destinations: '69,197', source: /invisibilidad, suma 3 al n[uú]mero/iu, threshold: 8,
+    label: 'Cruzar la cámara', discipline: 'Invisibilidad', outcomes: ['Las criaturas te descubren', 'Cruzas la cámara sin ser visto'] }
+};
+
+export function castilloCorridorCheck(book, id) {
+  const check = corridorChecks[id];
+  if (!check || !isCastillo(book)) return null;
+  const scene = book.scenes[id];
+  if (scene?.choices?.map(choice => choice.to).join(',') !== check.destinations) return null;
+  return [...scene.text, ...scene.choices.map(choice => choice.label)].some(line => check.source.test(line)) ? check : null;
+}
+
+const beastmenDeadline = { names: ['Bestias de Zahda'], victories: ['248', '160'], victoryDeadline: 3, deadlineGoal: 'para escapar antes de la emboscada' };
+
 export const castilloEncounters = {
+  40: beastmenDeadline,
+  50: { ...beastmenDeadline, names: ['Bestias de Zahda Beastmen'] },
+  75: beastmenDeadline,
+  206: { ...beastmenDeadline, names: ['Zahda Beastmen'], victories: ['17', '160'] },
+  280: { names: ['Puño gigante'], victories: ['291', '156'], victoryDeadline: 3, deadlineGoal: 'para poder salvar a Tavig' },
+  316: beastmenDeadline,
   19: { names: ['Dhax'], victories: ['141'], escape: '241', escapeAfter: 3, openingPenalty: 3, openingPenaltyRounds: 2 },
   27: { names: ['Oudakon'], victories: ['5'], bypassDiscipline: 'Pantalla Psíquica', openingPenalty: 3, openingPenaltyRounds: 3 },
   249: { names: ['Dhax'], victories: ['141'], escape: '241', escapeAfter: 3 },
@@ -102,11 +128,42 @@ export function castilloScene(book, run, scene) {
     ] };
   }
   const shot = castilloDhaxShot(book, run.scene);
-  if (shot || castilloSphereCheck(book, run.scene) || castilloHazardCheck(book, run.scene)) {
+  const corridor = castilloCorridorCheck(book, run.scene);
+  if (corridor || shot || castilloSphereCheck(book, run.scene) || castilloHazardCheck(book, run.scene)) {
     return { ...scene, text: scene.text.map(line => line.replace(/Elige al azar un n[uú]mero de la Tabla de la Suerte.*$/iu, '').trim()).filter(Boolean),
-      choices: shot && !bowReady(run) ? [{ to: '241', label: 'Escapar por la arcada opuesta' }] : scene.choices };
+      choices: !bowReady(run) && (shot || corridor?.arrow) ?
+        [shot ? { to: '241', label: 'Escapar por la arcada opuesta' } : { to: '40', label: 'Prepararte para la alarma' }] : scene.choices };
   }
   const destinations = scene.choices.map(choice => choice.to).join(',');
+  if (['31', '197'].includes(run.scene) && destinations === '266,40') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '266', label: 'Usar el arco contra el guardia' }] : []),
+      { to: '40', label: 'Prepararte para la alarma' }
+    ], text: scene.text.map(line => line.replace(/\s*\(An[oó]talos en tu Carta de Acci[oó]n[^)]*\)/iu, '')) };
+  }
+  if (['69', '181', '276', '295'].includes(run.scene) && !bowReady(run)) {
+    return { ...scene, choices: scene.choices.filter(choice => !['50', '206', '276'].includes(choice.to)) };
+  }
+  if (run.scene === '308' && destinations === '99,59,323') {
+    return { ...scene, choices: hasDiscipline(run, 'Concentración') ?
+      [{ to: '99', label: 'Reconocer los túneles con Concentración' }] : scene.choices.slice(1) };
+  }
+  if (['162', '248'].includes(run.scene) && destinations === '171,29,272') {
+    return { ...scene, choices: ['Sentido de Orientación', 'Adivinación'].some(discipline => hasDiscipline(run, discipline)) ?
+      [{ to: '171', label: 'Orientarte en la bifurcación' }] : scene.choices.slice(1) };
+  }
+  if (run.scene === '165' && destinations === '335,264') {
+    const blessedSword = carries(run.inventory, sunSword);
+    return { ...scene, choices: [blessedSword ? { to: '335', label: 'Ver qué hacen con la Espada del Sol' } :
+      { to: '264', label: 'Esperar a que ejecuten la sentencia' }] };
+  }
+  if (run.scene === '291' && destinations === '133,125') {
+    return { ...scene, choices: [hasDiscipline(run, 'Medicina') ? { to: '133', label: 'Atender a Tavig con Medicina' } :
+      { to: '125', label: 'Auxiliar a Tavig' }] };
+  }
+  if (run.scene === '305') {
+    return { ...scene, text: scene.text.map(line => line.replace(/\s*\(an[oó]talo entre los objetos especiales[^)]*\)/iu, '')) };
+  }
   if (run.scene === '27' && destinations === '38,5') {
     return { ...scene, choices: hasDiscipline(run, 'Pantalla Psíquica') ?
       [{ to: '38', label: 'Atravesar la ilusión con Pantalla Psíquica' }] :
@@ -244,7 +301,8 @@ export function applyCastilloEntry(book, run) {
     return { ...run, inventory: spendPetard(run.inventory) };
   }
   if ((run.scene === '79' && text.some(line => /tu flecha silba cortando el aire/iu.test(line))) ||
-      (run.scene === '152' && run.last?.from === '232') || (run.scene === '253' && run.last?.from === '152')) {
+      (run.scene === '276' && run.last?.from === '295') || (run.scene === '50' && ['69', '276'].includes(run.last?.from)) ||
+      (run.scene === '206' && run.last?.from === '181') || (run.scene === '152' && run.last?.from === '232') || (run.scene === '253' && run.last?.from === '152')) {
     return spendArrow(run);
   }
   if (run.scene === '131' && text.some(line => /el segundo objeto de la lista de art[ií]culos de la mochila/iu.test(line))) {
@@ -265,7 +323,7 @@ export function applyCastilloEntry(book, run) {
   }
   const injury = injuries[run.scene];
   if (injury && book.scenes[run.scene]?.text.some(line => injury.text.test(line)) &&
-      (!injury.protects || !hasDiscipline(run, injury.protects))) {
+      (!injury.protects || !hasDiscipline(run, injury.protects) || (run.disciplines?.length ?? 0) < (injury.minimumRank ?? 0))) {
     return { ...run, endurance: Math.max(0, run.endurance - injury.loss) };
   }
   if (run.scene !== '1' || !book.scenes['1']?.text.some(line => /anota la llave m[aá]gica en tu carta/i.test(line))) return run;
