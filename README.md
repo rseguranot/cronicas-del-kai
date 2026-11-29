@@ -97,6 +97,12 @@ Se añadieron doce capas de luz originales generadas en una lámina de ambientes
 
 Desde **Ajustes → Exportar respaldo**, guarda un ZIP con las partidas, los ajustes y los archivos que agregaste a las escenas. En el otro dispositivo, importa primero los libros y después usa **Ajustes → Restaurar respaldo**. La restauración compara la huella de la edición antes de aplicar el progreso y la personalización. El paquete de libros y el respaldo personal son dos archivos distintos.
 
+En **Inicio**, el libro destacado es *Huida de la Oscuridad* o el último volumen abierto. **Leer en línea** abre la edición de Proyecto Aon. Tras activar la biblioteca personal, **Iniciar lectura** abre el lector desde la copia privada y **Guardar sin conexión** la guarda en el dispositivo. **Cargar partida** acepta una partida individual o un respaldo completo. La opción de importar un archivo sigue disponible en **Biblioteca**.
+
+El acceso personal usa el stack de `scripts/personal-library.yml` y la clave local. Ejecuta `scripts/deploy-personal-library.ps1` con el perfil de AWS correspondiente. El script usa la clave existente o genera una para un stack nuevo. La clave y el enlace de activación quedan en `.private`. El despliegue web incorpora solo la dirección del servicio. Los archivos de la edición se leen desde S3 privado mediante solicitudes autenticadas. Para una compilación sin ese servicio, omite `.private/library-config.json` y la variable `KAI_BOOK_ENDPOINT`.
+
+`node scripts/smoke-reader.mjs <URL>` comprueba el inicio, las reglas, la activación, el guardado en el lector y la reanudación en modo avión. Para un servidor local, usa la edición de prueba que ya está en `.private/books`. Para el sitio publicado, usa la clave local y la biblioteca privada.
+
 Desde **Ficha → Personalizar escena**, agrega una ilustración, ambientes, música, efectos o voces. Cuando la escena contiene mensajes, elige uno para agregar su retrato y grabación. **Guía → Ir a una sección** permite escribir un número que indique la edición cuando un acertijo o una instrucción requiera un salto. **Ficha → Registrar ronda** aplica a la resistencia las pérdidas que indique la edición.
 
 El inventario ahora registra las tiradas, los destinos y la cobertura del grafo de enlaces. La clasificación de finales y saltos especiales se basa en indicios del texto. La ficha privada de cada sección indica los casos que requieren revisión manual, incluido el arte local, el habla descrita y las alternativas de sonido.

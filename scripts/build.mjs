@@ -14,6 +14,20 @@ if (existing) await rm(target, { recursive: true });
 await mkdir(target);
 const core = ['index.html', 'styles.css', 'manifest.webmanifest', 'src', 'media'];
 for (const name of core) await cp(join(root, name), join(target, name), { recursive: true });
+const config = await readFile(join(root, '.private', 'library-config.json'), 'utf8')
+  .then(value => JSON.parse(value.replace(/^\uFEFF/, '')))
+  .catch(error => { if (error.code !== 'ENOENT') throw error; return {}; });
+const endpoint = process.env.KAI_BOOK_ENDPOINT ?? config.endpoint ?? '';
+if (endpoint) {
+  const url = new URL(endpoint);
+  if (url.protocol !== 'https:' || !url.hostname.endsWith('.on.aws') || url.href !== `${url.origin}/`) {
+    throw new Error('Dirección de la biblioteca privada inválida.');
+  }
+}
+const accessModule = join(target, 'src', 'private-library.js');
+await writeFile(accessModule, (await readFile(accessModule, 'utf8')).replace("'__KAI_ENDPOINT__'", JSON.stringify(endpoint)));
+const index = join(target, 'index.html');
+await writeFile(index, (await readFile(index, 'utf8')).replace('__KAI_CONNECT__', endpoint ? ` ${new URL(endpoint).origin}` : ''));
 const vendor = join(target, 'src', 'vendor');
 await mkdir(vendor);
 await cp(join(root, 'node_modules', 'fflate', 'esm', 'browser.js'), join(vendor, 'fflate.js'));

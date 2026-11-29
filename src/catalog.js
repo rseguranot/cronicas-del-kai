@@ -14,6 +14,8 @@ export const catalog = [
   ambience: `media/ambient-${String(index + 1).padStart(2, '0')}.wav`,
   music: `media/theme-${String(index + 1).padStart(2, '0')}.wav`,
   source: `https://www.projectaon.org/es/Principal/${page}`,
+  online: `https://www.projectaon.org/es/xhtml/ls/${editions[index]}/sect1.htm`,
+  rules: `https://www.projectaon.org/es/xhtml/ls/${editions[index]}/gamerulz.htm`,
   download: `https://www.projectaon.org/es/xhtml/ls/${editions[index]}/${editions[index]}.zip`
 }));
 

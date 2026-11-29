@@ -39,7 +39,8 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await context.setOffline(true);
     await page.reload();
     await source.importCollection();
-    await button('Abrir Huida de la Oscuridad').click();
+    await button('Opciones de Huida de la Oscuridad').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
     await page.getByRole('heading', { name: 'Sección 1', exact: true }).waitFor();
     await button('Guía').click();
     await button('Ir a una sección').click();
@@ -92,7 +93,8 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await target.page.getByRole('dialog').getByText('Se reemplazarán los ajustes y los datos de un libro o aventura.', { exact: true }).waitFor();
     await target.button('Confirmar restauración').click();
     await target.page.getByText('Respaldo restaurado.', { exact: true }).waitFor();
-    await target.button('Abrir Huida de la Oscuridad').click();
+    await target.button('Opciones de Huida de la Oscuridad').click();
+    await target.page.getByRole('dialog').getByRole('button', { name: 'Continuar', exact: true }).click();
     await target.page.getByRole('heading', { name: 'Sección 24', exact: true }).waitFor();
     await target.page.waitForFunction(() => document.documentElement.dataset.textSize === 'grande' &&
       document.querySelector('.scene-art img')?.src.startsWith('blob:') &&
@@ -115,7 +117,8 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.equal(await target.label('Animar los dados').isChecked(), false);
     await target.button('Cerrar').click();
     await target.button('← Biblioteca').click();
-    await target.button('Abrir Los Señores de la Oscuridad').click();
+    await target.button('Opciones de Los Señores de la Oscuridad').click();
+    await target.page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
     await target.page.getByRole('heading', { name: 'Sección 1', exact: true }).waitFor();
     console.log(`${engine.name()}: biblioteca de 12 volúmenes, navegación, combate y recuperación en un perfil limpio sin conexión.`);
   } finally {

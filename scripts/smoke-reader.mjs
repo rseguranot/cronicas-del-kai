@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { mkdir, readFile } from 'node:fs/promises';
+import { chromium, devices, webkit } from 'playwright-core';
+
+const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4194/');
+const mock = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
+const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
+const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
+const screenshots = '.playwright/read-flow';
+await mkdir(screenshots, { recursive: true });
+
+const engines = [
+  [chromium, { channel: process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }, devices['Pixel 7']],
+  [webkit, {}, devices['iPhone 15']]
+];
+
+await Promise.all(engines.map(async ([engine, options, device]) => {
+  const browser = await engine.launch(options);
+  try {
+    const context = await browser.newContext(device);
+    if (mock) await context.route('https://*.lambda-url.*.on.aws/**', async route => {
+      const request = route.request();
+      const headers = {
+        'Access-Control-Allow-Origin': url.origin,
+        'Access-Control-Allow-Headers': 'x-kai-key',
+        'Access-Control-Allow-Methods': 'GET'
+      };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (request.headers()['x-kai-key'] !== key) return route.fulfill({ status: 401, headers });
+      return route.fulfill(new URL(request.url()).pathname === '/ls-1' ?
+        { status: 200, headers, body: files } : { status: 200, headers, body: 'OK' });
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(25000);
+    const button = name => page.getByRole('button', { name, exact: true });
+    const main = page.getByRole('main');
+    const modal = page.getByRole('dialog');
+    const heading = name => main.getByRole('heading', { name, exact: true });
+    const saveName = 'Guardar sin conexión';
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    await page.goto(url.href);
+    await heading('Huida de la Oscuridad').waitFor();
+    assert.match(await main.getByRole('link', { name: 'Leer en línea ↗' }).getAttribute('href'), /projectaon\.org.*sect1\.htm$/);
+    await button(saveName).click();
+    await modal.getByRole('button', { name: 'Activar acceso personal' }).waitFor();
+    await button('Cerrar').click();
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 60000 });
+
+    const activate = new URL(url);
+    activate.hash = 'acceso=' + key;
+    await page.goto('about:blank');
+    await page.goto(activate.href);
+    try { await button('Iniciar lectura').waitFor(); } catch (error) {
+      const visibleStatus = await page.locator('#status, .dialog-note, dialog p').allTextContents();
+      throw new Error(`${engine.name()}: no se activó la biblioteca. ${visibleStatus.join(' ')}`, { cause: error });
+    }
+    assert.equal(new URL(page.url()).hash, '');
+    await page.reload();
+    await button('Iniciar lectura').waitFor();
+    await page.screenshot({ path: `${screenshots}/${engine.name()}-inicio.png` });
+    await button('Reglas').click();
+    await modal.getByRole('heading', { name: 'Reglas y guía' }).waitFor();
+    await button('Cerrar').click();
+    await button('Iniciar lectura').click();
+    await heading('Sección 1').waitFor();
+    assert.equal(await page.locator('.story-text').count(), 1);
+    await page.screenshot({ path: `${screenshots}/${engine.name()}-lectura.png` });
+
+    await button('Guía').click();
+    await button('Ir a una sección').click();
+    await page.getByLabel('Número de sección').fill('2');
+    await button('Abrir sección').click();
+    await heading('Sección 2').waitFor();
+    await button(saveName).click();
+    await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor();
+    assert.equal(await main.getByRole('button', { name: saveName }).count(), 0);
+
+    await context.setOffline(true);
+    await page.reload();
+    await main.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await heading('Sección 2').waitFor();
+    await button('Ficha').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), button('Exportar partida').click()]);
+    const file = await download.path();
+    await button('Cerrar').click();
+    await button('Inicio').click();
+    await button('Cargar partida').click();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button('Elegir archivo de partida').click()]);
+    await chooser.setFiles({ name: 'partida.json', mimeType: 'application/json', buffer: await readFile(file) });
+    await button('Restaurar').click();
+    await heading('Sección 2').waitFor();
+    await button('Inicio').click();
+    if (engine === webkit) {
+      await button('Instalar app').click();
+      await modal.getByText('Añadir a pantalla de inicio.', { exact: false }).first().waitFor();
+      await button('Cerrar').click();
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    assert.deepEqual(errors, []);
+    console.log(`${engine.name()}: acceso personal, reglas, lectura, descarga, reanudación offline y carga de partida.`);
+  } finally {
+    await browser.close();
+  }
+}));

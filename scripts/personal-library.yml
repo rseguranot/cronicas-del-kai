@@ -1,0 +1,117 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Acceso personal a los libros respaldados en Senderos del Kai
+Parameters:
+  BookBucket:
+    Type: String
+  AppOrigin:
+    Type: String
+  KeyHash:
+    Type: String
+    AllowedPattern: '[a-f0-9]{64}'
+    NoEcho: true
+Resources:
+  ReaderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ReadBookArchives
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${BookBucket}/private/books/*.zip'
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-reader:*'
+  ReaderLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-reader'
+      RetentionInDays: 14
+  Reader:
+    Type: AWS::Lambda::Function
+    DependsOn: ReaderLogs
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-reader'
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Role: !GetAtt ReaderRole.Arn
+      ReservedConcurrentExecutions: 5
+      Timeout: 25
+      MemorySize: 256
+      Environment:
+        Variables:
+          BUCKET: !Ref BookBucket
+          KEY_HASH: !Ref KeyHash
+      Code:
+        ZipFile: |
+          const { createHash, timingSafeEqual } = require('node:crypto');
+          const { pipeline } = require('node:stream/promises');
+          const { GetObjectCommand, S3Client } = require('@aws-sdk/client-s3');
+          const s3 = new S3Client();
+          const expected = Buffer.from(process.env.KEY_HASH, 'hex');
+          const books = ['01hdlo', '02fsea', '03lcdk', '04eam', '05eddls', '06lpdlc',
+                         '07meec', '08ljdlh', '09ecdm', '10lmdt', '11pdt', '12lsdlo'];
+          const response = (stream, statusCode, headers = {}) => awslambda.HttpResponseStream.from(stream, {
+            statusCode, headers: { 'Cache-Control': 'no-store', ...headers }
+          });
+          const text = (stream, status, message) => {
+            const body = response(stream, status, { 'Content-Type': 'text/plain; charset=utf-8' });
+            body.write(message);
+            body.end();
+          };
+          exports.handler = awslambda.streamifyResponse(async (event, stream) => {
+            if (event.requestContext.http.method !== 'GET') return text(stream, 405, 'Método no permitido.');
+            const token = event.headers?.['x-kai-key'] ?? '';
+            if (!/^[A-Za-z0-9_-]{43}$/.test(token) ||
+                !timingSafeEqual(createHash('sha256').update(token).digest(), expected)) {
+              return text(stream, 401, 'Acceso no autorizado.');
+            }
+            if (event.rawPath === '/access') return text(stream, 200, 'Acceso confirmado.');
+            const match = /^\/ls-(\d{1,2})$/.exec(event.rawPath);
+            const name = match && books[Number(match[1]) - 1];
+            if (!name) return text(stream, 404, 'Libro no encontrado.');
+            let file;
+            try {
+              file = await s3.send(new GetObjectCommand({ Bucket: process.env.BUCKET, Key: 'private/books/' + name + '.zip' }));
+            } catch (error) {
+              console.error('No se pudo leer el volumen', name, error.name);
+              return text(stream, 502, 'Libro temporalmente no disponible.');
+            }
+            await pipeline(file.Body, response(stream, 200, { 'Content-Type': 'application/zip' }));
+          });
+  Endpoint:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt Reader.Arn
+      AuthType: NONE
+      InvokeMode: RESPONSE_STREAM
+      Cors:
+        AllowOrigins: [!Ref AppOrigin]
+        AllowMethods: [GET]
+        AllowHeaders: [x-kai-key]
+        MaxAge: 300
+  InvokeUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Reader
+      Action: lambda:InvokeFunctionUrl
+      FunctionUrlAuthType: NONE
+      Principal: '*'
+  InvokeFromUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Reader
+      Action: lambda:InvokeFunction
+      InvokedViaFunctionUrl: true
+      Principal: '*'
+Outputs:
+  Endpoint:
+    Value: !GetAtt Endpoint.FunctionUrl
