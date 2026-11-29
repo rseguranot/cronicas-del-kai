@@ -686,6 +686,10 @@ const calderoFinds = {
     maxItems: 2,
     items: khmarPrizes.map((item, index) => ({ id: 'caldero:5:premio:' + index, label: 'Elegir ' + item, item, slots: 1, duplicate: true }))
   },
+  87: {
+    matches: /si deseas quedarte con este anillo ps[ií]quico/iu,
+    items: [{ id: 'caldero:87:anillo', label: 'Guardar el Anillo Psíquico', item: 'Anillo Psíquico', special: true, unique: true }]
+  },
   155: {
     matches: /28 lunas/iu,
     items: [

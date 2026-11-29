@@ -47,6 +47,7 @@ const junglaStops = {
   226: /tomar una comida o perder[aá]s otros 3 puntos de resistencia/iu
 };
 const calderoStops = {
+  11: /borra 2 comidas.*resta 6 puntos/iu,
   175: /has de tomar una comida o perder 3 puntos de resistencia/iu,
   218: /debes consumir una comida o perder 3 puntos de resistencia/iu,
   63: /tiempo de consumir una comida o de perder 3 puntos de resistencia/iu,
@@ -100,7 +101,7 @@ export function mealOptions(book, run) {
   const ruleScene = abismoRefusedDinner && run.last?.from === '165' ? '165' : run.scene;
   if (!meal || book.mode !== 'manual' || run.mealTurn === run.turn ||
       !book.scenes[ruleScene]?.text.some(text => meal.test(text))) return [];
-  if (book.id === 'ls-3' && run.scene === '294') {
+  if (book.id === 'ls-3' && run.scene === '294' || volume === calderoStops && run.scene === '11') {
     const enough = run.inventory.reduce((total, item) => total + mealCount(item), 0) >= 2;
     return enough ? [{ id: 'double', label: 'Comer dos raciones' }] :
       [{ id: 'exhaustion', label: 'Seguir sin comer (−6 resistencia)' }];

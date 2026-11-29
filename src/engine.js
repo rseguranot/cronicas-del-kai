@@ -1,5 +1,5 @@
 import { isJungla, junglaReward } from './jungla-rules.js';
-import { calderoInvitation, isCaldero } from './caldero-rules.js';
+import { calderoDepthLoss, calderoInvitation, isCaldero } from './caldero-rules.js';
 import { castilloWeaponChoices } from './castillo-labyrinth.js';
 import { isCastillo, soakedPackOptions } from './castillo-rules.js';
 import { combatEffects } from './combat-audio.js';
@@ -108,6 +108,8 @@ export function validRun(book, run) {
     (run.castilloLabLaumspur == null || typeof run.castilloLabLaumspur === 'boolean') &&
     (run.castilloLoreRestored == null || typeof run.castilloLoreRestored === 'boolean') &&
     (run.castilloLabSword == null || typeof run.castilloLabSword === 'boolean') &&
+    (run.calderoExaminedPlate == null || book.id === 'ls-9' && typeof run.calderoExaminedPlate === 'boolean') &&
+    (run.calderoEquationNumber == null || book.id === 'ls-9' && run.calderoEquationNumber === 320) &&
     (run.calderoPlateNumber == null || book.id === 'ls-9' && run.calderoPlateNumber === 6) &&
     (run.calderoStolen == null || book.id === 'ls-9' && nonnegative(run.calderoStolen.turn) &&
       nonnegative(run.calderoStolen.index) && Array.isArray(run.calderoStolen.items) &&
@@ -155,7 +157,7 @@ export function advance(book, run, index, random = Math.random) {
   const roll = check ? Math.floor(random() * check.sides) + (check.zeroBased ? 0 : 1) : null;
   const success = check ? roll >= check.threshold : null;
   const outcome = check ? (success ? check.success : check.failure) : choice;
-  const rewarded = collectSceneRewards(book, run);
+  const rewarded = collectSceneRewards(book, calderoDepthLoss(book, run, outcome.calderoDepthPayment));
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
   const preserveDuplicates = ['ls-4', 'ls-5'].includes(book.id) || isCastillo(book) || isJungla(book) || isCaldero(book);

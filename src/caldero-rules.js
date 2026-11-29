@@ -1,6 +1,6 @@
 import { hasMagnakaiCircle } from './character-setup.js';
 import { hasMeal, mealCount, removeMealUnits } from './scene-meals.js';
-import { addQuiverArrows, arrowsInQuiver, backpackPositions, bowMasteryBonus, bowReady, isWeapon, loseBackpackPositions, selectBackpackPositions, spendArrow, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
+import { addQuiverArrows, arrowsInQuiver, backpackPositions, bowMasteryBonus, bowReady, isWeapon, loseBackpackPositions, selectBackpackPositions, spendArrow, removeSpecialObject, spendPetard, petardCount, specialObjects } from './magnakai-inventory.js';
 
 const invitation = /anota esta invitaci[oó]n.*objeto especial/iu;
 const specialLimit = 12;
@@ -13,7 +13,13 @@ const anticipatesMercenary = run => knows(run, /^(?:adivinaci[oó]n|arte de caza
 const sabito = /^(redoma de p[ií]ldoras azules|sabito)(?: · ([12]) dosis)?$/iu;
 const detectHostility = run => primate(run) && knows(run, /^adivinaci[oó]n$/iu);
 
+const crocaryxOfTheCorridor = { names: ['Crocaryx'], victories: ['241'], mindBlastImmune: true, freeRounds: 2 };
+
 export const calderoEncounters = {
+  46: crocaryxOfTheCorridor,
+  116: crocaryxOfTheCorridor,
+  166: { names: ['Vampiro psíquico'], victories: ['87'], combatFootnote: 16, undead: true, skillBonus: 2 },
+  301: { names: ['Vampiro psíquico'], victories: ['87'], combatFootnote: 28, undead: true },
   97: { names: ['Vampiro de Zaaryx'], combatFootnote: 12, victories: ['338'], undead: true, withoutHuntingPenalty: 3,
     huntingPenaltyLabel: 'Ataque inesperado del vampiro' },
   104: { names: ['Vampiro'], combatFootnote: 13, victories: ['228', '322'], undead: true, withoutHuntingPenalty: 3,
@@ -53,9 +59,13 @@ export function isCaldero(book) {
   return book.id === 'ls-9' && book.mode === 'manual';
 }
 
-export function calderoChadiRecovery(book, section) {
-  return isCaldero(book) && section === '88' && Boolean(book.scenes[section]?.text.some(line =>
-    /recuperar[aá]s los puntos de resistencia perdidos hasta ahora en tu aventura/iu.test(line)));
+export function calderoRestoresEndurance(book, section) {
+  if (!isCaldero(book)) return false;
+  const recovery = {
+    88: /recuperar[aá]s los puntos de resistencia perdidos hasta ahora en tu aventura/iu,
+    150: /recobras el total de puntos de resistencia con que empezaste/iu
+  }[section];
+  return Boolean(recovery && book.scenes[section]?.text.some(line => recovery.test(line)));
 }
 
 export function calderoInvitation(book, run) {
@@ -137,7 +147,40 @@ export function applyCalderoTheft(run, roll = null) {
   return { ...run, inventory, calderoStolen: { turn: run.turn, index: Math.max(0, index), items } };
 }
 
+function calderoDepthChoices(run) {
+  const special = specialObjects(run.inventory);
+  const weapons = run.inventory.flatMap((item, index) =>
+    isWeapon(item) && !special.some(entry => entry.index === index) ?
+      [{ category: 'weapon', index, label: 'Lanzar ' + item }] : []);
+  return [
+    ...(run.gold ? [{ category: 'gold', label: 'Lanzar una Corona de Oro' }] : []),
+    ...(run.calderoMoons ? [{ category: 'moon', label: 'Lanzar una Luna' }] : []),
+    ...special.map(({ item, index, count }) =>
+      ({ category: 'special', index, label: 'Lanzar ' + (count > 1 ? 'un Petardo' : item) })),
+    ...(run.backpackLost ? [] : backpackPositions(run.inventory).map(({ label, position }) => ({ category: 'backpack', index: position, label: 'Lanzar ' + label }))),
+    ...weapons
+  ];
+}
+
+export function calderoDepthLoss(book, run, payment) {
+  if (!isCaldero(book) || run.scene !== '261' || payment == null) return run;
+  const { category, index } = payment;
+  if (!calderoDepthChoices(run).some(choice => choice.category === category && choice.index === index)) return run;
+  switch (category) {
+    case 'gold': return { ...run, gold: run.gold - 1 };
+    case 'moon': return { ...run, calderoMoons: run.calderoMoons - 1 };
+    case 'special': return { ...run, inventory: removeSpecialObject(run.inventory, index) };
+    case 'backpack': return { ...run, inventory: loseBackpackPositions(run.inventory, [index]) };
+    case 'weapon': return { ...run, inventory: run.inventory.filter((_, position) => position !== index) };
+  }
+  return run;
+}
+
 const calderoShots = {
+  38: { targets: '317,138', edition: /5 o m[aá]s/iu, threshold: 5,
+    bonus: run => knows(run, /^(?:adivinaci[oó]n|arte de cazar)$/iu) ? 3 : 0,
+    label: 'Saltar desde la escala al reborde',
+    outcomes: ['Te golpeas contra la pared antes de aferrarte', 'Aterrizas en el centro del reborde'] },
   231: { targets: '195,332,81', edition: /entre 2 y 6/iu, threshold: 2, upperThreshold: 7,
     bonus: run => knows(run, /^(?:arte de cazar|concentraci[oó]n)$/iu) ? 3 : 0,
     label: 'Intentar aferrarte a la escala', outcomes: ['Te precipitas al abismo', 'Te aferras a la escala con magulladuras', 'Vuelves a sujetar la escala'] },
@@ -197,6 +240,20 @@ export function calderoShot(book, run) {
     directChoices: check.directChoices, check };
 }
 
+const knowsHexPlate = run => Boolean(run.calderoPlateNumber || run.calderoExaminedPlate);
+const carriesSommerswerd = run => run.inventory.some(item => /^(?:sommerswerd|espada del sol|espada de sommer)$/iu.test(item.trim()));
+
+function calderoLights(run, destination) {
+  const carries = pattern => run.inventory.some(item => pattern.test(item.trim()));
+  const torch = run.inventory.find(item => /^antorcha$/iu.test(item.trim()));
+  return [
+    ...(carries(/^esfera de fuego(?: de kalte)?$/iu) ? [{ to: destination, label: 'Iluminar con la Esfera de Fuego' }] : []),
+    ...(carries(/^linterna$/iu) ? [{ to: destination, label: 'Alumbrar con la Linterna' }] : []),
+    ...(torch && carries(/^(?:yesca(?: y pedernal)?|yesquero|caja de yescas)$/iu) ?
+      [{ to: destination, label: 'Encender una Antorcha', drop: [torch] }] : [])
+  ];
+}
+
 export function calderoScene(run, scene) {
   const destinations = scene.choices.map(choice => choice.to).join(',');
   if (run.scene === '78' && destinations === '167,290') {
@@ -219,6 +276,65 @@ export function calderoScene(run, scene) {
     return { ...scene, choices: knows(run, /^pantalla ps[ií]quica$/iu) ?
       [{ to: '101', label: 'Protegerte con Pantalla Psíquica' }] : [{ to: '64', label: 'Soportar el ataque de la gema' }],
       text: scene.text.map(line => line.replace(/^-\.\.\. un asesino/iu, '—… un asesino')) };
+  }
+  if (run.scene === '11' && destinations === '56,349,171') {
+    return { ...scene, choices: scene.choices.filter(choice => choice.to !== '171' || bowReady(run)) };
+  }
+  if (['171', '313', '349'].includes(run.scene) && destinations === '33,106,224') {
+    return { ...scene, choices: [...calderoLights(run, '33'),
+      ...(petardCount(run.inventory) ? [{ to: '106', label: 'Alumbrar las escaleras con un Petardo' }] : []),
+      { to: '224', label: 'Bajar en la oscuridad' }] };
+  }
+  if (run.scene === '33' && destinations === '161,283,130') {
+    return { ...scene, choices: [{ to: knowsHexPlate(run) ? '161' : '283', label: 'Examinar la placa hexagonal' },
+      { to: '130', label: 'Dejar la placa y seguir' }] };
+  }
+  if (run.scene === '106' && destinations === '161,283') {
+    return { ...scene, choices: [{ to: knowsHexPlate(run) ? '161' : '283', label: 'Examinar la placa revelada por el petardo' }] };
+  }
+  if (run.scene === '51' && destinations === '118,291') {
+    return { ...scene, choices: knows(run, /^concentraci[oó]n$/iu) ?
+      [{ to: '118', label: 'Filtrar el polvo con Concentración' }] : [{ to: '291', label: 'Atravesar la nube' }] };
+  }
+  if (run.scene === '224' && destinations === '133,264') {
+    return { ...scene, choices: knows(run, /^(?:sentido de orientaci[oó]n|adivinaci[oó]n)$/iu) ?
+      [{ to: '133', label: 'Detectar la trampa con tu Disciplina' }] : [{ to: '264', label: 'Bajar a tientas' }] };
+  }
+  if (run.scene === '144' && destinations === '77,313') {
+    return { ...scene, choices: knows(run, /^adivinaci[oó]n$/iu) ?
+      [{ to: '77', label: 'Comunicarte con los Crocaryx' }] : [{ to: '313', label: 'Acercarte al grupo' }] };
+  }
+  if (['130', '133'].includes(run.scene) && destinations === '237,324,46') {
+    return { ...scene, choices: scene.choices.filter(choice => choice.to !== '237' ||
+      run.inventory.some(item => /^espejo\b/iu.test(item.trim()))) };
+  }
+  if (run.scene === '237' && destinations === '184,116') {
+    return { ...scene, choices: bowReady(run) && arrowsInQuiver(run.inventory) >= 2 ?
+      [{ to: '184', label: 'Disparar dos flechas' }] : [{ to: '116', label: 'Hacer frente a los Crocaryx' }] };
+  }
+  if ((run.scene === '324' && destinations === '295,152') || (run.scene === '307' && destinations === '27,152')) {
+    return { ...scene, choices: [carriesSommerswerd(run) ? { ...scene.choices[0], label: 'Detener el rayo con la Sommerswerd' } :
+      { ...scene.choices[1], label: 'Afrontar el rayo' }] };
+  }
+  if (run.scene === '77' && destinations === '200') {
+    return { ...scene, choices: [{ to: '200', label: 'Seguir a la jefa reptiloide' }] };
+  }
+  if (run.scene === '241' && destinations === '207' && scene.text.some(line => /cuatro botones hexagonales/iu.test(line))) {
+    const code = (run.calderoPlateNumber ?? 0) + (run.calderoEquationNumber ?? 0);
+    return { ...scene, choices: [{ to: code ? String(code) : '207', label: code ?
+      'Probar la cerradura con los números de la ficha' : 'Escuchar lo que se acerca por la arcada' }] };
+  }
+  if (run.scene === '173' && destinations === '7,261,38') {
+    const rope = run.inventory.find(item => /^cuerda$/iu.test(item.trim()));
+    return { ...scene, choices: [
+      ...(rope ? [{ to: '7', label: 'Prolongar la escala con la Cuerda', drop: [rope] }] : []),
+      ...(calderoDepthChoices(run).length ? [{ to: '261', label: 'Lanzar algo para medir la caída' }] : []),
+      { to: '38', label: 'Balancearte para saltar al reborde' }
+    ] };
+  }
+  if (run.scene === '261' && destinations === '280') {
+    const choices = calderoDepthChoices(run).map(({ label, ...payment }) => ({ to: '280', label, calderoDepthPayment: payment }));
+    return { ...scene, choices: choices.length ? choices : [{ to: '173', label: 'Volver a decidir desde la escala' }] };
   }
   if (run.scene === '289' && destinations === '25,329') {
     return { ...scene, choices: run.inventory.some(item => sabito.test(item.trim())) ?
@@ -302,14 +418,7 @@ export function calderoScene(run, scene) {
   }
   if (run.scene === '197' && destinations === '14,327' || run.scene === '282' && destinations === '219,341') {
     const [lit, dark] = scene.choices;
-    const carries = pattern => run.inventory.some(item => pattern.test(item.trim()));
-    const torch = run.inventory.find(item => /^antorcha$/iu.test(item.trim()));
-    const lights = [
-      ...(carries(/^esfera de fuego(?: de kalte)?$/iu) ? [{ to: lit.to, label: 'Iluminar con la Esfera de Fuego' }] : []),
-      ...(carries(/^linterna$/iu) ? [{ to: lit.to, label: 'Alumbrar con la Linterna' }] : []),
-      ...(torch && carries(/^(?:yesca(?: y pedernal)?|yesquero|caja de yescas)$/iu) ?
-        [{ to: lit.to, label: 'Encender una Antorcha', drop: [torch] }] : [])
-    ];
+    const lights = calderoLights(run, lit.to);
     return { ...scene, choices: lights.length ? lights : [{ to: dark.to, label: 'Avanzar a oscuras' }] };
   }
   if (run.scene === '347' && destinations === '36,260,119') {
@@ -404,6 +513,21 @@ export function applyCalderoEntry(book, run) {
     return { ...run, calderoPlateNumber: 6 };
   }
   if (run.scene === '22' && run.last?.from === '338') return spendArrow(run);
+  if (run.scene === '106' && ['171', '313', '349'].includes(run.last?.from)) {
+    return { ...run, inventory: spendPetard(run.inventory) };
+  }
+  if (run.scene === '171' && run.last?.from === '11') return spendArrow(run);
+  if (run.scene === '184' && run.last?.from === '237') return spendArrow(spendArrow(run));
+  if (run.scene === '161' && ['33', '106'].includes(run.last?.from)) return { ...run, calderoEquationNumber: 320 };
+  if (run.scene === '283' && ['33', '106'].includes(run.last?.from)) {
+    return { ...run, calderoExaminedPlate: true, endurance: Math.max(0, run.endurance - 4) };
+  }
+  if (run.scene === '264' && run.last?.from === '224') return { ...run, endurance: Math.max(0, run.endurance - 3) };
+  if (run.scene === '291' && run.last?.from === '51' &&
+      !(knows(run, /^medicina$/iu) && (run.disciplines?.length ?? 0) >= 5)) {
+    return { ...run, endurance: Math.max(0, run.endurance - 8) };
+  }
+  if (run.scene === '317' && run.last?.from === '38') return { ...run, endurance: Math.max(0, run.endurance - 4) };
   if (run.scene === '332' && run.last?.from === '231') return { ...run, endurance: Math.max(0, run.endurance - 2) };
   if (run.scene === '64' && run.last?.from === '243') return { ...run, endurance: Math.max(0, run.endurance - 5) };
   if (run.scene === '61' && ['175', '281'].includes(run.last?.from) &&
@@ -476,7 +600,7 @@ export function applyCalderoEntry(book, run) {
   }
   if (run.scene === '12' && run.last?.from === '120' || run.scene === '229' && run.last?.from === '12' ||
       run.scene === '216' && run.last?.from === '15') return spendArrow(run);
-  if (run.initialEndurance != null && calderoChadiRecovery(book, run.scene)) {
+  if (run.initialEndurance != null && calderoRestoresEndurance(book, run.scene)) {
     return { ...run, endurance: run.initialEndurance, combatLoss: 0 };
   }
   if (run.scene === '209' && calderoInvitation(book, run)?.length === 0) return acceptCalderoInvitation(book, run);
