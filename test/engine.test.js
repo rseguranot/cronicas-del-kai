@@ -140,6 +140,39 @@ test('La Jungla aplica el rango de Primado al probar la Bor Brew', () => {
   assert.equal(success.last.roll, 6);
 });
 
+test('Las tiradas de Tharro combinan los modificadores de rango y gastan la flecha al disparar', () => {
+  const choices = (...ids) => ids.map(to => ({ to, label: to }));
+  const book = { id: 'ls-8', mode: 'manual', start: '18', scenes: {
+    18: { text: ['Pierdes 2 puntos de resistencia. Control Animal o Arte de Cazar, suma 3.'], choices: choices('57', '234') },
+    117: { text: ['Si posees Arte de Cazar, suma 3.'], choices: choices('154', '40', '251') },
+    246: { text: ['Si posees Maestría en el manejo del arco, suma 3.'], choices: choices('184', '4', '213') },
+    57: { text: [], choices: [] },
+    234: { text: [], choices: [] },
+    154: { text: [], choices: [] },
+    40: { text: [], choices: [] },
+    251: { text: [], choices: [] },
+    184: { text: ['Disparas tan pronto como atisbas tu blanco.'], choices: [] },
+    4: { text: ['Aprovechas la ocasión para disparar una flecha.'], choices: [] },
+    213: { text: ['Disparas y la flecha atraviesa el brazo.'], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Arco', 'Carcaj', '2 Flechas'], magnakaiMasteries: ['Arco', 'Hacha', 'Maza'],
+    disciplines: ['Control Animal', 'Arte de Cazar', 'Adivinación', 'Maestría en el Manejo de Armas'] };
+  const ambushed = applySceneEntry(book, run);
+  assert.equal(ambushed.endurance, 18);
+  assert.equal(scriptedChance(book, ambushed).buttons[0].bonus, 5);
+  assert.equal(resolveScriptedRoll(book, ambushed, 5, () => 0).run.scene, '234');
+  const flechero = { ...run, scene: '117' };
+  assert.equal(scriptedChance(book, flechero).buttons[0].bonus, 4);
+  assert.equal(resolveScriptedRoll(book, flechero, 4, () => .09).run.scene, '154');
+  assert.equal(resolveScriptedRoll(book, flechero, 4, () => .19).run.scene, '40');
+  assert.equal(resolveScriptedRoll(book, flechero, 4, () => .59).run.scene, '251');
+  for (const [index, die] of [.09, .29, .59].entries()) {
+    const shot = resolveScriptedRoll(book, { ...run, scene: '246' }, 3, () => die).run;
+    assert.equal(shot.scene, ['184', '4', '213'][index]);
+    assert.deepEqual(shot.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+  }
+});
+
 test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {
   const book = { id: 'ls-9', mode: 'manual', start: '331', scenes: {
     331: { text: ['Podrás adquirir dos comidas o una Jarrita de Boza.'], choices: [] },

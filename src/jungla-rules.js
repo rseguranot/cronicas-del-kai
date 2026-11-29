@@ -1,4 +1,4 @@
-import { backpackSlots, bowReady, loseBackpackPositions, petardCount, removeSpecialObject, specialObjects, spendArrow, spendPetard } from './magnakai-inventory.js';
+import { backpackSlots, bowMasteryBonus, bowReady, isWeapon, loseBackpackPositions, petardCount, removeSpecialObject, specialObjects, spendArrow, spendPetard } from './magnakai-inventory.js';
 import { hasMeal, mealCount, removeMealUnits } from './scene-meals.js';
 
 const lodestone = 'Piedra Imán';
@@ -19,7 +19,8 @@ export const junglaEncounters = {
   8: vordaks,
   101: vordaks,
   257: { names: ['Boran'], victories: ['12'], mindBlastImmune: true, limitDestination: '163', roundLimit: 2,
-    limitText: /a[uú]n vivos despu[eé]s de dos asaltos/iu }
+    limitText: /a[uú]n vivos despu[eé]s de dos asaltos/iu },
+  298: { names: ['Minero'], victories: ['321'], openingPenalty: 3, openingPenaltyRounds: 2 }
 };
 
 export function isJungla(book) {
@@ -74,8 +75,79 @@ export function acceptJunglaReward(book, run, index) {
   return junglaReward(book, shortened)?.length ? shortened : { ...shortened, inventory: [...inventory, reward] };
 }
 
+const junglaChecks = {
+  18: { targets: '57,234', edition: /control animal o arte de cazar, suma 3/iu, threshold: 4,
+    bonus: run => (knows(run, /^(?:control animal|arte de cazar)$/iu) ? 3 : 0) + (primate(run) ? 2 : 0),
+    label: 'Huir del patio de la cárcel', outcomes: ['Los guardias cierran el cerco', 'Los caballos abren una salida'] },
+  117: { targets: '154,40,251', edition: /arte de cazar, suma 3/iu, threshold: 5, upperThreshold: 9,
+    bonus: run => (knows(run, /^arte de cazar$/iu) ? 3 : 0) + (primate(run) && knows(run, divination) ? 1 : 0),
+    label: 'Esquivar la flecha de Bourn', outcomes: ['La flecha te alcanza de lleno', 'La flecha te roza el brazo', 'Te apartas antes del impacto'] },
+  246: { targets: '184,4,213', edition: /maestr[ií]a en el manejo del arco, suma 3/iu, threshold: 5, upperThreshold: 8,
+    bonus: bowMasteryBonus, label: 'Buscar un hueco para disparar',
+    outcomes: ['Un pasajero se cruza', 'Kezoor golpea la flecha con la empuñadura', 'La flecha alcanza el brazo de Kezoor'] }
+};
+
+export function junglaTrial(book, run) {
+  const check = isJungla(book) && Object.hasOwn(junglaChecks, run.scene) ? junglaChecks[run.scene] : null;
+  const source = book.scenes[run.scene];
+  if (!check || source?.choices.map(choice => choice.to).join(',') !== check.targets ||
+      !source.text.some(line => check.edition.test(line))) return null;
+  const bonus = check.bonus(run);
+  return { kind: 'jungla-trial', buttons: [{ bonus, label: check.label + (bonus ? ' · +' + bonus : '') }], check };
+}
+
 export function junglaScene(book, run, scene) {
   const destinations = scene.choices.map(choice => choice.to).join(',');
+  if (run.scene === '143' && destinations === '18,286,204') {
+    return { ...scene, choices: [
+      ...(has(run, gatePass) ? [{ to: '18', label: 'Mostrar el Pase al guardia de la cárcel' }] : []),
+      { to: '286', label: 'Preguntar por el alcaide Nehdra' },
+      { to: '204', label: 'Retirarte por el callejón' }
+    ] };
+  }
+  if (['93', '206'].includes(run.scene) && ['161,171', '246,291'].includes(destinations)) {
+    const [bow, onward] = scene.choices;
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ ...bow, label: 'Preparar el arco' }] : []),
+      { ...onward, label: run.scene === '93' ? 'Prepararte para el combate' : 'Dejar el arco y enfrentarte a Kezoor' }
+    ] };
+  }
+  if (run.scene === '94' && destinations === '233,64') {
+    const armed = run.inventory.some(item => (isWeapon(item) || /^sommerswerd$/iu.test(item.trim())) && !/^arco\b/iu.test(item.trim()));
+    return { ...scene, choices: [
+      ...(armed ? [{ to: '233', label: 'Preparar un arma antes de entrar' }] : []),
+      { to: '64', label: 'Alejarte sin entrar en la cabaña' }
+    ] };
+  }
+  if (run.scene === '91' && destinations === '11,274,66') {
+    return { ...scene, choices: knows(run, divination) ? [{ to: '11', label: 'Consultar la moneda con Adivinación' }] :
+      [{ to: '274', label: 'Elegir cara' }, { to: '66', label: 'Elegir cruz' }] };
+  }
+  if (['174', '217'].includes(run.scene) && destinations === '93,128' || run.scene === '336' && destinations === '343,190') {
+    const [warned, surprised] = scene.choices;
+    return { ...scene, choices: [knows(run, divination) ?
+      { ...warned, label: 'Interpretar el peligro con Adivinación' } : { ...surprised, label: 'Esperar al deán' }] };
+  }
+  if (run.scene === '190' && destinations === '146,222') {
+    return { ...scene, choices: [primate(run) && knows(run, /^medicina$/iu) ?
+      { to: '146', label: 'Reaccionar con Medicina como Primado' } : { to: '222', label: 'Intentar mantener la consciencia' }] };
+  }
+  if (run.scene === '194' && destinations === '283,118,152') {
+    const light = has(run, /^(?:linterna|antorcha y yesca|esfera de fuego(?: de kalte)?)$/iu) ||
+      (has(run, /^antorcha$/iu) && has(run, /^yesca$/iu));
+    return { ...scene, choices: [
+      light ? { to: '283', label: 'Iluminar el túnel y seguir' } : { to: '118', label: 'Avanzar por el túnel a oscuras' },
+      { to: '152', label: 'Regresar a la superficie' }
+    ] };
+  }
+  if (run.scene === '276' && destinations === '227,127') {
+    return { ...scene, choices: [tutor(run) && knows(run, orientation) ?
+      { to: '227', label: 'Buscar una ruta con Sentido de Orientación como Tutor' } : { to: '127', label: 'Seguir hacia el arroyo' }] };
+  }
+  if (run.scene === '291' && destinations === '345,159') {
+    return { ...scene, choices: [knows(run, /^concentraci[oó]n$/iu) ?
+      { to: '345', label: 'Resistir el hechizo con Concentración' } : { to: '159', label: 'Luchar contra la escarcha' }] };
+  }
   if (run.scene === '14' && destinations === '180,204') {
     return { ...scene, choices: [
       ...(has(run, gatePass) ? [{ to: '180', label: 'Mostrar el Pase' }] : []),
@@ -123,7 +195,7 @@ export function junglaScene(book, run, scene) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '20' ?
       { ...choice, label: 'Pagar por la consulta, paga 20 coronas' } : choice) };
   }
-  if (run.scene === '299' && destinations === '266,348') {
+  if (['89', '299'].includes(run.scene) && destinations === '266,348') {
     return { ...scene, choices: [
       { to: '266', label: 'Tomar la barcaza, paga 10 coronas' },
       { to: '348', label: 'Dejar marchar la barcaza' }
@@ -147,7 +219,7 @@ export function junglaScene(book, run, scene) {
   if (run.scene === '95' && scene.choices.some(choice => choice.to === '196')) {
     return { ...scene, choices: scene.choices.filter(choice => choice.to !== '196' || bowReady(run)) };
   }
-  if (junglaBrewCheck(book, run.scene) || junglaCrossbowCheck(book, run)) {
+  if (junglaBrewCheck(book, run.scene) || junglaCrossbowCheck(book, run) || junglaTrial(book, run)) {
     return { ...scene, text: scene.text.filter(line => !/^elige al azar/iu.test(line)) };
   }
   if (run.scene === '145') {
@@ -210,6 +282,8 @@ export function junglaScene(book, run, scene) {
 }
 
 const injuries = {
+  18: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
+  66: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
   104: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
   115: { loss: 8, confirm: /pierdes 8 puntos de resistencia/iu },
   156: { loss: 6, confirm: /reducir tu resistencia en otros 6 puntos/iu },
@@ -225,6 +299,13 @@ export function applyJunglaEntry(book, run) {
   const text = book.scenes[run.scene]?.text ?? [];
   if (run.scene === '1' && text.some(line => /anota este pase.*como objeto especial/iu.test(line)) && !has(run, /^pase$/iu)) {
     return { ...run, inventory: [...run.inventory, 'Pase'] };
+  }
+  if (run.last?.from === '246' && ['184', '4', '213'].includes(run.scene) &&
+      text.some(line => /(?:aprovechas la ocasi[oó]n para disparar|disparas tan pronto como|disparas y la flecha atraviesa)/iu.test(line))) {
+    return spendArrow(run);
+  }
+  if (run.scene === '274' && text.some(line => /suma 3 puntos a tu resistencia/iu.test(line))) {
+    return { ...run, endurance: Math.min(run.endurance + 3, run.initialEndurance ?? Infinity) };
   }
   if (run.scene === '196' && run.last?.from === '95' && text.some(line => /sacas una flecha del carcaj/iu.test(line)) ||
       run.scene === '215' && run.last?.from === '341' && text.some(line => /colocas una flecha en el arco/iu.test(line))) {

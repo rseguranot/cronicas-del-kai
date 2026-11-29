@@ -13,7 +13,7 @@ const routes = [
   {
     id: 'ls-8', title: 'La Jungla de los Horrores', archive: '08ljdlh.zip',
     opening: ['Adamas', 'Adamas'], item: 'Pase',
-    added: [3, 7, 8, 12, 14, 16, 22, 23, 26, 33, 35, 37, 42, 49, 53, 55, 59, 61, 65, 68, 70, 73, 76, 78, 84, 85, 92, 95, 98, 101, 104, 107, 112, 115, 119, 120, 122, 126, 130, 133, 135, 137, 139, 141, 145, 149, 151, 152, 156, 163, 166, 168, 173, 176, 180, 181, 188, 193, 196, 202, 204, 210, 215, 218, 221, 224, 226, 228, 232, 236, 240, 242, 244, 249, 253, 257, 262, 264, 266, 269, 275, 280, 282, 284, 288, 294, 297, 299, 302, 306, 314, 316, 318, 322, 325, 327, 329, 334, 338, 341, 348],
+    added: [3, 7, 8, 12, 14, 16, 18, 20, 22, 23, 24, 26, 29, 31, 33, 35, 37, 42, 49, 53, 55, 59, 61, 65, 66, 68, 70, 73, 76, 78, 82, 84, 85, 89, 91, 92, 93, 94, 95, 98, 101, 104, 107, 112, 115, 117, 118, 119, 120, 122, 126, 128, 130, 133, 135, 137, 139, 141, 143, 145, 147, 149, 151, 152, 156, 163, 166, 168, 170, 173, 174, 176, 180, 181, 188, 190, 193, 194, 196, 202, 204, 206, 210, 215, 217, 218, 221, 224, 226, 228, 232, 236, 237, 240, 242, 244, 246, 249, 253, 257, 262, 264, 266, 269, 274, 275, 276, 280, 282, 283, 284, 286, 288, 291, 294, 297, 298, 299, 302, 304, 306, 311, 314, 316, 318, 321, 322, 325, 327, 329, 332, 334, 336, 338, 341, 343, 348],
     branches: [
       { id: 109, label: /gran ruta del norte/iu, speakers: ['Tú', 'Paido'] },
       { id: 271, label: /viaje a tharro en barcaza/iu, speakers: Array(3).fill('Capitán de la barcaza') }
@@ -378,6 +378,92 @@ try {
         await button('Guardar la Tintura de Oxidín').click();
         await button('Guardar la Tintura de Oxidín').waitFor({ state: 'detached' });
         assert.ok((await saved()).inventory.includes('Tintura de Oxidín'));
+
+        await restoreJungla(143, { inventory: [], disciplines: [], endurance: 20 });
+        await readDialogue(['Guardia de Tharro']);
+        assert.equal(await choice(/mostrar el pase/iu).count(), 0);
+        await restoreJungla(143, { inventory: ['Pase'], endurance: 20,
+          disciplines: ['Control Animal', 'Arte de Cazar', 'Adivinación', 'Invisibilidad'] });
+        await readDialogue(['Guardia de Tharro']);
+        await go(/mostrar el pase/iu, 18);
+        await readDialogue(['Guardia de Tharro', 'Paido']);
+        assert.equal((await saved()).endurance, 18);
+        await luck(0);
+        await button('Huir del patio de la cárcel · +5').click();
+        await scene(234).waitFor();
+        assert.equal((await saved()).last.roll, 5);
+
+        await restoreJungla(168, { inventory: ['Arco de Plata de Duadon', 'Carcaj', '3 Flechas'],
+          disciplines: ['Arte de Cazar', 'Adivinación', 'Concentración', 'Invisibilidad'] });
+        await go(/mostrar el arco de plata/iu, 304);
+        await go(/dejas usar|prestar.*arco/iu, 117);
+        await readDialogue(['Flechero de Tharro', 'Flechero de Tharro', 'Flechero de Tharro']);
+        await luck(.59);
+        await button('Esquivar la flecha de Bourn · +4').click();
+        await scene(251).waitFor();
+        assert.ok((await saved()).inventory.includes('3 Flechas'));
+
+        const mastery = 'Maestría en el Manejo de Armas';
+        await restoreJungla(206, { inventory: ['Arco', 'Carcaj', '2 Flechas'], disciplines: [mastery],
+          magnakaiMasteries: ['Arco', 'Daga', 'Espada'], endurance: 24 });
+        await go(/preparar el arco/iu, 246);
+        await luck(.59);
+        await button('Buscar un hueco para disparar · +3').click();
+        await scene(213).waitFor();
+        assert.ok((await saved()).inventory.includes('1 Flecha'));
+
+        await restoreJungla(78, { inventory: ['Comida'], disciplines: ['Adivinación'], endurance: 24 });
+        await readDialogue(['Monje del Templo']);
+        await go(/comida de tu mochila/iu, 217);
+        assert.ok(!(await saved()).inventory.includes('Comida'));
+        await readDialogue(['Deán del Templo', 'Monjes del Templo']);
+        await go(/interpretar el peligro/iu, 93);
+        assert.equal(await choice(/preparar el arco/iu).count(), 0);
+
+        await restoreJungla(78, { inventory: [], disciplines: [], endurance: 24 });
+        await readDialogue(['Monje del Templo']);
+        await go(/marcharte sin comer/iu, 174);
+        assert.equal((await saved()).endurance, 21);
+        await readDialogue(['Deán del Templo', 'Monjes del Templo']);
+        await go(/esperar al deán/iu, 128);
+        await readDialogue(['Deán del Templo', 'Paido']);
+
+        await restoreJungla(194, { inventory: ['Antorcha', 'Yesca'] });
+        await go(/iluminar el túnel/iu, 283);
+        assert.ok((await saved()).inventory.includes('Yesca'));
+        await restoreJungla(194, { inventory: [] });
+        await go(/avanzar por el túnel a oscuras/iu, 118);
+
+        await restoreJungla(298, { inventory: ['Espada'], disciplines: [], endurance: 27, combatSkill: 45 });
+        await page.getByText(/sorpresa.*−3/iu).waitFor();
+        await restoreJungla(298, { inventory: ['Espada'], disciplines: ['Arte de Cazar'], endurance: 27, combatSkill: 45 });
+        assert.equal(await page.getByText(/sorpresa.*−3/iu).count(), 0);
+        await luck(.99);
+        for (let rounds = 0; rounds < 3 && !(await page.getByText('Has vencido.').count()); rounds++) {
+          await button('Tirar para el próximo asalto').click();
+          await page.waitForFunction(async previous => {
+            const { load } = await import('./src/storage.js');
+            return (await load('runs', 'ls-8'))?.bookCombat?.round > previous;
+          }, rounds);
+          await page.locator('main:not([inert])').waitFor();
+        }
+        await page.getByText('Has vencido.').waitFor();
+        await go(/vences|continuar/iu, 321);
+        await readDialogue(['Tú', 'Tú']);
+        await button('Guardar un Saco de plata').click();
+        await page.waitForFunction(async () => (await (await import('./src/storage.js')).load('runs', 'ls-8')).inventory.includes('Saco de plata'));
+
+        await restoreJungla(31, { junglaInfected: true, inventory: [], disciplines: [], endurance: 21 });
+        await go(/herida infectada/iu, 237);
+        await button('Reiniciar partida').waitFor();
+        await restoreJungla(31, { junglaInfected: true, inventory: ['Hierba de Oede'], disciplines: [],
+          endurance: 21, initialEndurance: 23 });
+        await button('Usar la hierba de Oede · curar la infección').click();
+        await go(/adentrarse en la niebla/iu, 91);
+        assert.equal((await saved()).junglaInfected, false);
+        await readDialogue(['Paido']);
+        await go(/elegir cara/iu, 274);
+        assert.equal((await saved()).endurance, 23);
 
       } else {
         await go(/examinar esos artículos/iu, 331);

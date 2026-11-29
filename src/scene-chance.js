@@ -1,7 +1,7 @@
 import { advance } from './engine.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery } from './castillo-rules.js';
-import { junglaBrewCheck, junglaCrossbowCheck } from './jungla-rules.js';
+import { junglaBrewCheck, junglaCrossbowCheck, junglaTrial } from './jungla-rules.js';
 import { bowMasteryBonus, bowReady, spendArrow } from './magnakai-inventory.js';
 import { swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
@@ -210,6 +210,8 @@ export function scriptedChance(book, run) {
     return { kind: 'jungla-brew', buttons: [{ bonus, label: bonus ? 'Probar la Bor Brew como Primado · +3' : 'Probar la Bor Brew' }],
       check: { threshold: 6, outcomes: ['La Bor Brew te hace perder el equilibrio', 'Resistes la Bor Brew'] } };
   }
+  const jungle = junglaTrial(book, run);
+  if (jungle) return jungle;
   const check = book.id === 'ls-3' ? kalteChecks[run.scene] : null;
   if (check && choices.map(choice => choice.to).join(',') === check.targets && scene.text.some(text => check.edition.test(text))) {
     return { kind: 'kalte-check', buttons: check.buttons(run), check };
@@ -264,7 +266,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew' || rule.kind === 'jungla-crossbow' || rule.kind === 'castillo-sphere') {
+  if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew' || rule.kind === 'jungla-crossbow' || rule.kind === 'jungla-trial' || rule.kind === 'castillo-sphere') {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
