@@ -86,6 +86,22 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
   if (isFuego(book)) {
+    if (run.scene === '70' && scene.choices?.map(choice => choice.to).join(',') === '219,44' &&
+        /medall[oó]n de la estrella de cristal/iu.test(scene.choices[0].label)) {
+      const carriesStar = run.inventory.some(item => /^(?:el\s+)?(?:medall[oó]n|colgante) de la estrella de cristal$/iu.test(item.trim()));
+      return { ...scene, choices: carriesStar ? [{ to: '219', label: 'Usar la Estrella de Cristal' }] :
+        [{ to: '44', label: 'Continuar' }] };
+    }
+    if (run.scene === '75' && scene.choices?.map(choice => choice.to).join(',') === '142,318' &&
+        sectionContains(book, '75', /honorarios son de 10 coronas de oro/iu)) {
+      const buy = { to: '142', label: 'Comprar el salvoconducto blanco · 10 coronas', gold: -10, take: ['Salvoconducto Blanco'] };
+      return { ...scene, choices: [...(run.gold >= 10 ? [buy] : []), { to: '318', label: 'Volver al vestíbulo' }] };
+    }
+    if (run.scene === '80' && scene.choices?.map(choice => choice.to).join(',') === '15,189' &&
+        sectionContains(book, '80', /sello de hammerdal\. mu[eé]stramelo/iu)) {
+      return { ...scene, choices: [{ to: '15', label: 'Mostrar el Sello de Hammerdal', requires: ['Sello de Hammerdal'] },
+        { to: '189', label: 'No mostrarle el Sello' }] };
+    }
     if (run.scene === '62' && scene.choices?.map(choice => choice.to).join(',') === '126,263,318' &&
         sectionContains(book, '62', /solicitar un salvoconducto rojo/iu)) {
       const papers = run.inventory.includes('Documentos de acceso');
@@ -246,8 +262,12 @@ export function sceneInjury(book, id) {
   if (isFuego(book)) {
     if (id === '17' && sectionContains(book, id, /pierdes 5 puntos de resistencia y caes en el interior de la bodega/iu)) return 5;
     if (id === '29' && sectionContains(book, id, /cara quemada\. pierdes 2 puntos de resistencia/iu)) return 2;
+    if (id === '78' && sectionContains(book, id, /pierdes 1 punto de resistencia/iu)) return 1;
+    if (id === '108' && sectionContains(book, id, /aturdido y pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '145' && sectionContains(book, id, /sigues encontr[aá]ndote terriblemente mal\. pierdes 5 puntos de resistencia/iu)) return 5;
     if (id === '258' && sectionContains(book, id, /el hedor del barco te sofoca\. pierdes 1 punto de resistencia/iu)) return 1;
+    if (id === '219' && sectionContains(book, id, /pierdes 3 puntos de resistencia/iu)) return 3;
+    if (id === '330' && sectionContains(book, id, /has sobrevivido al veneno\. pierdes 5 puntos de resistencia/iu)) return 5;
     return 0;
   }
   if (!isFirstVolume(book) || !Object.hasOwn(injuries, id)) return 0;
@@ -276,6 +296,16 @@ export function applySceneEntry(book, run) {
     if (scene === '10') return collectFind(book, run, 'fuego:10:billete');
     if (scene === '58' || scene === '329') return collectFind(book, run, `fuego:${scene}:apuesta`);
     if (scene === '194' && sectionContains(book, scene, /te han robado las coronas de oro, la mochila, las armas/iu)) return withoutEquipment(run);
+    if (scene === '69' && sectionContains(book, scene, /a menos que poseas la disciplina de defensa ps[ií]quica, pierdes 2 puntos/iu) &&
+        !run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()))) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2) };
+    }
+    if (scene === '72' && sectionContains(book, scene, /a[ñn]ade 1 punto de resistencia/iu) &&
+        run.endurance < (run.initialEndurance ?? Number.MAX_SAFE_INTEGER)) return { ...run, endurance: run.endurance + 1 };
+    if (scene === '78' && sectionContains(book, scene, /cota de mallas, desp[oó]jate de ella/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - sceneInjury(book, scene)),
+        inventory: run.inventory.filter(item => !/^cota de mallas?$/iu.test(item.trim())) };
+    }
     const loss = sceneInjury(book, scene);
     return loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
   }

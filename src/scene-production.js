@@ -452,21 +452,46 @@ const fuegoBranches = {
   168: 'Los viajeros se detienen ante una sepultura junto al camino de la costa',
   273: 'La espada se desvía y astilla el respaldo de una silla',
   342: 'El mesonero espera detrás de la barra iluminada por un farol',
-  350: 'Un haz dorado atraviesa la llanura desde la atalaya de Holmgard'
+  350: 'Un haz dorado atraviesa la llanura desde la atalaya de Holmgard',
+  66: 'El capitán zombi empuña su daga en la cubierta anegada',
+  67: 'El viajero sigue el rastro que sale de la taberna hacia el puerto',
+  68: 'Un soldado de Durenor rechaza el dinero en la entrada',
+  69: 'El jinete encapotado levanta su vara oscura en el camino del bosque',
+  70: 'Una serpiente cae de la manga del viajero junto al árbol',
+  71: 'Una trampilla y una escalera surgen en la penumbra de la tienda',
+  72: 'El mesonero acerca una jarra espumosa y recoge la moneda',
+  73: 'La Espada del Sol ilumina la subida al castillo de popa',
+  74: 'El náufrago abre los ojos en el camarote',
+  75: 'Dos funcionarios esperan entre libros y papeles del puerto',
+  76: 'Dos coronas y una daga quedan al alcance del viajero',
+  77: 'Los Szalls responden desde el borde del claro',
+  78: 'El viajero esquiva el mástil al romperse el barco',
+  79: 'Un haz de luz emerge de la Espada del Sol bajo la bóveda',
+  80: 'El caballero pide el sello frente al fuego de la torre',
+  108: 'Los caballos se encabritan mientras se cambia una rueda',
+  188: 'El viajero aparta la serpiente para que caiga en la hierba',
+  201: 'La serpiente se enrosca sobre la capa mientras el viajero se levanta',
+  219: 'La Estrella de Cristal brilla en la mano del viajero',
+  264: 'El viajero permanece inmóvil mientras la serpiente se aleja',
+  275: 'La lámpara se apaga junto a la cama de la posada',
+  285: 'Los colmillos quedan enganchados en la tela de la manga',
+  330: 'Llega el amanecer y el viajero abre los ojos en la posada'
 };
 const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 37: 'Viajera de Ragadorn',
   47: 'Guardia del puente', 49: 'Lord Axim', 50: 'Sacerdote', 53: 'Capitán Kelman', 55: 'Armero', 56: 'Mesonero', 57: 'Guardia del puente',
   58: 'Capitán Kelman', 62: 'Oficial naval', 119: 'Náufrago', 136: 'Cochero de Ragadorn', 140: 'Guardia del puente', 156: 'Cochero de Ragadorn',
   160: 'Ronan', 167: 'Capitán Kelman', 168: 'Sacerdote', 195: 'Cochero de Ragadorn', 205: 'Posadero', 243: 'Capitán Kelman', 273: 'Ronan', 329: 'Capitán Kelman',
-  311: 'Rhygar', 314: 'Posadero', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
-const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 119: 2, 160: 2, 167: 3, 168: 5, 314: 5 };
-const fuegoPortraits = { 53: 12, 56: 342, 57: 47, 58: 12, 140: 47, 156: 136, 167: 12, 195: 136, 243: 12, 273: 160, 329: 12 };
+  68: 'Soldado de Durenor', 69: 'Rhygar', 73: 'Brujo', 74: 'Náufrago', 75: 'Funcionario del puerto', 79: 'Lord Axim',
+  80: 'Caballero de la torre', 108: 'Cochero', 311: 'Rhygar', 314: 'Posadero', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
+const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 73: 2, 74: 2, 75: 2, 119: 2, 160: 2, 167: 3, 168: 5, 314: 5 };
+const fuegoPortraits = { 53: 12, 56: 342, 57: 47, 58: 12, 68: 47, 69: 311, 74: 119, 79: 49, 80: 15, 108: 136, 140: 47,
+  156: 136, 167: 12, 195: 136, 243: 12, 273: 160, 329: 12 };
 const fuegoPlayerLine = { 58: 2, 167: 1 };
-const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
+const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 74: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
   168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']],
   314: [null, ['Dorier', '168-dorier'], ['Dorier', '168-dorier'], ['Capitán Kelman', 12]] };
 const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36', '40', '46', '53', '60', '62', '64', '136', '145', '160',
-  '178', '210', '342', '346']);
+  '68', '75', '77', '178', '210', '219', '264', '275', '330', '342', '346']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',

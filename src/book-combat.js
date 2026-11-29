@@ -38,6 +38,7 @@ const fuegoEncounters = {
   30: { names: ['Marineros zombis'], victories: ['258'], psychicImmune: true, undead: true },
   34: { names: ['Giaks'], victories: ['345'] },
   60: { names: ['Halvorc'], victories: ['76'], freeRounds: 2 },
+  66: { names: ['Capitán Zombi'], victories: ['218'], psychicImmune: true, undead: true },
   345: { names: ['Drakkar'], victories: ['243'] }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];

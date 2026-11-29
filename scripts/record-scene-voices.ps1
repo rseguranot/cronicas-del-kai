@@ -59,6 +59,17 @@ if ($Volume -eq 'ls-2') {
     @{ File = '56-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'La llave del cuatro. Subid la escalera del fondo y tomad la segunda puerta a la izquierda. Dejadla libre una hora después del alba.' }
     @{ File = '57-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '105%'; Body = 'Guardad vuestras monedas... si podéis. <break time="150ms"/> Un soldado de Durenor no vende su puesto.' }
     @{ File = '62-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '89%'; Body = 'A estas horas, un salvoconducto rojo se concede por un asunto urgente. Mostradme vuestra documentación y la autorización de la comandancia.' }
+    @{ File = '68-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '104%'; Body = 'Soy soldado de Durenor. En mi puesto esas monedas no compran nada.' }
+    @{ File = '69-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '115%'; Body = '¡Mantened la línea! ¡No les dejéis avanzar!' }
+    @{ File = '73-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '86%'; Body = 'Así que al fin has subido, Lobo Solitario. <break time="250ms"/> Estaba esperando este momento.' }
+    @{ File = '73-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'Ya no llegarás a tu reino. <break time="180ms"/> Aquí acaba tu misión.' }
+    @{ File = '74-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '118%'; Body = '¡Las velas rojas! ¡Son de Lakuri! <break time="140ms"/> ¡A la borda, deprisa!' }
+    @{ File = '74-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Mira el acero. Esta hoja viene de las fraguas de Helgedad. <break time="200ms"/> Los piratas no forjan armas así.' }
+    @{ File = '75-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '90%'; Body = 'Buenas noches. ¿Venís a solicitar permiso para comerciar?' }
+    @{ File = '75-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '95%'; Body = 'La firma va aquí y los derechos son diez coronas. Con eso puedo entregaros el permiso ahora mismo.' }
+    @{ File = '79-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'Venid, Lobo Solitario. <break time="180ms"/> Aún debemos preparar vuestro regreso a Sommerlund.' }
+    @{ File = '80-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'Si venís de parte del rey, lleváis su sello. Ponedlo a la vista, por favor.' }
+    @{ File = '108-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '92%'; Body = 'No fue un accidente... <break time="250ms"/> Vi a alguien...' }
     @{ File = '119-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '78%'; Body = 'Fueron... <break time="250ms"/> piratas.' }
     @{ File = '119-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '93%'; Body = 'Conozco ese modo de atacar. Son los piratas de Lakuri. <break time="270ms"/> Algo valioso debió traerlos tan lejos de sus islas.' }
     @{ File = '311-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '95%'; Body = 'Retiraos conmigo, caballero. <break time="180ms"/> Contra esos seres una espada corriente apenas sirve. Quedaos entre los helechos.' }

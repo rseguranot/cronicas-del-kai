@@ -175,6 +175,45 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await page.locator('.scene-art img[src$="/159.jpg"]').waitFor();
     await button('Reiniciar partida').waitFor();
 
+    await resume(201, { inventory: [], endurance: 20 });
+    await page.evaluate(() => { Math.random = () => .49; });
+    await button('Tirar y continuar').click();
+    await scene(285).waitFor();
+    await page.locator('.scene-art img[src$="/285.jpg"]').waitFor();
+
+    await resume(201, { inventory: ['Colgante de la Estrella de Cristal'], endurance: 20 });
+    await page.evaluate(() => { Math.random = () => .5; });
+    await button('Tirar y continuar').click();
+    await scene(70).waitFor();
+    await choice(/usar la estrella/iu).click();
+    await scene(219).waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '17');
+    await button('Cerrar').click();
+
+    await resume(70, { inventory: [] });
+    assert.equal(await choice(/usar la estrella/iu).count(), 0);
+    await page.locator('.choice').click();
+    await scene(44).waitFor();
+    await button('Reiniciar partida').waitFor();
+
+    await resume(210, { endurance: 20 });
+    await page.evaluate(() => { Math.random = () => .5; });
+    await button('Tirar y continuar').click();
+    await scene(330).waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '15');
+    await button('Cerrar').click();
+
+    await resume(75, { gold: 10, inventory: [] });
+    await skipChat(2);
+    await choice(/comprar el salvoconducto blanco/iu).click();
+    await scene(142).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '0');
+    assert.match(await inventory.inputValue(), /Salvoconducto Blanco/iu);
+    await button('Cerrar').click();
+
     await resume(39, { gold: 2, inventory: ['Billete para Port Bax'], disciplines: ['Caza'] });
     await page.locator('.choice').click();
     await scene(346).waitFor();

@@ -1,7 +1,7 @@
 import { advance } from './engine.js';
 
 const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-const instruction = /\b(?:elige|escoge|saca|toma|selecciona|obten|determina|busca|consulta|extrae|utiliza|vuelve a elegir|vuelve a sacar)\b[^.!?;]{0,110}\b(?:al azar|tabla de (?:la suerte|numeros aleatorios|azar))\b/;
+const instruction = /\b(?:elige|elije|escoge|saca|toma|selecciona|obten|determina|busca|consulta|extrae|utiliza|vuelve a elegir|vuelve a sacar)\b[^.!?;]{0,110}\b(?:al azar|tabla de (?:la suerte|numeros aleatorios|azar))\b/;
 
 function interval(label) {
   if (!/^si\b/.test(label)) return null;

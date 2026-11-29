@@ -129,6 +129,11 @@ const fuegoFinds = {
     matches: /dominio que tiene del samor y le das 10 coronas de oro/iu,
     items: [{ id: 'fuego:58:apuesta', gold: -10, automatic: true }]
   },
+  76: {
+    matches: /todo lo que encuentras son 2 coronas de oro y una daga/iu,
+    items: [{ id: 'fuego:76:coronas', label: 'Recoger 2 coronas', gold: 2 },
+      { id: 'fuego:76:daga', label: 'Recoger la daga', item: 'Daga', weapon: true }]
+  },
   196: {
     matches: /toma la espada del sol, lobo solitario/iu,
     items: [{ id: 'fuego:196:sommerswerd', item: 'Sommerswerd', special: true, automatic: true }]
