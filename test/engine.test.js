@@ -11,7 +11,7 @@ import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-setup.js';
 import { availableFinds, collectFind, discardBrokenWeapon, discardQuarlenItem, drinkHealingPotion, quarlenLossOptions, useJunglaRemedy } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
-import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
+import { advanceDialogue, applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { acceptJunglaLodestone } from '../src/jungla-rules.js';
 import { spinWheel } from '../src/scene-wheel.js';
@@ -49,6 +49,33 @@ test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mo
   assert.equal(scraped.scene, '187');
   assert.equal(scraped.endurance, 17);
   assert.deepEqual(applySceneEntry(book, scraped), scraped);
+});
+
+test('Quarlen cobra la cena y la habitación en su diálogo y descuenta una ración al subir', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    332: { text: [], choices: ['91', '346', '172', '232'].map(choice) },
+    172: { text: ['Y el pago por adelantado.'], choices: [choice('219')] },
+    232: { text: ['Son tres Coronas de Oro, por adelantado.'], choices: ['328', '219'].map(choice) },
+    328: { text: ['Son 2 Coronas de Oro.'], choices: [choice('219')] },
+    219: { text: [], choices: [] }
+  } };
+  const run = { scene: '332', endurance: 20, turn: 0, gold: 5, inventory: ['2 Comidas'], disciplines: [] };
+  const go = (state, to) => advance(book, state, sceneForRun(book, state).choices.findIndex(entry => entry.to === to));
+  const dinner = advanceDialogue(book, go(run, '172'));
+  assert.equal(dinner.gold, 3);
+  assert.equal([0, 1, 2, 3].reduce(state => advanceDialogue(book, state), dinner).gold, 0);
+  const room = advanceDialogue(book, advanceDialogue(book, go({ ...run, gold: 3 }, '232')));
+  assert.equal(room.gold, 0);
+  assert.deepEqual(sceneForRun(book, room).choices.map(entry => entry.to), ['219']);
+  const upstairs = go(room, '219');
+  assert.deepEqual(upstairs.inventory, ['Comida']);
+  assert.deepEqual(applySceneEntry(book, upstairs), upstairs);
+  const paidDinner = advanceDialogue(book, go(advanceDialogue(book, advanceDialogue(book, go(run, '232'))), '328'));
+  assert.equal(paidDinner.gold, 0);
+  assert.deepEqual(paidDinner.inventory, ['2 Comidas']);
+  const legacy = { ...room, quarlenBillTurn: undefined, dialogueStep: 0, gold: 3 };
+  assert.equal(advanceDialogue(book, advanceDialogue(book, legacy)).gold, 3);
 });
 
 test('el jinete de Barrakeesh mantiene las dos retiradas y los tres desenlaces del combate', () => {

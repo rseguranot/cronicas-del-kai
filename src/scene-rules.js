@@ -5,13 +5,19 @@ import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.
 import { applyJunglaEntry, isJungla, junglaOhridoRecovery, junglaScene } from './jungla-rules.js';
 import { applyCalderoEntry, calderoChadiRecovery, calderoScene, isCaldero } from './caldero-rules.js';
 import { catalog } from './catalog.js';
-import { addMeals, hasMeal, mealOptions } from './scene-meals.js';
+import { addMeals, hasMeal, mealCount, mealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
 const cabinNote = /^\[4\] La formulaci[oó]n del texto de esta secci[oó]n/iu;
 const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la estrella de cristal|20 gemas(?: de la cripta)?)$/iu;
+
+const quarlenInnFees = {
+  172: { from: '332', cost: 5, dialogue: { 1: 2, 5: 3 }, match: /pago por adelantado/iu },
+  232: { from: '332', cost: 3, dialogue: { 2: 3 }, match: /tres coronas de oro, por adelantado/iu },
+  328: { from: '232', cost: 2, dialogue: { 1: 2 }, match: /son 2 coronas de oro/iu }
+};
 
 const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
 const isFuego = book => book.id === 'ls-2' && book.mode === 'manual';
@@ -140,6 +146,21 @@ export function sceneForRun(book, run) {
       sectionContains(book, '9', /diez coronas de oro le convertir[aá]n/iu)) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '332' ?
       { ...choice, label: 'Pagar el soborno, paga diez coronas' } : choice) };
+  }
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '332' &&
+      scene.choices?.map(choice => choice.to).join(',') === '91,346,172,232') {
+    const canDine = run.gold >= 5;
+    const canStay = canDine || (run.gold >= 3 && !run.backpackLost && hasMeal(run.inventory));
+    return { ...scene, choices: scene.choices.flatMap(choice => {
+      if (choice.to === '172') return canDine ? [{ ...choice, label: 'Cenar y tomar habitación · 5 coronas' }] : [];
+      if (choice.to === '232') return canStay ? [{ ...choice, label: 'Tomar una habitación · 3 coronas' }] : [];
+      if (choice.to === '91') return canStay ? [] : [{ ...choice, label: 'Buscar otra forma de alojarte' }];
+      return [choice];
+    }) };
+  }
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '232' && run.quarlenBillTurn === run.turn) {
+    return { ...scene, choices: scene.choices.filter(choice =>
+      choice.to === '328' ? run.gold >= 2 : choice.to !== '219' || (!run.backpackLost && hasMeal(run.inventory))) };
   }
   if (book.id === 'ls-4' && run.scene === '67' && scene.choices?.map(choice => choice.to).join(',') === '292,242,263,278') {
     const hasSword = run.inventory.some(item => sunSword.test(item.trim()));
@@ -801,6 +822,10 @@ function withoutEquipment(run) {
 export function advanceDialogue(book, run) {
   const dialogueStep = (run.dialogueStep ?? 0) + 1;
   const next = { ...run, dialogueStep };
+  if (book.id === 'ls-6' && run.quarlenBillTurn === run.turn) {
+    const charge = quarlenInnFees[run.scene]?.dialogue[dialogueStep];
+    if (charge) return { ...next, gold: Math.max(0, run.gold - charge) };
+  }
   if (!isKalte(book)) return next;
   if (run.scene === '251' && dialogueStep === 2 && sectionContains(book, '251', /pierdes 2 puntos de resistencia/iu)) {
     return { ...next, endurance: Math.max(0, run.endurance - 2) };
@@ -815,6 +840,17 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.quarlenBillTurn !== run.turn) {
+    const fee = quarlenInnFees[run.scene];
+    if (fee && fee.from === run.last?.from && run.gold >= fee.cost && sectionContains(book, run.scene, fee.match)) {
+      return { ...run, quarlenBillTurn: run.turn };
+    }
+    if (run.scene === '219' && run.last?.from === '232' && run.quarlenBillTurn === run.turn - 1) {
+      const index = run.inventory.findIndex(item => mealCount(item) > 0);
+      return { ...run, quarlenBillTurn: run.turn,
+        inventory: run.inventory.map((item, at) => at === index ? removeMealUnits(item, 1) : item).filter(Boolean) };
+    }
+  }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '187' && run.quarlenInjuryTurn !== run.turn &&
       sectionContains(book, '187', /pierdes 3 puntos de resistencia/iu)) {
     return { ...run, endurance: Math.max(0, run.endurance - 3), quarlenInjuryTurn: run.turn };

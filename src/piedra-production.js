@@ -1,4 +1,10 @@
 export const piedraScenes = {
+  22: { description: 'Las luces de dos calles se separan tras dejar atrás la puerta' },
+  41: { description: 'Un callejón oscuro se separa de la calle que iluminan los faroles' },
+  99: { description: 'Un farol se aleja por encima de los adoquines mojados' },
+  151: { description: 'Una taberna tiñe de rojo los adoquines que bajan al río', speakers: [['Jefe de la procesión']], deviceVoice: true },
+  187: { description: 'Un jirón de tela queda atrapado junto a la barrera de madera' },
+  289: { description: 'El abrevadero de la plaza queda junto al arco y las cantinas' },
   1: { description: 'La muralla se alza sobre el río, junto al camino que baja a la ciudad' },
   9: { description: 'Un farol ilumina unas monedas sobre una repisa bajo el arco', effectAfterDialogue: 1 },
   36: { description: 'Un carro cubierto cierra el fondo de un callejón en penumbra' },
