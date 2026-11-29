@@ -86,6 +86,39 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     })), assets);
     assert.deepEqual(actual, expected);
 
+    await resume(1, { disciplines: ['Curación'] });
+    await skipChat(2);
+    await choice(/atacar/iu).click();
+    await scene(273).waitFor();
+    await page.getByText('Ronan', { exact: true }).waitFor();
+    await skipChat(1);
+    await page.locator('.choice').click();
+    await scene(160).waitFor();
+    await skipChat(2);
+    await choice(/Curación/iu).waitFor();
+    assert.equal(await choice(/Ataque Psíquico|Afinidad Animal|Poder Mental/iu).count(), 0);
+    await choice(/Curación/iu).click();
+    await scene(16).waitFor();
+
+    await resume(342, { gold: 0 });
+    await skipChat(1);
+    await choice(/informarte/iu).waitFor();
+    assert.equal(await choice(/coronas?/iu).count(), 0);
+    assert.equal(await page.locator('.choice').count(), 1);
+    await resume(342, { gold: 1 });
+    await skipChat(1);
+    await choice(/cerveza.*1 corona/iu).click();
+    await scene(72).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '0');
+    await button('Cerrar').click();
+
+    await resume(87);
+    await button('Reiniciar partida').waitFor();
+    await resume(350);
+    await skipChat(1);
+    await button('Abrir Las Cavernas de Kalte').waitFor();
+
     await resume(136, { gold: 23 });
     await skipChat(1);
     await choice(/comprar un billete/i).click();

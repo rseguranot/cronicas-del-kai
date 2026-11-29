@@ -20,6 +20,14 @@ export function closesFirstVolume(book, id) {
     sectionContains(book, id, /^fuego sobre el agua$/iu);
 }
 
+export function completedVolume(book, id) {
+  if (closesFirstVolume(book, id)) return 'ls-2';
+  if (isFuego(book) && id === '350' &&
+      sectionContains(book, id, /un nuevo reto os espera a ti y a la espada del sol/iu) &&
+      sectionContains(book, id, /^las cavernas de kalte$/iu)) return 'ls-3';
+  return null;
+}
+
 export function swampPhase(run) {
   return run.scene === '21' && run.swamp && run.swamp.turn === run.turn ? run.swamp.step : 0;
 }
@@ -114,8 +122,13 @@ export function sceneForRun(book, run) {
     return { ...scene, text: scene.text.map(text => text.replace(
       /Restituye los puntos de RESISTENCIA que hab[ií]as perdido, hasta recuperar la cantidad original\./iu, 'Recuperas tu resistencia inicial.')) };
   }
-  if (closesFirstVolume(book, run.scene)) {
+  const nextVolume = completedVolume(book, run.scene);
+  if (nextVolume === 'ls-2') {
     return { ...scene, text: scene.text.filter(text => !/^(?:si aceptas\b.*\bcomienza tu aventura en el libro segundo\b|fuego sobre el agua$)/iu.test(text)) };
+  }
+  if (nextVolume === 'ls-3') {
+    return { ...scene, text: scene.text.filter(text => !/^las cavernas de kalte$/iu.test(text)).map(text =>
+      text.replace(/\s*Un nuevo reto os espera a ti y a la Espada del Sol en el tercer libro[^:]*:$/iu, '')) };
   }
   if (isFirstVolume(book) && run.scene === '247' &&
       scene.choices?.some(choice => choice.to === '159' && /objetos que llevas en la mochila/iu.test(choice.label))) {

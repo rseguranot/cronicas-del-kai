@@ -54,6 +54,16 @@ if ($Volume -eq 'ls-2') {
     @{ File = '167-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = '¡Habéis encontrado una salida que yo no veía! Cada vez aprendo algo distinto de un caballero del Kai.' }
     @{ File = '195-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '110%'; Body = '¡Preparad las monedas! El paso del puente cuesta una corona por persona.' }
     @{ File = '329-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Habéis ganado limpiamente. La bolsa es vuestra. <break time="230ms"/> Pocas veces me dejan sin respuesta ante este tablero.' }
+    @{ File = '160-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '100%'; Body = 'Perdonadme. <break time="170ms"/> No era mi intención alarmaros.' }
+    @{ File = '160-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '94%'; Body = 'Kelman me ha mandado a buscar al caballero del Kai para llevarlo al Cetro Verde. Antes de acompañaros al barco, debo saber si sois ese caballero.' }
+    @{ File = '168-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '88%'; Body = 'Démosle sepultura aquí, antes de seguir.' }
+    @{ File = '168-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '95%'; Body = 'He hecho el camino a Port Bax. <break time="190ms"/> Dadme las riendas. Yo conduciré.' }
+    @{ File = '168-voz-3'; Voice = 'Pedro'; Language = 'es-US'; Rate = '101%'; Body = 'Espero que en el próximo pueblo no piensen que fuimos nosotros.' }
+    @{ File = '168-voz-4'; Voice = 'Andres'; Language = 'es-MX'; Rate = '94%'; Body = 'Fue un desprendimiento. Eso fue todo.' }
+    @{ File = '168-voz-5'; Voice = 'Pedro'; Language = 'es-US'; Rate = '111%'; Body = 'Si preguntan, yo también lo diré. Quien lleva la capa de la Montaña Blanca da su palabra.' }
+    @{ File = '273-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '124%'; Body = '¡Alto, señor! ¡Soy Ronan! ¡Vengo de parte del capitán!' }
+    @{ File = '342-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '105%'; Body = 'Una corona por la jarra. Dos por una cama. <break time="200ms"/> ¿Qué vais a tomar?' }
+    @{ File = '350-voz-1'; Voice = 'Lupe'; Language = 'es-US'; Rate = '119%'; Body = '¡Mirad los estandartes! ¡Ha vuelto el caballero del Kai!' }
   )
 }
 

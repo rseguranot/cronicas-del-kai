@@ -386,14 +386,22 @@ const fuegoBranches = {
   195: 'La diligencia espera junto al pontazgo',
   258: 'El agua y la bruma se acumulan en la bodega',
   329: 'El capitán entrega una bolsa de monedas junto al tablero',
-  339: 'Unos jinetes cierran el paso de la diligencia'
+  339: 'Unos jinetes cierran el paso de la diligencia',
+  42: 'Una figura huye por la cornisa en lo alto del acantilado',
+  160: 'El primer oficial abre la mano en la taberna cerrada',
+  168: 'Los viajeros se detienen ante una sepultura junto al camino de la costa',
+  273: 'La espada se desvía y astilla el respaldo de una silla',
+  342: 'El mesonero espera detrás de la barra iluminada por un farol',
+  350: 'Un haz dorado atraviesa la llanura desde la atalaya de Holmgard'
 };
 const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 58: 'Capitán Kelman', 136: 'Cochero de Ragadorn',
-  167: 'Capitán Kelman', 195: 'Cochero de Ragadorn', 329: 'Capitán Kelman' };
-const fuegoDialogueLengths = { 1: 2, 15: 2, 58: 3, 167: 3 };
-const fuegoPortraits = { 58: 12, 167: 12, 195: 136, 329: 12 };
+  160: 'Ronan', 167: 'Capitán Kelman', 168: 'Sacerdote', 195: 'Cochero de Ragadorn', 273: 'Ronan', 329: 'Capitán Kelman',
+  342: 'Mesonero', 350: 'Habitante de Holmgard' };
+const fuegoDialogueLengths = { 1: 2, 15: 2, 58: 3, 160: 2, 167: 3, 168: 5 };
+const fuegoPortraits = { 58: 12, 167: 12, 195: 136, 273: 160, 329: 12 };
 const fuegoPlayerLine = { 58: 2, 167: 1 };
-const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '136']);
+const fuegoCast = { 168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']] };
+const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '136', '160', '342']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
@@ -432,9 +440,11 @@ export function sceneProduction(bookId, section, outcome = null) {
   return {
     image: `${frame}.jpg`, description: torch ? 'Una antorcha ilumina el túnel y su sombra sobre la piedra' : trial?.[variant] ?? description,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: (first ? withoutEffect : fuegoWithoutEffect).has(section) ? null : `${variant ? frame : base}-effect.mp3`,
-    dialogue: speaker ? Array.from({ length: lines }, (_, index) => ({
-      speaker, portrait: `media/scenes/${bookId}/${!first && fuegoPlayerLine[section] === index ? '12-kai' : portraitSection}-portrait.jpg`,
-      voice: `${base}-voz-${index + 1}.mp3`
-    })) : []
+    dialogue: speaker ? Array.from({ length: lines }, (_, index) => {
+      const player = !first && fuegoPlayerLine[section] === index;
+      const [name, portrait] = (!first && fuegoCast[section]?.[index]) || [speaker, portraitSection];
+      return { speaker: player ? 'Tú' : name, portrait: `media/scenes/${bookId}/${player ? '12-kai' : portrait}-portrait.jpg`,
+        voice: `${base}-voz-${index + 1}.mp3` };
+    }) : []
   };
 }

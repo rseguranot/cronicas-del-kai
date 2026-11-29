@@ -82,7 +82,10 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Iniciar lectura').waitFor();
     await page.screenshot({ path: `${screenshots}/${engine.name()}-inicio.png` });
     await button('Reglas').click();
-    await modal.getByRole('heading', { name: 'Reglas y guía' }).waitFor();
+    try { await modal.getByRole('heading', { name: 'Reglas y guía' }).waitFor(); } catch (error) {
+      const visibleStatus = await page.locator('#status, .dialog-note, dialog p').allTextContents();
+      throw new Error(`${engine.name()}: no se abrieron las reglas. ${visibleStatus.join(' ')}`, { cause: error });
+    }
     await button('Cerrar').click();
     await button('Iniciar lectura').click();
     await heading('Introducción').waitFor();

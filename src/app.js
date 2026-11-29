@@ -18,7 +18,7 @@ import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './p
 import { sceneProduction } from './scene-production.js';
 import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
-import { applySceneEntry, closesFirstVolume, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
+import { applySceneEntry, completedVolume, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { saveSceneMedia } from './offline-media.js';
 import { characterGuide, disciplineDescription, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
@@ -621,7 +621,8 @@ function renderReader(focus = false) {
   const { book } = active;
   const scene = sceneForRun(book, run);
   const recoveryPending = run.initialEndurance == null && sceneRestoresEndurance(book, run.scene);
-  const sequel = closesFirstVolume(book, run.scene) ? catalog.find(item => item.id === 'ls-2') : null;
+  const nextVolume = completedVolume(book, run.scene);
+  const sequel = nextVolume ? catalog.find(item => item.id === nextVolume) : null;
   const encounter = combatEncounter(book, run);
   const table = encounter ? encounterTable(active) : null;
   const battle = table ? combatStatus(run, encounter) : null;

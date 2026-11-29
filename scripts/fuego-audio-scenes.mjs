@@ -28,4 +28,10 @@ export const fuegoAudioScenes = [
   { id: 258, air: .11, ripple: .52, ticks: .012, base: 76.4, motifGap: .379, notes: [0, 1, 7, 13], effect: 'marsh-hiss' },
   { id: 329, air: .19, ripple: .22, ticks: .027, base: 171.2, motifGap: .381, notes: [0, 4, 7, 14], effect: 'coins', times: [.15, .33, .48, .87] },
   { id: 339, air: .45, ripple: .021, ticks: .045, base: 109.1, motifGap: .382, notes: [0, 2, 6, 9], effect: 'gallop', times: [.24, .45, .66, .87, 1.06, 1.44] },
+  { id: 42, air: .73, ripple: .31, ticks: .019, base: 70.8, motifGap: .383, notes: [0, 1, 7, 8], effect: 'scree' },
+  { id: 160, air: .1, ripple: .1, ticks: .014, base: 133.2, motifGap: .384, notes: [0, 2, 7, 9] },
+  { id: 168, air: .63, ripple: .23, ticks: .021, base: 88.2, motifGap: .385, notes: [0, 3, 7, 8], effect: 'wagon', times: [.48, .85, 1.52] },
+  { id: 273, air: .12, ripple: .16, ticks: .02, base: 91.6, motifGap: .386, notes: [0, 1, 6, 10], effect: 'wood', times: [.25, .29, .4, .76] },
+  { id: 342, air: .2, ripple: .026, ticks: .06, base: 125.4, motifGap: .387, notes: [0, 3, 5, 7] },
+  { id: 350, air: .37, ripple: .39, ticks: .06, base: 173.5, motifGap: .388, notes: [0, 5, 7, 12], effect: 'gate-cheers' },
 ];

@@ -2,13 +2,14 @@ import { asksForAnswer } from './reader-choices.js';
 import { applySceneEntry } from './scene-rules.js';
 
 const terminal = /(?:\baqu[ií] (?:acaba|termina|concluye|finaliza) (?:tu|la)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaba|termina|ha terminado|llega a su fin|finaliza)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) y tu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaban|terminan) aqu[ií](?=$|[\s.!?])|\bhas fracasado en tu misi[oó]n\b|\bfin de tu (?:misi[oó]n|aventura|vida|b[uú]squeda)\b|(?:^|[.!?]\s*)fin\s*[.!]?\s*$)/iu;
+const tragicEnding = /\btu (?:misi[oó]n y tu vida|vida y tu misi[oó]n) (?:encuentran|hallan)\b[^.!?]{0,65}\bun tr[aá]gico final[.!]?\s*$/iu;
 
 export function routeStatus(scene) {
   const text = scene.text.join(' ');
   const calculated = asksForAnswer(text);
   if (scene.choices?.length) return calculated ? 'linked-special' : 'linked';
   if (calculated) return 'manual';
-  if (terminal.test(text)) return 'ending';
+  if (terminal.test(text) || tragicEnding.test(text)) return 'ending';
   return 'unlinked';
 }
 

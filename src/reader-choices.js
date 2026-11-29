@@ -8,6 +8,7 @@ const ranks = {
   primado: 4, tutor: 5, principal: 6, mentor: 7, vastago: 8, archimaestro: 9, 'gran maestro': 10
 };
 const counts = { una: 1, un: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
+const explicitPrice = /[,;]\s*paga\s+(?:a(?:l| (?:la|los|las))?\s+[^,.;]{1,38}?\s+)?(\d+|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:coronas?(?:\s+de\s+oro)?|monedas?(?:\s+de\s+oro)?)\b/iu;
 
 export function asksForAnswer(text) {
   return text.search(calculatedMove) !== -1;
@@ -52,6 +53,7 @@ function condition(label, disciplines, previous) {
   const negated = /^si\s+no\b/u.test(text);
   const prior = previous.at(-1);
   if (/^si no\b.*\bo (?:si )?(?:no\s+(?:quieres|deseas|decides)|prefieres)\b/u.test(text)) return null;
+  if (/^si no (?:deseas|quieres|prefieres)\b.*\b(?:sino|en cambio)\b/u.test(text)) return null;
   if (/^si no\b.*\b(?:ni una cosa ni otra|ningun[ao] de (?:es[ao]s|est[ao]s|las dos|los objetos)|ni llevas ninguna de estas armas|ni (?:la|esa) (?:habilidad|destreza)|este objeto especial o esta disciplina)\b/u.test(text)) {
     const alternatives = previous.filter(rule => rule && !rule.negated);
     if (alternatives.length) return { kind: 'none', alternatives };
@@ -151,10 +153,14 @@ export function readerChoices(choices, run, disciplines) {
     const text = choice.label ?? '';
     const rule = condition(text, disciplines, previous);
     previous.push(rule);
-    const available = eligible(rule, run) && (choice.requires ?? []).every(item => run.inventory.includes(item));
-    const payment = rule?.kind === 'gold' && !rule.negated && /\by (?:quieres|deseas) (?:pagarle|comprar un billete)\b/iu.test(text)
-      ? rule.value : null;
-    return { index, available, label: actionLabel(text, rule), payment };
+    const price = text.match(explicitPrice)?.[1];
+    const payment = price ? (Number(price) || counts[fold(price)]) :
+      rule?.kind === 'gold' && !rule.negated && /\by (?:quieres|deseas) (?:pagarle|comprar un billete)\b/iu.test(text) ? rule.value : null;
+    const available = eligible(rule, run) && (payment == null || run.gold >= payment) &&
+      (choice.requires ?? []).every(item => run.inventory.includes(item));
+    const label = price ? `${actionLabel(text.replace(explicitPrice, ''), rule)} · ${payment} ${payment === 1 ? 'corona' : 'coronas'}` :
+      actionLabel(text, rule);
+    return { index, available, label, payment };
   });
 }
 

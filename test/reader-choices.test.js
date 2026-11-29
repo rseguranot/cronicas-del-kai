@@ -11,6 +11,19 @@ test('oculta el destino interno sin borrar números que sirven de pista', () => 
   assert.equal(readingParagraph('Anota los cambios antes de pasar al 167.'), 'Anota los cambios.');
 });
 
+test('oculta las ofertas que no se pueden pagar y muestra el precio de las disponibles', () => {
+  const choices = [
+    { label: 'Si deseas una bebida, paga al posadero 1 Corona de Oro y pasa al 72.' },
+    { label: 'Si quieres pasar la noche, paga al hombre dos Coronas de Oro y pasa al 56.' },
+    { label: 'Si no deseas ni una cosa ni otra, sino averiguar qué ocurrió, pasa al 226.' }
+  ];
+  const available = gold => readerChoices(choices, { gold, inventory: [] }, []).filter(choice => choice.available);
+  assert.deepEqual(available(0).map(({ index }) => index), [2]);
+  assert.deepEqual(available(1)[0], { index: 0, available: true, label: 'Una bebida · 1 corona', payment: 1 });
+  assert.equal(available(2)[1].payment, 2);
+  assert.deepEqual(available(2).map(({ index }) => index), [0, 1, 2]);
+});
+
 test('las alternativas excluyentes toman en cuenta la disciplina o el objeto', () => {
   const choices = [
     { label: 'Si tienes hierbas de Laumspur, pasa al 145.' },

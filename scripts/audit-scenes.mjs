@@ -53,7 +53,7 @@ try {
       const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
       const { reachableSections, routeStatus, routeTargets } = await import('./src/navigation.js');
       const { tableRule } = await import('./src/table-roll.js');
-      const { closesFirstVolume, sceneForRun } = await import('./src/scene-rules.js');
+      const { completedVolume, sceneForRun } = await import('./src/scene-rules.js');
       const { scriptedChance } = await import('./src/scene-chance.js');
       const { combatTable } = await import('./src/combat-table.js');
       const { combatEncounter } = await import('./src/book-combat.js');
@@ -80,7 +80,7 @@ try {
         }
         const reported = !dialogue && mentionsSpeech(scene);
         const illustrationCount = Number(Boolean(scene.image)) + (scene.gallery?.length ?? 0);
-        const navigation = closesFirstVolume(book, id) ? 'ending' : routeStatus(scene);
+        const navigation = completedVolume(book, id) ? 'ending' : routeStatus(scene);
         const targets = routeTargets(scene);
         const effectRequired = production ? Boolean(production.effect) : !profile.quiet && profile.signals.length > 0;
         const emptySheet = { scene: id, turn: 0, inventory: [], disciplines: [], gold: 0, endurance: 20 };
