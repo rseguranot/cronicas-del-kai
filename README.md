@@ -141,3 +141,5 @@ Los campos `production` del inventario indican los recursos específicos que exi
 `node scripts/smoke-release.mjs http://127.0.0.1:4173/` comprueba la colección de doce volúmenes, el combate, el salto por número y la restauración en un perfil nuevo sin conexión. Usa los ZIP privados ya recuperados y los perfiles móviles de Chromium y WebKit.
 
 Los paquetes desplegables se archivan por revisión en el prefijo privado `project/releases/`. Para recuperar una publicación anterior, descarga su ZIP y pásalo a `scripts/deploy-aws.ps1 -ArchivePath <archivo.zip> -Profile personal`. El script publica el paquete indicado y registra el trabajo confirmado de Amplify.
+
+`project/release-current.json` identifica la revisión publicada, el ZIP correspondiente y la auditoría con su SHA-256 en S3. Consulta ese registro para recuperar la versión publicada desde otro equipo.

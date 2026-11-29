@@ -6,7 +6,7 @@ import { catalog } from '../src/catalog.js';
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
 const args = process.argv.slice(3);
 const campaign = args.includes('--campaign');
-const numbers = args.filter(arg => !['--webkit', '--campaign'].includes(arg)).map(Number);
+const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -17,7 +17,7 @@ const archives = local ? new Map(await Promise.all(books.map(async book =>
   [`/${book.id}`, await readFile(`.private/books/${book.download.split('/').at(-1)}`)]))) : null;
 const profiles = [[chromium, devices['Pixel 7'], { channel:
   process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }]];
-if (!local || args.includes('--webkit')) profiles.push([webkit, devices['iPhone 15'], {}]);
+if (!args.includes('--chromium') && (!local || args.includes('--webkit'))) profiles.push([webkit, devices['iPhone 15'], {}]);
 
 const pageDirection = /\b(?:p[aá]gina|secci[oó]n|apartado)\s+\d+|\b(?:pasa|ve|dir[ií]gete|contin[uú]a)\s+(?:al|a la)\s+(?:n[uú]mero\s+)?\d+\b/iu;
 const equipmentCounts = [0, 2, 2, 6, 4, 5, 5, 5, 5, 5, 6, 6];
@@ -218,7 +218,6 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await bookOptions.getByText('Disponible sin conexión', { exact: true }).waitFor();
         await button('Continuar', bookOptions).click();
       } else {
-        await page.locator('#library').click();
         await button(`Opciones de ${book.title}`).click();
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
