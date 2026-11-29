@@ -4,9 +4,12 @@ import { chromium, devices, webkit } from 'playwright-core';
 import { catalog } from '../src/catalog.js';
 
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
+const numbers = process.argv.slice(3).map(Number);
+const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
+assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
-const archives = local ? new Map(await Promise.all(catalog.map(async book =>
+const archives = local ? new Map(await Promise.all(books.map(async book =>
   [`/${book.id}`, await readFile(`.private/books/${book.download.split('/').at(-1)}`)]))) : null;
 const profiles = [[chromium, devices['Pixel 7'], { channel:
   process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }]];
@@ -92,7 +95,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       return run;
     }
 
-    for (const book of catalog) {
+    for (const book of books) {
       await button(`Opciones de ${book.title}`).click();
       await button('Iniciar lectura', page.getByRole('dialog')).click();
       const run = await enterStory(book);
@@ -114,6 +117,32 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();
       } else if (book.number === 8) {
         assert.ok(run.inventory.includes('Pase'));
+      } else if (book.number === 10) {
+        const choices = page.locator('.choice');
+        assert.equal(await choices.count(), 2);
+        await choices.first().click();
+        await scene(176).waitFor();
+        await assertNoPage();
+        await button('Guardar sin conexión').click();
+        await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor();
+        await context.setOffline(true);
+        await page.reload();
+        await button(`Opciones de ${book.title}`).click();
+        await button('Continuar', page.getByRole('dialog')).click();
+        await scene(176).waitFor();
+        const mediaAvailable = await page.evaluate(async ({ image, ambience, music }) => {
+          const resources = await Promise.all([image, ambience, music].map(path => fetch(path)));
+          return resources.every(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type')));
+        }, book);
+        assert.ok(mediaAvailable, 'La portada, el ambiente y la música de Torgar deben estar disponibles sin conexión.');
+        await button('← Biblioteca').click();
+        await button(`Opciones de ${book.title}`).click();
+        await button('Nueva partida').click();
+        await button('Reiniciar').click();
+        await enterStory(book);
+        await choices.last().click();
+        await scene(308).waitFor();
+        await context.setOffline(false);
       } else if (book.number >= 11) {
         assert.equal(await button('Continuar').count(), 0);
         await button('Atravesar la Puerta de las Sombras').click();
