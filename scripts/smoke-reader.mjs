@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 81 + index), 274, 316];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 96 + index), 285];
 const newestBatch = batchSections.map(section => sceneProduction('ls-1', String(section)))
   .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.map(line => line.portrait)].filter(Boolean));
 const assetHashes = await Promise.all(newestBatch.map(async path =>
@@ -179,6 +179,18 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       await branchImage.evaluate(image => image.decode());
       assert.ok((await branchImage.getAttribute('src')).endsWith(`/ls-1/${destination}.jpg`));
     }
+    for (const [origin, random, destination, other] of [[7, .2, 108, 25], [7, .3, 25, 108], [302, .2, 110, 285], [302, .3, 285, 110]]) {
+      await resumeScene(origin);
+      await page.evaluate(value => { Math.random = () => value; }, random);
+      await button('Tirar y continuar').click();
+      const outcomeImage = page.locator(`[data-scene="${destination}"] .scene-art img`);
+      await outcomeImage.evaluate(image => image.decode());
+      assert.ok((await outcomeImage.getAttribute('src')).endsWith(`/ls-1/${destination}.jpg`));
+      await button('Activar sonido').click();
+      await page.waitForFunction(target => window.kaiPlayed.includes(`/media/scenes/ls-1/${target}-effect.mp3`), destination);
+      assert.equal(await page.evaluate(target => window.kaiPlayed.includes(`/media/scenes/ls-1/${target}-effect.mp3`), other), false);
+      await button('Silenciar').click();
+    }
     await resumeScene(52);
     await button('Ficha').click();
     const sheetDisciplines = page.getByLabel('Disciplinas (separadas por comas)');
@@ -205,12 +217,12 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       await page.locator('.reader-next').waitFor();
       if (id === 82) assert.ok(await prose.count() > countBeforeContinuing);
     }
-    await resumeScene(93);
-    const originalImage = page.locator('[data-scene="93"] .scene-art img');
+    await resumeScene(98);
+    const originalImage = page.locator('[data-scene="98"] .scene-art img');
     await originalImage.evaluate(image => image.decode());
-    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/93\.jpg$/);
+    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/98\.jpg$/);
     const range = await page.evaluate(async () => {
-      const response = await fetch('./media/scenes/ls-1/93-effect.wav', { headers: { Range: 'bytes=0-31' } });
+      const response = await fetch('./media/scenes/ls-1/98-effect.wav', { headers: { Range: 'bytes=0-31' } });
       return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength, response.headers.get('Content-Type')];
     });
     assert.equal(range[0], 206);
@@ -218,7 +230,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.equal(range[2], 32);
     assert.match(range[3], /^audio\/mpeg\b/u);
     await button('Activar sonido').click();
-    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/93-${track}.mp3`)));
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/98-${track}.mp3`)));
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

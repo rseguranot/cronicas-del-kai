@@ -93,18 +93,34 @@ const pilot = [
   'Un sendero estrecho visto desde debajo de un matorral',
   'Una escalera de piedra con polvo que sube de una cámara derrumbada',
   'Frascos y una caja de monedas junto al mostrador',
-  'Un sendero entre hayas jóvenes y niebla matinal'
+  'Un sendero entre hayas jóvenes y niebla matinal',
+  'La salida de una cueva frente a figuras que se alejan cuesta arriba',
+  'Un puente de piedra y polvo en la orilla lejana',
+  'Una campana bajo las vigas de un portón que se abre',
+  'Helechos bajo una sombra alada al borde de la espesura',
+  'Un cuenco de luz verdosa sobre un asiento de granito',
+  'El borde del bosque frente a una ladera con humo lejano',
+  'Tumbas de piedra cubiertas por la niebla',
+  'Un sendero cubierto de maleza que se une a un camino más ancho',
+  'Cruce de túneles con muros húmedos y una telaraña',
+  'Un cuervo negro sobre la rama alta de un viejo roble',
+  'Agua blanca que cae sobre rocas cubiertas de musgo',
+  'Un rastrillo bajado al fondo de un pasaje subterráneo',
+  'Tejas sueltas junto a un nido al borde de una azotea',
+  'Una esquina de la alfombra levantada sobre tablas polvorientas',
+  'Una piedra entre hojas revueltas al borde de un sendero'
 ];
 const branches = {
   274: 'Una raíz al descubierto y un bastón roto en un camino polvoriento',
   277: 'Una mochila junto a un bastón partido al pie de la pendiente',
+  285: 'Un fragmento de mármol entre polvo y escombros',
   316: 'Un bastón intacto junto al sendero y una cumbre a lo lejos',
   338: 'Una mochila y un bastón intacto visibles cuesta arriba',
   339: 'Fragmentos de cristal sobre el mostrador frente a un biombo'
 };
 const speakers = { 82: 'Príncipe', 88: 'Soldado' };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
-  '86', '88', '90', '95']);
+  '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109']);
 
 export function sceneProduction(bookId, section) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;

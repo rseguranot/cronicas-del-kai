@@ -102,8 +102,24 @@ const scenes = [
   { id: 93, air: .27, ripple: .02, ticks: .04, base: 82.41, notes: [0, 1, 6, 3], effect: 'collapse' },
   { id: 94, air: .09, ripple: .009, ticks: .029, base: 146.83, notes: [0, 4, 7, 2], effect: 'coins', times: [.32, .39, .47, .59, .73, .85, 1.37] },
   { id: 95, air: .31, ripple: .057, ticks: .022, base: 164.81, notes: [0, 2, 5, 9] },
+  { id: 96, air: .21, ripple: .072, ticks: .023, base: 98, notes: [0, 1, 5, 8], effect: 'forest-calls' },
+  { id: 97, air: .46, ripple: .55, ticks: .023, base: 87.31, notes: [0, 6, 3, 7], effect: 'bridge-clamor' },
+  { id: 98, air: .19, ripple: .011, ticks: .031, base: 146.83, notes: [0, 7, 9, 12], effect: 'gate-bell' },
+  { id: 99, air: .66, ripple: .006, ticks: .018, base: 103.83, notes: [0, 1, 6, 8], effect: 'ditch' },
+  { id: 100, air: .1, ripple: .068, ticks: .038, base: 82.41, notes: [0, 3, 10, 7], effect: 'hum' },
+  { id: 101, air: .21, ripple: .008, ticks: .012, base: 110, notes: [0, 1, 5, 3], musicLevel: .47 },
+  { id: 102, air: .23, ripple: .017, ticks: .016, base: 73.42, notes: [0, 3, 6, 2], musicLevel: .62 },
+  { id: 103, air: .38, ripple: .024, ticks: .023, base: 164.81, notes: [0, 2, 7, 5] },
+  { id: 104, air: .055, ripple: .13, ticks: .065, base: 92.5, notes: [0, 1, 8, 5] },
+  { id: 105, air: .23, ripple: .014, ticks: .019, base: 155.56, notes: [0, 5, 9, 7], musicLevel: .63 },
+  { id: 106, air: .31, ripple: .91, ticks: .084, base: 130.81, notes: [0, 2, 7, 12] },
+  { id: 107, air: .16, ripple: .071, ticks: .033, base: 82.41, notes: [0, 6, 7, 1], effect: 'grille' },
+  { id: 108, air: .51, ripple: .01, ticks: .024, base: 73.42, notes: [0, 3, 1, 0], effect: 'roof-collapse', musicLevel: .38 },
+  { id: 109, air: .07, ripple: .01, ticks: .024, base: 164.81, notes: [0, 4, 7, 9], musicLevel: .51 },
+  { id: 110, air: .39, ripple: .011, ticks: .024, base: 123.47, notes: [0, 5, 8, 3], effect: 'stone-miss' },
   { id: 274, air: .42, ripple: .018, ticks: .031, base: 98, notes: [0, 2, 5, 3], effect: 'tumble', times: [.27, .4, .81, 1.31, 1.56] },
   { id: 277, air: .46, ripple: .01, ticks: .022, base: 98, notes: [0, 2, 5, 3], effect: 'cloth', times: [.38, 1.06] },
+  { id: 285, air: .26, ripple: .013, ticks: .021, base: 103.83, notes: [0, 3, 7, 5], effect: 'marble-impact' },
   { id: 316, air: .36, ripple: .012, ticks: .027, base: 110, notes: [0, 5, 7, 9], effect: 'branch', times: [.19, .32, .81, 1.18, 1.31] },
   { id: 338, air: .61, ripple: .014, ticks: .034, base: 110, notes: [0, 5, 7, 2], effect: 'scree' },
   { id: 339, air: .09, ripple: .016, ticks: .028, base: 123.47, notes: [0, 1, 6, 8], effect: 'glass' }
@@ -174,6 +190,47 @@ function score(scene) {
 
 function foley(scene) {
   const random = noise(4117 + scene.id * 513);
+  if (['bridge-clamor', 'gate-bell', 'grille', 'roof-collapse', 'stone-miss', 'marble-impact'].includes(scene.effect)) {
+    let low = 0;
+    let mid = 0;
+    return t => {
+      const sample = random();
+      low += (sample - low) * .043;
+      mid += (sample - mid) * .19;
+      const grit = mid - low;
+      const puff = (at, width) => Math.exp(-(((t - at) / width) ** 2));
+      const hit = (at, pitch, decay, metal = 0) => {
+        const age = t - at;
+        if (age <= 0) return 0;
+        return Math.min(1, age * 195) * Math.exp(-decay * age) *
+          (.4 * Math.sin(tau * pitch * age) + .56 * grit +
+            metal * (.24 * Math.sin(tau * pitch * 2.76 * age) + .11 * Math.sin(tau * pitch * 4.044 * age)));
+      };
+      switch (scene.effect) {
+        case 'bridge-clamor':
+          return (.31 * low + .2 * grit) * puff(1.08, .58) + .28 * hit(.37, 389, 18, 1) +
+            .215 * hit(.77, 631, 23, 1) + .18 * hit(1.53, 281, 14, 1);
+        case 'gate-bell':
+          return .38 * hit(.21, 468, 2.3, 1) + .17 * hit(.86, 125, 8) +
+            .26 * low * puff(1.29, .33) + .26 * hit(1.79, 89, 16);
+        case 'grille':
+          return .45 * grit * puff(.92, .31) + .17 * hit(.43, 211, 17, 1) +
+            .24 * hit(.72, 332, 14, 1) + .69 * hit(1.22, 79, 12, .35);
+        case 'roof-collapse': {
+          const chirps = [.28, .39, .56].reduce((sum, at) => sum +
+            .068 * puff(at, .036) * Math.sin(tau * (2570 * t + 406 * t * t)), 0);
+          return chirps + .39 * hit(.81, 202, 15) + .51 * hit(.94, 90, 10) +
+            .32 * hit(1.14, 126, 13) + .49 * grit * puff(1.1, .33);
+        }
+        case 'stone-miss':
+          return .34 * (sample - mid) * puff(.44, .095) + .26 * grit * puff(.78, .13) +
+            .14 * hit(1.43, 147, 25) + .096 * hit(1.63, 91, 21);
+        default:
+          return .68 * hit(.51, 62, 10) + .29 * hit(.55, 105, 18) +
+            .43 * grit * puff(.65, .23) + .15 * hit(1.12, 93, 22);
+      }
+    };
+  }
   if (['ditch', 'granite-door', 'small-bark', 'collapse'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
