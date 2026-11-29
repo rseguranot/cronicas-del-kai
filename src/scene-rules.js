@@ -144,6 +144,16 @@ export function sceneForRun(book, run) {
   if (isCaldero(book)) return calderoScene(run, scene);
   if (book.id === 'ls-5' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '30' && destinations === '62,152,124') {
+      return { ...scene, choices: (run.disciplines?.length ?? 0) >= 7 ?
+        [{ to: '62', label: 'Evaluar el riesgo con tu rango de Guardián' }] : scene.choices.slice(1) };
+    }
+    if (run.scene === '156' && destinations === '8,98') {
+      const senses = [/^poder mental sobre la materia$/iu, /^sexto sentido$/iu];
+      const canSenseCode = senses.every(pattern => run.disciplines?.some(name => pattern.test(name.trim())));
+      return { ...scene, choices: canSenseCode ? [{ to: '8', label: 'Percibir la combinación con tus dos disciplinas' }] :
+        [{ to: '98', label: 'Apartarte de la puerta' }] };
+    }
     if (run.scene === '95' && destinations === '184,56') {
       const hasPower = run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim()));
       return { ...scene, choices: hasPower ? [{ to: '184', label: 'Distraer a los guardias con Poder Mental sobre la Materia' }] :
@@ -892,14 +902,29 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.desiertoInjuryTurn !== run.turn) {
-    const injury = { 22: 8, 50: 2 }[run.scene];
-    if (injury && sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos de resistencia`, 'iu'))) {
-      return { ...run, endurance: Math.max(0, run.endurance - injury), desiertoInjuryTurn: run.turn };
+    const injury = {
+      8: [2, /te cuesta 2 puntos de resistencia/iu],
+      22: [8, /pierdes 8 puntos de resistencia/iu],
+      34: [1, /resta 1 punto de tu resistencia/iu],
+      38: [1, /pierdes 1 punto de resistencia/iu],
+      50: [2, /pierdes 2 puntos de resistencia/iu],
+      159: [2, /pierdes 2 puntos de resistencia/iu]
+    }[run.scene];
+    if (injury && sectionContains(book, run.scene, injury[1])) {
+      return { ...run, endurance: Math.max(0, run.endurance - injury[0]), desiertoInjuryTurn: run.turn };
     }
   }
-  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '18' &&
-      sectionContains(book, '18', /tu vida y tu esperanza de salvar a tu pa[ií]s/iu)) {
-    return { ...run, endurance: 0 };
+  if (book.id === 'ls-5' && book.mode === 'manual') {
+    if (run.scene === '18' && sectionContains(book, '18', /tu vida y tu esperanza de salvar a tu pa[ií]s/iu) ||
+        run.scene === '5' && sectionContains(book, '5', /tu fuga y tu vida acaban aqu[ií]/iu)) {
+      return { ...run, endurance: 0 };
+    }
+    if (run.scene === '83' && sectionContains(book, '83', /el n[uú]mero rese[ñn]ado junto a ella es el 67/iu)) {
+      return { ...run, desiertoBronzeCode: 67 };
+    }
+    if (run.scene === '124' && sectionContains(book, '124', /te desarman y te llevan/iu)) {
+      return { ...run, inventory: run.inventory.filter(item => !isWeapon(item) && !/^sommerswerd$/iu.test(item.trim())) };
+    }
   }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '93' && run.endurance &&
       run.desiertoRecoveryTurn !== run.turn && sectionContains(book, '93', /suma 1 punto a tu resistencia/iu)) {

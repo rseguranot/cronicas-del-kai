@@ -820,6 +820,23 @@ const abismoFinds = {
 };
 
 const desiertoFinds = {
+  35: { matches: /descubres seis mazas/iu, items: [
+    { id: 'desierto:35:maza', label: 'Guardar la Maza enjoyada', item: 'Maza enjoyada', special: true, unique: true },
+    { id: 'desierto:35:llave', label: 'Guardar la Llave de Cobre', item: 'Llave de Cobre', special: true, unique: true }
+  ] },
+  52: { matches: /registras su ropa, descubriendo/iu, items: [
+    { id: 'desierto:52:coronas', gold: 4, goldLimit: 50 },
+    { id: 'desierto:52:llaves', label: 'Guardar las Llaves de Carcelero', item: 'Llaves de Carcelero', special: true, unique: true },
+    { id: 'desierto:52:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true },
+    { id: 'desierto:52:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true }
+  ] },
+  67: { matches: /descubres una estaca apoyada/iu, items: [
+    { id: 'desierto:67:estaca', label: 'Guardar la Estaca', item: 'Estaca', weapon: true }
+  ] },
+  111: { matches: /descubres 3 coronas de oro y una llave de cobre/iu, items: [
+    { id: 'desierto:111:coronas', gold: 3, goldLimit: 50 },
+    { id: 'desierto:111:llave', label: 'Guardar la Llave de Cobre', item: 'Llave de Cobre', special: true, unique: true }
+  ] },
   27: { matches: /poci[oó]n de laumspur.+5 coronas/iu,
     items: [{ id: 'desierto:27:laumspur', label: 'Comprar Poción de Laumspur · 5 coronas', item: 'Poción de Laumspur', gold: -5, slots: 1, duplicate: true, repeatable: true }] },
   56: { matches: /el estuche contiene un jakan/iu,

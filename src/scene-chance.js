@@ -140,6 +140,20 @@ export function scriptedChance(book, run) {
     return { kind: 'maaken-ramp', buttons: [{ bonus, label: bonus ? 'Descender con Camuflaje · +4' : 'Bajar por la rampa' }],
       check: { threshold: 8, outcomes: ['Los guardias te ven en la rampa', 'Pasas sin que te vean'] } };
   }
+  if (book.id === 'ls-5' && run.scene === '152' && choices.map(choice => choice.to).join(',') === '5,38,87' &&
+      scene.text.some(text => /rango de kai de sabio, suma otros 2/iu.test(text))) {
+    const bonus = (knows(run, /^caza$/iu) ? 2 : 0) + ((run.disciplines?.length ?? 0) >= 9 ? 2 : 0);
+    return { kind: 'desierto-ledge', buttons: [{ bonus, label: 'Rodear la torre por el saledizo' + (bonus ? ' · +' + bonus : '') }],
+      check: { threshold: 3, upperThreshold: 9, outcomes: ['Cede el saledizo', 'Te aferras al reborde', 'Llegas a las ventanas abiertas'] } };
+  }
+  if (book.id === 'ls-5' && (run.scene === '11' && choices.map(choice => choice.to).join(',') === '167,190' ||
+      run.scene === '146' && choices.map(choice => choice.to).join(',') === '44,190') &&
+      scene.text.some(text => /disciplina de camuflaje o caza, resta 2/iu.test(text))) {
+    const bonus = knows(run, /^(?:camuflaje|caza)$/iu) ? -2 : 0;
+    const end = run.scene === '11' ? 'norte' : 'oeste';
+    return { kind: 'desierto-forge', buttons: [{ bonus, label: 'Cruzar hacia la puerta ' + end + (bonus ? ' · −2' : '') }],
+      check: { threshold: 3, reverse: true, outcomes: ['Alcanzas la puerta sin ser visto', 'El armero te descubre'] } };
+  }
   if (book.id === 'ls-5' && run.scene === '48' && choices.map(choice => choice.to).join(',') === '34,80' &&
       scene.text.some(text => /rango del kai de guardi[aá]n.*suma 3/iu.test(text))) {
     const bonus = (run.disciplines?.length ?? 0) >= 7 ? 3 : 0;
@@ -381,7 +395,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock',
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
     'torgar-dagger'].includes(rule.kind)) {
     const result = raw + bonus;

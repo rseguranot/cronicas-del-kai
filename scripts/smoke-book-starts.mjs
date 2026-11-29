@@ -461,7 +461,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           const { sceneProduction } = await import('./src/scene-production.js');
           const assets = [1, 4, 7, 9, 12, 14, 20, 22, 28, 36, 39, 42, 45, 50, 56, 59, 63, 65, 69, 75, 78, 82, 85, 91, 95,
             102, 104, 107, 117, 120, 125, 134, 138, 142, 150, 153, 161, 163, 165, 169, 176, 180, 191, 193, 199,
-            18, 26, 48, 93, 115, 122, 127, 132, 136, 144, 155, 174, 178, 182, 184, 186].flatMap(id => {
+            18, 26, 48, 93, 115, 122, 127, 132, 136, 144, 155, 174, 178, 182, 184, 186,
+            5, 8, 11, 30, 34, 35, 38, 44, 52, 58, 62, 67, 74, 76, 80, 83, 87, 97, 98, 105, 111,
+            124, 140, 146, 152, 156, 158, 159, 167, 181, 190, 194, 195].flatMap(id => {
             const { image, ambient, music, effect, dialogue } = sceneProduction('ls-5', String(id));
             return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
           });
@@ -469,7 +471,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           const recorded = Boolean(sceneProduction('ls-5', '186').dialogue[0].voice);
           return { count: responses.filter(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type'))).length, recorded };
         });
-        assert.equal(checked.count, checked.recorded ? 245 : 244);
+        assert.equal(checked.count, checked.recorded ? 377 : 376);
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');
           await save('runs', id, { ...captive, scene: '148', turn: captive.turn + 1, inventory: ['Llave de cobre'], gold: 2, dialogueStep: 0 });
@@ -515,6 +517,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await scene(22).locator('.choice').click();
         await scene(63).locator('.choice').filter({ hasText: /registrar/iu }).click();
         await button('Guardar las Llaves de Carcelero').click();
+        await button('Guardar las Llaves de Carcelero').waitFor({ state: 'detached' });
         const withKeys = await getRun(book.id);
         assert.equal(withKeys.endurance, 8);
         assert.ok(withKeys.inventory.includes('Llaves de Carcelero'));
@@ -562,7 +565,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await chooseDesierto(/asomarte por la ventana/iu, 155);
         await nextDesierto(155, 182);
         await button('Guardar la Lanza').click();
+        await button('Guardar la Lanza').waitFor({ state: 'detached' });
         await button('Guardar el Espadón').click();
+        await button('Guardar el Espadón').waitFor({ state: 'detached' });
         assert.deepEqual((await getRun(book.id)).inventory, ['Lanza', 'Espadón']);
 
         await resumeDesierto('150', ['Camuflaje'], { inventory: ['Llaves de Carcelero'] });
@@ -591,6 +596,64 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await resumeDesierto('136', [], { inventory: ['Espada'] });
         await chooseDesierto(/atacar al guardia/iu, 178);
         await button('Tirar para el próximo asalto').waitFor();
+
+        const sage = ['Poder mental sobre la materia', 'Camuflaje', 'Caza', 'Sexto sentido',
+          'Curación', 'Rastreo', 'Afinidad animal', 'Ataque psíquico', 'Defensa psíquica'];
+        await resumeDesierto('30', sage);
+        await chooseDesierto(/rango de guardi[aá]n/iu, 62);
+        await nextDesierto(62, 152);
+        await page.evaluate(() => { Math.random = () => .41; });
+        await button('Rodear la torre por el saledizo · +4').click();
+        await scene(38).waitFor();
+        assert.equal((await getRun(book.id)).endurance, 17);
+        await nextDesierto(38, 87);
+
+        await resumeDesierto('152', []);
+        await page.evaluate(() => { Math.random = () => .21; });
+        await button('Rodear la torre por el saledizo').click();
+        await scene(5).waitFor();
+        assert.equal((await getRun(book.id)).endurance, 0);
+
+        await resumeDesierto('140', []);
+        await chooseDesierto(/abrir el libro/iu, 83);
+        await button('Ficha').click();
+        await page.getByText('Puerta de Bronce · 67', { exact: true }).waitFor();
+        await button('Cerrar', page.getByRole('dialog')).click();
+        await nextDesierto(83, 181);
+
+        const bronze = async (input, section) => {
+          await resumeDesierto('58', []);
+          await button('Resolver acertijo').click();
+          await page.getByLabel('Tu resultado').fill(input);
+          await button('Aplicar respuesta', page.getByRole('dialog')).click();
+          await scene(section).waitFor();
+        };
+        await bronze('67', 67);
+        await assertOriginalSceneMedia('ls-5', 67);
+        await bronze('76', 98);
+
+        await resumeDesierto('195', ['Camuflaje']);
+        await chooseDesierto(/puerta oeste/iu, 146);
+        await page.evaluate(() => { Math.random = () => .41; });
+        await button('Cruzar hacia la puerta oeste · −2').click();
+        await scene(44).waitFor();
+        assert.equal((await getRun(book.id)).last.success, true);
+
+        await resumeDesierto('195', ['Caza'], { inventory: ['Espada'] });
+        await chooseDesierto(/puerta norte/iu, 11);
+        await page.evaluate(() => { Math.random = () => .51; });
+        await button('Cruzar hacia la puerta norte · −2').click();
+        await scene(190).waitFor();
+        await button('Tirar para el próximo asalto').waitFor();
+
+        await resumeDesierto('52', [], { gold: 3, inventory: [] });
+        await button('Guardar las Llaves de Carcelero').click();
+        await button('Guardar las Llaves de Carcelero').waitFor({ state: 'detached' });
+        await button('Recoger 4 coronas').click();
+        await button('Recoger 4 coronas').waitFor({ state: 'detached' });
+        assert.ok((await getRun(book.id)).inventory.includes('Llaves de Carcelero'));
+        assert.equal((await getRun(book.id)).gold, 7);
+        await nextDesierto(52, 140);
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

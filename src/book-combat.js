@@ -122,6 +122,11 @@ const torgarEncounters = {
 };
 
 const desiertoEncounters = {
+  159: { names: ['Guardia de la Armería'], victories: ['52'], unarmedPenalty: 4,
+    openingPenalty: 2, openingPenaltyRounds: 3, openingPenaltyLabel: 'Caída por la escalera' },
+  190: { names: ['Armero con Puño de Acero'], victories: ['111'], skillPenalty: 2,
+    penaltyLabel: 'Calor de la fragua', unarmedPenalty: 6 },
+  194: { names: ['Yas'], victories: ['35'], unarmedPenalty: 4, psychicPenalty: 3, psychicPenaltyStart: 0 },
   178: { names: ['Guardián de la Armería'], victories: ['52', '140'], unarmedPenalty: 4 },
   4: { names: ['Carcelero de Palacio'], victories: ['165', '180'], enemyFreeRounds: 1,
     enemyFreeRoundsLabel: 'En el primer asalto solo puedes parar los golpes del carcelero.',
