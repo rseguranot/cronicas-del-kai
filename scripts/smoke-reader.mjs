@@ -125,20 +125,22 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.evaluate(async () => {
       const { load, save } = await import('./src/storage.js');
       const prior = await load('runs', 'ls-1');
-      await save('runs', 'ls-1', { ...prior, scene: '11', turn: prior.turn + 1, heard: [] });
+      await save('runs', 'ls-1', { ...prior, scene: '30', turn: prior.turn + 1, heard: [] });
     });
     await page.reload();
     await button('Continuar').click();
-    await page.locator('[data-scene="11"] .scene-art img').evaluate(image => image.decode());
+    const originalImage = page.locator('[data-scene="30"] .scene-art img');
+    await originalImage.evaluate(image => image.decode());
+    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/30\.jpg$/);
     const range = await page.evaluate(async () => {
-      const response = await fetch('./media/scenes/ls-1/11-effect.wav', { headers: { Range: 'bytes=0-31' } });
+      const response = await fetch('./media/scenes/ls-1/30-effect.wav', { headers: { Range: 'bytes=0-31' } });
       return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength];
     });
     assert.equal(range[0], 206);
     assert.match(range[1], /^bytes 0-31\//);
     assert.equal(range[2], 32);
     await button('Activar sonido').click();
-    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/11-${track}.wav`)));
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/30-${track}.wav`)));
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

@@ -26,7 +26,22 @@ const scenes = [
   { id: 17, air: .78, ripple: .007, ticks: .015, base: 98, notes: [0, 6, 5, 1], effect: 'wings' },
   { id: 18, air: .20, ripple: .46, ticks: .035, base: 116.54, notes: [0, 2, 8, 5], effect: 'march' },
   { id: 19, air: .51, ripple: .016, ticks: .019, base: 123.47, notes: [0, 3, 6, 10] },
-  { id: 20, air: .12, ripple: .01, ticks: .04, base: 164.81, notes: [0, 4, 7, 2] }
+  { id: 20, air: .12, ripple: .01, ticks: .04, base: 164.81, notes: [0, 4, 7, 2] },
+  { id: 21, air: .29, ripple: .62, ticks: .055, base: 110, notes: [0, 3, 8, 5], effect: 'ford', times: [.27, .82, 1.11, 1.73] },
+  { id: 22, air: .43, ripple: .02, ticks: .015, base: 123.47, notes: [0, 1, 7, 3], effect: 'snap', times: [.67, .79, .97] },
+  { id: 23, air: .11, ripple: .07, ticks: .025, base: 92.5, notes: [0, 1, 5, 8] },
+  { id: 24, air: .6, ripple: .018, ticks: .045, base: 130.81, notes: [0, 2, 7, 5], effect: 'carriage' },
+  { id: 25, air: .36, ripple: .02, ticks: .04, base: 146.83, notes: [0, 7, 3, 12], effect: 'tiles', times: [.25, .35, .49, .74, 1.02] },
+  { id: 26, air: .13, ripple: .07, ticks: .032, base: 98, notes: [0, 2, 6, 9] },
+  { id: 27, air: .19, ripple: .027, ticks: .03, base: 138.59, notes: [0, 3, 7, 6], effect: 'murmur' },
+  { id: 28, air: .31, ripple: .025, ticks: .017, base: 174.61, notes: [0, 4, 7, 9] },
+  { id: 29, air: .65, ripple: .58, ticks: .022, base: 82.41, notes: [0, 1, 6, 8], effect: 'howl' },
+  { id: 30, air: .38, ripple: .014, ticks: .057, base: 103.83, notes: [0, 2, 7, 1], effect: 'wagon' },
+  { id: 31, air: .23, ripple: .032, ticks: .033, base: 146.83, notes: [0, 5, 3, 7] },
+  { id: 32, air: .49, ripple: .01, ticks: .019, base: 116.54, notes: [0, 5, 6, 10] },
+  { id: 33, air: .08, ripple: .023, ticks: .029, base: 155.56, notes: [0, 7, 10, 2], effect: 'coins', times: [.53, .68, .93, 1.07] },
+  { id: 34, air: .71, ripple: .01, ticks: .023, base: 87.31, notes: [0, 6, 1, 8], effect: 'howl' },
+  { id: 35, air: .37, ripple: .022, ticks: .026, base: 164.81, notes: [0, 3, 9, 7] }
 ];
 
 function noise(seed) {
@@ -111,7 +126,18 @@ function foley(scene) {
       return swell * (.24 * Math.sin(pitch) + .17 * Math.sin(pitch * 2) + .5 * throat);
     };
   }
-  if (['stable', 'carriage', 'wings', 'march'].includes(scene.effect)) {
+  if (scene.effect === 'howl') {
+    let breath = 0;
+    const high = scene.id === 29 ? 254 : 306;
+    return t => {
+      breath += (random() - breath) * .035;
+      const age = Math.max(0, t - .17);
+      const sweep = tau * (high * age - 54 * age ** 2 + .09 * Math.sin(tau * (6.3 + scene.id / 100) * age));
+      const envelope = Math.min(1, age * 4) * Math.exp(-1.73 * age);
+      return envelope * (.23 * Math.sin(sweep) + .11 * Math.sin(sweep * 1.67) + .38 * breath);
+    };
+  }
+  if (['stable', 'carriage', 'wings', 'march', 'murmur', 'wagon'].includes(scene.effect)) {
     let low = 0;
     return t => {
       const sample = random();
@@ -127,12 +153,19 @@ function foley(scene) {
             (sample - low) * (.105 * puff(.72, .11) + .086 * puff(1.01, .14)) + .17 * knock(.47, 103, 19);
         case 'carriage': {
           const murmur = puff(.92, .27) * (.55 + .45 * Math.sin(tau * 3.9 * t)) * Math.sin(tau * (131 * t + .3 * Math.sin(tau * 1.1 * t)));
+          if (scene.id === 24) return .26 * knock(.19, 75, 13) + .24 * knock(.54, 118, 15) + .1 * puff(1.09, .29) * (sample - low);
           return .53 * knock(.18, 94, 20) + .07 * murmur + .18 * knock(1.53, 198, 15) +
             .078 * puff(1.73, .14) * Math.sin(tau * (506 * t - 60 * t * t));
         }
         case 'wings':
           return [.31, .82, 1.39, 1.87].reduce((sum, at, index) =>
             sum + puff(at, .115 + index * .009) * (.85 * low + .095 * (sample - low)) * (1 - index * .12), 0);
+        case 'murmur':
+          return .12 * puff(.76, .37) * (low + .31 * Math.sin(tau * (108 * t + .54 * Math.sin(tau * 1.3 * t)))) +
+            .09 * puff(1.48, .24) * (low + .25 * Math.sin(tau * (128 * t + .33 * Math.sin(tau * 1.9 * t))));
+        case 'wagon':
+          return (.27 * puff(.3, .114) + .21 * puff(.63, .14)) * (low + .19 * sample) +
+            .45 * knock(1.22, 104, 16) + .33 * knock(1.30, 317, 19) + .25 * knock(1.52, 83, 11);
         default:
           return [.32, .63, 1.01, 1.29, 1.66].reduce((sum, at, index) =>
             sum + (.13 - index * .017) * knock(at, 73 + index * 2, 11) + .03 * low * puff(at + .1, .15), 0);
@@ -140,7 +173,8 @@ function foley(scene) {
     };
   }
   const colors = { embers: [620, 29, .45], branch: [193, 19, .32], stone: [102, 10, .22], wood: [172, 7, .18],
-    ford: [412, 14, .6], gallop: [74, 15, .21], crowd: [88, 23, .28] };
+    ford: [412, 14, .6], gallop: [74, 15, .21], crowd: [88, 23, .28], snap: [458, 41, .39],
+    tiles: [205, 20, .33], coins: [1820, 18, .055] };
   const [tone, decay, grain] = colors[scene.effect];
   let smooth = 0;
   return t => {

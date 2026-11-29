@@ -18,9 +18,24 @@ const pilot = [
   'Hojas y hierba sacudidas por el viento en una ladera',
   'Un lago al amanecer visto desde los juncos de la orilla',
   'Zarzas carmesí con espinas junto al sendero del bosque',
-  'Una taza sobre la mesa de una cabaña desocupada'
+  'Una taza sobre la mesa de una cabaña desocupada',
+  'Un sendero que se pierde entre las aguas someras de un pantano',
+  'Un camino antiguo con huellas recientes en el polvo',
+  'Una gran puerta oscura entre dos velas al pie de las escaleras',
+  'Una cortina levantada por el viento en la ventana de un carruaje',
+  'Tejados de teja sobre una calle estrecha con un portón al fondo',
+  'Un corredor de piedra con luz verde más allá del recodo',
+  'Un tronco caído que atraviesa el sendero entre helechos',
+  'Dos caminos de tierra que se cruzan bajo árboles altos',
+  'Una orilla de juncos inclinados por el viento junto a un lago oscuro',
+  'Una rueda rota en el surco de un camino de tierra',
+  'Una manta de lana junto a un sendero que se interna en el bosque',
+  'Un sendero forestal que desciende hacia una pradera abierta',
+  'Una bolsa de tela en una grieta polvorienta de la cueva',
+  'Una ladera ventosa bajo un resplandor rojo entre las nubes',
+  'Una abertura estrecha entre zarzas y helechos junto a la senda'
 ];
-const withoutEffect = new Set(['8', '10', '13', '15', '19', '20']);
+const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35']);
 
 export function sceneProduction(bookId, section) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;
