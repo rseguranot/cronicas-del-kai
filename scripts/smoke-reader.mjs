@@ -10,7 +10,8 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const newestBatch = Array.from({ length: 15 }, (_, index) => sceneProduction('ls-1', String(36 + index)))
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 51 + index), 277, 338, 339];
+const newestBatch = batchSections.map(section => sceneProduction('ls-1', String(section)))
   .flatMap(({ image, ambient, music, effect }) => [image, ambient, music, effect].filter(Boolean));
 const assetHashes = await Promise.all(newestBatch.map(async path =>
   [path, createHash('sha256').update(await readFile(`dist/${path}`)).digest('hex')]));
@@ -137,25 +138,49 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await chooser.setFiles({ name: 'partida.json', mimeType: 'application/json', buffer: await readFile(file) });
     await button('Restaurar').click();
     await page.locator('[data-scene="85"]').waitFor();
-    await page.evaluate(async () => {
-      const { load, save } = await import('./src/storage.js');
-      const prior = await load('runs', 'ls-1');
-      await save('runs', 'ls-1', { ...prior, scene: '36', turn: prior.turn + 1, heard: [] });
-    });
-    await page.reload();
-    await button('Continuar').click();
-    const originalImage = page.locator('[data-scene="36"] .scene-art img');
+    const resumeScene = async scene => {
+      await page.evaluate(async id => {
+        const { load, save } = await import('./src/storage.js');
+        const prior = await load('runs', 'ls-1');
+        await save('runs', 'ls-1', { ...prior, scene: id, turn: prior.turn + 1, heard: [], dialogueStep: 0 });
+      }, String(scene));
+      await page.reload();
+      await button('Continuar').click();
+      await page.locator(`[data-scene="${scene}"]`).waitFor();
+    };
+    for (const [origin, random, destination] of [[44, 0, 277], [44, .99, 338], [49, 0, 339], [49, .99, 60]]) {
+      await resumeScene(origin);
+      await page.evaluate(value => { Math.random = () => value; }, random);
+      await button('Tirar y continuar').click();
+      const branchImage = page.locator(`[data-scene="${destination}"] .scene-art img`);
+      await branchImage.evaluate(image => image.decode());
+      assert.ok((await branchImage.getAttribute('src')).endsWith(`/ls-1/${destination}.jpg`));
+    }
+    await resumeScene(52);
+    await button('Ficha').click();
+    const sheetDisciplines = page.getByLabel('Disciplinas (separadas por comas)');
+    await sheetDisciplines.fill('Afinidad animal');
+    await button('Guardar ficha').click();
+    await page.locator('.choice').filter({ hasText: /Afinidad animal/i }).waitFor();
+    assert.equal(await page.locator('.choice').filter({ hasText: /trepar al tronco/i }).count(), 0);
+    await button('Ficha').click();
+    await sheetDisciplines.fill('');
+    await button('Guardar ficha').click();
+    await page.locator('.choice').filter({ hasText: /trepar al tronco/i }).waitFor();
+    assert.equal(await page.locator('.choice').filter({ hasText: /Afinidad animal/i }).count(), 0);
+    await resumeScene(56);
+    const originalImage = page.locator('[data-scene="56"] .scene-art img');
     await originalImage.evaluate(image => image.decode());
-    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/36\.jpg$/);
+    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/56\.jpg$/);
     const range = await page.evaluate(async () => {
-      const response = await fetch('./media/scenes/ls-1/36-effect.wav', { headers: { Range: 'bytes=0-31' } });
+      const response = await fetch('./media/scenes/ls-1/56-effect.wav', { headers: { Range: 'bytes=0-31' } });
       return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength];
     });
     assert.equal(range[0], 206);
     assert.match(range[1], /^bytes 0-31\//);
     assert.equal(range[2], 32);
     await button('Activar sonido').click();
-    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/36-${track}.wav`)));
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/56-${track}.wav`)));
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

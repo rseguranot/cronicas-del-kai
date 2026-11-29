@@ -29,6 +29,15 @@ test('evalúa combinaciones de disciplinas y de objetos en la ficha', () => {
   assert.deepEqual(available(['Salvoconducto blanco'], ['Camuflaje', 'Caza']), [0, 1]);
 });
 
+test('la alternativa abreviada solo está disponible cuando falta el requisito anterior', () => {
+  const choices = [{ label: 'Si posees la disciplina de Afinidad animal, pasa al 225.' },
+    { label: 'Si no, debes trepar al tronco. Pasa al 250.' }];
+  const labels = disciplines => readerChoices(choices, { disciplines, inventory: [] }, ['Afinidad animal'])
+    .filter(choice => choice.available).map(choice => choice.label);
+  assert.deepEqual(labels(['Afinidad animal']), ['Usar Afinidad animal']);
+  assert.deepEqual(labels([]), ['Debes trepar al tronco']);
+});
+
 test('mantiene las rutas voluntarias y filtra requisitos reconocidos en la ficha', () => {
   const choices = [
     { label: 'Si posees la disciplina de Escalada, pasa al 4.' },

@@ -12,7 +12,7 @@ const sourceDir = resolve(process.argv[2] ?? join(root, '.private/books'));
 const destination = resolve(process.argv[3] ?? join(root, '.private/scene-audit'));
 const routeKinds = ['linked', 'linked-special', 'manual', 'ending', 'unlinked'];
 const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech',
-  'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'automaticRoll', 'assistedRoll',
+  'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'automaticRoll', 'assistedRoll', 'automaticOutcomesWithOriginalMedia',
   'originalArt', 'originalAudio', 'originalMedia', 'pendingOriginalMedia', 'filteredWithEmptySheet', 'visiblePageDirections', ...routeKinds];
 const seenAssets = new Set();
 
@@ -66,6 +66,7 @@ try {
         const navigation = routeStatus(scene);
         const targets = routeTargets(scene);
         const rule = tableRule(scene);
+        const missingOutcomeMedia = rule?.routes ? targets.filter(target => !sceneProduction(book.id, target)) : null;
         const effectRequired = production ? Boolean(production.effect) : !profile.quiet && profile.signals.length > 0;
         const initial = readerChoices(scene.choices ?? [], { inventory: [], disciplines: [], gold: 0, endurance: 20 }, guide.names);
         const visiblePageDirections = [...initial.map(choice => choice.label), ...scene.text.map(readingParagraph)]
@@ -79,7 +80,8 @@ try {
           production: { image: production?.image ?? null, ambience: production?.ambient ?? null, music: production?.music ?? null, effect: production?.effect ?? null,
             effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null },
           dialogue: { turns: dialogue, reported, voice: dialogue ? 'local-device' : null },
-          navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: rule ? (rule.routes ? 'automatic' : 'assisted') : null },
+          navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: rule ? (rule.routes ? 'automatic' : 'assisted') : null,
+            missingOutcomeMedia },
           decisions: { filteredWithEmptySheet: initial.filter(choice => !choice.available).length, visiblePageDirections },
           review: [
             !production?.image && 'arte-original-por-producir',
@@ -89,6 +91,7 @@ try {
             dialogue > 0 && 'voces-y-retratos',
             reported && 'habla-narrada',
             !profile.quiet && profile.signals.length > 2 && 'mezcla-de-efectos',
+            missingOutcomeMedia?.length > 0 && 'recursos-de-desenlaces-por-producir',
             !reached.has(id) && 'acceso-fuera-del-grafo',
             navigation === 'unlinked' && 'salida-por-verificar'
           ].filter(Boolean)
@@ -119,6 +122,7 @@ try {
       stats.visiblePageDirections += entry.decisions.visiblePageDirections;
       stats.automaticRoll += Number(entry.navigation.roll === 'automatic');
       stats.assistedRoll += Number(entry.navigation.roll === 'assisted');
+      stats.automaticOutcomesWithOriginalMedia += Number(entry.navigation.missingOutcomeMedia?.length === 0);
       const produced = entry.production;
       const audioComplete = entry.sound.quiet || (produced.ambience && produced.music && (!produced.effectRequired || produced.effect));
       const mediaComplete = Boolean(produced.image && audioComplete);
@@ -140,7 +144,7 @@ try {
     console.log(`${slot.number} ${slot.title}: ${stats.sections} secciones; ${stats.effects} con efecto; ${stats.dialogue} con diálogo; ${stats.quiet} en silencio.`);
   }
   const totals = Object.fromEntries(counts.map(field => [field, volumes.reduce((sum, volume) => sum + volume.totals[field], 0)]));
-  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 5, method: 'inventario de producción original, preparación, decisiones y enlaces explícitos', totals, volumes }, null, 2) + '\n');
+  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 6, method: 'inventario de producción original, preparación, decisiones, enlaces explícitos y destinos de tiradas automáticas', totals, volumes }, null, 2) + '\n');
   console.log(JSON.stringify(totals));
 } finally {
   await browser?.close();

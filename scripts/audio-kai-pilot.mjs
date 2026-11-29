@@ -56,7 +56,25 @@ const scenes = [
   { id: 47, air: .82, ripple: .004, ticks: .022, base: 92.5, notes: [0, 8, 7, 1], effect: 'wings' },
   { id: 48, air: .17, ripple: .008, ticks: .011, base: 82.41, notes: [0, 1, 6, 10] },
   { id: 49, air: .11, ripple: .028, ticks: .047, base: 130.81, notes: [0, 1, 7, 8], effect: 'stone', times: [.7, .97, 1.27] },
-  { id: 50, air: .61, ripple: .006, ticks: .018, base: 87.31, notes: [0, 6, 2, 3], effect: 'distant-clamor' }
+  { id: 50, air: .61, ripple: .006, ticks: .018, base: 87.31, notes: [0, 6, 2, 3], effect: 'distant-clamor' },
+  { id: 51, air: .54, ripple: .48, ticks: .023, base: 103.83, notes: [0, 3, 7, 5], effect: 'distant-clamor' },
+  { id: 52, air: .19, ripple: .031, ticks: .018, base: 116.54, notes: [0, 1, 3, 8], effect: 'forest-calls' },
+  { id: 53, air: .31, ripple: .011, ticks: .02, base: 82.41, notes: [0, 3, 1, 0], effect: 'tumble', times: [.3, .47, .72, 1.27] },
+  { id: 54, air: .48, ripple: .008, ticks: .034, base: 92.5, notes: [0, 2, 6, 1], effect: 'tumble', times: [.13, .25, .81, 1.19, 1.36] },
+  { id: 55, air: .28, ripple: .018, ticks: .021, base: 130.81, notes: [0, 3, 8, 7], effect: 'tumble', times: [.34, .6, 1.33] },
+  { id: 56, air: .58, ripple: .02, ticks: .018, base: 146.83, notes: [0, 8, 7, 3], effect: 'caw' },
+  { id: 57, air: .08, ripple: .012, ticks: .019, base: 185, notes: [0, 4, 7, 9] },
+  { id: 58, air: .64, ripple: .009, ticks: .02, base: 98, notes: [0, 5, 8, 2], effect: 'howl' },
+  { id: 59, air: .08, ripple: .11, ticks: .081, base: 110, notes: [0, 5, 6, 9], effect: 'stone', times: [.29, .77, 1.27, 1.65] },
+  { id: 60, air: .04, ripple: .006, ticks: .005, base: 73.42, notes: [0, 1, 3, 2], musicLevel: .22 },
+  { id: 61, air: .43, ripple: .72, ticks: .031, base: 164.81, notes: [0, 4, 7, 12], effect: 'gate-cheers' },
+  { id: 62, air: .27, ripple: .017, ticks: .035, base: 155.56, notes: [0, 3, 5, 2], effect: 'coins', times: [.51, .57, .62, .79, 1.14, 1.29] },
+  { id: 63, air: .24, ripple: .019, ticks: .032, base: 123.47, notes: [0, 6, 7, 2], effect: 'rough-shout' },
+  { id: 64, air: .54, ripple: .014, ticks: .028, base: 110, notes: [0, 7, 6, 1], effect: 'caw-pack' },
+  { id: 65, air: .13, ripple: .018, ticks: .013, base: 87.31, notes: [0, 1, 6, 7], musicLevel: .53 },
+  { id: 277, air: .46, ripple: .01, ticks: .022, base: 98, notes: [0, 2, 5, 3], effect: 'cloth', times: [.38, 1.06] },
+  { id: 338, air: .61, ripple: .014, ticks: .034, base: 110, notes: [0, 5, 7, 2], effect: 'scree' },
+  { id: 339, air: .09, ripple: .016, ticks: .028, base: 123.47, notes: [0, 1, 6, 8], effect: 'glass' }
 ];
 
 function noise(seed) {
@@ -118,12 +136,54 @@ function score(scene) {
       const envelope = Math.min(1, age / .15) * Math.exp(-age * 1.04);
       return mix + ((Math.sin(tau * frequency * age) + .18 * Math.sin(tau * frequency * 2.003 * age)) * envelope * .16);
     }, 0);
-    return pad * (.8 + .2 * Math.cos(tau * t / 13)) + motif;
+    return (pad * (.8 + .2 * Math.cos(tau * t / 13)) + motif) * (scene.musicLevel ?? 1);
   };
 }
 
 function foley(scene) {
   const random = noise(4117 + scene.id * 513);
+  if (['forest-calls', 'caw', 'caw-pack', 'gate-cheers', 'rough-shout', 'glass'].includes(scene.effect)) {
+    let low = 0;
+    let mid = 0;
+    return t => {
+      const sample = random();
+      low += (sample - low) * .053;
+      mid += (sample - mid) * .25;
+      const breath = mid - low;
+      const pulse = (at, duration, pitch, bend, rasp) => {
+        const age = t - at;
+        if (age < 0 || age >= duration) return 0;
+        const phase = tau * (pitch * age + bend * age * age + .08 * Math.sin(tau * 7.3 * age));
+        const contour = Math.sin(Math.PI * age / duration) ** .8;
+        return contour * (.39 * Math.sin(phase) + .26 * Math.sin(2.017 * phase) + rasp * breath);
+      };
+      switch (scene.effect) {
+        case 'forest-calls':
+          return .24 * pulse(.17, .56, 79, -22, .64) + .16 * pulse(.76, .25, 414, 139, .38) +
+            .11 * pulse(1.25, .22, 503, -250, .56);
+        case 'caw':
+          return .29 * pulse(.21, .38, 471, -225, .64) + .2 * pulse(.82, .32, 445, -234, .56) +
+            .076 * pulse(1.51, .27, 412, -203, .35);
+        case 'caw-pack':
+          return .24 * pulse(.24, .33, 508, -235, .65) + .14 * pulse(.77, .27, 440, -149, .48) +
+            .087 * pulse(1.12, 1.03, 206, 11, .32) + .055 * pulse(1.26, .82, 249, -33, .43);
+        case 'gate-cheers':
+          return .22 * pulse(.18, .44, 188, 67, .88) + .19 * pulse(.52, .32, 235, -76, .88) +
+            .13 * pulse(.97, .49, 201, 49, .67) + .29 * breath * Math.exp(-(((t - 1.46) / .18) ** 2));
+        case 'rough-shout':
+          return .41 * pulse(.26, .47, 164, -47, .93) + .29 * pulse(.91, .54, 142, 33, .79) +
+            .13 * pulse(1.52, .23, 119, -47, .93);
+        default:
+          return [.31, .335, .387, .481, .667, .943].reduce((mix, at, index) => {
+            const age = t - at;
+            if (age <= 0) return mix;
+            const amplitude = Math.min(1, age * 300) * Math.exp(-age * (13 + index * 4)) / (1 + index * .35);
+            return mix + amplitude * (.046 * Math.sin(tau * (1800 + index * 203) * age) +
+              .027 * Math.sin(tau * (3043 + index * 131) * age) + .29 * (sample - mid));
+          }, 0);
+      }
+    };
+  }
   if (['ladder', 'river-riders', 'scree', 'distant-clamor'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
@@ -221,7 +281,7 @@ function foley(scene) {
   }
   const colors = { embers: [620, 29, .45], branch: [193, 19, .32], stone: [102, 10, .22], wood: [172, 7, .18],
     ford: [412, 14, .6], gallop: [74, 15, .21], crowd: [88, 23, .28], snap: [458, 41, .39],
-    tiles: [205, 20, .33], coins: [1820, 18, .055] };
+    tiles: [205, 20, .33], coins: [1820, 18, .055], tumble: [61, 11, .78], cloth: [108, 13, .48] };
   const [tone, decay, grain] = colors[scene.effect];
   let smooth = 0;
   return t => {

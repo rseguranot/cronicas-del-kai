@@ -48,13 +48,33 @@ const pilot = [
   'La sombra de un ave cruza una ladera expuesta al viento',
   'Una columna de viajeros entre niebla y reflejos violáceos',
   'Una sombra al otro lado de un biombo junto a una piedra grabada',
-  'Nubes de polvo y siluetas lejanas vistas desde una pradera'
+  'Nubes de polvo y siluetas lejanas vistas desde una pradera',
+  'Una empalizada dañada al otro lado de una orilla arbolada',
+  'La abertura oscura de un tronco caído entre hojas húmedas',
+  'Una zanja de hierbas aplastadas al pie de una pendiente',
+  'Una silla de montar y unas riendas caídas sobre la hierba',
+  'Losas gastadas y polvo levantado junto a un fragmento de tela',
+  'Una silueta alada vista por entre las zarzas',
+  'Frascos de vidrio y una alfombra bordada dentro de una cabaña',
+  'Un camino rocoso que baja hacia un valle cubierto de bruma',
+  'Una cajita de plata al pie de unos escalones de tierra',
+  'Un reflejo plateado que se desvanece al pie de un biombo',
+  'Un arroyo poco profundo frente al portón abierto de una empalizada',
+  'Unas monedas y bolsas de provisiones junto al camino',
+  'Un banco y un bastón junto a una puerta de tablas gastadas',
+  'Un camino al amanecer visto desde un carruaje, con lobos a lo lejos',
+  'La luz exterior que perfila una puerta abierta desde un refugio oscuro'
 ];
-const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48']);
+const branches = {
+  277: 'Una mochila junto a un bastón partido al pie de la pendiente',
+  338: 'Una mochila y un bastón intacto visibles cuesta arriba',
+  339: 'Fragmentos de cristal sobre el mostrador frente a un biombo'
+};
+const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65']);
 
 export function sceneProduction(bookId, section) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;
-  const description = pilot[Number(section) - 1];
+  const description = pilot[Number(section) - 1] ?? branches[section];
   if (!description) return null;
   const base = `media/scenes/${bookId}/${section}`;
   return {

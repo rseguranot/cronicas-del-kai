@@ -40,7 +40,9 @@ function condition(label, disciplines, previous) {
   const life = text.match(/^si\s+(?:tienes|te quedan)\s+(menos|mas)\s+de\s+(\d+)\s+puntos? de resistencia\b/u);
   if (life) return { kind: life[1] === 'menos' ? 'below' : 'above', value: Number(life[2]) };
   if (negated && /\bo\s+no\s+(?:quieres|deseas|decides)\b/u.test(text)) return null;
-  if (/^si (?:no (?:la posees|lo posees|lo tienes|posees esa (?:habilidad|destreza|disciplina)|tienes ese objeto)|esta (?:habilidad|disciplina) no (?:esta|figura) entre las tuyas)\b/u.test(text) && previous?.kind) return { ...previous, negated: !previous.negated };
+  if (previous?.kind && /^si (?:no\s*[,;:]|(?:no (?:la posees|lo posees|lo tienes|posees esa (?:habilidad|destreza|disciplina)|tienes ese objeto)|esta (?:habilidad|disciplina) no (?:esta|figura) entre las tuyas)\b)/u.test(text)) {
+    return { ...previous, negated: !previous.negated };
+  }
   if (/^si (?:no )?(?:tienes|dispones de) (?:bastante|suficiente[s]?) (?:dinero|coronas de oro)\b/u.test(text) && previous?.kind === 'gold') return { ...previous, negated };
   if (/(?:\bdisciplinas?\b|^si\s+(?:no\s+)?dominas\s+)/u.test(text) && !/\b(?:o tienes|o llevas|o posees|o dominas|ni llevas|ni tienes)\b/u.test(text)) {
     const prefix = text.split(/[,.;]|\s+(?:puedes|pero|pasa|pasando|y quieres|y deseas|debes)\b/u)[0];
