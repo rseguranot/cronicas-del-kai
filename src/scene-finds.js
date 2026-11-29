@@ -658,10 +658,31 @@ const shelterFinds = section => ({
 });
 
 const calderoFinds = {
+  58: {
+    matches: /puedes quedarte|si deseas quedarte con cualquiera de los art[ií]culos/iu,
+    arrows: 6,
+    items: [
+      ...['Espadín', 'Maza', 'Arco', 'Espadón', 'Daga'].map((item, index) =>
+        ({ id: 'caldero:58:arma:' + index, label: 'Guardar ' + item, item, weapon: true })),
+      ...['Cuerda', 'Manta', 'Cantimplora de Agua', 'Linterna'].map((item, index) =>
+        ({ id: 'caldero:58:objeto:' + index, label: 'Guardar ' + item, item, slots: 1 })),
+      { id: 'caldero:58:carcaj', label: 'Guardar el Carcaj', item: 'Carcaj', special: true, duplicate: true, emptyQuiver: true }
+    ]
+  },
   5: {
     matches: /copa de plata|has resuelto el acertijo/iu,
     maxItems: 2,
     items: khmarPrizes.map((item, index) => ({ id: 'caldero:5:premio:' + index, label: 'Elegir ' + item, item, slots: 1, duplicate: true }))
+  },
+  155: {
+    matches: /28 lunas/iu,
+    items: [
+      { id: 'caldero:155:lunas', label: 'Recoger 28 Lunas', calderoMoons: 28 },
+      { id: 'caldero:155:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true },
+      { id: 'caldero:155:comidas', label: 'Guardar 2 Comidas', meals: 2, slots: 2 },
+      { id: 'caldero:155:manta', label: 'Guardar la Manta', item: 'Manta', slots: 1 },
+      { id: 'caldero:155:redoma', label: 'Guardar la Redoma de Píldoras Azules', item: 'Redoma de Píldoras Azules', slots: 1 }
+    ]
   },
   172: {
     matches: /alimentos suficientes para 6 comidas/iu,
@@ -820,7 +841,7 @@ function eligibleFinds(book, run) {
     label: spareArrows === 1 ? 'Guardar una Flecha' : 'Guardar ' + spareArrows + ' Flechas' }] : [];
   const calderoArrows = volume === calderoFinds && scene.arrows && quivers > 0 ?
     Math.max(0, Math.min(scene.arrows, 6 * quivers - arrowsInQuiver(run.inventory))) : 0;
-  const vaultArrows = calderoArrows ? [{ id: 'caldero:177:flechas', quiverArrows: calderoArrows,
+  const vaultArrows = calderoArrows ? [{ id: 'caldero:' + run.scene + ':flechas', quiverArrows: calderoArrows,
     label: calderoArrows === 1 ? 'Guardar una Flecha' : 'Guardar ' + calderoArrows + ' Flechas' }] : [];
   const scroll = volume === junglaFinds && run.scene === '312' && specialCount === 12 ? scene.items[0] : null;
   const scrollTrades = scroll ? special.map(({ item, index, count }) => ({
@@ -897,6 +918,7 @@ export function collectFind(book, run, id) {
     find.meals ? addMeals(carried, find.meals) : find.boza ? addBoza(carried) :
     find.item && (!hasItem || find.duplicate) ? [...carried, find.item] : carried;
   return { ...run, gold, inventory,
+    ...(find.calderoMoons ? { calderoMoons: (run.calderoMoons ?? 0) + find.calderoMoons } : {}),
     ...(remainingMoons != null ? { junglaMoons: remainingMoons % 4 } :
       run.junglaMoons && gold === 50 ? { junglaMoons: 0 } : {}),
     ...(find.endurance ? { endurance: run.endurance + find.endurance,

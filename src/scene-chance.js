@@ -1,4 +1,4 @@
-import { calderoShot } from './caldero-rules.js';
+import { applyCalderoTheft, calderoShot } from './caldero-rules.js';
 import { advance } from './engine.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery } from './castillo-rules.js';
@@ -278,6 +278,12 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (!run.endurance || mealOptions(book, run).length || !rule?.buttons.some(button => button.bonus === bonus)) return null;
   const raw = Math.floor(random() * 10);
+  if (rule.kind === 'caldero-theft') {
+    const robbed = applyCalderoTheft(run, raw);
+    const items = robbed.calderoStolen.items;
+    return { run: { ...robbed, tableRoll: raw, last: { from: run.scene, automatic: true, roll: raw, success: null,
+      label: items.length ? 'El carterista se llevó ' + items.join(' y ') : 'No falta nada en tu equipo' } }, raw };
+  }
   if (rule.kind === 'caldero-wound') {
     const loss = (raw || 10) + bonus;
     const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };

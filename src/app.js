@@ -1048,6 +1048,11 @@ function renderReader(focus = false) {
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
     encounter.skillPenalty ? element('p', {},
       `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
+    encounter.blockedEquipmentRounds && battle.round < encounter.blockedEquipmentRounds ?
+      element('p', {}, 'Atrapado en la red · Sin armas ni objetos especiales durante los primeros ' +
+        encounter.blockedEquipmentRounds + ' asaltos') : null,
+    encounter.bonusAfterFirstEnemy && battle.current > 0 ?
+      element('p', {}, 'Sogh pelea a tu lado · +' + encounter.bonusAfterFirstEnemy + ' de destreza en combate') : null,
     encounter.openingPenalty && battle.round < encounter.openingPenaltyRounds ?
       element('p', {}, (encounter.openingPenaltyLabel ?? 'Ataque sorpresa') + ' · −' + encounter.openingPenalty + ' de destreza durante los primeros ' +
         encounter.openingPenaltyRounds + ' asaltos') : null,
@@ -1273,6 +1278,7 @@ function showSheet() {
     book.id === 'ls-8' && run.junglaInfected ? element('p', {}, 'Herida infectada por korovax') : null,
     run.junglaBurnLoss != null ? element('p', {}, `Quemaduras · −${run.junglaBurnLoss} de destreza en combate`) : null,
     book.id === 'ls-7' && run.castilloGreenClue ? element('p', {}, 'Advertencia de Tavig · El verde significa muerte') : null,
+    book.id === 'ls-9' && run.calderoMoons ? element('p', {}, 'Lunas · ' + run.calderoMoons) : null,
     book.id === 'ls-9' && run.calderoSeized?.length ? element('p', {}, 'Equipo confiscado · ' + run.calderoSeized.join(', ')) : null,
     book.id === 'ls-7' && run.castilloConfiscated?.length ? element('p', {}, 'Equipo confiscado · ' + run.castilloConfiscated.join(', ')) : null,
     book.id === 'ls-7' && run.castilloSerpentClue ? element('p', {}, 'Pista de la serpiente · 123') : null,

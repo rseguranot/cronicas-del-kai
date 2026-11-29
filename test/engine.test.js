@@ -12,7 +12,7 @@ import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-se
 import { availableFinds, collectFind, discardBrokenWeapon, drinkHealingPotion, useJunglaRemedy } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
-import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
+import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { acceptJunglaLodestone } from '../src/jungla-rules.js';
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
@@ -599,6 +599,17 @@ test('La guardia de Tahou confisca el equipo después de la herida y conserva el
   assert.deepEqual(captured.calderoSeized, hero.inventory);
   assert.ok(validRun(book, captured));
   assert.equal(applySceneEntry(book, captured), captured);
+});
+
+test('Laumspur recupera cuatro puntos después de vencer en El Caldero', () => {
+  const book = { id: 'ls-9', mode: 'manual', start: '327', scenes: {} };
+  const run = { ...newRun(book), phase: 'story', endurance: 13, initialEndurance: 20, inventory: ['Poción de Laumspur'] };
+  const encounter = { enemies: [{ name: 'Roctopus', endurance: 18 }] };
+  assert.equal(drinkCombatLaumspur(book, run, encounter), run);
+  const won = { ...run, bookCombat: { turn: 0, scene: '327', current: 1 } };
+  const healed = drinkCombatLaumspur(book, won, encounter);
+  assert.equal(healed.endurance, 17);
+  assert.deepEqual(healed.inventory, []);
 });
 
 test('El Caldero devuelve todo el equipo en el juicio y mantiene las armas confiscadas tras la fuga', () => {

@@ -108,6 +108,10 @@ export function validRun(book, run) {
     (run.castilloLabLaumspur == null || typeof run.castilloLabLaumspur === 'boolean') &&
     (run.castilloLoreRestored == null || typeof run.castilloLoreRestored === 'boolean') &&
     (run.castilloLabSword == null || typeof run.castilloLabSword === 'boolean') &&
+    (run.calderoStolen == null || book.id === 'ls-9' && nonnegative(run.calderoStolen.turn) &&
+      nonnegative(run.calderoStolen.index) && Array.isArray(run.calderoStolen.items) &&
+      run.calderoStolen.items.every(item => typeof item === 'string')) &&
+    (run.calderoMoons == null || book.id === 'ls-9' && nonnegative(run.calderoMoons)) &&
     (run.junglaMoons == null || (nonnegative(run.junglaMoons) && run.junglaMoons < 4)) &&
     (run.junglaBurnLoss == null || (nonnegative(run.junglaBurnLoss) && run.junglaBurnLoss <= 5)) &&
     (run.junglaTempleRemedyTurn == null || (nonnegative(run.junglaTempleRemedyTurn) && run.junglaTempleRemedyTurn <= run.turn)) &&

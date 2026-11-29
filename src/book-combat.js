@@ -209,10 +209,10 @@ export function combatStatus(run, encounter) {
 }
 
 export function drinkCombatLaumspur(book, run, encounter) {
-  if (!['ls-2', 'ls-7'].includes(book.id) || !encounter || encounter.contestLoss || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
-  const potion = book.id === 'ls-7' ? run.inventory.findIndex(item => /^poci[oó]n de laumspur$/iu.test(item.trim())) :
+  if (!['ls-2', 'ls-7', 'ls-9'].includes(book.id) || !encounter || encounter.contestLoss || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
+  const potion = book.id !== 'ls-2' ? run.inventory.findIndex(item => /^poci[oó]n de laumspur$/iu.test(item.trim())) :
     run.inventory.indexOf('Poción de Laumspur');
-  const restored = Math.min(book.id === 'ls-7' ? 4 : 5, (run.initialEndurance ?? Number.MAX_SAFE_INTEGER) - run.endurance);
+  const restored = Math.min(book.id === 'ls-2' ? 5 : 4, (run.initialEndurance ?? Number.MAX_SAFE_INTEGER) - run.endurance);
   if (potion < 0 || restored <= 0) return run;
   return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored),
     inventory: run.inventory.filter((_, index) => index !== potion) };
@@ -289,7 +289,11 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const alether = run.aletherTurn === run.turn ? (run.aletherBonus ?? 4) : 0;
   const adgana = run.adgana?.turn === run.turn && run.adgana.roll == null ? (run.adgana.doses === 1 ? 6 : 3) : 0;
   const psychicSkill = (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) * (encounter.psychicSkillMultiplier ?? 1);
-  const skill = (encounter.fixedSkill ?? run.combatSkill) + (encounter.skillBonus ?? 0) + mastery + psychicSkill + surprise + alether + adgana - penalty;
+  const reinforcement = status.current > 0 ? encounter.bonusAfterFirstEnemy ?? 0 : 0;
+  const equipmentBlocked = status.round < (encounter.blockedEquipmentRounds ?? 0);
+  const shieldPenalty = equipmentBlocked && run.inventory.some(item => /^escudo$/iu.test(item.trim())) ? 2 : 0;
+  const skill = (encounter.fixedSkill ?? run.combatSkill) + (encounter.skillBonus ?? 0) + mastery + psychicSkill +
+    surprise + alether + adgana + reinforcement - penalty - shieldPenalty;
   const difference = skill - status.enemy.skill;
   const initialLoss = Math.min(status.kaiEndurance, encounter.initialRoundCost ?? 0);
   const remainingAfterCost = status.kaiEndurance - initialLoss;

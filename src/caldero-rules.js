@@ -13,6 +13,11 @@ const anticipatesMercenary = run => knows(run, /^(?:adivinaci[oó]n|arte de caza
 const detectHostility = run => primate(run) && knows(run, /^adivinaci[oó]n$/iu);
 
 export const calderoEncounters = {
+  32: { names: ['Roctopus'], victories: ['139'], psychicImmune: true, skillPenalty: 2, penaltyLabel: 'Pasadizo angosto' },
+  182: { names: ['Guardianes del Senado'], victories: ['90'], disarmedRounds: 4, blockedEquipmentRounds: 4 },
+  238: { names: ['Sargento y guardia', 'Guardias 3 y 4', 'Guardias 5 y 6'], victories: ['177'], skillBonus: 2 },
+  309: { names: ['Guardias 1 y 2', 'Guardias 3 y 4', 'Guardia y Sargento'], victories: ['177'], bonusAfterFirstEnemy: 2 },
+  327: { names: ['Roctopus'], victories: ['139'], psychicImmune: true, skillPenalty: 4, penaltyLabel: 'Pasadizo oscuro y angosto' },
   3: { names: ['Guardián de la Cámara Acorazada'], victories: ['117', '276'], victoryDeadline: 3,
     deadlineGoal: 'antes de que llegue la patrulla' },
   36: drunkMercenary,
@@ -90,7 +95,34 @@ export function calderoWager(run, selected) {
   };
 }
 
+export function applyCalderoTheft(run, roll = null) {
+  if (run.calderoStolen?.turn === run.turn) return run;
+  const [first, other] = specialObjects(run.inventory);
+  const second = first?.count > 1 ? first : other;
+  const special = roll == null ? second ?? first : second ? (roll < 5 ? first : second) : null;
+  let index = special?.index ?? -1;
+  let items = [];
+  let inventory = run.inventory;
+  if (special) {
+    inventory = removeSpecialObject(run.inventory, index);
+    items = [/^(?:\d+\s+)?petardos?$/iu.test(special.item.trim()) ? '1 Petardo' : special.item];
+    if (/^carcaj$/iu.test(special.item.trim())) {
+      const remaining = inventory.some(item => /^carcaj$/iu.test(item.trim())) ? arrowsInQuiver(inventory) : 0;
+      const stolenArrows = arrowsInQuiver(run.inventory) - remaining;
+      items.push(stolenArrows === 1 ? '1 Flecha' : stolenArrows + ' Flechas');
+    }
+  } else if (!run.backpackLost) {
+    index = run.inventory.findIndex(item => backpackPositions([item]).length);
+    items = selectBackpackPositions(run.inventory, [1]);
+    inventory = loseBackpackPositions(run.inventory, [1]);
+  }
+  return { ...run, inventory, calderoStolen: { turn: run.turn, index: Math.max(0, index), items } };
+}
+
 const calderoShots = {
+  137: { targets: '182,236', edition: /4 o m[aá]s/iu, threshold: 4,
+    bonus: run => (knows(run, /^arte de cazar$/iu) ? 1 : 0) + (hasMagnakaiCircle(run.disciplines, 'fuego') ? 2 : 0),
+    label: 'Esquivar la red del Senado', outcomes: ['La red te derriba por la escalera', 'La red pasa sobre tu cabeza'] },
   8: { targets: '36,119,260', edition: /entre 4 y 9/iu, threshold: 4, bonus: () => 0,
     label: 'Esquivar la daga curva', outcomeChoices: ['119', '260'],
     outcomes: ['La daga te alcanza', 'Apartas el filo a tiempo'] },
@@ -121,6 +153,9 @@ const calderoShots = {
 export function calderoShot(book, run) {
   if (!isCaldero(book)) return null;
   const source = book.scenes[run.scene];
+  if (run.scene === '201' && run.tableRoll == null && source?.text.some(line => /el art[ií]culo robado es el primero/iu.test(line))) {
+    return { kind: 'caldero-theft', buttons: [{ bonus: 0, label: 'Comprobar qué se ha llevado el carterista' }] };
+  }
   if (run.scene === '72' && source?.choices.map(({ to }) => to).join(',') === '312' &&
       source.text.some(line => /tabla de la suerte y a[ñn]ade 2/iu.test(line))) {
     return { kind: 'caldero-wound', buttons: [{ bonus: 2, label: 'Resolver la herida de la flecha · +2' }] };
@@ -141,6 +176,11 @@ export function calderoScene(run, scene) {
   if (run.scene === '78' && destinations === '167,290') {
     return { ...scene, choices: knows(run, /^control animal$/iu) ? [{ to: '167', label: 'Calmar a tu caballo' }] :
       [{ to: '290', label: 'Intentar contener a tu caballo' }] };
+  }
+  if (run.scene === '14' && destinations === '345,32') {
+    return { ...scene, choices: primate(run) && knows(run, /^control animal$/iu) ?
+      [{ to: '345', label: 'Ordenar al Roctopus que se retire' }] :
+      [{ to: '32', label: 'Hacer frente al Roctopus' }] };
   }
   if (run.scene === '18' && destinations === '143,265,123') {
     return { ...scene, choices: [
@@ -215,6 +255,16 @@ export function calderoScene(run, scene) {
   if (run.scene === '347' && destinations === '36,260,119') {
     return { ...scene, choices: anticipatesMercenary(run) ? [{ to: '36', label: 'Anticipar el ataque' }] : scene.choices.slice(1) };
   }
+  if (run.scene === '189' && destinations === '253,319,278,284') {
+    return { ...scene, choices: scene.choices.filter(choice => choice.to !== '319' || run.gold >= 2) };
+  }
+  if (run.scene === '253' && destinations === '19,68,278') {
+    return { ...scene, choices: [
+      ...((run.calderoMoons ?? 0) >= 10 ? [{ to: '19', label: 'Entregar diez Lunas' }] : []),
+      { to: '68', label: 'Entrar a los cuarteles sin que te vean' },
+      { to: '278', label: 'Regresar por la Vereda de la Puerta Oriental' }
+    ] };
+  }
   if (run.scene === '312') {
     return { ...scene, text: scene.text.filter(line => !/^coloca una [«“]x[»”]/iu.test(line)) };
   }
@@ -276,6 +326,11 @@ export function applyCalderoEntry(book, run) {
     const inventory = addQuiverArrows([...run.inventory, ...wager.lost, ...(hasQuiver ? [] : ['0 Flechas'])], wager.arrows);
     return { ...resolved, inventory };
   }
+  const passageDamage = (run.scene === '182' && run.last?.from === '137') ? 3 :
+    (run.scene === '309' && run.last?.from === '95') ? 8 : 0;
+  if (passageDamage && book.scenes[run.scene]?.text.some(line => line.includes('pierdes ' + passageDamage + ' puntos de RESISTENCIA'))) {
+    return { ...run, endurance: Math.max(0, run.endurance - passageDamage) };
+  }
   if (run.scene === '119' && ['8', '347'].includes(run.last?.from) && book.scenes['119']?.text.some(line =>
       /pierdes 3 puntos de resistencia/iu.test(line))) {
     return { ...run, endurance: Math.max(0, run.endurance - 3) };
@@ -283,6 +338,15 @@ export function applyCalderoEntry(book, run) {
   if (run.scene === '271' && run.last?.from === '206') {
     const meal = run.inventory.findIndex(item => mealCount(item) > 0);
     return { ...run, inventory: run.inventory.map((item, index) => index === meal ? removeMealUnits(item, 1) : item).filter(Boolean) };
+  }
+  if (run.scene === '273' && book.scenes['273']?.text.some(line => /borra el segundo objeto especial/iu.test(line))) {
+    return applyCalderoTheft(run);
+  }
+  if (run.scene === '155' && run.calderoStolen &&
+      book.scenes['155']?.text.some(line => /recobras lo que te rob[oó]/iu.test(line))) {
+    const inventory = [...run.inventory];
+    inventory.splice(run.calderoStolen.index, 0, ...run.calderoStolen.items);
+    return { ...run, inventory, calderoStolen: null };
   }
   if (run.scene === '259' && !run.collectedFinds?.includes('caldero:259:equipo') &&
       book.scenes['259']?.text.some(line => /te quedas con los otros tres objetos/iu.test(line))) {
@@ -317,6 +381,8 @@ export function applyCalderoEntry(book, run) {
     return { ...run, inventory: [...run.inventory, ...run.calderoSeized.filter(item => !weapon(item))],
       calderoSeized: run.calderoSeized.filter(weapon) };
   }
+  if (run.scene === '19' && run.last?.from === '253') return { ...run, calderoMoons: Math.max(0, (run.calderoMoons ?? 0) - 10) };
+  if (run.scene === '319' && run.last?.from === '189') return { ...run, gold: Math.max(0, run.gold - 2) };
   if (run.scene === '34' && run.last?.from === '145') return { ...run, gold: Math.max(0, run.gold - 3) };
   if (run.scene === '111' && book.scenes[run.scene]?.text.some(line => /pierdes 3 puntos de resistencia/iu.test(line))) {
     return { ...run, endurance: Math.max(0, run.endurance - 3) };
