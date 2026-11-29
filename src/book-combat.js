@@ -34,7 +34,9 @@ const encounters = {
 const fuegoEncounters = {
   5: { names: ['Helghast herido'], victories: ['166'], psychicImmune: true, sunSword: true },
   7: { names: ['Dorier y Ganon'], victories: ['33'], psychicImmune: true, surpriseBonus: 2 },
-  17: { names: ['Helghast'], victories: ['166'], psychicImmune: true, sunSword: true }
+  17: { names: ['Helghast'], victories: ['166'], psychicImmune: true, sunSword: true },
+  30: { names: ['Marineros zombis'], victories: ['258'], psychicImmune: true, sunSword: true },
+  34: { names: ['Giaks'], victories: ['345'] }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
 

@@ -45,6 +45,10 @@ if ($Volume -eq 'ls-2') {
     @{ File = '1-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '95%'; Body = 'Preguntad por Ronan al otro lado de la plaza. Es el primer oficial del Cetro y os espera en El Buen Ánimo.' }
     @{ File = '15-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '93%'; Body = 'Tomé vuestra historia por una mentira. <break time="250ms"/> Mi deber me obliga a quedarme en la frontera, pero puedo ayudaros a seguir. Mirad qué podéis aprovechar de lo que tengo aquí.' }
     @{ File = '15-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'Seguid el Rymerift hacia el norte hasta que veáis el puente. Si los soldados os detienen, decid «ocaso». Encontraréis el camino de Port Bax en la otra orilla.' }
+    @{ File = '22-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '122%'; Body = '¡A proa, por estribor! ¡Hay una nave a la deriva!' }
+    @{ File = '26-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '74%'; Body = 'Envaina esa hoja. <break time="440ms"/> Si la bajas, este tormento terminará.' }
+    @{ File = '29-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '128%'; Body = '¡Arde la bodega! ¡Traed cubos!' }
+    @{ File = '29-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Acompañadme al camarote. Tengo algo que deciros a solas.' }
     @{ File = '58-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Habéis jugado con valor, viajero. <break time="220ms"/> Mirad dónde queda vuestra pieza si muevo la mía aquí.' }
     @{ File = '58-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '95%'; Body = 'Si mañana os queda ánimo, podemos probar otra partida. Os daré ocasión de recuperar la apuesta.' }
     @{ File = '58-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '92%'; Body = 'Puede ser, capitán.' }

@@ -83,6 +83,12 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
 
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
+  if (isFuego(book) && run.scene === '21' && scene.choices?.[0]?.to === '314' &&
+      scene.text.some(text => /0\s*=\s*10 en vez de cero.*multiplica ese n[uú]mero por 3/iu.test(text))) {
+    const rolled = run.tableRoll != null;
+    return { ...scene, text: rolled ? [scene.text[0], `Recoges ${(run.tableRoll || 10) * 3} coronas y pagas una por la habitación.`] : scene.text.slice(0, 1),
+      choices: rolled ? [{ ...scene.choices[0], label: 'Subir a la habitación' }] : [] };
+  }
   if (isFirstVolume(book) && swampPhase(run)) {
     return { ...scene, text: [...scene.text.slice(0, 1), swampNarration[swampPhase(run)]] };
   }
@@ -188,6 +194,7 @@ const injuries = {
 export function sceneInjury(book, id) {
   if (isFuego(book)) {
     if (id === '17' && sectionContains(book, id, /pierdes 5 puntos de resistencia y caes en el interior de la bodega/iu)) return 5;
+    if (id === '29' && sectionContains(book, id, /cara quemada\. pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '258' && sectionContains(book, id, /el hedor del barco te sofoca\. pierdes 1 punto de resistencia/iu)) return 1;
     return 0;
   }

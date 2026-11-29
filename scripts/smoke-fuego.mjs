@@ -100,6 +100,37 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await choice(/Curación/iu).click();
     await scene(16).waitFor();
 
+    await resume(21, { gold: 5, inventory: ['Hacha'] });
+    await page.evaluate(() => { Math.random = () => 0; });
+    await button('Tirar por las coronas de la mesa').click();
+    await button('Subir a la habitación').waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '34');
+    await button('Cerrar').click();
+    await page.reload();
+    await button('Continuar').click();
+    await button('Recoger la daga').click();
+    await button('Subir a la habitación').click();
+    await scene(314).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '34');
+    assert.match(await inventory.inputValue(), /Daga/iu);
+    await button('Cerrar').click();
+
+    await resume(32, { disciplines: [], inventory: ['2 Comidas'], endurance: 20 });
+    await button('Comer una ración').click();
+    await button('Ficha').click();
+    assert.match(await inventory.inputValue(), /^Comida$/iu);
+    assert.equal(await stamina.inputValue(), '20');
+    await button('Cerrar').click();
+
+    await resume(30, { combatSkill: 33, inventory: ['Sommerswerd'], endurance: 20 });
+    await page.evaluate(() => { Math.random = () => .99; });
+    await button('Tirar para el próximo asalto').click();
+    await page.getByText('Has vencido.', { exact: true }).waitFor();
+    await page.locator('.choice').click();
+    await scene(258).waitFor();
+
     await resume(342, { gold: 0 });
     await skipChat(1);
     await choice(/informarte/iu).waitFor();

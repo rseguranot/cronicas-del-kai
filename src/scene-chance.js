@@ -18,6 +18,10 @@ export function scriptedChance(book, run) {
     return { kind: 'samor',
       buttons: [{ label: 'Tirar y continuar', bonus: 0 }, ...(hasSixthSense(run) ? [{ label: 'Tirar con Sexto sentido', bonus: 2 }] : [])] };
   }
+  if (book.id === 'ls-2' && run.scene === '21' && run.tableRoll == null && choices.length === 1 && choices[0].to === '314' &&
+      scene.text.some(text => /0\s*=\s*10 en vez de cero.*multiplica ese n[uú]mero por 3/iu.test(text))) {
+    return { kind: 'table-money', buttons: [{ label: 'Tirar por las coronas de la mesa', bonus: 0 }] };
+  }
   return null;
 }
 
@@ -25,6 +29,10 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   const rule = scriptedChance(book, run);
   if (!run.endurance || !rule?.buttons.some(button => button.bonus === bonus)) return null;
   const raw = Math.floor(random() * 10);
+  if (rule.kind === 'table-money') {
+    const earnings = (raw || 10) * 3 - 1;
+    return { run: { ...run, tableRoll: raw, gold: Math.min(Number.MAX_SAFE_INTEGER, run.gold + earnings) }, raw };
+  }
   if (rule.kind === 'samor') {
     const result = raw + bonus;
     const choice = result <= 3 ? 0 : result <= 6 ? 1 : 2;

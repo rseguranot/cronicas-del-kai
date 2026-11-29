@@ -378,6 +378,21 @@ const fuegoCaptions = [
   'Una calle en pendiente desemboca en los embarcaderos del Dorn'
 ];
 const fuegoBranches = {
+  21: 'Las coronas y la daga quedaron sobre la mesa de juego',
+  22: 'El vigía distingue una nave a la deriva en la bruma',
+  23: 'Una criatura peluda se pierde en la curva del túnel',
+  24: 'La cripta de Killean conserva su sepulcro entre pilares',
+  25: 'Los parroquianos de la taberna se reúnen en torno a las mesas de juego',
+  26: 'El capitán muerto alarga la mano y pide que bajes la espada',
+  27: 'Un árbol junto al camino costero ofrece refugio para la noche',
+  28: 'Los Szalls se dispersan por el camino',
+  29: 'Una llamarada sale de la escotilla cuando entra el aire',
+  30: 'La cubierta cede y revela a los marineros zombis',
+  31: 'Rhygar te recibe en el jardín al amanecer',
+  32: 'Amanece en el pajar sobre la estación de diligencias',
+  33: 'Los pasajeros se vuelven hacia la guardia en la entrada de la taberna',
+  34: 'Los giaks irrumpen en el camarote',
+  35: 'El sendero se divide junto a un roble enano',
   51: 'La diligencia se detiene junto a la capilla de Kalanane',
   58: 'El capitán realiza la jugada decisiva del samor',
   136: 'El cochero ofrece un billete en la puerta oriental',
@@ -394,14 +409,14 @@ const fuegoBranches = {
   342: 'El mesonero espera detrás de la barra iluminada por un farol',
   350: 'Un haz dorado atraviesa la llanura desde la atalaya de Holmgard'
 };
-const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 58: 'Capitán Kelman', 136: 'Cochero de Ragadorn',
+const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 58: 'Capitán Kelman', 136: 'Cochero de Ragadorn',
   160: 'Ronan', 167: 'Capitán Kelman', 168: 'Sacerdote', 195: 'Cochero de Ragadorn', 273: 'Ronan', 329: 'Capitán Kelman',
   342: 'Mesonero', 350: 'Habitante de Holmgard' };
-const fuegoDialogueLengths = { 1: 2, 15: 2, 58: 3, 160: 2, 167: 3, 168: 5 };
+const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 58: 3, 160: 2, 167: 3, 168: 5 };
 const fuegoPortraits = { 58: 12, 167: 12, 195: 136, 273: 160, 329: 12 };
 const fuegoPlayerLine = { 58: 2, 167: 1 };
-const fuegoCast = { 168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']] };
-const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '136', '160', '342']);
+const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']] };
+const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '136', '160', '342']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',

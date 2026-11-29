@@ -113,6 +113,10 @@ const fuegoFinds = {
       { id: 'fuego:15:mochila', label: 'Recoger una mochila', backpack: true },
       { id: 'fuego:15:coronas', label: 'Recoger 12 coronas', gold: 12 }]
   },
+  21: {
+    matches: /puedes quedarte con la daga del tramposo/iu,
+    items: [{ id: 'fuego:21:daga', label: 'Recoger la daga', item: 'Daga', weapon: true, afterRoll: true }]
+  },
   58: {
     matches: /dominio que tiene del samor y le das 10 coronas de oro/iu,
     items: [{ id: 'fuego:58:apuesta', gold: -10, automatic: true }]
@@ -158,6 +162,7 @@ function eligibleFinds(book, run) {
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
   return [...scene.items, ...trades].filter(find => !run.collectedFinds?.includes(find.id) &&
+    (!find.afterRoll || run.tableRoll != null) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (!find.backpack || run.backpackLost) &&
     (!run.backpackLost || find.gold || find.weapon || find.special || find.backpack) &&

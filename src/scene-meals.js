@@ -8,6 +8,7 @@ const stops = {
   235: /\bdebes tomar una comida mientras cabalgas\b/iu,
   300: /\bahora est[aá]s hambriento y debes tomar una comida\b/iu
 };
+const fuegoStops = { 32: /debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu };
 
 function foodItem(item, index) {
   const match = item.trim().match(foodName);
@@ -31,8 +32,10 @@ export function addMeals(inventory, quantity) {
 }
 
 export function mealOptions(book, run) {
-  if (book.id !== 'ls-1' || book.mode !== 'manual' || !Object.hasOwn(stops, run.scene) || run.mealTurn === run.turn ||
-      !book.scenes[run.scene]?.text.some(text => stops[run.scene].test(text))) return [];
+  const volume = book.id === 'ls-1' ? stops : book.id === 'ls-2' ? fuegoStops : null;
+  const meal = volume?.[run.scene];
+  if (!meal || book.mode !== 'manual' || run.mealTurn === run.turn ||
+      !book.scenes[run.scene]?.text.some(text => meal.test(text))) return [];
   if (run.disciplines?.some(name => name.trim().toLowerCase() === 'caza')) return [{ id: 'hunt', label: 'Cazar para comer' }];
   const food = run.inventory.map(foodItem).filter(Boolean);
   if (!food.length) return [{ id: 'skip', label: 'Seguir sin comer (−3 resistencia)' }];
