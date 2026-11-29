@@ -55,6 +55,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
     const getRun = id => page.evaluate(async id => (await import('./src/storage.js')).load('runs', id), id);
     const assertNoPage = async () => assert.doesNotMatch(await page.getByRole('main').innerText(), pageDirection);
     let priorDisciplines = [];
+
+    async function readDialogue() {
+      while (await dialogue.count()) {
+        const messages = await page.locator('.chat-message').count();
+        await dialogue.click();
+        await page.waitForFunction(previous => !document.querySelector('.chat-continue') ||
+          document.querySelectorAll('.chat-message').length > previous, messages);
+      }
+    }
     const activate = new URL(url);
     activate.hash = `acceso=${key}`;
     await page.goto(activate.href);
@@ -97,12 +106,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       await page.evaluate(() => { Math.random = () => 0; });
       await button('Comenzar aventura').click();
       await scene(1).waitFor();
-      while (await dialogue.count()) {
-        const messages = await page.locator('.chat-message').count();
-        await dialogue.click();
-        await page.waitForFunction(messages => !document.querySelector('.chat-continue') ||
-          document.querySelectorAll('.chat-message').length > messages, messages);
-      }
+      await readDialogue();
       const run = await getRun(book.id);
       assert.equal(run.turn, 0, book.title);
       assert.deepEqual(new Set(run.disciplines), new Set(picked), book.title);
@@ -193,7 +197,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await meal.click();
           await page.locator('.choice').click();
           await scene(253).waitFor();
-          while (await dialogue.count()) await dialogue.click();
+          await readDialogue();
           assert.equal(await page.locator('.choice').count(), 1);
           const rankDestination = campaign ? 72 : 135;
           await page.locator('.choice').click();
@@ -211,7 +215,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await meal.click();
           await page.locator('.choice').click();
           await scene(233).waitFor();
-          while (await dialogue.count()) await dialogue.click();
+          await readDialogue();
           await button('Tirar para el próximo asalto').waitFor();
         }
         await context.setOffline(false);
