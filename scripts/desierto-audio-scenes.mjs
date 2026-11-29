@@ -27,5 +27,11 @@ export const desiertoAudioScenes = [
   { id: 153, air: .47, ripple: .10, ticks: .095, base: 91.8, motifGap: .34, notes: [0, 2, 3, 8], effect: 'gallop', times: [.32, .44, .55, .87, 1.0, 1.13] },
   { id: 165, air: .13, ripple: .08, ticks: .063, base: 80.4, motifGap: .48, notes: [0, 3, 6, 7], effect: 'farm-door', times: [.40, .96] },
   { id: 180, air: .14, ripple: .045, ticks: .061, base: 64.8, motifGap: .36, notes: [0, 1, 6, 7], effect: 'curved-blade', times: [.60, 1.15] },
-  { id: 191, air: .52, ripple: .70, ticks: .043, base: 104.8, motifGap: .81, notes: [0, 2, 7, 9], effect: 'pack-lift', times: [.38, .85, 1.24] }
+  { id: 191, air: .52, ripple: .70, ticks: .043, base: 104.8, motifGap: .81, notes: [0, 2, 7, 9], effect: 'pack-lift', times: [.38, .85, 1.24] },
+  { id: 22, air: .10, ripple: .03, ticks: .024, base: 57.5, motifGap: .59, notes: [0, 1, 5, 6], effect: 'hall-steps', times: [.58, 1.12] },
+  { id: 45, air: .14, ripple: .06, ticks: .047, base: 84.2, motifGap: .61, notes: [0, 3, 6, 8], effect: 'rough-shout', times: [.51] },
+  { id: 78, air: .19, ripple: .042, ticks: .068, base: 72.4, motifGap: .48, notes: [0, 2, 5, 6], effect: 'pack-lift', times: [.34, .88] },
+  { id: 120, air: .15, ripple: .04, ticks: .095, base: 63.8, motifGap: .34, notes: [0, 1, 6, 9], effect: 'bolt-hit', times: [.28, .67] },
+  { id: 193, air: .21, ripple: .058, ticks: .073, base: 78.6, motifGap: .44, notes: [0, 2, 5, 9], effect: 'bolt-miss', times: [.35, .72] },
+  { id: 199, air: .087, ripple: .045, ticks: .028, base: 90.5, motifGap: .84, notes: [0, 2, 6, 8], effect: 'cloth', times: [.30, .82] }
 ];

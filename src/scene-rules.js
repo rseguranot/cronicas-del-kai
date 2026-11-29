@@ -810,9 +810,11 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
-  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '50' && run.desiertoInjuryTurn !== run.turn &&
-      sectionContains(book, '50', /pierdes 2 puntos de resistencia/iu)) {
-    return { ...run, endurance: Math.max(0, run.endurance - 2), desiertoInjuryTurn: run.turn };
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.desiertoInjuryTurn !== run.turn) {
+    const injury = { 22: 8, 50: 2 }[run.scene];
+    if (injury && sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos de resistencia`, 'iu'))) {
+      return { ...run, endurance: Math.max(0, run.endurance - injury), desiertoInjuryTurn: run.turn };
+    }
   }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '4' && ['59', '138'].includes(run.last?.from) &&
       sectionContains(book, '4', /te agachas para agarrar la espada/iu) && !run.inventory.includes('Espada')) {

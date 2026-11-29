@@ -406,15 +406,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 176);
         const checked = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const assets = [1, 4, 7, 12, 14, 20, 28, 36, 50, 56, 59, 65, 69, 82, 85, 91, 95, 104, 125, 134, 138, 142,
-            153, 161, 163, 165, 176, 180, 191].flatMap(id => {
+          const assets = [1, 4, 7, 12, 14, 20, 22, 28, 36, 45, 50, 56, 59, 65, 69, 78, 82, 85, 91, 95, 104, 120, 125,
+            134, 138, 142, 153, 161, 163, 165, 176, 180, 191, 193, 199].flatMap(id => {
             const { image, ambient, music, effect } = sceneProduction('ls-5', String(id));
             return [image, ambient, music, effect].filter(Boolean);
           });
           const responses = await Promise.all(assets.map(path => fetch(path)));
           return responses.filter(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type'))).length;
         });
-        assert.equal(checked, 115);
+        assert.equal(checked, 139);
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');
           await save('runs', id, { ...captive, scene: '148', turn: captive.turn + 1, inventory: ['Llave de cobre'], gold: 2, dialogueStep: 0 });
@@ -452,6 +452,12 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(await button(/Reaccionar al lanzamiento/u).count(), 0);
         await scene(180).locator('.choice').click();
         await scene(45).waitFor();
+        await resumeDesierto('180', []);
+        await page.evaluate(() => { Math.random = () => 0; });
+        await button('Reaccionar al lanzamiento').click();
+        await scene(120).locator('.choice').click();
+        await scene(22).waitFor();
+        assert.equal((await getRun(book.id)).endurance, 10);
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

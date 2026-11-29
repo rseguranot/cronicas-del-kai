@@ -27,5 +27,11 @@ export const desiertoScenes = {
   153: { description: 'Tres salidas se abren desde la plaza del barrio portuario', speakers: [['Vigía']], deviceVoice: true },
   165: { description: 'Una puerta de madera reforzada se abre junto a la celda' },
   180: { description: 'La luz de la celda alcanza solamente el primer tramo del corredor' },
-  191: { description: 'La barandilla mojada de la galera domina el muelle', speakers: [['Maouk']], deviceVoice: true }
+  191: { description: 'La barandilla mojada de la galera domina el muelle', speakers: [['Maouk']], deviceVoice: true },
+  22: { description: 'La luz de la antorcha se inclina sobre el banco de la prisión' },
+  45: { description: 'La sombra de una mano se abre sobre la pared de piedra' },
+  78: { description: 'Un taburete volcado queda junto a la puerta del corredor' },
+  120: { description: 'Un destello cruza el muro cerca de una argolla de hierro' },
+  193: { description: 'La columna aparta la vista de la luz de la antorcha' },
+  199: { description: 'Una ventana enrejada apenas ilumina el rincón de la celda' }
 };
