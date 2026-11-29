@@ -614,6 +614,10 @@ const abismoFinds = {
     matches: /descubres 12 coronas de oro y alimento suficiente para 2 comidas/iu,
     items: [{ id: 'abismo:102:oro', gold: 12, automatic: true },
       { id: 'abismo:102:comidas', meals: 2, automatic: true }]
+  },
+  222: {
+    matches: /si decides conservar la espada, an[oó]tala como arma/iu,
+    items: [{ id: 'abismo:222:espada', label: 'Guardar la espada del capitán', item: 'Espada del capitán', weapon: true }]
   }
 };
 

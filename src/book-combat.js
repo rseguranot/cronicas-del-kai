@@ -100,9 +100,14 @@ const kalteEncounters = {
   343: { names: ['Primer Lobo Maldito', 'Segundo Lobo Maldito', 'Tercer Lobo Maldito', 'Bárbaro de los Hielos'], victories: ['28'] }
 };
 
+const abismoEncounters = {
+  233: { names: ['Guerrero Bandido'], victories: ['312'], unarmedPenalty: 4 }
+};
+
 export function combatEncounter(book, run) {
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
-    book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : null;
+    book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-4' ? abismoEncounters :
+      book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : null;
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
   const original = volume[run.scene];
   const lacksControl = original.animalPenalty && !run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));

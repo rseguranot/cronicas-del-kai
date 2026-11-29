@@ -5,9 +5,11 @@ import { catalog } from '../src/catalog.js';
 
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
 const args = process.argv.slice(3);
-const numbers = args.filter(arg => arg !== '--webkit').map(Number);
+const campaign = args.includes('--campaign');
+const numbers = args.filter(arg => !['--webkit', '--campaign'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
+if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
 const archives = local ? new Map(await Promise.all(books.map(async book =>
@@ -52,6 +54,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
     const dialogue = page.locator('.chat-continue');
     const getRun = id => page.evaluate(async id => (await import('./src/storage.js')).load('runs', id), id);
     const assertNoPage = async () => assert.doesNotMatch(await page.getByRole('main').innerText(), pageDirection);
+    let priorDisciplines = [];
     const activate = new URL(url);
     activate.hash = `acceso=${key}`;
     await page.goto(activate.href);
@@ -66,13 +69,17 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       const disciplines = page.locator('input[name="discipline"]');
       assert.equal(await disciplines.count(), 10, book.title);
       const values = await disciplines.evaluateAll(items => items.map(item => item.value));
-      const count = book.number <= 5 ? 5 : 3;
+      const inherits = campaign && book.number > 1;
+      const count = inherits ? priorDisciplines.length + 1 : book.number <= 5 ? 5 : 3;
+      if (inherits) await page.getByRole('checkbox', { name: 'Conservar las disciplinas de la aventura anterior' }).check();
       const preferred = book.number > 5 ? values.filter(name => /^(?:Maestría en el Manejo de Armas|Arte de Cazar|Sentido de Orientación)$/iu.test(name)) :
         values.filter(name => sixthSense ? /^Sexto sentido$/iu.test(name) : false);
-      const picked = [...preferred, ...values.filter(name => !preferred.includes(name) && !/^Sexto sentido$/iu.test(name))].slice(0, count);
+      const inherited = inherits ? await disciplines.evaluateAll(items => items.filter(item => item.checked && item.disabled).map(item => item.value)) : [];
+      assert.equal(inherited.length, inherits ? priorDisciplines.length : 0);
+      const picked = [...new Set([...inherited, ...preferred, ...values.filter(name => !/^Sexto sentido$/iu.test(name))])].slice(0, count);
       assert.equal(picked.length, count);
-      for (const name of picked) await page.getByRole('checkbox', { name, exact: true }).check();
-      assert.equal(await page.locator('input[name="discipline"]:disabled').count(), 10 - count);
+      for (const name of picked.filter(name => !inherited.includes(name))) await page.getByRole('checkbox', { name, exact: true }).check();
+      assert.equal(await page.locator('input[name="discipline"]:disabled').count(), 10 - count + inherited.length);
       if (book.number > 5) {
         await button('Comenzar aventura').click();
         assert.equal(await heading('Prepara tu personaje').count(), 1);
@@ -98,7 +105,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       }
       const run = await getRun(book.id);
       assert.equal(run.turn, 0, book.title);
-      assert.deepEqual(run.disciplines, values.filter(name => picked.includes(name)), book.title);
+      assert.deepEqual(new Set(run.disciplines), new Set(picked), book.title);
       assert.equal(run.combatSkill, book.number <= 5 ? 10 : 11, book.title);
       assert.ok(run.endurance >= (book.number <= 5 ? 20 : 22), book.title);
       assert.ok(run.inventory.length, book.title);
@@ -153,7 +160,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 126);
         const cachedResources = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const ids = [1, 25, 37, 44, 58, 63, 78, 84, 95, 102, 126, 141, 160, 165, 171, 182, 205, 247, 253, 259, 273, 290, 306, 332];
+          const ids = [1, 19, 25, 37, 44, 58, 63, 72, 78, 84, 95, 102, 126, 135, 141, 160, 165, 171, 182, 195, 205,
+            222, 233, 247, 253, 259, 273, 290, 306, 332, 339];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -171,9 +179,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 98);
+        assert.equal(cachedResources.length, 126);
         assert.ok(cachedResources.every(value => value > 0));
-        const roll = engine === webkit ? .95 : 0;
+        const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
         await page.evaluate(roll => { Math.random = () => roll; }, roll);
         await button('Tirar y continuar').click();
@@ -185,6 +193,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await meal.click();
           await page.locator('.choice').click();
           await scene(253).waitFor();
+          while (await dialogue.count()) await dialogue.click();
+          assert.equal(await page.locator('.choice').count(), 1);
+          const rankDestination = campaign ? 72 : 135;
+          await page.locator('.choice').click();
+          await scene(rankDestination).locator(`img[src$="/ls-4/${rankDestination}.jpg"]`).evaluate(image => image.decode());
         } else {
           await page.locator('.choice').first().click();
           await scene(290).locator('img[src$="/ls-4/290.jpg"]').evaluate(image => image.decode());
@@ -193,6 +206,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await page.locator('.choice').nth(1).click();
           await scene(102).locator('img[src$="/ls-4/102.jpg"]').evaluate(image => image.decode());
           assert.equal((await getRun(book.id)).gold, beforeCapture.gold + 12);
+          await page.locator('.choice').click();
+          await scene(19).waitFor();
+          await meal.click();
+          await page.locator('.choice').click();
+          await scene(233).waitFor();
+          while (await dialogue.count()) await dialogue.click();
+          await button('Tirar para el próximo asalto').waitFor();
         }
         await context.setOffline(false);
       } else if (book.number === 6) {
@@ -228,6 +248,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       }
       await assertNoPage();
       await button('← Biblioteca').click();
+      if (campaign && book.number < 4) {
+        const current = await getRun(book.id);
+        priorDisciplines = current.disciplines;
+        // Seed the successful ending so the next book exercises the real preparation flow.
+        await page.evaluate(async ({ id, current }) => {
+          const { save } = await import('./src/storage.js');
+          await save('runs', id, { ...current, scene: '350' });
+        }, { id: book.id, current });
+        await page.reload();
+      }
       console.log(`${engine.name()} · ${book.number}. ${book.title}`);
     }
     assert.deepEqual(errors, []);

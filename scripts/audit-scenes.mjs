@@ -84,7 +84,11 @@ try {
         const composition = scene.image ? null : sceneComposition(book.id, id, profile);
         const emptySheet = { scene: id, turn: 0, inventory: [], disciplines: [], gold: 0, endurance: 20 };
         const visible = sceneForRun(book, emptySheet);
-        const dialogue = readingContent(visible, true).lines.length;
+        const visibleLines = readingContent(visible, true).lines;
+        // An empty sheet hides some conversations. Count the dialogue from the edition as well.
+        const editionLines = visible === scene ? visibleLines : readingContent(scene, true).lines;
+        const spoken = visibleLines.map(line => line.text);
+        const dialogue = Math.max(visibleLines.length, editionLines.length);
         const portraits = production?.dialogue?.slice(0, dialogue).map(line => line.portrait) ?? [];
         const recordings = production?.dialogue?.slice(0, dialogue).map(line => line.voice).filter(Boolean) ?? [];
         if (production?.dialogue?.length && portraits.length !== production.dialogue.length) {
@@ -106,7 +110,6 @@ try {
         const scripted = scriptedChance(book, rollSheet) || wheelOffer(book, emptySheet) || portholesOffer(book, emptySheet);
         const missingOutcomeMedia = rule?.routes || scripted ? targets.filter(target => !sceneProduction(book.id, target)) : null;
         const initial = readerChoices(visible.choices ?? [], emptySheet, guide.names);
-        const spoken = readingContent(visible, true).lines.map(line => line.text);
         const visiblePageDirections = [...initial.map(choice => choice.label), ...[...visible.text, ...spoken].map(readingParagraph)]
           .filter(text => /\b(?:p[aá]gina|secci[oó]n|apartado)\b.{0,15}\d+|\b(?:vas|pasar|contin[uú][ae]|dir[ií]gete|pasa|ve|regresa|vuelve)\s+(?:a|al|por|en)\s+(?:(?:el|la)\s+)?\d+\b/iu.test(text)).length;
         if (!scene.image && !profile.image) throw new Error(`La sección ${id} carece de recursos visuales.`);

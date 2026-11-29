@@ -130,6 +130,6 @@ export function weaponMasteryReady(run) {
   return Boolean(weapon && hasWeaponMastery(run.disciplines ?? []) &&
     run.inventory.some(item => {
       const carried = item.trim().toLowerCase();
-      return carried === weapon || (weapon === 'espada' && carried === 'espada del príncipe');
+      return carried === weapon || (weapon === 'espada' && /^espada del (?:pr[ií]ncipe|capit[aá]n)$/u.test(carried));
     }));
 }
