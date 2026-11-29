@@ -13,7 +13,11 @@ if (existing?.isSymbolicLink()) throw new Error('El destino de compilación es u
 if (existing) await rm(target, { recursive: true });
 await mkdir(target);
 const core = ['index.html', 'styles.css', 'manifest.webmanifest', 'src', 'media'];
-for (const name of core) await cp(join(root, name), join(target, name), { recursive: true });
+const exampleMedia = /^(?:dialogo-(?:barranco|refugio).*\.wav|(?:hero|scout|traveler|grip|miss|rope|lantern)\.jpg|(?:wind|score|grip|miss)\.wav)$/;
+for (const name of core) {
+  await cp(join(root, name), join(target, name), { recursive: true,
+    filter: source => name !== 'media' || !exampleMedia.test(source.split(/[\\/]/).at(-1)) });
+}
 const config = await readFile(join(root, '.private', 'library-config.json'), 'utf8')
   .then(value => JSON.parse(value.replace(/^\uFEFF/, '')))
   .catch(error => { if (error.code !== 'ENOENT') throw error; return {}; });

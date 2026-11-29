@@ -16,6 +16,15 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
   const browser = await engine.launch(options);
   try {
     const context = await browser.newContext(device);
+    await context.addInitScript(() => {
+      window.kaiPlayed = [];
+      const BaseAudio = window.Audio;
+      window.Audio = function (url) {
+        const audio = new BaseAudio(url);
+        audio.addEventListener('playing', () => window.kaiPlayed.push(new URL(audio.src).pathname));
+        return audio;
+      };
+    });
     if (mock) await context.route('https://*.lambda-url.*.on.aws/**', async route => {
       const request = route.request();
       const headers = {
@@ -40,9 +49,12 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
 
     await page.goto(url.href);
     await heading('Huida de la Oscuridad').waitFor();
-    assert.match(await main.getByRole('link', { name: 'Leer en línea ↗' }).getAttribute('href'), /projectaon\.org.*sect1\.htm$/);
+    await button('Leer en línea').click();
+    await modal.getByRole('heading', { name: 'Abrir mi biblioteca personal' }).waitFor();
+    assert.equal(new URL(page.url()).origin, url.origin);
+    await button('Cerrar').click();
     await button(saveName).click();
-    await modal.getByRole('button', { name: 'Activar acceso personal' }).waitFor();
+    await modal.getByRole('heading', { name: 'Abrir mi biblioteca personal' }).waitFor();
     await button('Cerrar').click();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 60000 });
 
@@ -64,6 +76,10 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Iniciar lectura').click();
     await heading('Sección 1').waitFor();
     assert.equal(await page.locator('.story-text').count(), 1);
+    assert.match(await page.getByRole('img', { name: 'Sendero entre pinos humeantes y brasas al amanecer' }).getAttribute('src'), /scenes\/ls-1\/1\.jpg$/);
+    await button('Activar sonido').click();
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/1-${track}.wav`)));
+    await button('Silenciar').click();
     await page.screenshot({ path: `${screenshots}/${engine.name()}-lectura.png` });
 
     await button('Guía').click();
@@ -90,11 +106,12 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Restaurar').click();
     await heading('Sección 2').waitFor();
     await button('Inicio').click();
-    if (engine === webkit) {
-      await button('Instalar app').click();
-      await modal.getByText('Añadir a pantalla de inicio.', { exact: false }).first().waitFor();
-      await button('Cerrar').click();
-    }
+    assert.equal(await button('Instalar app').count(), 0);
+    assert.equal(await main.getByRole('article').count(), 12);
+    assert.equal(await page.locator('.topbar nav').evaluate(nav => getComputedStyle(nav).position), 'fixed');
+    await button('Ajustes').click();
+    assert.equal(await button('Instalar app').count(), 0);
+    await button('Cerrar').click();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     assert.deepEqual(errors, []);
     console.log(`${engine.name()}: acceso personal, reglas, lectura, descarga, reanudación offline y carga de partida.`);

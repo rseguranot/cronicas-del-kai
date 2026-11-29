@@ -5,8 +5,8 @@ import { chromium, devices, webkit } from 'playwright-core';
 
 const url = process.argv[2] ?? 'http://127.0.0.1:4173/';
 const collection = resolve(process.argv[3] ?? '.private/collections/senderos-kai-libros.zip');
-const image = resolve('media/rope.jpg');
-const voice = resolve('media/dialogo-barranco-1.wav');
+const image = resolve('media/detail-fire.jpg');
+const voice = resolve('media/event-wind.wav');
 const engines = [
   [chromium, { channel: process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }, devices['Pixel 7']],
   [webkit, {}, devices['iPhone 15']]

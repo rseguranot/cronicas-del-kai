@@ -1,23 +1,23 @@
 # Senderos del Kai
 
-Lector personal e instalable de librojuegos. La app guarda el libro, los recursos incorporados y la partida en el dispositivo. La biblioteca enlaza a las ediciones españolas de Proyecto Aon y ofrece una aventura original con dos desenlaces ilustrados, voces y efectos.
+Lector personal de los doce librojuegos de Kai. La app lee las copias privadas en S3 y puede guardar cada libro, los recursos incorporados y la partida en el dispositivo.
 
 ## Leer en el móvil
 
-1. Abre la dirección HTTPS de la app. En iPhone, usa Safari y elige **Compartir → Añadir a pantalla de inicio**. En Android, usa **Instalar app** o el menú del navegador.
-2. Abre un volumen y elige **Descargar ZIP en español**. El archivo viene directamente de Proyecto Aon. Revisa sus términos en la ficha del volumen.
-3. Regresa a la app y elige **Importar archivo**. Selecciona el ZIP descargado. La biblioteca indicará que el volumen está disponible sin conexión.
+1. Abre tu enlace personal en el navegador. La biblioteca queda vinculada a ese dispositivo.
+2. Toca **Iniciar lectura** desde **Inicio**. Para cambiar de volumen, usa la pestaña **Biblioteca**.
+3. Puedes tocar **Guardar sin conexión** antes de empezar o desde el lector. El libro queda guardado en la app.
 4. Activa el sonido desde el lector, si lo deseas. La **Guía** abre la introducción y las tablas que incluya tu edición. En **Ficha** puedes llevar valores y objetos, sacar un número al azar, exportar o restaurar la partida y adjuntar medios a una sección.
 
 Para instalar toda la biblioteca de una vez, descarga `senderos-kai-libros.zip` del respaldo privado y selecciónalo en **Biblioteca → Importar libros**. También se pueden seleccionar varios ZIP individuales. La importación en lote conserva los volúmenes ya instalados, sus personalizaciones y sus partidas.
 
-Los ZIP de Proyecto Aon permiten navegar entre secciones y llevar el estado en la ficha. Cuando la instrucción de azar y los intervalos cubren del 0 al 9 de forma inequívoca, **Tirar y continuar** guarda el número y abre el destino. Para reglas con ajustes, rondas adicionales o instrucciones ambiguas, el lector guarda la tirada y deja visible la instrucción del libro. Los paquetes JSON pueden añadir reglas automáticas propias, imágenes por rama, voces o efectos con una frecuencia definida. La exportación de la partida permite restaurar el progreso tras importar la misma edición.
+Las ediciones permiten navegar entre secciones y llevar el estado en la ficha. Cuando la instrucción de azar y los intervalos cubren del 0 al 9 de forma inequívoca, **Tirar y continuar** guarda el número y abre el destino. Para reglas con ajustes, rondas adicionales o instrucciones ambiguas, el lector guarda la tirada y deja visible la instrucción del libro. La exportación de la partida permite restaurar el progreso tras abrir la misma edición.
 
 **Ajustes → Animar los dados** controla la animación de las tiradas. El número y su resultado se guardan antes de mostrar el dado. La app respeta la preferencia de movimiento reducido del dispositivo. Los efectos de combate distinguen ataque lanzado, acierto, golpe recibido, esquiva y bloqueo cuando el texto los indica. En combates manuales, **Ficha → Efectos de combate** permite reproducir cada sonido. Los paquetes JSON pueden declarar un `combatEffect` explícito en el desenlace con `swing`, `hit`, `damage`, `dodge` o `block`.
 
 **Escuchar escena** y **Escuchar mensaje** usan una voz española marcada como local por el dispositivo. La disponibilidad depende de las voces instaladas. El lector activa seis efectos de entrada y sus fondos correspondientes según las palabras de la sección o del desenlace. Las ilustraciones incluidas en el archivo importado conservan prioridad. [Voces locales de Web Speech](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService)
 
-Las conversaciones se muestran como un chat. **Continuar** revela cada intervención y el avance se guarda con la partida. La app detecta diálogos directos reconocibles en los ZIP y usa un avatar genérico si la edición carece de retrato para el hablante. Los paquetes JSON pueden definir `speaker`, `text`, `image`, `audio` y `side` para cada intervención, y la demo utiliza voces grabadas independientes por mensaje.
+Las conversaciones se muestran como un chat. **Continuar** revela cada intervención y el avance se guarda con la partida. La app detecta diálogos directos reconocibles en los archivos y usa un avatar genérico si la edición carece de retrato para el hablante.
 
 [Ediciones de Proyecto Aon Español](https://www.projectaon.org/es/Principal/LosLibros) · [Licencia](https://www.projectaon.org/en/Main/License)
 
@@ -40,7 +40,7 @@ Se revisaron las sinopsis y la estructura completa de las ediciones de una sola 
 | 11. Prisioneros del Tiempo | Bosque en 63, señales de sonido en 92 y azar explícito en 30. | Bosque blanquecino, niebla en capas y una segunda paleta cálida y extraña. Ambiente distante, colas largas y cambios de presión puntuales. |
 | 12. Los Señores de la Oscuridad | Léxico marítimo en 107, viento o tormenta en 65 y combate en 160. | Costa negra y piedra recortada por luz cálida. Oleaje severo, viento y una textura grave que deje espacio a los impactos. |
 
-La biblioteca incluye **12 portadas, 12 fondos, 12 pistas de ambiente y 12 temas musicales** originales. El lector elige el fondo y el ambiente según el texto local de la sección, con el tema del volumen como valor inicial. Da prioridad a las ilustraciones importadas y a las personalizaciones de cada sección. La demo también incluye siete imágenes, música, viento, dos efectos de cuerda y dos diálogos de dos voces. El arte se creó con la herramienta integrada de generación de imágenes. Las solicitudes visuales describieron fantasía realista original, los doce ambientes del cuadro, un viajero al atardecer y dos encuadres de la soga con manos en poses opuestas. Las voces de la demo se sintetizaron con Mia y Andrés de Amazon Polly. [Síntesis de voz en AWS](https://docs.aws.amazon.com/polly/latest/dg/synthesize-example.html)
+La biblioteca incluye **12 portadas, 12 fondos, 12 pistas de ambiente y 12 temas musicales** originales. El lector elige los recursos temáticos según el texto de la edición local y muestra el arte de cada sección cuando está disponible. Las secciones 1 a 5 de *Huida de la Oscuridad* tienen una ilustración de ambiente, una pista de fondo, un motivo musical y un efecto específicos. Las imágenes de origen se conservan en S3 privado. `node scripts/audio-kai-pilot.mjs` regenera sus pistas.
 
 ## Paquetes y reglas
 
@@ -48,7 +48,7 @@ Importa un `book.json` individual, o un ZIP que lo incluya junto a archivos de m
 
 El manifiesto requiere `id`, `title`, `start` y un objeto `scenes`. Cada escena tiene `text` y admite `title`, `image`, `character`, `dialogue`, `audio` y `choices`. Una elección puede tener un destino directo `to`, o `check` con `sides`, `threshold` y destinos `success` y `failure`. Las consecuencias admiten cambios en `endurance`, `gold`, `take` y `drop`. Una elección puede requerir objetos con `requires`.
 
-Cada clip usa `src`, `category` y, opcionalmente, `loop` o `frequency`. Las categorías admitidas son `ambiente`, `musica`, `efectos` y `voces`. Las frecuencias son `entrada`, `partida` y `siempre`. Para ver una implementación completa, consulta el manifiesto original de la demo en `src/catalog.js`.
+Cada clip usa `src`, `category` y, opcionalmente, `loop` o `frequency`. Las categorías admitidas son `ambiente`, `musica`, `efectos` y `voces`. Las frecuencias son `entrada`, `partida` y `siempre`.
 
 ## Desarrollo y despliegue
 
@@ -69,7 +69,7 @@ npm run build
 npm start
 ```
 
-El servidor local escucha en `http://127.0.0.1:4173/`. La compilación usa Node 22 o posterior y precarga archivos estáticos mediante un service worker con versión. IndexedDB guarda los paquetes, las partidas y los ajustes. `node scripts/audio.mjs` regenera la música y los efectos. `node scripts/voices.mjs personal us-east-1` vuelve a generar el diálogo mediante Polly.
+El servidor local escucha en `http://127.0.0.1:4173/`. La compilación usa Node 22 o posterior y precarga archivos estáticos mediante un service worker con versión. IndexedDB guarda los paquetes, las partidas y los ajustes. `node scripts/audio.mjs` regenera la música y los efectos temáticos.
 
 ```powershell
 pwsh -File scripts/deploy-aws.ps1 -Profile personal -Region us-east-1
@@ -97,7 +97,7 @@ Se añadieron doce capas de luz originales generadas en una lámina de ambientes
 
 Desde **Ajustes → Exportar respaldo**, guarda un ZIP con las partidas, los ajustes y los archivos que agregaste a las escenas. En el otro dispositivo, importa primero los libros y después usa **Ajustes → Restaurar respaldo**. La restauración compara la huella de la edición antes de aplicar el progreso y la personalización. El paquete de libros y el respaldo personal son dos archivos distintos.
 
-En **Inicio**, el libro destacado es *Huida de la Oscuridad* o el último volumen abierto. **Leer en línea** abre la edición de Proyecto Aon. Tras activar la biblioteca personal, **Iniciar lectura** abre el lector desde la copia privada y **Guardar sin conexión** la guarda en el dispositivo. **Cargar partida** acepta una partida individual o un respaldo completo. La opción de importar un archivo sigue disponible en **Biblioteca**.
+En **Inicio**, el libro destacado es *Huida de la Oscuridad* o el último volumen abierto. Abre el enlace personal una vez en cada dispositivo. **Iniciar lectura** carga la edición en el lector desde S3 privado, y **Guardar sin conexión** conserva el libro en el dispositivo. **Cargar partida** acepta una partida individual o un respaldo. En móvil, la navegación inferior deja a mano el inicio, la biblioteca y los ajustes.
 
 El acceso personal usa el stack de `scripts/personal-library.yml` y la clave local. Ejecuta `scripts/deploy-personal-library.ps1` con el perfil de AWS correspondiente. El script usa la clave existente o genera una para un stack nuevo. La clave y el enlace de activación quedan en `.private`. El despliegue web incorpora solo la dirección del servicio. Los archivos de la edición se leen desde S3 privado mediante solicitudes autenticadas. Para una compilación sin ese servicio, omite `.private/library-config.json` y la variable `KAI_BOOK_ENDPOINT`.
 
@@ -106,6 +106,8 @@ El acceso personal usa el stack de `scripts/personal-library.yml` y la clave loc
 Desde **Ficha → Personalizar escena**, agrega una ilustración, ambientes, música, efectos o voces. Cuando la escena contiene mensajes, elige uno para agregar su retrato y grabación. **Guía → Ir a una sección** permite escribir un número que indique la edición cuando un acertijo o una instrucción requiera un salto. **Ficha → Registrar ronda** aplica a la resistencia las pérdidas que indique la edición.
 
 El inventario ahora registra las tiradas, los destinos y la cobertura del grafo de enlaces. La clasificación de finales y saltos especiales se basa en indicios del texto. La ficha privada de cada sección indica los casos que requieren revisión manual, incluido el arte local, el habla descrita y las alternativas de sonido.
+
+Los campos `production` del inventario indican los recursos específicos que existen y los que faltan. El recuento `originalMedia` requiere arte original y audio propio cuando la escena lo pide. Los recursos temáticos siguen disponibles durante la producción y se contabilizan aparte.
 
 `node scripts/smoke-release.mjs http://127.0.0.1:4173/` comprueba la colección de doce volúmenes, el combate, el salto por número y la restauración en un perfil nuevo sin conexión. Usa los ZIP privados ya recuperados y los perfiles móviles de Chromium y WebKit.
 

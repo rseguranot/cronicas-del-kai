@@ -35,42 +35,6 @@ async function wav(name, seconds, signal, loop = false) {
   await writeFile(new URL(`${name}.wav`, area), buffer);
 }
 
-const windNoise = noiseSource(8129);
-let slow = 0;
-let air = 0;
-await wav('wind', 16, t => {
-  const n = windNoise();
-  slow = 0.996 * slow + 0.004 * n;
-  air = 0.91 * air + 0.09 * n;
-  const gust = 0.55 + 0.25 * Math.sin(tau * t / 8) + 0.18 * Math.sin(tau * 3 * t / 16);
-  return (slow * 1.55 + air * 0.18 + 0.014 * n) * gust;
-}, true);
-
-const theme = [293.66, 440, 392, 349.23, 261.63, 349.23, 329.63, 293.66];
-await wav('score', 20, t => {
-  const pad = Math.sin(tau * 73.4 * t) * 0.08 + Math.sin(tau * 110 * t) * 0.047;
-  const melody = theme.reduce((sum, frequency, index) => {
-    const age = t - (index * 2.25 + 0.4);
-    if (age < 0 || age > 5) return sum;
-    const envelope = Math.min(1, age / 0.08) * Math.exp(-age * 1.32);
-    return sum + envelope * 0.105 * (Math.sin(tau * frequency * age) + 0.18 * Math.sin(tau * frequency * 2.002 * age));
-  }, 0);
-  return pad + melody;
-}, true);
-
-const ropeNoise = noiseSource(509);
-for (const [name, success] of [['grip', true], ['miss', false]]) {
-  let filter = 0;
-  await wav(name, 1.3, t => {
-    const n = ropeNoise();
-    filter = 0.86 * filter + 0.14 * n;
-    const friction = (n * 0.16 + filter * 0.4) * Math.exp(-(((t - 0.27) / 0.18) ** 2));
-    if (!success) return friction + Math.sin(tau * (350 * t - 105 * t * t)) * 0.14 * Math.exp(-3.1 * t);
-    const impact = Math.max(0, t - 0.32);
-    return friction * 0.65 + (t > 0.32 ? Math.sin(tau * 89 * impact) * Math.exp(-16 * impact) * 0.52 : 0);
-  });
-}
-
 const ambiences = [
   [0.67, 0.20, 0.08, 0.20, 0.11],
   [0.78, 0.83, 0.01, 0.38, 0.09],

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { demo } from '../src/catalog.js';
+import { demo } from './fixtures/branching-book.mjs';
 import { advance, cueKey, newRun, validateBook } from '../src/engine.js';
 import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
