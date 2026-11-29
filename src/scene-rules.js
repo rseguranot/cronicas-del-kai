@@ -1,3 +1,5 @@
+import { hasBackpackItem } from './scene-finds.js';
+
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
 const cabinNote = /^\[4\] La formulaci[oó]n del texto de esta secci[oó]n/iu;
@@ -93,6 +95,11 @@ export function sceneForRun(book, run) {
   }
   if (closesFirstVolume(book, run.scene)) {
     return { ...scene, text: scene.text.filter(text => !/^(?:si aceptas\b.*\bcomienza tu aventura en el libro segundo\b|fuego sobre el agua$)/iu.test(text)) };
+  }
+  if (isFirstVolume(book) && run.scene === '247' &&
+      scene.choices?.some(choice => choice.to === '159' && /objetos que llevas en la mochila/iu.test(choice.label))) {
+    return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '159' ? [choice] :
+      hasBackpackItem(run) ? [{ ...choice, label: 'Ofrecerle algo de la mochila' }] : []) };
   }
   if (isFirstVolume(book) && run.scene === '181' && scene.text.some(text => /has perdido las armas y el equipo/iu.test(text))) {
     return { ...scene, text: scene.text.filter(text => !/^\[5\]/u.test(text)).map(text =>

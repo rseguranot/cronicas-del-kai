@@ -100,6 +100,10 @@ export function startingWeapon(book, disciplines, roll = () => Math.floor(Math.r
 }
 
 export function weaponMasteryReady(run) {
-  return Boolean(run.weaponMastery && hasWeaponMastery(run.disciplines ?? []) &&
-    run.inventory.some(item => item.trim().toLowerCase() === run.weaponMastery.toLowerCase()));
+  const weapon = run.weaponMastery?.toLowerCase();
+  return Boolean(weapon && hasWeaponMastery(run.disciplines ?? []) &&
+    run.inventory.some(item => {
+      const carried = item.trim().toLowerCase();
+      return carried === weapon || (weapon === 'espada' && carried === 'espada del príncipe');
+    }));
 }

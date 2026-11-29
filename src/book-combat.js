@@ -10,7 +10,10 @@ const encounters = {
   227: { names: ['Víbora de los pantanos'], victories: ['348'], damageDestination: '271' },
   229: { names: ['Kraan'], victories: ['267', '125'], skillPenalty: 1 },
   231: { names: ['Salteador'], victories: ['94'], escape: '7', escapeAfter: 2, limitDestination: '203', roundLimit: 4 },
-  253: { names: ['Lobo fatídico 1', 'Lobo fatídico 2', 'Lobo fatídico 3', 'Lobo fatídico 4'], victories: ['278'] }
+  246: { names: ['Drakkar'], victories: ['197'] },
+  253: { names: ['Lobo fatídico 1', 'Lobo fatídico 2', 'Lobo fatídico 3', 'Lobo fatídico 4'], victories: ['278'] },
+  255: { names: ['Gourgaz'], victories: ['82'], psychicImmune: true },
+  260: { names: ['Giak 1', 'Giak 2'], victories: ['156'], unarmed: true, skillPenalty: 4 }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
 
@@ -60,7 +63,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const lit = torchLit(run);
   const mind = !encounter.psychicImmune && run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim()));
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0);
-  const skill = run.combatSkill + (weaponMasteryReady(run) ? 2 : 0) + (mind ? 2 : 0) - penalty;
+  const skill = run.combatSkill + (!encounter.unarmed && weaponMasteryReady(run) ? 2 : 0) + (mind ? 2 : 0) - penalty;
   const difference = skill - status.enemy.skill;
   const value = Math.floor(random() * 10);
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];

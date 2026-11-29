@@ -263,6 +263,19 @@ test('el combate del túnel depende de la luz y descarta ataque psíquico', () =
   assert.equal(resolveBookCombat(prepared, encounter, table).bookCombat.last.difference, 0);
 });
 
+test('la espada del Príncipe otorga dominio con espada y el duelo del río ignora las armas', () => {
+  const book = { id: 'ls-1', mode: 'manual', start: '255', scenes: {
+    255: { text: ['Gourgaz: DESTREZA EN EL COMBATE 20 RESISTENCIA 30'], choices: [{ to: '82' }] },
+    260: { text: ['Giak 1: DESTREZA EN EL COMBATE 11 RESISTENCIA 18', 'Giak 2: DESTREZA EN EL COMBATE 12 RESISTENCIA 17'], choices: [{ to: '156' }] }
+  } };
+  const run = { ...newRun(book), combatSkill: 20, weaponMastery: 'Espada', inventory: ['Espada del Príncipe'],
+    disciplines: ['Dominio en el manejo de armas', 'Ataque psíquico'] };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [2, 1]));
+  assert.equal(resolveBookCombat(run, combatEncounter(book, run), table).bookCombat.last.difference, 2);
+  const unarmed = { ...run, scene: '260' };
+  assert.equal(resolveBookCombat(unarmed, combatEncounter(book, unarmed), table).bookCombat.last.difference, 7);
+});
+
 test('la huida conserva el equipo cuando venías de combatir en el camino', () => {
   const book = { id: 'ls-1', mode: 'manual', start: 'a', scenes: {
     a: { text: [], choices: [{ to: '205' }, { to: '22' }] },

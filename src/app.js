@@ -666,7 +666,8 @@ function renderReader(focus = false) {
     element('p', {}, `Tu resistencia: ${run.endurance}`),
     battle.last ? element('p', { role: 'status' }, `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
-    encounter.skillPenalty ? element('p', {}, `Visibilidad reducida · −${encounter.skillPenalty} de destreza en combate`) : null,
+    encounter.skillPenalty ? element('p', {},
+      `${encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida'} · −${encounter.skillPenalty} de destreza en combate`) : null,
     !battle.won && run.endurance ? (run.combatSkill == null
       ? button('Completar destreza en la ficha', showSheet, 'primary')
       : button('Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
@@ -749,7 +750,8 @@ function toggleSound() {
 
 function showSheet() {
   const { book } = active;
-  const automaticCombat = combatEncounter(book, run) && combatTables.get(active);
+  const encounter = combatEncounter(book, run);
+  const automaticCombat = encounter && combatTables.get(active);
   const field = (title, key, type = 'text') => element('label', { class: 'field' }, title,
     element('input', { name: key, type, min: type === 'number' ? 0 : null, value: run[key], maxlength: type === 'text' ? 120 : null }));
   const form = element('form', { onsubmit: async event => {
@@ -773,7 +775,7 @@ function showSheet() {
   showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
     run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,
-      weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
+      !encounter?.unarmed && weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
     form,
     book.mode === 'manual' && !sceneTrial(book, run.scene) && !automaticCombat ? button('Número al azar (0 a 9)', () => {
       if (changing) return;

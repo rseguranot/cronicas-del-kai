@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 231 + index), 212, 265, 271, 277, 338, 348, 350];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 246 + index), 212, 232, 265, 271, 277, 338, 348, 350];
 const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
   ...['mochila', 'herida'].map(outcome => sceneProduction('ls-1', '188', outcome)),
   sceneProduction('ls-1', '170', 'antorcha')];
@@ -556,6 +556,26 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.waitForFunction(() => window.kaiPlayed.includes('/media/scenes/ls-1/232-voz-1.mp3'));
     await page.locator('.chat-continue').click();
     await page.locator('.choice').first().waitFor();
+    await resumeScene(247);
+    await setCombatStats(18, 'Hacha, Mapa de Sommerlund');
+    await page.locator('.choice').filter({ hasText: /combatir contra el guardaespaldas/iu }).waitFor();
+    assert.equal(await page.locator('.choice').count(), 1);
+    await setCombatStats(18, 'Hacha, Mapa de Sommerlund, Frasco');
+    await page.locator('.choice').filter({ hasText: /ofrecerle algo de la mochila/iu }).click();
+    await page.locator('[data-scene="159"]').waitFor();
+
+    await resumeScene(255);
+    await setCombatStats(38, 'Hacha, Daga');
+    assert.equal(await button('Tomar la espada del Príncipe').count(), 0);
+    await setCombatStats(38, 'Hacha');
+    await button('Tomar la espada del Príncipe').click();
+    await button('Tomar la espada del Príncipe').waitFor({ state: 'hidden' });
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Hacha, Espada del Príncipe');
+    await button('Cerrar').click();
+    await resumeScene(260);
+    await setCombatStats(20, 'Hacha');
+    await combat.getByText('Combate sin arma · −4 de destreza en combate').waitFor();
 
     await resumeScene(208);
     await setCombatStats(32);

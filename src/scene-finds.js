@@ -50,6 +50,10 @@ const finds = {
     matches: /fruta suficiente para una comida/iu,
     items: [{ id: '199:fruta', label: 'Guardar fruta para una comida', meals: 1 }]
   },
+  255: {
+    matches: /la espada del pr[ií]ncipe yace a tus pies/iu,
+    items: [{ id: '255:espada-principe', label: 'Tomar la espada del Príncipe', item: 'Espada del Príncipe', weapon: true }]
+  },
   346: {
     matches: /entre las costillas del esqueleto hay una lanza/iu,
     items: [{ id: '346:lanza', label: 'Guardar la lanza', item: 'Lanza', weapon: true }]
@@ -60,6 +64,11 @@ const finds = {
       { id: '319:daga', label: 'Guardar la daga', item: 'Daga', weapon: true }]
   }
 };
+
+export function hasBackpackItem(run) {
+  return !run.backpackLost && run.inventory.some(item => !weapon.test(item.trim()) &&
+    !/^(?:mapa de sommerlund|casco|cota de malla|colgante de la estrella de cristal)$/iu.test(item.trim()));
+}
 
 export function availableFinds(book, run) {
   const scene = Object.hasOwn(finds, run.scene) ? finds[run.scene] : null;
