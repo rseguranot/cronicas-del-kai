@@ -18,7 +18,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon, drinkHealingPotion, kalteSledSuppliesPending } from './scene-finds.js';
+import { availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, drinkHealingPotion, kalteSledSuppliesPending } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
@@ -330,7 +330,8 @@ function commit(next) {
 async function choose(index) {
   if (changing || !active) return;
   const { book } = active;
-  if (mealOptions(book, run).length || outOfEndurance() || (run.initialEndurance == null && sceneRestoresEndurance(book, run.scene))) return;
+  if (mealOptions(book, run).length || crushedKaltePackOptions(book, run).length || outOfEndurance() ||
+      (run.initialEndurance == null && sceneRestoresEndurance(book, run.scene))) return;
   const choices = sceneForRun(book, run).choices ?? [];
   const encounter = combatEncounter(book, run);
   if (encounter && combatTables.get(active)) {
@@ -809,6 +810,7 @@ function renderReader(focus = false) {
   const finds = availableFinds(book, run);
   const brokenWeapons = brokenWeaponOptions(book, run);
   const soakedPack = soakedPackOptions(book, run);
+  const crushedPack = crushedKaltePackOptions(book, run);
   const invitation = calderoInvitation(book, run);
   const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
@@ -867,6 +869,11 @@ function renderReader(focus = false) {
         'Elige los dos objetos de la mochila que perdiste en el agua.'),
       soakedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
         if (!changing) applyTurn(discardSoakedObject(book, run, index));
+      }, 'secondary'))) :
+    crushedPack.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Objetos aplastados' },
+      element('p', {}, 'Elige qué objeto de la mochila pierdes al cruzar la puerta.'),
+      crushedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
+        if (!changing) applyTurn(discardCrushedKalteObject(book, run, index));
       }, 'secondary'))) :
     brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de arma' },
       element('p', {}, book.id === 'ls-7' ? 'Elige el arma que perdiste entre las telarañas.' : 'Elige el arma que se rompió en la caída.'),

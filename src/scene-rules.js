@@ -126,7 +126,7 @@ export function sceneForRun(book, run) {
   if (isCaldero(book)) return calderoScene(run, scene);
   if (isKalte(book) && run.scene === '3' && sectionContains(book, '3', /descubres una llave de plata/iu)) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '280' ?
-      { ...choice, label: 'Guardar la Llave de Plata', take: ['Llave de Plata'] } : choice) };
+      { ...choice, label: 'Recoger la Llave de Plata', take: [] } : choice) };
   }
   if (isKalte(book) && run.scene === '26' && sectionContains(book, '26', /brazalete completamente liso/iu)) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '187' ?
@@ -242,6 +242,19 @@ export function sceneForRun(book, run) {
       { to: '227', label: 'Examinar los botones' },
       scene.choices[2]
     ] };
+  }
+  if (isKalte(book) && run.scene === '277' && scene.choices?.map(choice => choice.to).join(',') === '142,32' &&
+      sectionContains(book, '277', /si llevas un arma, puedes tratar de hacer caer la roca/iu)) {
+    const armed = run.inventory.some(item => isWeapon(item) || sunSword.test(item.trim()));
+    return { ...scene, choices: [armed ? { to: '142', label: 'Intentar derribar la roca con un arma' } :
+      { to: '32', label: 'Enfrentarte a los Kalkoths' }] };
+  }
+  if (isKalte(book) && run.scene === '290' && scene.choices?.map(choice => choice.to).join(',') === '341,124,264' &&
+      sectionContains(book, '290', /rango de guardi[aá]n/iu)) {
+    const disciplines = new Set(run.disciplines?.map(name => name.trim().toLowerCase()).filter(Boolean));
+    const senses = disciplines.has('sexto sentido');
+    const to = senses ? (disciplines.size >= 7 ? '341' : '124') : '264';
+    return { ...scene, choices: [{ to, label: senses ? 'Guiarte por Sexto Sentido' : 'Atravesar el arco entre la bruma' }] };
   }
   if (isKalte(book) && run.scene === '247' && scene.choices?.map(choice => choice.to).join(',') === '118,30' &&
       sectionContains(book, '247', /el viejo levanta lentamente la cabeza/iu)) {
@@ -735,6 +748,12 @@ export function applySceneEntry(book, run) {
   if (isCaldero(book)) return applyCalderoEntry(book, run);
   const { scene } = run;
   if (isKalte(book)) {
+    if (scene === '16' && sectionContains(book, scene, /la puerta habr[aá] aplastado dos de tus objetos/iu)) {
+      return { ...run, crushedPackTurn: run.turn, crushedPackLosses: 2 };
+    }
+    if (scene === '280' && sectionContains(book, scene, /corrosivo jugo digestivo.*pierdes 1 punto de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 1) };
+    }
     if (scene === '299' && sectionContains(book, scene, altarDischarge) && !kalteDeflectsAltar(book, run)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2) };
     }

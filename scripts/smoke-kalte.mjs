@@ -582,6 +582,67 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     await choice(/usar sexto sentido/iu).click();
     await art(131);
 
+    await resume(277, { disciplines: ['Poder mental sobre la materia'], inventory: [], endurance: 24 });
+    await art(277);
+    assert.equal(await choice(/derribar la roca/iu).count(), 0);
+    await choice(/enfrentarte a los kalkoths/iu).click();
+    await art(32);
+    await resume(277, { disciplines: [], inventory: ['Sommerswerd'] });
+    await choice(/derribar la roca/iu).click();
+    await art(142);
+
+    await resume(3, { inventory: [], endurance: 24 });
+    await choice(/recoger la llave de plata/iu).click();
+    await art(280);
+    await button('Limpiar y guardar la llave').click();
+    await button('Limpiar y guardar la llave').waitFor({ state: 'detached' });
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '23');
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Llave de Plata');
+    await button('Cerrar').click();
+
+    await resume(282, { inventory: [] });
+    await art(282);
+    await button('Guardar la Lanza').click();
+    await button('Guardar la Lanza').waitFor({ state: 'detached' });
+    await button('Guardar el Disco Azul de Piedra').click();
+    await button('Guardar el Disco Azul de Piedra').waitFor({ state: 'detached' });
+    await button('Ficha').click();
+    assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Lanza.*Disco Azul de Piedra/iu);
+    await button('Cerrar').click();
+    assert.equal(await scene(282).locator('.choice').count(), 2);
+
+    await resume(283, { disciplines: ['Caza'], inventory: ['Sommerswerd', '3 Comidas', 'Cuerda'], endurance: 24 });
+    await art(283);
+    await page.evaluate(() => { Math.random = () => .2; });
+    await button('Correr bajo la puerta con Caza · +3').click();
+    await art(16);
+    assert.equal(await scene(16).locator('.choice').count(), 0);
+    await button('Perder 3 Comidas').click();
+    await button('Perder Cuerda').click();
+    await button('Ficha').click();
+    const crushedInventory = await page.getByLabel('Inventario (separado por comas)').inputValue();
+    assert.match(crushedInventory, /Sommerswerd.*2 Comidas/iu);
+    assert.doesNotMatch(crushedInventory, /Cuerda/iu);
+    await button('Cerrar').click();
+    assert.equal(await scene(16).locator('.choice').count(), 1);
+
+    await resume(294, { disciplines: ['Caza'], inventory: ['Comida', 'Ración'], endurance: 24 });
+    await art(294);
+    assert.equal(await button('Cazar para comer').count(), 0);
+    await button('Comer dos raciones').click();
+    await button('Comer dos raciones').waitFor({ state: 'detached' });
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), '');
+    assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '24');
+    await button('Cerrar').click();
+    await resume(294, { inventory: ['Comida'], endurance: 24 });
+    await button('Seguir sin comer (−6 resistencia)').click();
+    await button('Seguir sin comer (−6 resistencia)').waitFor({ state: 'detached' });
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '18');
+    await button('Cerrar').click();
+
     assert.deepEqual(errors, []);
   } finally {
     try { await context.close(); } finally { await browser.close(); }

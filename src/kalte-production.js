@@ -302,12 +302,30 @@ const captions = {
   270: 'Un guardia desarmado levanta las manos para defenderse',
   274: 'Dos botones sobresalen de la losa cubierta de polvo',
   275: 'El paso estrecho desemboca en una cueva iluminada',
+  276: 'Dos pasajes de piedra se cruzan bajo la fortaleza',
+  277: 'La cascada rodea la roca plateada que sobresale de la cueva',
+  278: 'El óxido oscuro destaca sobre el filo de la espada',
+  279: 'Una luz tenue marca la salida de la cueva nevada',
+  280: 'La nieve enfría la mano junto a la llave corroída',
+  281: 'La luz de la cueva se refleja en el aceite dorado',
+  282: 'Una lanza y un disco azul descansan sobre la roca',
+  283: 'La puerta de piedra cae y estrecha el paso',
+  285: 'La llama de una antorcha se inclina sobre las huellas del corredor',
+  289: 'El sello de cera se resquebraja en el cuello del frasco',
+  290: 'La bruma fría se derrama por debajo del arco',
+  292: 'El fuego calienta las cubas bajo el puente de la caverna',
+  293: 'La luz helada alcanza un túnel al fondo de la cueva',
+  294: 'Quedan un martillo y fragmentos de roca después del trabajo',
+  295: 'Dos figuras se retiran por el corredor iluminado',
+  298: 'Un triángulo azul brilla entre pliegues de cuero',
   299: 'Los pilares descargan un rayo que derriba al viajero',
+  300: 'La calma vuelve al glaciar con la luz del amanecer',
 };
 
 const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '104', '117',
   '124', '126', '127', '131', '133', '141', '145', '155', '156', '159', '166', '167', '170', '176', '182', '184',
-  '192', '197', '203', '209', '224', '225', '231', '233', '235', '242', '251', '264', '269', '297', '311', '327', '330']);
+  '192', '197', '203', '209', '224', '225', '231', '233', '235', '242', '251', '264', '269', '276', '279',
+  '282', '293', '297', '311', '327', '330']);
 const variants = {
   22: { retirada: 'El viajero deja atrás el cofre cerrado y se dirige a la escalera' },
   88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
@@ -330,7 +348,7 @@ const tygon = ['Tygon', '67-tygon'];
 const tyan = ['Tyan', '128-tyan'];
 const vonotar = ['Vonotar', '173-vonotar'];
 const captain = ['Capitán del Cardonal', '350-capitan'];
-const localDialogue = { 251: [fenor, fenor], 259: [fenor] };
+const localDialogue = { 251: [fenor, fenor], 259: [fenor], 300: [dyce] };
 const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 34: [loi, loi, loi, loi, loi],
   44: [loi, loi], 56: [loi, loi, loi, loi], 67: [tygon, tygon], 70: [fenor, fenor], 91: [irian],
   119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian], 257: [irian, fenor, irian],

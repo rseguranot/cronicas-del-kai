@@ -1,4 +1,4 @@
-import { addMeals, mealCount } from './scene-meals.js';
+import { addMeals, mealCount, removeMealUnits } from './scene-meals.js';
 import { addBoza, backpackSlots, isWeapon } from './magnakai-inventory.js';
 
 export { isWeapon };
@@ -347,6 +347,21 @@ const kalteFinds = {
     items: [{ id: 'kalte:233:laumspur', label: 'Guardar la Poción Concentrada de Laumspur',
       item: 'Poción Concentrada de Laumspur', slots: 1, unique: true }]
   },
+  280: {
+    matches: /la llave se halla impregnada de un corrosivo jugo digestivo/iu,
+    items: [{ id: 'kalte:280:llave', label: 'Limpiar y guardar la llave', item: 'Llave de Plata', special: true, unique: true }]
+  },
+  282: {
+    matches: /descubres un curioso disco azul de piedra/iu,
+    items: [
+      { id: 'kalte:282:lanza', label: 'Guardar la Lanza', item: 'Lanza', weapon: true },
+      { id: 'kalte:282:disco', label: 'Guardar el Disco Azul de Piedra', item: 'Disco Azul de Piedra', special: true, unique: true }
+    ]
+  },
+  298: {
+    matches: /si deseas quedarte con este tri[aá]ngulo azul de piedra/iu,
+    items: [{ id: 'kalte:298:triangulo', label: 'Guardar el Triángulo Azul de Piedra', item: 'Triángulo Azul de Piedra', special: true, unique: true }]
+  },
   311: {
     matches: /se trata de un brebaje de alether/iu,
     items: [{ id: 'kalte:311:alether', label: 'Guardar la Poción de Alether',
@@ -371,6 +386,19 @@ function kalteBackpackSlots(inventory) {
     const size = /^tienda de campa[ñn]a$/iu.test(name) ? 3 : /^(?:cuerda|mantas? de piel)$/iu.test(name) ? 2 : mealCount(name) || 1;
     return slots + size;
   }, 0);
+}
+
+export function crushedKaltePackOptions(book, run) {
+  if (book.id !== 'ls-3' || book.mode !== 'manual' || run.scene !== '16' ||
+      run.crushedPackTurn !== run.turn || run.crushedPackLosses <= 0 || run.backpackLost) return [];
+  return run.inventory.flatMap((item, index) => kalteBackpackSlots([item]) ? [{ item, index }] : []);
+}
+
+export function discardCrushedKalteObject(book, run, index) {
+  if (!crushedKaltePackOptions(book, run).some(option => option.index === index)) return run;
+  const inventory = run.inventory.map((item, at) => at !== index ? item :
+    mealCount(item) ? removeMealUnits(item, 1) : null).filter(Boolean);
+  return { ...run, inventory, crushedPackLosses: run.crushedPackLosses - 1 };
 }
 
 export function hasBackpackItem(run) {

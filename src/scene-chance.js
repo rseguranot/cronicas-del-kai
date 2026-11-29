@@ -82,6 +82,12 @@ const kalteChecks = {
       label: run.endurance < 10 ? 'Correr hacia la arcada · −3' : 'Correr hacia la arcada' }],
     outcomes: ['El ciclón te arrastra', 'Alcanzas la arcada']
   },
+  283: {
+    targets: '53,16,113', edition: /disciplina kai de caza, puedes sumar 3/iu, threshold: 5, upperThreshold: 8,
+    buttons: run => [{ bonus: 0, label: 'Correr bajo la puerta' },
+      ...(knows(run, /^caza$/iu) ? [{ bonus: 3, label: 'Correr bajo la puerta con Caza · +3' }] : [])],
+    outcomes: ['La puerta se cierra antes de que cruces', 'Cruzas, pero la puerta aplasta parte de la mochila', 'Cruzas antes de que se cierre']
+  },
   284: {
     targets: '94,176', edition: /si tu total actual de resistencia es inferior a 8, resta 2/iu, threshold: 4,
     buttons: run => {
@@ -240,11 +246,12 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew' || rule.kind === 'castillo-sphere') {
     const result = raw + bonus;
-    const outcome = Number(result >= rule.check.threshold);
+    const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
     const next = terminal ? { ...run, endurance: 0 } : advance(book, run, outcome);
     if (next === run) return null;
-    const success = rule.check.reverse || (rule.kind === 'kalte-check' && ['94', '96', '142'].includes(run.scene)) ? outcome === 0 : outcome === 1;
+    const success = rule.check.reverse || (rule.kind === 'kalte-check' && ['94', '96', '142'].includes(run.scene)) ?
+      outcome === 0 : outcome === rule.check.outcomes.length - 1;
     return { run: { ...next, last: { ...next.last, automatic: true, roll: result, success,
       label: rule.check.outcomes[outcome] } }, raw };
   }

@@ -18,7 +18,8 @@ const fuegoStops = {
 const kalteStops = {
   132: /a menos que hayas hecho recientemente una comida/iu,
   155: /debes hacer una comida antes de continuar/iu,
-  237: /debes hacer inmediatamente una comida/iu
+  237: /debes hacer inmediatamente una comida/iu,
+  294: /necesitar[aá]s hacer dos comidas despu[eé]s de trabajar/iu
 };
 const castilloStops = { 5: /debes comer o perder[aá]s 3 puntos de resistencia/iu };
 const calderoStops = { 252: /has de tomar una comida o perder 3 puntos de resistencia/iu };
@@ -63,6 +64,11 @@ export function mealOptions(book, run) {
   const meal = volume?.[run.scene];
   if (!meal || book.mode !== 'manual' || run.mealTurn === run.turn ||
       !book.scenes[run.scene]?.text.some(text => meal.test(text))) return [];
+  if (book.id === 'ls-3' && run.scene === '294') {
+    const enough = run.inventory.reduce((total, item) => total + mealCount(item), 0) >= 2;
+    return enough ? [{ id: 'double', label: 'Comer dos raciones' }] :
+      [{ id: 'exhaustion', label: 'Seguir sin comer (−6 resistencia)' }];
+  }
   const inn = book.id === 'ls-2' && run.scene === '346';
   const cannotHuntHere = book.id === 'ls-3' && ['132', '155', '237'].includes(run.scene);
   if (book.id === 'ls-3' && run.scene === '132' && ['295', '309'].includes(run.last?.from)) return [];
@@ -80,6 +86,16 @@ export function takeMeal(book, run, id) {
   if (id === 'hunt') return next;
   if (id === 'buy') return { ...next, gold: run.gold - 1 };
   if (id === 'skip') return { ...next, endurance: Math.max(0, run.endurance - 3) };
+  if (id === 'exhaustion') return { ...next, endurance: Math.max(0, run.endurance - 6) };
+  if (id === 'double') {
+    let needed = 2;
+    const inventory = run.inventory.map(item => {
+      const count = Math.min(needed, mealCount(item));
+      needed -= count;
+      return count ? removeMealUnits(item, count) : item;
+    }).filter(Boolean);
+    return { ...next, inventory };
+  }
   const meal = run.inventory.map(foodItem).find(item => item?.type === id);
   const inventory = run.inventory.map((item, index) => index === meal.index ? removeMealUnits(item, 1) : item).filter(Boolean);
   const endurance = book.id === 'ls-2' && id === 'laumspur' ?
