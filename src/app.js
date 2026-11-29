@@ -1,7 +1,7 @@
 import { catalog } from './catalog.js';
 import { categories, advance, applyCombatRound, newRun, validRun } from './engine.js';
 import { collectionFile, importBook, unpackCollection } from './import.js';
-import { list, load, remove, restoreRecords, save, savedRuns } from './storage.js';
+import { bookCheckpoints, list, load, remove, restoreRecords, save, saveCheckpoint, savedRuns } from './storage.js';
 import { playScene, playEffect, stopAudio, unlockAudio } from './audio.js';
 import { narrate, stopNarration } from './narration.js';
 import { sceneComposition, scenePresentation } from './scene-effects.js';
@@ -225,12 +225,71 @@ function showBook(slot) {
     element('p', { class: 'edition-credit' }, 'Edición en español de Proyecto Aon'));
 }
 
-function showLoad(slot) {
+function showNewGame() {
+  showDialog('Nueva partida', element('p', {}, 'Elige el libro que quieres empezar desde la introducción.'),
+    element('div', { class: 'actions' }, catalog.map(slot => button(slot.title, () => prepare(slot, 'restart')))));
+}
+
+async function showLoad(slot) {
   const canLoad = findBook(slot.id) || accessKey;
-  showDialog('Cargar partida', element('p', {}, 'Abre un archivo de partida de este libro o restaura un respaldo completo.'),
-    canLoad ? button('Elegir archivo de partida', () => pickRun(slot), 'primary') :
-      button('Preparar libro primero', () => downloadOptions(slot), 'primary'),
-    button('Restaurar respaldo', pickBackup));
+  const snapshots = element('div', { 'aria-live': 'polite' }, element('p', {}, 'Buscando las partidas guardadas…'));
+  showDialog('Cargar partida', snapshots, element('div', { class: 'actions' },
+    canLoad ? button('Elegir archivo de partida', () => pickRun(slot), 'quiet') :
+      button('Abrir el libro primero', () => prepare(slot, 'read'), 'quiet'),
+    button('Restaurar respaldo', pickBackup, 'quiet')));
+  try {
+    const checkpoints = await bookCheckpoints(slot.id);
+    snapshots.replaceChildren(checkpoints.length ? element('div', { class: 'actions' }, checkpoints.map(checkpoint =>
+      button(checkpoint.name, () => restoreCheckpoint(slot, checkpoint)))) :
+      element('p', {}, 'Todavía no tienes copias guardadas con nombre para este libro.'));
+  } catch (error) { if (snapshots.isConnected) report(error); }
+}
+
+function showSaveCheckpoint() {
+  if (changing || !active || !run) return;
+  const bookId = active.book.id;
+  const snapshot = run;
+  showDialog('Guardar partida con nombre', element('form', { onsubmit: async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const label = String(new FormData(form).get('name')).trim();
+    if (!label) return notify('Escribe un nombre para la partida.');
+    const submit = form.querySelector('button');
+    submit.disabled = true;
+    try {
+      await saveCheckpoint(bookId, label, snapshot);
+      if (form.isConnected) {
+        dialog.close();
+        notify('Partida guardada en este dispositivo.');
+      }
+    } catch (error) { if (form.isConnected) report(error); }
+    finally { submit.disabled = false; }
+  } }, element('label', { class: 'field' }, 'Nombre de la partida',
+    element('input', { name: 'name', maxlength: 60, required: true })),
+  element('button', { type: 'submit', class: 'primary' }, 'Guardar copia')));
+}
+
+function restoreCheckpoint(slot, checkpoint) {
+  showDialog('¿Cargar partida guardada?', element('p', {}, `«${checkpoint.name}» reemplazará la partida activa de este libro. La copia seguirá guardada.`),
+    button('Cargar copia', async event => {
+      const submit = event.currentTarget;
+      submit.disabled = true;
+      const revision = viewRevision;
+      try {
+        if (!findBook(slot.id) && !accessKey) return showAccess();
+        const { book } = await acquire(slot);
+        const edition = await editionFingerprint(book);
+        if (revision !== viewRevision || !submit.isConnected) return;
+        if (!validRun(book, checkpoint.run) || checkpoint.run.edition !== edition) {
+          throw new Error('La partida corresponde a otra edición del libro.');
+        }
+        await saveQueue;
+        await save('runs', book.id, checkpoint.run);
+        progress.set(book.id, checkpoint.run);
+        await openBook(book.id);
+      } catch (error) { if (submit.isConnected) report(error); }
+      finally { submit.disabled = false; }
+    }, 'primary'));
 }
 
 function card(item) {
@@ -263,10 +322,13 @@ function renderLibrary(section = 'start') {
       element('div', { class: 'hero-content' },
         element('p', { class: 'eyebrow' }, `${first.saga} · Libro ${first.number}`), element('h1', { id: 'home-title' }, first.title),
         element('p', { class: 'hero-copy' }, currentLabel),
-        element('div', { class: 'actions hero-primary' }, readAction(first), stored ?
-          button('Opciones del libro', () => showBook(first)) : button('Guardar sin conexión', () => downloadOptions(first))),
+        element('div', { class: 'actions hero-primary' }, readAction(first), button('Nueva partida', showNewGame),
+          button('Elegir libro', () => renderLibrary('library'))),
         element('div', { class: 'actions hero-tools' }, rulesAction(first),
-          button('Cargar partida', () => showLoad(first), 'quiet'), mobileLayout.matches ? null : button('Instalar app', showInstall, 'quiet')))),
+          button('Cargar partida', () => showLoad(first), 'quiet'),
+          stored ? button('Opciones del libro', () => showBook(first), 'quiet') :
+            button('Guardar sin conexión', () => downloadOptions(first), 'quiet'),
+          mobileLayout.matches ? null : button('Instalar app', showInstall, 'quiet')))),
     element('section', { class: 'catalog-section', 'aria-labelledby': 'books-heading' },
       element('div', { class: 'section-head' }, element('div', {}, element('h2', { id: 'books-heading', tabindex: '-1' }, 'Biblioteca'),
         element('p', {}, `${catalog.filter(item => installed.has(item.id)).length} de 12 volúmenes guardados`))),
@@ -997,7 +1059,10 @@ function showSheet() {
     element('label', { class: 'field' }, 'Disciplinas (separadas por comas)', element('input', { name: 'disciplines', value: (run.disciplines ?? []).join(', '), maxlength: 2000 })),
     element('label', { class: 'field' }, 'Inventario (separado por comas)', element('input', { name: 'inventory', value: run.inventory.join(', '), maxlength: 3000 })),
     element('label', { class: 'field' }, 'Notas', element('textarea', { name: 'notes', rows: 4, maxlength: 8000 }, run.notes)),
-    element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Guardar ficha'), button('Exportar partida', exportRun, 'secondary'), button('Restaurar partida', () => pickRun(), 'secondary')));
+    element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Guardar ficha'),
+      button('Guardar partida con nombre', showSaveCheckpoint, 'secondary'),
+      button('Cargar partida', () => showLoad(catalog.find(slot => slot.id === book.id) ?? book), 'secondary'),
+      button('Exportar partida', exportRun, 'quiet')));
   showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
     book.id === 'ls-7' && run.castilloGreenClue ? element('p', {}, 'Advertencia de Tavig · El verde significa muerte') : null,

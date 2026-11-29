@@ -5,10 +5,10 @@ Lector personal de los doce librojuegos de Kai. La app lee las copias privadas e
 ## Leer en el móvil
 
 1. Abre tu enlace personal en el navegador. La biblioteca queda vinculada a ese dispositivo.
-2. Toca **Iniciar lectura** desde **Inicio**. Para cambiar de volumen, usa la pestaña **Biblioteca**.
+2. En **Inicio**, usa **Continuar** para retomar el último libro, **Nueva partida** para empezarlo desde la introducción o **Elegir libro** para abrir el catálogo.
 3. Una partida nueva abre la introducción de su edición. Elige cinco disciplinas en Kai o tres en Magnakai. La app tira para calcular la destreza, la resistencia y el oro. En los cinco primeros libros, Dominio en el manejo de armas añade una tirada para determinar el arma que dominas. En Magnakai puedes elegir tres armas si tienes Maestría y se suman las bonificaciones de los Círculos de la Ciencia que completes. En el primer libro la tabla de azar determina el hallazgo inicial. En los siguientes puedes escoger el equipo en pantalla.
 4. Puedes tocar **Guardar sin conexión** antes de empezar o desde el lector. Verás el avance de la descarga y el libro quedará guardado en la app.
-5. Activa el sonido desde el lector, si lo deseas. La **Guía** abre la introducción y las tablas que incluya tu edición. En **Ficha** puedes llevar valores y objetos, sacar un número al azar, exportar o restaurar la partida y adjuntar medios a una sección.
+5. Activa el sonido desde el lector, si lo deseas. La **Guía** abre la introducción y las tablas que incluya tu edición. En **Ficha** puedes editar valores y objetos, sacar un número al azar, guardar una copia con nombre y adjuntar medios a una sección. **Cargar partida** permite reabrir esas copias dentro de la app.
 
 Para instalar toda la biblioteca de una vez, descarga `senderos-kai-libros.zip` del respaldo privado y selecciónalo en **Biblioteca → Importar libros**. También se pueden seleccionar varios ZIP individuales. La importación en lote conserva los volúmenes ya instalados, sus personalizaciones y sus partidas.
 

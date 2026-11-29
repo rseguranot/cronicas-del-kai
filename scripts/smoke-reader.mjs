@@ -20,7 +20,8 @@ const assetHashes = await Promise.all(newestBatch.map(async path =>
   [path, createHash('sha256').update(await readFile(`dist/${path}`)).digest('hex')]));
 
 const engines = [[chromium, { channel: process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }, devices['Pixel 7']]];
-if (!mock) engines.push([webkit, {}, devices['iPhone 15']]);
+if (process.argv.includes('--webkit')) engines.splice(0, 1, [webkit, {}, devices['iPhone 15']]);
+else if (!mock && !process.argv.includes('--chromium')) engines.push([webkit, {}, devices['iPhone 15']]);
 
 await Promise.all(engines.map(async ([engine, options, device]) => {
   const browser = await engine.launch(options);
@@ -35,18 +36,17 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
         return audio;
       };
     });
-    if (mock) await context.route('https://*.lambda-url.*.on.aws/**', async route => {
-      const request = route.request();
-      const headers = {
-        'Access-Control-Allow-Origin': url.origin,
-        'Access-Control-Allow-Headers': 'x-kai-key',
-        'Access-Control-Allow-Methods': 'GET'
+    if (mock) await context.addInitScript(({ encoded, key }) => {
+      const fetchFromBrowser = window.fetch.bind(window);
+      window.fetch = (resource, options) => {
+        if (resource instanceof URL && resource.hostname.endsWith('.on.aws')) {
+          if (options?.headers?.['x-kai-key'] !== key) return Promise.resolve(new Response(null, { status: 401 }));
+          const body = resource.pathname.endsWith('/ls-1') ? Uint8Array.from(atob(encoded), char => char.charCodeAt(0)) : 'OK';
+          return Promise.resolve(new Response(body));
+        }
+        return fetchFromBrowser(resource, options);
       };
-      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-      if (request.headers()['x-kai-key'] !== key) return route.fulfill({ status: 401, headers });
-      return route.fulfill(new URL(request.url()).pathname === '/ls-1' ?
-        { status: 200, headers, body: files } : { status: 200, headers, body: 'OK' });
-    });
+    }, { encoded: files.toString('base64'), key });
     const page = await context.newPage();
     page.setDefaultTimeout(25000);
     const button = name => page.getByRole('button', { name, exact: true });
@@ -183,6 +183,29 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     }
     await main.getByRole('button', { name: 'Continuar', exact: true }).click();
     await page.locator('[data-scene="85"]').waitFor();
+    await button('Ficha').click();
+    await button('Guardar partida con nombre').click();
+    await modal.getByLabel('Nombre de la partida').fill('Camino de la derecha');
+    await button('Guardar copia').click();
+    await modal.waitFor({ state: 'hidden' });
+    await button('Inicio').click();
+    await button('Nueva partida').click();
+    await modal.getByRole('button', { name: 'Huida de la Oscuridad', exact: true }).click();
+    await button('Reiniciar').click();
+    await heading('Introducción').waitFor();
+    await button('Preparar personaje').click();
+    await heading('Prepara tu personaje').waitFor();
+    assert.equal(await page.locator('input[name="discipline"]:checked').count(), 0);
+    await page.reload();
+    await button('Cargar partida').click();
+    await modal.getByRole('button', { name: 'Camino de la derecha' }).click();
+    await button('Cargar copia').click();
+    await page.locator('[data-scene="85"]').waitFor();
+    if (process.argv.includes('--partidas')) {
+      assert.deepEqual(errors, []);
+      console.log(`${engine.name()} · Inicio, partida nueva y restauración con nombre sin conexión`);
+      return;
+    }
     await button('Ficha').click();
     const [download] = await Promise.all([page.waitForEvent('download'), button('Exportar partida').click()]);
     const file = await download.path();

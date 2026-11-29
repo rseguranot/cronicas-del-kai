@@ -25,6 +25,19 @@ export const save = (store, id, value) => useStore(store, 'readwrite', items => 
 export const remove = (store, id) => useStore(store, 'readwrite', items => items.delete(id));
 export const list = store => useStore(store, 'readonly', items => items.getAll());
 
+const checkpointPrefix = bookId => `checkpoint:${bookId}:`;
+
+export function saveCheckpoint(bookId, name, run) {
+  return save('settings', checkpointPrefix(bookId) + crypto.randomUUID(), { name, run, savedAt: Date.now() });
+}
+
+export async function bookCheckpoints(bookId) {
+  const prefix = checkpointPrefix(bookId);
+  const range = IDBKeyRange.bound(prefix, prefix + '\uffff');
+  const checkpoints = await useStore('settings', 'readonly', items => items.getAll(range));
+  return checkpoints.sort((a, b) => b.savedAt - a.savedAt);
+}
+
 export async function savedRuns() {
   const database = await db;
   return new Promise((resolve, reject) => {
