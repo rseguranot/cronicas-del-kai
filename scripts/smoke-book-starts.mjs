@@ -257,7 +257,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             95, 99, 102, 106, 114, 117, 120, 123, 126, 129, 132, 135, 138, 141, 145, 154, 157, 160, 162, 165, 169, 171,
             176, 182, 192, 195, 196, 201, 205, 210, 211, 214, 217, 222, 227, 233, 236, 239, 242, 244, 247, 250, 253, 256,
             259, 263, 266, 269, 273, 278, 284, 287, 290, 292, 295, 298, 301, 306, 309, 312, 315, 322, 324, 328, 332, 339, 345,
-            6, 15, 18, 21, 55, 82, 113, 134, 150, 161, 164, 226, 252, 264, 281, 288, 291, 297, 337, 349];
+            6, 15, 18, 21, 55, 82, 113, 134, 150, 161, 164, 226, 252, 264, 281, 288, 291, 297, 337, 349,
+            27, 52, 68, 80, 91, 130, 187, 191, 254, 299];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -275,7 +276,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 436);
+        assert.equal(cachedResources.length, 476);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -310,7 +311,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await scene(284).waitFor();
             assert.equal((await getRun(book.id)).endurance, beforeCharge.endurance - 3);
             await page.evaluate(() => { Math.random = () => .95; });
-            await page.locator('.choice').click();
+            await page.locator('.choice').filter({ hasText: /eludir el combate/iu }).click();
             await scene(89).waitFor();
           }
         } else {
@@ -341,6 +342,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await button('Continuar', page.getByRole('dialog')).click();
           await scene(section).waitFor();
         };
+        await resumeAt(299, ['Espada']);
+        await button('Tirar para el próximo asalto').waitFor();
+        assert.equal(await page.locator('.choice').count(), 0);
         await resumeAt(324, ['Comida']);
         assert.equal(await dialogue.count(), 0);
         assert.equal(await page.locator('.choice').count(), 0);
@@ -678,17 +682,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await followTorgarChoice(choices.first(), 267);
         const warning = await getRun(book.id);
         assert.ok(warning.disciplines.includes('Arte de Cazar'));
-        for (const [value, index, section] of [[1, 0, 208], [2, 1, 33]]) {
+        for (const [value, section, injury] of [[1, 208, 2], [2, 33, 0]]) {
           await restoreOfflineRun(book, warning);
           await readDialogue();
           await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, value);
-          await button('Tirar en la tabla de azar').click();
-          assert.equal((await getRun(book.id)).tableRoll, value);
-          assert.equal(await choices.count(), 2);
-          await choices.nth(index).click();
+          await button('Esquivar la daga con Arte de Cazar · +3').click();
           await assertTorgarMedia(section);
+          await button('Tirar para el próximo asalto').waitFor();
           const arrived = await getRun(book.id);
-          assert.equal(arrived.last.roll, value);
+          assert.equal(arrived.last.roll, value + 3);
+          assert.equal(arrived.endurance, warning.endurance - injury);
           await reopenSavedSection(book, section);
           assert.deepEqual(await getRun(book.id), arrived);
         }
