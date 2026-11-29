@@ -7,12 +7,13 @@ import { kalteAudioScenes } from './kalte-audio-scenes.mjs';
 import { abismoAudioScenes } from './abismo-audio-scenes.mjs';
 import { desiertoAudioScenes } from './desierto-audio-scenes.mjs';
 import { piedraAudioScenes } from './piedra-audio-scenes.mjs';
+import { torgarAudioScenes } from './torgar-audio-scenes.mjs';
 
 const sampleRate = 22050;
 const tau = Math.PI * 2;
 const args = process.argv.slice(2);
 const volume = args[0]?.startsWith('ls-') ? args.shift() : 'ls-1';
-if (!['ls-1', 'ls-2', 'ls-3', 'ls-4', 'ls-5', 'ls-6', 'ls-7', 'ls-8', 'ls-9'].includes(volume)) throw new Error('Indica un volumen entre ls-1 y ls-9.');
+if (!/^ls-(?:[1-9]|10)$/u.test(volume)) throw new Error('Indica un volumen entre ls-1 y ls-10.');
 const draft = args[0] === '--draft';
 if (draft) args.shift();
 const stage = draft ? '.private/audio-drafts' : 'media/scenes';
@@ -924,7 +925,8 @@ function foley(scene) {
 }
 
 const roster = { 'ls-1': scenes, 'ls-2': fuegoAudioScenes, 'ls-3': kalteAudioScenes, 'ls-4': abismoAudioScenes,
-  'ls-5': desiertoAudioScenes, 'ls-6': piedraAudioScenes, 'ls-7': castilloAudioScenes, 'ls-8': junglaAudioScenes, 'ls-9': calderoAudioScenes }[volume];
+  'ls-5': desiertoAudioScenes, 'ls-6': piedraAudioScenes, 'ls-7': castilloAudioScenes, 'ls-8': junglaAudioScenes,
+  'ls-9': calderoAudioScenes, 'ls-10': torgarAudioScenes }[volume];
 const requested = new Set(args.map(Number));
 if ([...requested].some(id => !roster.some(scene => scene.id === id))) {
   throw new Error('Indica números de escena que tengan una mezcla definida.');

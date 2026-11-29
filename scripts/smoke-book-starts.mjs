@@ -435,19 +435,35 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       } else if (book.number === 8) {
         assert.ok(run.inventory.includes('Pase'));
       } else if (book.number === 10) {
+        async function assertTorgarMedia(section) {
+          const base = `media/scenes/ls-10/${section}`;
+          const illustration = scene(section).locator(`.scene-art img[src="${base}.jpg"]`);
+          await illustration.waitFor();
+          assert.ok(await illustration.evaluate(async image => { await image.decode(); return image.naturalWidth >= 1200; }));
+          const playable = await page.evaluate(async base => {
+            const responses = await Promise.all(['ambient', 'music', 'effect'].map(kind => fetch(`${base}-${kind}.mp3`)));
+            if (responses.some(response => !response.ok || response.headers.get('Content-Type') !== 'audio/mpeg')) return false;
+            return (await Promise.all(responses.map(response => response.arrayBuffer()))).every(track => track.byteLength > 1000);
+          }, base);
+          assert.ok(playable, `Faltan pistas de Torgar en la sección ${section}.`);
+        }
+
         const choices = page.locator('.choice');
         assert.equal(await choices.count(), 2);
         await choices.first().click();
         await scene(176).waitFor();
         await assertNoPage();
         await reopenOffline(book, 176);
+        await assertTorgarMedia(176);
         await button('← Biblioteca').click();
         await button(`Opciones de ${book.title}`).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
         await button('Reiniciar').click();
         await enterStory(book);
+        await assertTorgarMedia(1);
         await choices.last().click();
         await scene(308).waitFor();
+        await assertTorgarMedia(308);
         await context.setOffline(false);
       } else if (book.number >= 11) {
         const destination = book.number === 11 ? 20 : 94;
