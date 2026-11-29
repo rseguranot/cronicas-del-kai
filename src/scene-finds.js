@@ -230,6 +230,17 @@ const fuegoFinds = {
       { id: 'fuego:274:espada', label: 'Recoger la espada', item: 'Espada', weapon: true },
       { id: 'fuego:274:maza', label: 'Recoger la maza', item: 'Maza', weapon: true }]
   },
+  283: {
+    matches: /los precios de los productos en venta/iu,
+    items: [{ id: 'fuego:283:espada', label: 'Comprar una espada · 4 coronas', item: 'Espada', weapon: true, gold: -4 },
+      { id: 'fuego:283:daga', label: 'Comprar una daga · 2 coronas', item: 'Daga', weapon: true, gold: -2 },
+      { id: 'fuego:283:espadon', label: 'Comprar un espadón · 6 coronas', item: 'Espadón', weapon: true, gold: -6 },
+      { id: 'fuego:283:lanza', label: 'Comprar una lanza · 5 coronas', item: 'Lanza', weapon: true, gold: -5 },
+      { id: 'fuego:283:comida', label: 'Comprar una comida · 2 coronas', meals: 1, gold: -2, repeatable: true },
+      { id: 'fuego:283:anillo', label: 'Comprar un anillo de oro · 8 coronas', item: 'Anillo de oro', gold: -8, unique: true },
+      { id: 'fuego:283:manta', label: 'Comprar una manta de piel · 3 coronas', item: 'Manta de piel', gold: -3, unique: true },
+      { id: 'fuego:283:mochila', label: 'Comprar una mochila · 1 corona', backpack: true, gold: -1 }]
+  },
   301: {
     matches: /3 coronas de oro, 3 dagas y una espada corta/iu,
     items: [{ id: 'fuego:301:coronas', gold: 3, goldLimit: 50 },
@@ -316,6 +327,7 @@ function eligibleFinds(book, run) {
     (find.goldLimit == null || run.gold < find.goldLimit) &&
     (!find.afterRoll || run.tableRoll != null) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
+    (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&
     (!find.backpack || run.backpackLost) &&
     (!run.backpackLost || (!find.item && !find.meals && find.gold) || find.weapon || find.special || find.backpack) &&
     (!find.weapon || ((find.trade || weapons.length < 2) && !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase()))));

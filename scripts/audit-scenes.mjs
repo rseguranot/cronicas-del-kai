@@ -56,6 +56,7 @@ try {
       const { completedVolume, sceneForRun } = await import('./src/scene-rules.js');
       const { scriptedChance } = await import('./src/scene-chance.js');
       const { wheelOffer } = await import('./src/scene-wheel.js');
+      const { portholesOffer } = await import('./src/scene-portholes.js');
       const { combatTable } = await import('./src/combat-table.js');
       const { combatEncounter } = await import('./src/book-combat.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
@@ -91,7 +92,7 @@ try {
         const navigation = completedVolume(book, id) ? 'ending' :
           puzzle ? (visible.choices?.length ? 'linked-special' : 'manual') : routeStatus(scene);
         const rule = tableRule(visible);
-        const scripted = scriptedChance(book, emptySheet) || wheelOffer(book, emptySheet);
+        const scripted = scriptedChance(book, emptySheet) || wheelOffer(book, emptySheet) || portholesOffer(book, emptySheet);
         const missingOutcomeMedia = rule?.routes || scripted ? targets.filter(target => !sceneProduction(book.id, target)) : null;
         const initial = readerChoices(visible.choices ?? [], emptySheet, guide.names);
         const spoken = readingContent(visible, true).lines.map(line => line.text);

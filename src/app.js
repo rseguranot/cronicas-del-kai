@@ -21,6 +21,7 @@ import { mealOptions, takeMeal } from './scene-meals.js';
 import { applySceneEntry, completedVolume, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { spinWheel, wheelOffer } from './scene-wheel.js';
+import { playPortholes, portholesOffer } from './scene-portholes.js';
 import { saveSceneMedia } from './offline-media.js';
 import { characterGuide, disciplineDescription, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
@@ -416,17 +417,18 @@ async function resolveMeal(id) {
   if (run === next) notify(id === 'skip' ? `Resistencia perdida al seguir sin comer: ${lost}.` : 'Comida registrada.');
 }
 
-async function showDice({ value, sides }) {
-  const face = element('span', { class: 'dice-face' });
+async function showDice({ value, values = [value], sides }) {
+  const faces = values.map(() => element('span', { class: 'dice-face' }));
   const overlay = element('div', { class: 'dice-overlay', 'aria-hidden': 'true' },
-    face, element('span', { class: 'dice-label' }, `D${sides}`));
+    values.length === 1 ? faces[0] : element('div', { class: 'dice-pair' }, faces),
+    element('span', { class: 'dice-label' }, `${values.length === 1 ? '' : values.length}D${sides}`));
   document.body.append(overlay);
   if (audioEnabled && settings.volume.efectos) playEffect('media/event-dice.wav', settings.volume.efectos * 0.55).catch(() => {});
   try {
     await new Promise(resolve => setTimeout(resolve, 560));
     if (!overlay.isConnected) return;
     overlay.classList.add('dice-landed');
-    face.textContent = value;
+    faces.forEach((face, index) => { face.textContent = values[index]; });
     await new Promise(resolve => setTimeout(resolve, 230));
   } finally { overlay.remove(); }
 }
@@ -456,7 +458,8 @@ async function applyTurn(next, { focusDialogue = false, dice = null } = {}) {
 const swampArt = [null, 'lodazal', 'hundimiento', 'fin'];
 
 function readerVariant(book, run, outcome) {
-  return outcome?.id ?? (book.id === 'ls-1' ? swampArt[swampPhase(run)] : null) ?? (torchLit(run) ? 'antorcha' : null);
+  return outcome?.id ?? (book.id === 'ls-1' ? swampArt[swampPhase(run)] : null) ??
+    portholesOffer(book, run)?.last?.result ?? (torchLit(run) ? 'antorcha' : null);
 }
 
 function updateAudio() {
@@ -480,8 +483,9 @@ function updateAudio() {
     });
   if ((active.book.mode === 'manual' || run.last?.combatEffect) && !authored.some(clip => clip.category === 'efectos')) {
     const primary = run.last?.combatEffect || !production ? profile.effect : production.effect;
+    const portholesRound = portholesOffer(active.book, run)?.last?.round;
     if (primary) layers.push({ src: primary, category: 'efectos', frequency: 'entrada',
-      ...(variant ? { key: primary } : {}),
+      ...(variant ? { key: portholesRound ? `portholes-${portholesRound}` : primary } : {}),
       fallback: primary !== profile.effect ? profile.effect : null });
     if (run.last?.combatEffect && production?.effect && production.effect !== primary) {
       layers.push({ src: production.effect, category: 'efectos', frequency: 'entrada', key: 'scene-after-combat', delay: 550, strength: .65 });
@@ -659,6 +663,23 @@ function renderWheel(book, wheel) {
     result ? element('p', { role: 'status' }, `Elegiste ${result.number}. La bola cae en el ${result.value}. ${outcome}`) : null, form);
 }
 
+function renderPortholes(book, offer) {
+  const { last, canPlay } = offer;
+  const names = ['Sprogg', 'El otro marinero', 'Tú'];
+  const result = last && (last.result === 'won' ? `Ganas ${last.delta} coronas.` :
+    last.result === 'lost' ? 'Pierdes 3 coronas.' : 'Empate. Recuperas la apuesta.');
+  return element('section', { class: 'reader-next', role: 'group', 'aria-label': 'Portholes' },
+    element('p', {}, `Llevas ${run.gold} coronas.`),
+    last ? element('div', { role: 'status' }, last.rolls.map(([a, b], index) =>
+      element('p', {}, `${names[index]} · ${a} + ${b} = ${a + b}${last.instant === index ? ' · ¡Portholes!' : ''}`)),
+      element('p', {}, result)) : null,
+    canPlay ? button('Tirar dos dados · 3 coronas', () => {
+      if (changing) return;
+      const next = playPortholes(book, run);
+      if (next !== run) applyTurn(next, { dice: { values: next.portholes.rolls[2], sides: 10 } });
+    }, 'primary') : element('p', {}, 'Necesitas 3 coronas para otra jugada.'));
+}
+
 function renderReader(focus = false) {
   if (run.phase && run.phase !== 'story') return renderPreparation(focus);
   const { book } = active;
@@ -701,8 +722,9 @@ function renderReader(focus = false) {
   const last = result == null ? null : element('p', { class: `result${qualifier ? success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
   const scripted = scriptedChance(book, run);
   const wheel = wheelOffer(book, run);
+  const portholes = portholesOffer(book, run);
   const puzzleSpec = readerPuzzle(book, run.scene, scene);
-  const rule = book.mode === 'manual' && !trial && !scripted && !wheel ? tableRule(scene) : null;
+  const rule = book.mode === 'manual' && !trial && !scripted && !wheel && !portholes ? tableRule(scene) : null;
   const roll = scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
     trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
     rule ? button(rule.routes ? scene.rollAction ?? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
@@ -768,6 +790,7 @@ function renderReader(focus = false) {
       element('input', { name: 'donation', type: 'number', inputmode: 'numeric', min: 0, max: run.gold, value: 0, required: true })),
     element('button', { type: 'submit', class: 'primary' }, 'Continuar')) :
     wheel ? element('div', {}, renderWheel(book, wheel), element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
+    portholes ? element('div', {}, renderPortholes(book, portholes), element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
     rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
     element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList, puzzle) :
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :

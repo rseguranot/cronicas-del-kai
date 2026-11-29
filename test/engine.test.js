@@ -11,6 +11,7 @@ import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatEncounter, combatStatus, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { spinWheel } from '../src/scene-wheel.js';
+import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 
 test('la poción curativa recupera hasta tres puntos sin exceder la resistencia inicial', () => {
   const book = { id: 'ls-2', mode: 'manual', start: '302' };
@@ -365,6 +366,25 @@ test('Fuego conserva la victoria contra seis guardias y aplica las reglas de cad
   const closeFight = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 2]));
   const round = resolveBookCombat(frontier, combatEncounter(book, frontier), closeFight);
   assert.deepEqual([round.bookCombat.last.dealt, round.bookCombat.last.received], [6, 2]);
+});
+
+test('Portholes decide primero por doble cero y guarda las apuestas de la visita', () => {
+  const book = { id: 'ls-2', mode: 'manual', start: '308', scenes: { 308: { text: ['Sprogg te explica las reglas del Portholes.'] } } };
+  const run = { ...newRun(book), phase: 'story', gold: 3 };
+  function play(state, ...values) {
+    return playPortholes(book, state, () => values.shift());
+  }
+  const won = play(run, .8, .9, .9, .9, .01, .01);
+  assert.equal(won.gold, 9);
+  assert.equal(won.portholes.instant, 2);
+  assert.equal(validRun(book, won), true);
+  const tied = play(won, .5, .6, .4, .7, .2, .9);
+  assert.deepEqual([tied.gold, tied.portholes.result, tied.portholes.round], [9, 'tie', 2]);
+  const lost = play(tied, .0, .0, .6, .5, .0, .0);
+  assert.deepEqual([lost.gold, lost.portholes.instant, lost.portholes.result], [6, 0, 'lost']);
+  assert.equal(portholesOffer(book, { ...lost, turn: 1 }).last, null);
+  const tooPoor = { ...run, gold: 2 };
+  assert.equal(play(tooPoor), tooPoor);
 });
 
 test('la recompensa se entrega una vez y la caída quita solo las armas', () => {

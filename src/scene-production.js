@@ -671,7 +671,43 @@ const fuegoBranches = {
   274: 'Una espada, una maza y seis coronas quedan en el suelo de la tienda',
   277: 'Una llamarada azul estalla junto al caballo de Rhygar',
   278: 'El viajero agita la capa para llamar al barco pesquero',
-  279: 'Un Noodnic se interna por una grieta del Tarnalin'
+  279: 'Un Noodnic se interna por una grieta del Tarnalin',
+  283: 'Mercaderes y viajeros recorren los tenderetes de la factoría',
+  288: 'El caballero indica el camino al bosque antes de cerrar la atalaya',
+  290: 'El viajero examina la bandeja de comida en busca de veneno',
+  291: 'El caballo se abre paso entre zarzas y ramas bajas',
+  292: 'Una patrulla mercenaria corta el camino bajo la lluvia',
+  293: 'El viajero entra en una cabaña deshabitada cubierta de polvo',
+  295: 'Un Noodnic corpulento da órdenes a los demás en la galería',
+  296: 'Seis guardias avanzan por la taberna mientras se dispersan los clientes',
+  297: 'Una cuadra y estación de diligencias ilumina la calle mojada',
+  298: 'Tres ladrones salen de la penumbra con las dagas levantadas',
+  299: 'Rhygar comparte sus provisiones junto a la entrada del Tarnalin',
+  300: 'La tripulación baja una escala al costado del Cetro Verde',
+  303: 'El viajero llega a un tramo de orilla cubierto de desperdicios',
+  306: 'El viajero se aparta mientras la lanza del guardia pasa junto a su brazo',
+  308: 'Sprogg reúne a sus compañeros alrededor de los dados de cristal rojo',
+  309: 'La luz de la Sommerswerd aparta a los zombis de la cubierta',
+  310: 'El viajero se acerca a la entrada lateral de la cuadra en plena noche',
+  313: 'El viajero se detiene entre los arcos para recobrar el aliento',
+  316: 'El vigía anuncia otro barco desde lo alto del mástil',
+  317: 'El viajero yace inmóvil entre las hojas del sendero',
+  318: 'Dos puertas rotuladas se abren al vestíbulo',
+  321: 'El capitán explica la falta de provisiones sobre la mesa de su camarote',
+  322: 'El viajero intenta frenar a Rhygar antes de que alcance a los encapuchados',
+  323: 'Tres desconocidos aguardan en una bocacalle bajo la lluvia',
+  324: 'El viajero se encuentra con el guardia de la atalaya junto al bosque',
+  325: 'Unas huellas atraviesan el barro del brazo izquierdo del túnel',
+  328: 'El viajero se enfrenta a un hechicero al pie del castillo de popa',
+  333: 'El viajero descubre al marinero al pie de las escaleras de la taberna',
+  334: 'La atalaya asoma entre los árboles al llegar al lindero del bosque',
+  335: 'Un rótulo sobresale de la fachada de una tienda estrecha',
+  336: 'La espada luminosa atrae las llamas sobre la cubierta',
+  340: 'El viajero alumbra con su farol la bifurcación del Tarnalin',
+  343: 'El viajero observa el carruaje al sospechar que el accidente iba dirigido contra él',
+  344: 'Rhygar se vuelve hacia el viajero mientras se acercan los Helghasts',
+  347: 'El viajero sale a caballo de la cuadra mientras se acerca la multitud',
+  348: 'El falso Ronan se aparta de la mesa cuando entran los maleantes'
 };
 const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 37: 'Viajera de Ragadorn',
   47: 'Guardia del puente', 49: 'Lord Axim', 50: 'Sacerdote', 53: 'Capitán Kelman', 55: 'Armero', 56: 'Mesonero', 57: 'Guardia del puente',
@@ -690,16 +726,18 @@ const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26
   211: 'Funcionario del ayuntamiento', 217: 'Mesonero', 223: 'Guardia de Durenor',
   224: 'Vigía', 225: 'Lord Axim', 226: 'Mesonero', 276: 'Camarera',
   233: 'Cochero', 241: 'Tramposo', 250: 'Soldado de Durenor', 263: 'Capitán de la guardia del puerto',
-  268: 'Marinero de Ragadorn', 327: 'Muchacho del puerto', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
+  268: 'Marinero de Ragadorn', 299: 'Rhygar', 300: 'Capitán Kelman', 316: 'Vigía', 321: 'Capitán Kelman',
+  327: 'Muchacho del puerto', 342: 'Mesonero', 347: 'Vecino de Ragadorn', 348: 'Marinero de Ragadorn', 350: 'Habitante de Holmgard' };
 const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 73: 2, 74: 2, 75: 2, 99: 2, 100: 3,
   101: 2, 119: 2, 120: 2, 130: 2, 144: 4, 160: 2, 163: 2, 167: 3, 168: 5, 196: 2, 209: 2,
-  211: 2, 222: 2, 224: 3, 268: 2, 284: 2, 314: 5, 327: 2 };
+  211: 2, 222: 2, 224: 3, 268: 2, 284: 2, 300: 2, 314: 5, 327: 2 };
 const fuegoPortraits = { 53: 12, 56: 342, 57: 47, 58: 12, 68: 47, 69: 311, 74: 119, 79: 49, 80: 15, 108: 136, 140: 47,
   81: 22, 99: 22, 100: 49, 115: 15, 117: 136, 120: 49, 123: 49, 126: 62, 130: 168, 135: 15,
   148: 136, 156: 136, 163: 12, 167: 12, 175: 12, 184: 12, 193: 49, 195: 136, 209: 12, 216: 49,
   222: 12, 236: 12, 243: 12,
   170: 62, 174: 15, 176: 311, 189: 15, 199: 342, 202: 62, 211: 75, 217: 342, 223: 47,
-  224: 22, 225: 49, 226: 342, 233: 136, 250: 47, 271: 15, 273: 160, 284: 49, 294: 12, 326: 12, 329: 12 };
+  224: 22, 225: 49, 226: 342, 233: 136, 250: 47, 271: 15, 273: 160, 284: 49, 294: 12,
+  299: 311, 300: 12, 316: 22, 321: 12, 326: 12, 329: 12, 348: 268 };
 const fuegoPlayerLine = { 58: 2, 101: 0, 167: 1, 203: 0 };
 const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 74: [null, ['Capitán Kelman', 12]], 99: [null, ['Capitán Kelman', 12]],
   100: [null, ['Tripulación', 29], ['Tripulación', 29]], 101: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
@@ -712,7 +750,7 @@ const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36
   '264', '275', '294', '304', '330', '342', '346',
   '161', '164', '165', '171', '172', '179', '180', '181', '182', '186', '289', '319',
   '203', '204', '207', '208', '212', '213', '217', '223', '225', '226', '229', '230',
-  '244', '245', '250', '252', '253', '257', '265']);
+  '244', '245', '250', '252', '253', '257', '265', '293', '299', '303', '318', '324', '343']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
@@ -730,9 +768,15 @@ const trialArt = {
   158: { esquiva: 'Un rayo se estrella contra la pared de la escalera', impacto: 'Un fogonazo azul envuelve al viajero en la escalera' },
   188: { mochila: 'La silueta alada se aleja con la mochila', herida: 'La mochila permanece junto al viajero caído' }
 };
+const portholesArt = {
+  won: 'Los marineros acercan el bote de monedas al viajero',
+  lost: 'El marinero que gana recoge el bote de monedas',
+  tie: 'Los tres jugadores recuperan sus monedas al empatar'
+};
 
 export function sceneProductionVariants(bookId, section) {
-  return bookId === 'ls-1' ? Object.keys(trialArt[section] ?? {}) : [];
+  return bookId === 'ls-1' ? Object.keys(trialArt[section] ?? {}) :
+    bookId === 'ls-2' && section === '308' ? Object.keys(portholesArt) : [];
 }
 
 export function sceneProduction(bookId, section, outcome = null) {
@@ -741,7 +785,7 @@ export function sceneProduction(bookId, section, outcome = null) {
   const description = first ? pilot[Number(section) - 1] : fuegoCaptions[Number(section) - 1] ?? fuegoBranches[section];
   if (!description) return null;
   const base = `media/scenes/${bookId}/${section}`;
-  const trial = first ? trialArt[section] : null;
+  const trial = first ? trialArt[section] : section === '308' ? portholesArt : null;
   const variant = trial && Object.hasOwn(trial, outcome) ? outcome : null;
   const torch = first && section === '170' && outcome === 'antorcha';
   const frame = variant || torch ? `${base}-${outcome}` : base;

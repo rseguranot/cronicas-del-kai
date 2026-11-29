@@ -1,6 +1,8 @@
 import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { catalog } from './catalog.js';
+import { hasMeal } from './scene-meals.js';
+import { portholesOffer } from './scene-portholes.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
@@ -114,6 +116,25 @@ export function sceneForRun(book, run) {
         { to: '169', label: 'Salir sin una corona' }] };
   }
   if (isFuego(book)) {
+    if (run.scene === '122' && scene.choices?.map(choice => choice.to).join(',') === '96,46,112' &&
+        sectionContains(book, '122', /puerta de un llamativo color anaranjado/iu)) {
+      const knows = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
+      const text = knows ? scene.text.filter(line => !/^si no, elige al azar/iu.test(line)) :
+        scene.text.map(line => line.replace(/^si no, elige al azar/iu, 'Elige al azar'));
+      return { ...scene, text,
+        choices: knows ? [{ to: '96', label: 'Usar Sexto sentido' }] :
+          scene.choices.slice(1).map(choice => ({ ...choice,
+            rollResult: choice.to === '46' ? 'La historia se te escapa' : 'Recuerdas quién se reúne tras la puerta' })),
+        rollAction: 'Intentar recordar la historia' };
+    }
+    if (portholesOffer(book, run) && scene.choices?.[0]?.to === '197') {
+      return { ...scene, text: scene.text.filter(text => !/^elige al azar dos n[uú]meros/iu.test(text)),
+        choices: [{ to: '197', label: 'Dejar de jugar y volver al camarote' }] };
+    }
+    if (run.scene === '283' && scene.choices?.[0]?.to === '245' && sectionContains(book, '283', /los precios de los productos en venta/iu)) {
+      return { ...scene, text: scene.text.filter(text => !/^(?:espadas|dagas|espadones|lanzas|comestibles|anillos de oro|mantas de piel|mochilas)\s+\d+|^si tienes bastante dinero/iu.test(text)),
+        choices: [{ to: '245', label: 'Salir de la factoría por la puerta lateral' }] };
+    }
     if (run.scene === '276' && scene.choices?.map(choice => choice.to).join(',') === '14,192,305' &&
         sectionContains(book, '276', /echa el pulso como si fuera un combate/iu)) {
       if (run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim()))) {
@@ -445,6 +466,9 @@ export function applySceneEntry(book, run) {
     if (scene === '194' && sectionContains(book, scene, /te han robado las coronas de oro, la mochila, las armas/iu)) return withoutEquipment(run);
     if (scene === '69' && sectionContains(book, scene, /a menos que poseas la disciplina de defensa ps[ií]quica, pierdes 2 puntos/iu) &&
         !run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()))) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2) };
+    }
+    if (scene === '321' && !hasMeal(run.inventory) && sectionContains(book, scene, /la pobre cena te deja con hambre y pierdes 2 puntos/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2) };
     }
     if (scene === '72' && sectionContains(book, scene, /a[ñn]ade 1 punto de resistencia/iu) &&

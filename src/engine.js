@@ -2,6 +2,7 @@ import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, sceneForRun } from './scene-rules.js';
 import { characterGuide } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
+import { validPortholes } from './scene-portholes.js';
 import { brokenWeaponOptions, collectSceneRewards } from './scene-finds.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
@@ -57,6 +58,7 @@ export function validRun(book, run) {
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
     (run.combatLoss == null || nonnegative(run.combatLoss)) &&
+    validPortholes(run.portholes, run.turn) &&
     (run.wheel == null || (typeof run.wheel.tokenUsed === 'boolean' && nonnegative(run.wheel.earnings) && run.wheel.earnings <= 40 &&
       (run.wheel.spins == null || nonnegative(run.wheel.spins)) &&
       nonnegative(run.wheel.last?.turn) && run.wheel.last.turn <= run.turn &&

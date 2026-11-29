@@ -98,6 +98,8 @@ html[data-text-size="muy-grande"] :is(.story-text, .chat-bubble) { font-size: 1.
 .result { display: inline-block; margin-bottom: 10px; border-radius: 2rem; background: #3d2b2b; padding: 5px 10px; color: #f9baba; font-size: .78rem; }
 .result.success { background: #263832; color: #b7dfc4; }
 .dice-overlay { position: fixed; z-index: 4; inset: 0; display: grid; place-content: center; justify-items: center; gap: 11px; pointer-events: none; background: #11101896; }
+.dice-pair { display: flex; gap: 12px; }
+.dice-pair .dice-face { background: conic-gradient(from 0deg, #b0434e, #4b1727, #992e4c, #4b1727, #b0434e); }
 .dice-face { display: grid; width: 100px; height: 108px; place-items: center; clip-path: polygon(50% 0, 85% 18%, 100% 50%, 82% 83%, 50% 100%, 18% 83%, 0 50%, 15% 18%); background: conic-gradient(from 0deg, #997744 0 36deg, #574335 36deg 72deg, #795e3c 72deg 108deg, #4a382b 108deg 180deg, #926c45 180deg 252deg, #564233 252deg 323deg, #6d5137 323deg); font: 700 2rem/1 system-ui, sans-serif; color: #fff1d3; text-shadow: 0 2px 5px #2a1c12; animation: dice-tumble .54s ease-out both; }
 .dice-face:empty::before { content: '•'; color: #fde1a9; }
 .dice-label { color: #f2e5d0; font: 650 .82rem/1 system-ui, sans-serif; }

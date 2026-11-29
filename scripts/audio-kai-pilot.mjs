@@ -848,3 +848,15 @@ if (volume === 'ls-1' && selected(188)) {
   await wav('188-mochila-effect', 2.2, foley({ id: 18801, effect: 'pack-lift' }), .05);
   await wav('188-herida-effect', 2.2, foley({ id: 18802, effect: 'wing-impact' }), .05);
 }
+if (volume === 'ls-2' && selected(308)) {
+  const coinPatterns = [
+    ['won', [.92, 1.05, 1.18, 1.47], .86],
+    ['lost', [1.12, 1.25, 1.60], .56],
+    ['tie', [1.02, 1.49], .42]
+  ];
+  for (const [index, [result, times, gain]] of coinPatterns.entries()) {
+    const dice = foley({ id: 30801 + index, effect: 'wheel-ball' });
+    const coins = foley({ id: 30811 + index, effect: 'coins', times });
+    await wav(`308-${result}-effect`, 2.2, time => dice(time) * .69 + coins(time) * gain, .05);
+  }
+}

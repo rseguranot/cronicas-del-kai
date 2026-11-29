@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { chromium, devices, webkit } from 'playwright-core';
-import { sceneProduction } from '../src/scene-production.js';
+import { sceneProduction, sceneProductionVariants } from '../src/scene-production.js';
 
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
 const local = ['127.0.0.1', 'localhost'].includes(url.hostname);
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
 const archive = local ? await readFile('.private/books/02fsea.zip') : null;
-const assets = [...new Set(Array.from({ length: 350 }, (_, index) => sceneProduction('ls-2', String(index + 1)))
+const assets = [...new Set(Array.from({ length: 350 }, (_, index) => String(index + 1)).flatMap(id =>
+  [sceneProduction('ls-2', id), ...sceneProductionVariants('ls-2', id).map(variant => sceneProduction('ls-2', id, variant))])
   .filter(Boolean).flatMap(scene => [scene.image, scene.ambient, scene.music, scene.effect,
     ...scene.dialogue.flatMap(line => [line.portrait, line.voice])]).filter(Boolean))];
 const expected = await Promise.all(assets.map(async path =>
@@ -203,6 +204,66 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     assert.equal(await inventory.inputValue(), 'Daga, Espadón');
     assert.equal(await money.inputValue(), '0');
     await button('Cerrar').click();
+
+    await resume(283, { gold: 5, inventory: ['Hacha', 'Daga'], backpackLost: false });
+    assert.equal(await button('Comprar una espada · 4 coronas').count(), 0);
+    assert.equal(await button('Comprar una mochila · 1 corona').count(), 0);
+    await button('Comprar una comida · 2 coronas').click();
+    await button('Comprar una comida · 2 coronas').click();
+    await button('Comprar una comida · 2 coronas').waitFor({ state: 'hidden' });
+    await button('Ficha').click();
+    assert.equal(await inventory.inputValue(), 'Hacha, Daga, 2 Comidas');
+    assert.equal(await money.inputValue(), '1');
+    await button('Cerrar').click();
+    await choice(/salir de la factoría/iu).click();
+    await scene(245).waitFor();
+
+    await resume(308, { gold: 3 });
+    const playDice = button('Tirar dos dados · 3 coronas');
+    const resultPanel = page.getByRole('group', { name: 'Portholes' });
+    const fixedRolls = async rolls => page.evaluate(sequence => { Math.random = () => sequence.shift(); }, rolls);
+    await fixedRolls([.19, .19, .49, .29, .01, .01]);
+    await playDice.click();
+    await resultPanel.getByText('Ganas 6 coronas.').waitFor();
+    await scene(308).locator('img[src$="/308-won.jpg"]').evaluate(img => img.decode());
+    await page.reload();
+    await button('Continuar').click();
+    await resultPanel.getByText('Ganas 6 coronas.').waitFor();
+    await fixedRolls([.49, .49, .29, .49, .19, .79]);
+    await playDice.click();
+    await resultPanel.getByText('Empate. Recuperas la apuesta.').waitFor();
+    await scene(308).locator('img[src$="/308-tie.jpg"]').evaluate(img => img.decode());
+    for (let index = 0; index < 3; index++) {
+      await fixedRolls([.01, .01, .29, .49, .99, .99]);
+      await playDice.click();
+      await resultPanel.getByText(`Llevas ${6 - index * 3} coronas.`).waitFor();
+    }
+    await scene(308).locator('img[src$="/308-lost.jpg"]').evaluate(img => img.decode());
+    assert.equal(await playDice.count(), 0);
+    await choice(/dejar de jugar/iu).click();
+    await scene(197).waitFor();
+
+    await resume(300, { gold: 5 });
+    await page.getByText('Capitán Kelman', { exact: true }).waitFor();
+    assert.equal(await button('Tirar y continuar').count(), 0);
+    await skipChat(2);
+    await fixedRolls([.39]);
+    await button('Tirar y continuar').click();
+    await scene(316).waitFor();
+    await page.getByText('Vigía', { exact: true }).waitFor();
+
+    for (const [disciplines, roll, destination] of [[['Sexto sentido'], null, 96], [[], .49, 46], [[], .50, 112]]) {
+      await resume(122, { disciplines });
+      if (roll == null) {
+        assert.equal(await button('Intentar recordar la historia').count(), 0);
+        await button('Usar Sexto sentido').click();
+      } else {
+        assert.equal(await button('Usar Sexto sentido').count(), 0);
+        await page.evaluate(value => { Math.random = () => value; }, roll);
+        await button('Intentar recordar la historia').click();
+      }
+      await scene(destination).waitFor();
+    }
 
     await resume(233, { gold: 1 });
     await skipChat(1);
