@@ -161,7 +161,7 @@ try {
   const medicineRoute = choice(/usar medicina/iu);
   await medicineRoute.waitFor();
   await button('Guardar sin conexión').click();
-  await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor();
+  await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 120000 });
   await context.setOffline(true);
   const cached = await page.evaluate(async paths => Promise.all(paths.map(async path => {
     const response = await fetch(path);

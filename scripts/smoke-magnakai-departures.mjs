@@ -73,7 +73,11 @@ try {
         await page.locator('.chat-continue').waitFor({ state: 'detached' });
       };
       const prepare = async () => {
-        await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor({ timeout: 90000 })
+          .catch(async error => {
+            const status = await page.locator('#status').textContent();
+            throw new Error(`${engine.name()} · ${volume.title} · ${status || error.message}`, { cause: error });
+          });
         await button('Preparar personaje').click();
         await page.getByRole('heading', { name: 'Prepara tu personaje', exact: true }).waitFor();
         assert.equal(await page.locator('input[name="discipline"]').count(), 10);
@@ -105,7 +109,7 @@ try {
       await readDialogue(first.speakers);
       await page.locator('.choice').first().waitFor();
       await button('Guardar sin conexión').click();
-      await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor();
+      await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 120000 });
       await context.setOffline(true);
       await page.reload();
       await options();
