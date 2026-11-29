@@ -11,10 +11,10 @@ import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { availableFinds, collectFind, discardBrokenWeapon, drinkHealingPotion } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
-import { combatDestination, combatEncounter, combatStatus, drinkCombatAlether, resolveBookCombat, torchLit } from '../src/book-combat.js';
+import { combatDestination, combatEncounter, combatStatus, drinkCombatAlether, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
-import { resolveScriptedRoll } from '../src/scene-chance.js';
+import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
 test('el chat conserva el nombre compuesto cuando el narrador se intercala en el diálogo', () => {
@@ -1265,4 +1265,100 @@ test('Castillo añade las cuatro flechas del hallazgo y ofrece solo las comidas 
   assert.equal(collectFind(book, arrow, 'castillo:56:carcaj'), arrow);
   const meals = availableFinds(book, run).filter(find => find.meals).map(find => find.meals);
   assert.deepEqual(meals, [1, 2]);
+});
+
+test('Castillo resuelve el equilibrio y preserva los objetos especiales al perder la mochila', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '166', scenes: {
+    166: { text: ['Con Arte de Cazar, suma 2.'], choices: [
+      { to: '275', label: 'Foso' }, { to: '222', label: 'Borde' }, { to: '311', label: 'Orilla' }
+    ] },
+    275: { text: [], choices: [] },
+    222: { text: ['Las piernas te escuecen (pierdes 2 puntos de resistencia). Entonces pierdes otro punto de resistencia.'], choices: [] },
+    311: { text: ['Sufres punzantes heridas (pierdes 2 puntos de resistencia).'], choices: [] },
+    122: { text: ['Han logrado arrancarte la mochila de los hombros.'], choices: [] },
+    168: { text: [], choices: [{ to: '32' }, { to: '263' }] },
+    32: { text: [], choices: [] }, 263: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), endurance: 20, disciplines: ['Arte de Cazar'],
+    inventory: ['Lanza', 'Silbato de plata', 'Piedra de la Ciencia de Herdos', 'Frasco de Vino', '3 Comidas', 'Escudo'] };
+  const rule = scriptedChance(book, run);
+  assert.deepEqual(rule.buttons, [{ bonus: 2, label: 'Recobrar el equilibrio con Arte de Cazar · +2' }]);
+  const outcomes = [0, .1, .6].map(random => resolveScriptedRoll(book, run, 2, () => random).run);
+  assert.deepEqual(outcomes.map(({ scene, endurance }) => [scene, endurance]), [['275', 20], ['222', 17], ['311', 18]]);
+  const loss = applySceneEntry(book, { ...run, scene: '122' });
+  assert.equal(loss.backpackLost, true);
+  assert.deepEqual(loss.inventory, ['Lanza', 'Silbato de plata', 'Piedra de la Ciencia de Herdos', 'Escudo']);
+  const lever = advance(book, { ...run, scene: '168', inventory: ['Espada', 'Lanza', 'Escudo'] }, 1);
+  assert.equal(lever.scene, '32');
+  assert.deepEqual(lever.inventory, ['Espada', 'Escudo']);
+  assert.equal(advance(book, { ...run, scene: '168', inventory: ['Escudo'] }, 0).scene, '263');
+});
+
+test('Castillo distingue las penalizaciones del látigo y los daños psíquicos del Oudagorg', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '257', scenes: {
+    257: { text: ['Enemigo invisible armado con un látigo: DESTREZA EN EL COMBATE 24 RESISTENCIA 26'],
+      choices: [{ to: '64' }, { to: '186' }] },
+    233: { text: ['Oudagorg: DESTREZA EN EL COMBATE 17 RESISTENCIA 17'], choices: [{ to: '209' }] },
+    198: { text: ['Rahkos: DESTREZA EN EL COMBATE 18 RESISTENCIA 30'], choices: [{ to: '22' }] }
+  } };
+  const run = { ...newRun(book), endurance: 20, combatSkill: 22, inventory: ['Espada', 'Túnica Roja'], disciplines: [] };
+  const whip = combatEncounter(book, run);
+  assert.equal(whip.skillPenalty, 2);
+  assert.equal(whip.skillBonus, 1);
+  assert.equal(combatEncounter(book, { ...run, disciplines: ['Arte de Cazar'] }).skillPenalty, undefined);
+  assert.equal(combatEncounter(book, { ...run, inventory: [], disciplines: [] }).skillPenalty, 6);
+  assert.equal(combatStatus(run, whip).canEscape, false);
+  assert.equal(combatStatus({ ...run, bookCombat: { scene: '257', turn: run.turn, current: 0, round: 3 } }, whip).canEscape, true);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 0]));
+  const plain = { ...run, scene: '233' };
+  const psychic = { ...plain, disciplines: ['Acometida Psíquica'] };
+  assert.equal(resolveBookCombat(plain, combatEncounter(book, plain), table).bookCombat.last.dealt, 3);
+  assert.equal(resolveBookCombat(psychic, combatEncounter(book, psychic), table).bookCombat.last.dealt, 6);
+  const rahkos = { ...psychic, scene: '198' };
+  assert.equal(resolveBookCombat(rahkos, combatEncounter(book, rahkos), table).bookCombat.last.difference, 4);
+  assert.equal(resolveBookCombat(rahkos, combatEncounter(book, rahkos), table, { surge: true }).bookCombat.last.difference, 8);
+});
+
+test('la adgana del Castillo pierde potencia y cambia la Resistencia inicial una sola vez tras el combate', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '129', scenes: {
+    129: { text: ['Compruebas que las hierbas son hojas trituradas de adgana.'], choices: [{ to: '235', label: 'Continuar' }] },
+    235: { text: ['Rahkos: DESTREZA EN EL COMBATE 18 RESISTENCIA 30'], choices: [{ to: '22', label: 'Si vences' }] },
+    22: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', inventory: ['Bolsa con Hierbas'], initialEndurance: 28, endurance: 23, combatSkill: 20 };
+  const unknown = { ...run, scene: '235' };
+  assert.equal(prepareCombatAdgana(book, unknown, combatEncounter(book, unknown)), unknown);
+  const identified = applySceneEntry(book, run);
+  assert.ok(identified.adganaKnown);
+  const fight = advance(book, identified, 0);
+  const encounter = combatEncounter(book, fight);
+  const prepared = prepareCombatAdgana(book, fight, encounter);
+  assert.deepEqual(prepared.inventory, []);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [30, 0]));
+  const result = resolveBookCombat(prepared, encounter, table, { random: () => .19 });
+  assert.equal(result.bookCombat.last.difference, 4);
+  assert.equal(result.initialEndurance, 24);
+  assert.equal(result.endurance, 19);
+  assert.equal(result.adgana.roll, 1);
+  assert.equal(finishCombatAdgana(result, () => 0), result);
+  assert.ok(validRun(book, result));
+  const second = prepareCombatAdgana(book, { ...fight, turn: fight.turn + 1, adgana: result.adgana,
+    initialEndurance: result.initialEndurance, endurance: result.endurance }, encounter);
+  const saved = resolveBookCombat(second, encounter, table, { random: () => .29 });
+  assert.equal(saved.adgana.doses, 2);
+  assert.equal(saved.bookCombat.last.difference, 1);
+  assert.equal(saved.initialEndurance, 24);
+});
+
+test('el detector de conversación distingue el acertijo de la estatua y el inciso de Kasin', () => {
+  const { lines } = readingContent({ text: [
+    'De nuevo aparece la calavera y te habla con una voz áspera:',
+    '‘Escucha la pregunta.’',
+    'Una voz áspera resuena desde las profundidades del cuerpo de metal hueco:',
+    '‘¿Cuántos hijos y cuántas hijas tengo?’',
+    '-A mí ya nada puede ayudarme -sigue diciéndote con gesto dolorido-, pero yo puedo ayudarte a ti.'
+  ] }, true);
+  assert.deepEqual(lines.map(line => line.text), [
+    'Escucha la pregunta.', '¿Cuántos hijos y cuántas hijas tengo?', 'A mí ya nada puede ayudarme, pero yo puedo ayudarte a ti.'
+  ]);
 });

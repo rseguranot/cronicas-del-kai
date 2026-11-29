@@ -10,7 +10,7 @@ const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.tx
 const archive = local ? await readFile('.private/books/07meec.zip') : null;
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const sections = [1, 3, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 23, 24, 25, 26, 27, 29, 30, 31, 33, 35, 37, 38, 39, 40, 41, 42, 43, 45, 47, 49, 50, 51, 52, 53, 54, 56, 57, 58, 59, 61, 65, 67, 68, 69, 70, 71, 72, 74, 75, 76, 79, 82, 83, 85, 87, 88, 89, 90, 91, 93, 95, 96, 97, 98, 99, 101, 102, 103, 104, 106, 107, 108, 110, 111, 112, 114, 115, 116, 117, 118, 119, 121, 123, 124, 125, 126, 127, 128, 131, 133, 134, 135, 136, 137, 138, 139, 141, 143, 144, 145, 146, 147, 149, 150, 151, 152, 154, 156, 157, 158, 160, 161, 162, 164, 165, 167, 169, 170, 171, 173, 174, 175, 177, 179, 180, 181, 182, 183, 185, 187, 188, 190, 193, 195, 196, 197, 199, 200, 201, 202, 203, 204, 205, 206, 208, 211, 214, 216, 217, 219, 221, 223, 224, 225, 226, 227, 229, 232, 234, 236, 237, 239, 240, 241, 243, 244, 246, 248, 249, 250, 251, 253, 255, 256, 258, 260, 261, 262, 264, 265, 266, 267, 268, 269, 271, 272, 274, 276, 277, 279, 280, 283, 284, 285, 286, 288, 289, 291, 292, 293, 295, 296, 297, 298, 299, 301, 302, 303, 304, 305, 306, 308, 310, 314, 316, 317, 318, 319, 320, 322, 323, 324, 325, 326, 328, 329, 331, 332, 333, 334, 335, 336, 337, 339, 342, 343, 344, 345, 348];
+const sections = [1, 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 33, 34, 35, 37, 38, 39, 40, 41, 42, 43, 45, 47, 49, 50, 51, 52, 53, 54, 56, 57, 58, 59, 60, 61, 64, 65, 67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 79, 82, 83, 85, 87, 88, 89, 90, 91, 93, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 106, 107, 108, 110, 111, 112, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 131, 132, 133, 134, 135, 136, 137, 138, 139, 141, 142, 143, 144, 145, 146, 147, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 160, 161, 162, 164, 165, 166, 167, 168, 169, 170, 171, 173, 174, 175, 177, 179, 180, 181, 182, 183, 185, 186, 187, 188, 190, 193, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 208, 209, 211, 212, 213, 214, 215, 216, 217, 219, 221, 222, 223, 224, 225, 226, 227, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 243, 244, 246, 247, 248, 249, 250, 251, 253, 254, 255, 256, 257, 258, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 274, 275, 276, 277, 279, 280, 283, 284, 285, 286, 288, 289, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 328, 329, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 342, 343, 344, 345, 348, 350];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
   return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
@@ -729,6 +729,84 @@ try {
   await go(/abrir la puerta/iu, 115);
   await art(115);
   await go(/primer bot[oó]n, despu[eé]s el segundo/iu, 123);
+
+
+  await atJunction(344, { inventory: ['Espada', '3 Comidas'], disciplines: ['Arte de Cazar'], endurance: 20 });
+  await go(/cruzar el puente invisible/iu, 166);
+  await art(166);
+  await preference(.69);
+  await button('Recobrar el equilibrio con Arte de Cazar · +2').click();
+  await scene(311).waitFor();
+  assert.equal((await saved()).endurance, 18);
+  await go(/continuar/iu, 6);
+  await checkConversation(['Lord Zahda']);
+
+  await atJunction(166, { inventory: ['Espada'], disciplines: [], endurance: 20 });
+  await preference(.39);
+  await button('Recobrar el equilibrio').click();
+  await scene(222).waitFor();
+  await art(222);
+  assert.equal((await saved()).endurance, 17);
+
+  await atJunction(344, { inventory: ['Espada', 'Túnica Roja'], disciplines: [], combatSkill: 26, endurance: 22 });
+  await go(/luchar con el enemigo/iu, 257);
+  await art(257);
+  assert.equal((await saved()).endurance, 20);
+  await page.getByText('Enemigo invisible · −2 de destreza en combate', { exact: true }).waitFor();
+  await page.getByText('Protección de tela · +1 de destreza en combate', { exact: true }).waitFor();
+  const escapeFromWhip = choice(/eludir el combate/iu);
+  assert.equal(await escapeFromWhip.count(), 0);
+  await preference(.39);
+  for (let number = 1; number <= 3; number++) {
+    await round.click();
+    await page.getByText(new RegExp('^Asalto ' + number + ' ', 'u')).waitFor();
+  }
+  await go(/eludir el combate/iu, 64);
+  await art(64);
+
+  await atJunction(56, { inventory: ['Espada'], disciplines: ['Medicina'], endurance: 24, initialEndurance: 28 });
+  await button('Guardar la Bolsa con Hierbas').click();
+  await button('Guardar la Bolsa con Hierbas').waitFor({ state: 'detached' });
+  await go(/identificar las hierbas con medicina/iu, 129);
+  assert.ok((await saved()).adganaKnown);
+  await atJunction(235, { combatSkill: 45, endurance: 24, initialEndurance: 28 });
+  await art(235);
+  await button('Tomar adgana · +6 de destreza').click();
+  await page.getByText('Adgana · +6 de destreza durante el combate', { exact: true }).waitFor();
+  await preference(.19);
+  for (let number = 1; number <= 8 && !await choice(/vences en la lucha/iu).count(); number++) {
+    await round.click();
+    await page.getByText(new RegExp('^Asalto ' + number + ' ', 'u')).waitFor();
+  }
+  await page.getByText('Adgana · Tirada 1 · Pierdes 4 de resistencia básica', { exact: true }).waitFor();
+  assert.equal((await saved()).initialEndurance, 24);
+  await go(/vences en la lucha/iu, 22);
+
+  await atJunction(100, { inventory: ['Espada', 'Silbato de plata'], disciplines: [], endurance: 20 });
+  await checkConversation(['Calavera', 'Zakhán']);
+  await button('Resolver acertijo').click();
+  await page.getByLabel('Tu resultado').fill('34');
+  await button('Aplicar respuesta', page.getByRole('dialog')).click();
+  await scene(34).waitFor();
+  await art(34);
+  await go(/silbato de plata/iu, 347);
+
+  await atJunction(247, { inventory: ['Espada'], disciplines: [], endurance: 20 });
+  await checkConversation(['Tú', 'Kasin']);
+  await go(/contestar al hombre/iu, 340);
+  await checkConversation(['Kasin', 'Kasin', 'Kasin']);
+  await go(/continuar/iu, 142);
+
+  await atJunction(315, { inventory: ['Espada', 'Silbato de plata', 'Piedra de la Ciencia de Herdos', 'Frasco de Vino', '3 Comidas'],
+    backpackLost: false, disciplines: [], endurance: 20 });
+  await go(/descender al viejo malec[oó]n/iu, 122);
+  await art(122);
+  assert.equal((await saved()).backpackLost, true);
+  assert.deepEqual((await saved()).inventory, ['Espada', 'Silbato de plata', 'Piedra de la Ciencia de Herdos']);
+  await go(/continuar/iu, 350);
+  await art(350);
+  await checkConversation(['Ardan', 'Ardan']);
+  await button('Abrir La Jungla de los Horrores').waitFor();
 
   assert.deepEqual(errors, []);
   console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);

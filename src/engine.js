@@ -61,6 +61,9 @@ export function validRun(book, run) {
     (run.phase == null || (['intro', 'setup', 'story'].includes(run.phase) && (run.phase === 'story' || (run.scene === book.start && run.turn === 0)))) &&
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
+    (run.adgana == null || ([1, 2].includes(run.adgana.doses) && nonnegative(run.adgana.turn) && run.adgana.turn <= run.turn &&
+      (run.adgana.roll == null || (nonnegative(run.adgana.roll) && run.adgana.roll <= 9 && nonnegative(run.adgana.loss) && run.adgana.loss <= 4)))) &&
+    (run.adganaKnown == null || typeof run.adganaKnown === 'boolean') &&
     (run.combatLoss == null || nonnegative(run.combatLoss)) &&
     (run.aletherTurn == null || (nonnegative(run.aletherTurn) && run.aletherTurn <= run.turn)) &&
     validPortholes(run.portholes, run.turn) &&

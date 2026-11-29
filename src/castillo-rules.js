@@ -1,4 +1,4 @@
-import { bowReady, emptyQuiver, isWeapon, loseBackpackPositions, petardCount, spendArrow, spendPetard } from './magnakai-inventory.js';
+import { backpackSlots, bowReady, emptyQuiver, isWeapon, loseBackpackPositions, petardCount, spendArrow, spendPetard } from './magnakai-inventory.js';
 import { castilloLabyrinthEntry, labyrinthSword } from './castillo-labyrinth.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { mealCount } from './scene-meals.js';
@@ -15,7 +15,7 @@ const backpackObjects = inventory => inventory.flatMap((item, index) =>
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const anySword = /^(?:sommerswerd|espada\b|espad[oó]n\b)/iu;
 const platinumAmulet = /^amuleto de platino$/iu;
-const bridgeLiquid = /^(?:frasco de vino|botella de agua)$/iu;
+const bridgeLiquid = /^(?:(?:frasco|botella) de vino|botella de agua)$/iu;
 const goldKey = /^llave de oro$/iu;
 const serpentClue = /n[uú]mero 123\b.*anota este n[uú]mero/iu;
 const lightDestinations = { 16: '61', 258: '289', 348: '49' };
@@ -32,6 +32,13 @@ function lightFor(inventory) {
 
 const barrierInjury = { loss: 8, text: /pierdes 8 puntos de resistencia.*6 s[oó]lo/iu, protects: 'Concentración', protectedLoss: 6 };
 const injuries = {
+  60: { loss: 4, text: /la sacudida te lanza al agua.*pierdes 4 puntos/iu },
+  120: { loss: 4, text: /el lobo se abalanza.*pierdes 4 puntos/iu },
+  155: { loss: 2, text: /calor te abrasa el rostro.*pierdes 2 puntos/iu },
+  198: { loss: 2, text: /rasponazos.*pierdes 2 puntos/iu },
+  222: { loss: 3, text: /las piernas te escuecen.*pierdes 2 puntos.*pierdes otro punto/iu },
+  257: { loss: 2, text: /muslo una l[ií]nea escarlata.*pierdes 2 puntos/iu },
+  311: { loss: 2, text: /punzantes heridas.*pierdes 2 puntos/iu },
   103: barrierInjury,
   134: { loss: 4, text: /fatiga.*pierdes 4 puntos de resistencia/iu },
   284: barrierInjury,
@@ -100,6 +107,9 @@ const lungingHand = { destinations: '77,198,235', source: /arte de cazar.*suma 3
 const corridorChecks = {
   39: { destinations: '344,58', source: /entre el 0 y el 4/iu, threshold: 5, reverse: true,
     label: 'Tantear el borde del foso', outcomes: ['Encuentras el puente invisible', 'El látigo te alcanza antes de hallar el puente'] },
+  166: { destinations: '275,222,311', source: /arte de cazar, suma 2/iu, thresholds: [3, 8],
+    discipline: /^arte de cazar$/iu, disciplineLabel: 'Arte de Cazar', disciplineBonus: 2,
+    label: 'Recobrar el equilibrio', successFrom: 1, outcomes: ['Caes al foso', 'Te sujetas al borde', 'Alcanzas el otro lado'] },
   116: { ...lungingHand, thresholds: [3, 7] },
   128: { ...lungingHand, thresholds: [2, 7] },
   169: { ...fallingWall, destinations: '237,326' },
@@ -123,6 +133,12 @@ export function castilloCorridorCheck(book, id) {
 const beastmenDeadline = { names: ['Bestias de Zahda'], victories: ['248', '160'], victoryDeadline: 3, deadlineGoal: 'para escapar antes de la emboscada' };
 
 export const castilloEncounters = {
+  142: { names: ['Carcelero'], victories: ['238', '212'], victoryDeadline: 3, deadlineGoal: 'para evitar que acudan otros carceleros' },
+  198: { names: ['Rahkos'], victories: ['22'], mindBlastImmune: true },
+  212: { names: ['Carcelero 1', 'Carcelero 2'], victories: ['80'] },
+  233: { names: ['Oudagorg'], victories: ['209'], psychicVulnerable: true },
+  235: { names: ['Rahkos'], victories: ['22'], mindBlastImmune: true },
+  257: { names: ['Enemigo invisible armado con un látigo'], victories: ['186'], escape: '64', escapeAfter: 3, invisibleWhip: true },
   118: { names: ['Lord Zahda'], victories: ['200'], mindBlastImmune: true, huntingBonus: 2 },
   126: { names: ['Hombre en llamas'], victories: ['147'], mindBlastImmune: true, concentrationBurns: true },
   174: { names: ['Lord Zahda (con la vara de platino)'], victories: ['149'], psychicImmune: true },
@@ -207,6 +223,56 @@ export function castilloScene(book, run, scene) {
   if (['42', '98'].includes(run.scene) && destinations === '174,202') {
     return { ...scene, choices: [carries(run.inventory, sunSword) ?
       { to: '174', label: 'Parar la descarga con la Espada del Sol' } : { to: '202', label: 'Esquivar la descarga de Zahda' }] };
+  }
+  if (run.scene === '34' && destinations === '86,130,347,233') {
+    const invisible = hasDiscipline(run, 'Invisibilidad');
+    const control = hasDiscipline(run, 'Control Animal') && run.disciplines.length >= 4;
+    const whistle = carries(run.inventory, /^silbato de plata$/iu);
+    return { ...scene, choices: [
+      ...(invisible ? [{ to: '86', label: 'Ocultarte con Invisibilidad' }] : []),
+      ...(control ? [{ to: '130', label: 'Usar Control Animal como Primado' }] : []),
+      ...(whistle ? [{ to: '347', label: 'Usar el Silbato de plata' }] : []),
+      ...(!invisible && !control && !whistle ? [{ to: '233', label: 'Enfrentarte al Oudagorg' }] : [])
+    ] };
+  }
+  if (run.scene === '56' && destinations === '129,83,201,323') {
+    return { ...scene, choices: [
+      ...(hasDiscipline(run, 'Medicina') ? [{ to: '129', label: 'Identificar las hierbas con Medicina' }] : []),
+      ...scene.choices.slice(1)
+    ] };
+  }
+  if (run.scene === '60' && destinations === '230,263') {
+    return { ...scene, choices: [carries(run.inventory, /^frasco de p[ií]ldoras azules$/iu) ?
+      { to: '230', label: 'Tragar las píldoras azules' } : { to: '263', label: 'Intentar volver a la superficie' }] };
+  }
+  if (run.scene === '120' && destinations === '72,126,204') {
+    return { ...scene, choices: hasDiscipline(run, 'Concentración') ?
+      [{ to: '72', label: 'Resistir las llamas con Concentración' }] : scene.choices.slice(1) };
+  }
+  if (run.scene === '122' && run.backpackLost) {
+    return { ...scene, text: scene.text.map(line =>
+      line.replace(/\s*\(tacha en tu Carta de Acci[oó]n la mochila y todo lo que contiene\)/iu, '')) };
+  }
+  if (run.scene === '153' && destinations === '307,60,168') {
+    return { ...scene, choices: hasDiscipline(run, 'Adivinación') ?
+      [{ to: '307', label: 'Examinar la niebla con Adivinación' }] : scene.choices.slice(1) };
+  }
+  if (run.scene === '168' && destinations === '32,263') {
+    const weapons = run.inventory.filter(item => anySword.test(item.trim()) || /^lanza$/iu.test(item.trim()));
+    return { ...scene, choices: weapons.length ?
+      weapons.map(item => ({ to: '32', label: 'Alcanzar la palanca con ' + item, drop: [item] })) :
+      [{ to: '263', label: 'Tratar de alcanzar la palanca' }] };
+  }
+  if (run.scene === '32' && run.last?.from === '168') {
+    return { ...scene, text: scene.text.map(line => line.replace(/\s*\(acu[eé]rdate de tacharla en tu Carta de Acci[oó]n\)/iu, '')) };
+  }
+  if (run.scene === '270' && destinations === '207,242') {
+    return { ...scene, choices: [carries(run.inventory, /^llave de hueso$/iu) ?
+      { to: '207', label: 'Usar la Llave de Hueso' } : { to: '242', label: 'Examinar la puerta inundada' }] };
+  }
+  if (run.scene === '294' && destinations === '330,92,20') {
+    return { ...scene, choices: hasDiscipline(run, 'Sentido de Orientación') ?
+      [{ to: '330', label: 'Orientarte en la bifurcación' }] : scene.choices.slice(1) };
   }
   if (run.scene === '88' && destinations === '72,126,204,320') {
     return { ...scene, choices: hasDiscipline(run, 'Concentración') ?
@@ -422,6 +488,15 @@ export function applyCastilloEntry(book, run) {
     return { ...run, inventory, soakedPackTurn: run.turn, soakedPackLosses: Math.min(2, backpackObjects(inventory).length) };
   }
   const text = book.scenes[run.scene]?.text ?? [];
+  if (run.scene === '122' && text.some(line => /arrancarte la mochila de los hombros/iu.test(line))) {
+    return { ...run, backpackLost: true, inventory: run.inventory.filter(item => backpackSlots([item]) === 0) };
+  }
+  if (run.scene === '129' && text.some(line => /las hierbas son hojas trituradas de adgana/iu.test(line))) {
+    return { ...run, adganaKnown: true };
+  }
+  if (run.scene === '230' && text.some(line => /en cuanto tragas las p[ií]ldoras/iu.test(line))) {
+    return { ...run, inventory: run.inventory.filter(item => !/^frasco de p[ií]ldoras azules$/iu.test(item.trim())) };
+  }
   if ((run.scene === '10' && text.some(line => /tacha un petardo/iu.test(line))) ||
       (run.scene === '157' && text.some(line => /al estallar el petardo/iu.test(line)))) {
     return { ...run, inventory: spendPetard(run.inventory) };
@@ -482,13 +557,18 @@ export function castilloCombatSkill(run, encounter) {
     /^sommerswerd$/iu.test(item.trim()) && /^espada$/iu.test(weapon)));
   const lightCircle = hasMagnakaiCircle(run.disciplines, 'luz');
   const shield = carries(run.inventory, /^escudo$/iu) ? 2 : 0;
-  const huntBonus = hasDiscipline(run, 'Arte de Cazar') ? encounter.huntingBonus ?? 0 : 0;
-  return { mastery: mastered ? 3 : 0, skillBonus: shield + huntBonus + (lightCircle ? encounter.lightCircleBonus ?? 0 : 0),
+  const hunts = hasDiscipline(run, 'Arte de Cazar');
+  const huntBonus = hunts ? encounter.huntingBonus ?? 0 : 0;
+  const wrapped = encounter.invisibleWhip && carries(run.inventory, /^(?:manta|t[uú]nica roja)$/iu);
+  const whipPenalty = encounter.invisibleWhip && !hunts ? 2 : 0;
+  return { mastery: mastered ? 3 : 0, skillBonus: shield + huntBonus + Number(Boolean(wrapped)) + (lightCircle ? encounter.lightCircleBonus ?? 0 : 0),
+    ...(whipPenalty ? { skillPenalty: whipPenalty, penaltyLabel: 'Enemigo invisible' } : {}),
+    ...(wrapped ? { whipProtection: true } : {}),
     ...(encounter.concentrationBurns && !hasDiscipline(run, 'Concentración') ? { receivedMultiplier: 2, poisonLabel: 'Quemaduras' } : {}),
     ...(encounter.medicinePoison && !hasDiscipline(run, 'Medicina') ?
       { receivedMultiplier: 2, poisonLabel: encounter.medicinePoison } : {}),
     ...(encounter.openingPenalty && hasDiscipline(run, 'Arte de Cazar') ? { openingPenalty: 0 } : {}),
     freeEscape: hasDiscipline(run, 'Invisibilidad') ? encounter.invisibleEscape : null,
-    ...(handWeapons.length ? {} : { unarmed: true, skillPenalty: 4 + (encounter.skillPenalty ?? 0),
+    ...(handWeapons.length ? {} : { unarmed: true, skillPenalty: 4 + whipPenalty + (encounter.skillPenalty ?? 0),
       ...(encounter.penaltyLabel ? { penaltyLabel: encounter.penaltyLabel + ' y combate sin arma' } : {}) }) };
 }

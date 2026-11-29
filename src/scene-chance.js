@@ -158,8 +158,8 @@ export function scriptedChance(book, run) {
   }
   const corridor = castilloCorridorCheck(book, run.scene);
   if (corridor && (!corridor.arrow || bowReady(run))) {
-    const bonus = corridor.arrow ? bowMasteryBonus(run) : corridor.discipline && knows(run, corridor.discipline) ? 3 : 0;
-    const label = bonus ? corridor.label + (corridor.arrow ? ' con Maestría · +3' : ' con ' + corridor.disciplineLabel + ' · +3') : corridor.label;
+    const bonus = corridor.arrow ? bowMasteryBonus(run) : corridor.discipline && knows(run, corridor.discipline) ? corridor.disciplineBonus ?? 3 : 0;
+    const label = bonus ? corridor.label + (corridor.arrow ? ' con Maestría · +3' : ' con ' + corridor.disciplineLabel + ' · +' + bonus) : corridor.label;
     return { kind: 'castillo-corridor', buttons: [{ bonus, label }], check: corridor };
   }
   const shot = castilloDhaxShot(book, run.scene);
@@ -253,7 +253,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const next = advance(book, run, outcome);
     if (next === run) return null;
     const shot = rule.check.arrow ? spendArrow(next) : next;
-    return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome === thresholds.length,
+    return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
   if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew' || rule.kind === 'castillo-sphere') {

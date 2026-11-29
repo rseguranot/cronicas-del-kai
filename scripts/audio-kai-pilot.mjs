@@ -478,6 +478,37 @@ function foley(scene) {
       return sum + (Math.sin(phase) + .32 * Math.sin(phase * 2)) * Math.sin(Math.PI * age / .16) ** 2 * .13;
     }, 0);
   }
+  if (scene.effect === 'fanfare') {
+    const phrase = [[.15, 392.00, .27], [.47, 493.88, .24], [.77, 587.33, .3], [1.15, 783.99, .83]];
+    let crowd = 0;
+    return t => {
+      crowd += (random() - crowd) * .09;
+      const horns = phrase.reduce((sum, [start, pitch, duration]) => {
+        const age = t - start;
+        if (age <= 0 || age >= duration) return sum;
+        const phase = tau * (pitch * age + .18 * Math.sin(tau * 5.5 * age));
+        const envelope = Math.min(1, age / .046, (duration - age) / .12);
+        return sum + envelope * (.26 * Math.sin(phase) + .12 * Math.sin(phase * 2) + .07 * Math.sin(phase * 3) + .03 * Math.sin(phase * 4));
+      }, 0);
+      return horns + .34 * crowd * Math.exp(-(((t - 1.8) / .36) ** 2));
+    };
+  }
+  if (scene.effect === 'sarcophagus-latch') {
+    const [click, release, stop] = scene.times;
+    let low = 0;
+    return t => {
+      const sample = random();
+      low += (sample - low) * .085;
+      const impulse = (start, pitch, decay) => {
+        const age = t - start;
+        return age <= 0 ? 0 : Math.min(1, age * 250) * Math.exp(-age * decay) *
+          (.47 * Math.sin(tau * age * pitch) + .34 * (sample - low));
+      };
+      const slide = Math.exp(-(((t - (release + stop) / 2) / Math.max(.14, (stop - release) / 2)) ** 2));
+      return .42 * impulse(click, 1220, 47) + .26 * impulse(release, 710, 34) +
+        slide * (.73 * low + .36 * (sample - low)) + .27 * impulse(stop, 123, 13);
+    };
+  }
   if (scene.effect === 'blade-draw' || scene.effect === 'marsh-hiss') {
     let low = 0;
     return t => {

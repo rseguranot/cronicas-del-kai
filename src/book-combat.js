@@ -169,6 +169,22 @@ export function drinkCombatAlether(book, run, encounter) {
   return { ...run, aletherTurn: run.turn, inventory: run.inventory.filter((_, index) => index !== potion) };
 }
 
+export function prepareCombatAdgana(book, run, encounter) {
+  if (book.id !== 'ls-7' || !encounter || !run.adganaKnown || !run.endurance || run.initialEndurance == null ||
+      run.adgana?.turn === run.turn || (run.adgana?.doses ?? 0) >= 2 || combatStatus(run, encounter).round) return run;
+  const herbs = run.inventory.findIndex(item => /^bolsa con hierbas$/iu.test(item.trim()));
+  return herbs < 0 ? run : { ...run, adgana: { turn: run.turn, doses: (run.adgana?.doses ?? 0) + 1 },
+    inventory: run.inventory.filter((_, index) => index !== herbs) };
+}
+
+export function finishCombatAdgana(run, random = Math.random) {
+  if (run.adgana?.turn !== run.turn || run.adgana.roll != null || !run.endurance || run.initialEndurance == null) return run;
+  const roll = Math.floor(random() * 10);
+  const loss = roll < 2 ? Math.min(4, run.initialEndurance) : 0;
+  return { ...run, adgana: { ...run.adgana, roll, loss }, initialEndurance: run.initialEndurance - loss,
+    endurance: Math.max(0, run.endurance - loss) };
+}
+
 export function combatDestination(round, encounter) {
   const state = combatStatus(round, encounter);
   if (encounter.contestLoss && state.kaiEndurance === 0) return encounter.contestLoss;
@@ -213,7 +229,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const mastery = encounter.magnakai ? (sunSword ? 8 : 0) + (disarmed ? 0 : encounter.mastery) :
     sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
   const alether = run.aletherTurn === run.turn ? 4 : 0;
-  const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) + surprise + alether - penalty;
+  const adgana = run.adgana?.turn === run.turn && run.adgana.roll == null ? (run.adgana.doses === 1 ? 6 : 3) : 0;
+  const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) + surprise + alether + adgana - penalty;
   const difference = skill - status.enemy.skill;
   const value = Math.floor(random() * 10);
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
@@ -225,14 +242,14 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
     Math.min(status.kaiEndurance, (kaiLoss ?? status.kaiEndurance) * (encounter.receivedMultiplier ?? 1) + extraLoss);
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
   const received = venomRoll === null ? hit : venomRoll === 9 ? status.kaiEndurance : 0;
-  const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) ? 2 : 1;
+  const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) || (encounter.psychicVulnerable && (mind || empowered)) ? 2 : 1;
   const dealt = escape ? 0 : Math.min(status.enemyEndurance,
     (enemyLoss ?? status.enemyEndurance) * multiplier + (encounter.allyDamage ?? 0));
   const remaining = status.enemyEndurance - dealt;
   const collapsed = encounter.collapseAfter === status.round + 1;
   const current = status.current + Number(remaining === 0 || collapsed);
   const endurance = status.kaiEndurance - received;
-  return { ...run, endurance: encounter.contestLoss ? run.endurance : endurance,
+  const resolved = { ...run, endurance: encounter.contestLoss ? run.endurance : endurance,
     ...(encounter.sunSword ? { combatLoss: Math.min(Number.MAX_SAFE_INTEGER, (run.combatLoss ?? 0) + received) } : {}),
     bookCombat: {
       scene: run.scene, turn: run.turn, current,
@@ -241,4 +258,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
       ...(encounter.contestLoss ? { contestEndurance: endurance } : {})
     }
   };
+  const forcedDeparture = encounter.damageDestination && received || encounter.limitDestination && status.round + 1 >= encounter.roundLimit ||
+    encounter.compareFirstRound && !status.round;
+  return adgana && endurance && (escape || current >= encounter.enemies.length || forcedDeparture) ?
+    finishCombatAdgana(resolved, random) : resolved;
 }

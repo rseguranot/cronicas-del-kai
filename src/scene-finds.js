@@ -446,6 +446,22 @@ const castilloArmory = {
 };
 
 const castilloFinds = {
+  186: {
+    matches: /silbato de plata.*atado al cuello/iu,
+    items: [
+      { id: 'castillo:186:lanza', label: 'Guardar la Lanza', item: 'Lanza', weapon: true },
+      { id: 'castillo:186:silbato', label: 'Guardar el Silbato de plata', item: 'Silbato de plata', special: true, unique: true }
+    ]
+  },
+  238: {
+    matches: /con la punta de la bota das la vuelta/iu,
+    items: [
+      { id: 'castillo:238:hacha', label: 'Guardar el Hacha', item: 'Hacha', weapon: true },
+      { id: 'castillo:238:espadin', label: 'Guardar el Espadín', item: 'Espadín', weapon: true },
+      { id: 'castillo:238:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true },
+      { id: 'castillo:238:coronas', label: 'Recoger 2 coronas', gold: 2 }
+    ]
+  },
   56: {
     matches: /registras los cuerpos de las bestias muertas/iu,
     items: [

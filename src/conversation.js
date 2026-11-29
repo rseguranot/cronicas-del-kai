@@ -1,4 +1,4 @@
-const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|vocea|voceó|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vociferan?|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|retumba|retumbó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
+const speechAbbreviation = /\b(?:dice|dijo|diciéndote|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|vocea|voceó|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vociferan?|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|retumba|retumbó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
 const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras|comentas|sugieres|interrumpes)\b/iu;
 
 export function mentionsSpeech(scene) {
@@ -7,7 +7,7 @@ export function mentionsSpeech(scene) {
 
 function directSpeech(paragraph, previous) {
   const quoted = paragraph.match(/^\s*[‘«“](\s*[-–—])?\s*(.+?)[’»”](.*)$/su);
-  const spokenVerse = /(?:voz de la calavera pronuncia los siguientes versos:|(?:retorno|regreso) de la (?:odiada )?calavera\.)$/iu;
+  const spokenVerse = /(?:(?:voz de la calavera pronuncia los siguientes versos|la calavera .*te habla[^:]*|una voz [^:]*resuena[^:]*):|(?:retorno|regreso) de la (?:odiada )?calavera\.)$/iu;
   if (quoted && (quoted[1] || speechAbbreviation.test(quoted[3]) || spokenVerse.test(previous ?? ''))) {
     return { text: quoted[2].trim(), tail: quoted[3].trim().replace(/^\s*[-–—]\s*/, '') };
   }

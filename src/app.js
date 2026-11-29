@@ -11,7 +11,7 @@ import { castilloWeaponChoices, leaveCastilloWeapon } from './castillo-labyrinth
 import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
-import { canUsePsychicSurge, combatDestination, combatEncounter, combatStatus, drinkCombatAlether, drinkCombatLaumspur, resolveBookCombat, torchLit } from './book-combat.js';
+import { canUsePsychicSurge, combatDestination, combatEncounter, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from './book-combat.js';
 import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
@@ -397,16 +397,19 @@ async function choose(index) {
       (run.initialEndurance == null && sceneRestoresEndurance(book, run.scene))) return;
   const choices = sceneForRun(book, run).choices ?? [];
   const encounter = combatEncounter(book, run);
+  let departing = run;
   if (encounter && combatTables.get(active)) {
     const state = combatStatus(run, encounter);
     const destination = choices[index]?.to;
     if (destination === encounter.escape && state.canEscape) return performCombatRound(encounter, index);
     const escaped = state.canEscapeFreely && destination === encounter.freeEscape;
     if (!escaped && (!state.won || !encounter.victories.includes(destination))) return;
+    if (escaped) departing = finishCombatAdgana(run);
   }
   const check = choices[index]?.check;
-  const next = advance(book, run, index);
-  await applyTurn(next, { dice: check && next !== run ? { value: next.last.roll, sides: check.sides } : null });
+  const next = departing.endurance ? advance(book, departing, index) : departing;
+  const adganaRoll = departing !== run ? { value: departing.adgana.roll, sides: 10 } : null;
+  await applyTurn(next, { dice: check && next !== departing ? { value: next.last.roll, sides: check.sides } : adganaRoll });
 }
 
 function encounterTable(data) {
@@ -440,8 +443,12 @@ function performCombatRound(encounter, escapeIndex = null, surge = false) {
       if (next !== round) next.last = { ...next.last, roll: value, ...(received && !encounter.contestLoss ? { combatEffect: 'damage' } : {}) };
     }
   }
-  const dice = { value, sides: 10 };
-  return applyTurn(next, { dice: venomRoll == null ? dice : [dice, { value: venomRoll, sides: 10 }] });
+  const dice = [{ value, sides: 10 }];
+  if (venomRoll != null) dice.push({ value: venomRoll, sides: 10 });
+  if (round.adgana?.turn === run.turn && round.adgana.roll != null && run.adgana?.roll == null) {
+    dice.push({ value: round.adgana.roll, sides: 10 });
+  }
+  return applyTurn(next, { dice: dice.length === 1 ? dice[0] : dice });
 }
 
 function outOfEndurance() {
@@ -882,6 +889,9 @@ function renderReader(focus = false) {
   const referenceArt = resolveMedia(scene.referenceArt ?? book.scenes[puzzleSpec?.imageScene]?.image);
   const recovered = battle?.won ? drinkCombatLaumspur(book, run, encounter) : run;
   const prepared = battle ? drinkCombatAlether(book, run, encounter) : run;
+  const adgana = battle ? prepareCombatAdgana(book, run, encounter) : run;
+  const adganaBonus = (adgana.adgana?.doses ?? 0) === 1 ? 6 : 3;
+  const adganaResult = run.adgana?.turn === run.turn ? run.adgana : null;
   const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': encounter.contestLoss ? 'Pulso' : 'Combate' },
     element('p', {}, battle.enemy ? `${battle.enemy.name} · Resistencia ${battle.enemyEndurance}` : 'Has vencido.'),
     element('p', {}, encounter.contestLoss ? `Tu resistencia en el pulso: ${battle.kaiEndurance}` : `Tu resistencia: ${run.endurance}`),
@@ -889,6 +899,7 @@ function renderReader(focus = false) {
       `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
     battle.last?.venomRoll != null ? element('p', { role: 'status' },
       `Mordisco · Tirada ${battle.last.venomRoll} · ${battle.last.venomRoll === 9 ? 'Los colmillos atraviesan la chaqueta' : 'La chaqueta detiene los colmillos'}`) : null,
+    encounter.whipProtection ? element('p', {}, 'Protección de tela · +1 de destreza en combate') : null,
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
     encounter.skillPenalty ? element('p', {},
       `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
@@ -898,6 +909,10 @@ function renderReader(focus = false) {
     encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
     encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos ${encounter.deadlineGoal}.`) : null,
     prepared !== run ? button('Beber Alether · +4 de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
+    adgana !== run ? button('Tomar adgana · +' + adganaBonus + ' de destreza', () => { if (!changing) applyTurn(adgana); }, 'secondary') : null,
+    adganaResult?.roll != null ? element('p', { role: 'status' }, 'Adgana · Tirada ' + adganaResult.roll + ' · ' +
+      (adganaResult.loss ? 'Pierdes ' + adganaResult.loss + ' de resistencia básica' : 'Conservas tu resistencia básica')) :
+      adganaResult ? element('p', {}, 'Adgana · +' + adganaBonus + ' de destreza durante el combate') : null,
     run.aletherTurn === run.turn ? element('p', {}, 'Alether · +4 de destreza durante el combate') : null,
     encounter.poisonLabel ? element('p', {}, encounter.poisonLabel + ' · Daño recibido en combate ×' + encounter.receivedMultiplier) : null,
     battle.round < (encounter.disarmedRounds ?? 0) && !encounter.unarmed ?
