@@ -90,6 +90,25 @@ test('la composición conserva su aspecto al reabrir y varía entre secciones', 
   assert.equal(frame.wash, 'media/light-01.jpg');
 });
 
+test('distingue ataque lanzado, impacto recibido y esquiva en el orden de la lectura', () => {
+  const scene = { text: ['Lanzas un golpe. El adversario te golpea. Esquivas el ataque siguiente.'] };
+  assert.deepEqual(sceneCues(scene).signals, ['swing', 'damage', 'dodge']);
+  const presentation = scenePresentation('ls-1', scene);
+  assert.equal(presentation.effect, 'media/event-swing.wav');
+  assert.equal(presentation.secondary, 'media/event-damage.wav');
+  assert.deepEqual(sceneCues({ text: ['Si esquivas, podrás salir.', 'El rival no te golpea.'] }).signals, []);
+});
+
+test('el efecto elegido en una rama se guarda con su única tirada', () => {
+  const packageBook = structuredClone(demo);
+  packageBook.scenes.borde.choices[0].check.success.combatEffect = 'dodge';
+  validateBook(packageBook);
+  const next = advance(packageBook, newRun(packageBook), 0, () => .5);
+  assert.equal(next.last.roll, 6);
+  assert.equal(next.last.combatEffect, 'dodge');
+  assert.equal(scenePresentation('demo', packageBook.scenes[next.scene], '', next.last.combatEffect).effect, 'media/event-dodge.wav');
+});
+
 test('una condición hipotética y un sonido negado conservan el ambiente sin disparar el efecto', () => {
   const cue = sceneCues({ text: ['Si gritas, alguien te escucharía.', 'El guardia no grita.'] });
   assert.deepEqual(cue, { quiet: false, signals: [] });

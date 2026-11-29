@@ -1,5 +1,6 @@
 import { atmosphere } from './atmosphere.js';
 import { catalog } from './catalog.js';
+import { combatAsset, combatEffects } from './combat-audio.js';
 
 const cues = [
   ['shout', /\b(?:pegas? un grito|gritos? (?:resuena|retumba|de alarma|de dolor)|se oye (?:un|el) grito|(?:oyes|escuchas) (?:un |el |los )?gritos?|grita[n]?|chilla[n]?|alarido[s]?|screams?|shout(?:s|ed)?)\b/],
@@ -24,33 +25,40 @@ const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{Diacri
 
 export function sceneCues(scene) {
   const paragraphs = scene.text.flatMap(text => normalize(text).split(/(?<=[.!?;])\s+|\n/u)).filter(text => !conditional.test(text));
-  const match = pattern => paragraphs.some(text => {
+  const matchAt = (pattern, text) => {
     const result = pattern.exec(text);
-    return result && !/\b(?:no|sin|nunca|apenas|ni)\s+(?:(?:se|haber|emitir|hacer|escuchar|oir|oyes|oyen)\s+)?(?:un\s+|ningun\s+)?$/.test(text.slice(0, result.index));
-  });
+    return result && !/\b(?:no|sin|nunca|apenas|ni)\s+(?:(?:se|haber|emitir|hacer|escuchar|oir|oyes|oyen)\s+)?(?:un\s+|ningun\s+)?$/.test(text.slice(0, result.index)) ? result.index : -1;
+  };
   const quiet = paragraphs.some(text => silence.test(text));
-  const signals = cues.filter(([, pattern]) => match(pattern)).map(([id]) => id);
+  const combat = new Set();
+  for (const paragraph of paragraphs) {
+    const matches = Object.entries(combatEffects).map(([id, { pattern }]) => ({ id, index: matchAt(pattern, paragraph) }));
+    for (const { id } of matches.filter(result => result.index >= 0).sort((a, b) => a.index - b.index)) combat.add(id);
+  }
+  const signals = [...combat, ...cues.filter(([, pattern]) => paragraphs.some(text => matchAt(pattern, text) >= 0)).map(([id]) => id)];
   return { quiet, signals };
 }
 
 export function sceneEffect(scene) {
   const profile = sceneCues(scene);
   const id = profile.quiet ? null : profile.signals[0];
-  return id ? { id, image: `media/detail-${id}.jpg`, sound: `media/event-${id}.wav` } : null;
+  return id ? { id, image: `media/detail-${combatEffects[id]?.detail ?? id}.jpg`, sound: combatAsset(id) } : null;
 }
 
-export function scenePresentation(bookId, scene, prior = '') {
-  const { quiet, signals } = sceneCues(scene);
+export function scenePresentation(bookId, scene, prior = '', resolvedEffect) {
+  const { quiet, signals: detected } = sceneCues(scene);
+  const explicit = resolvedEffect && Object.hasOwn(combatEffects, resolvedEffect) ? resolvedEffect : null;
+  const signals = explicit ? [explicit, ...detected.filter(id => id !== explicit)] : detected;
   const setting = atmosphere(bookId, scene);
   const volume = catalog.find(item => item.id === bookId);
-  const inferred = quiet ? null : signals.length ? signals[0] : (prior ? sceneEffect({ text: [prior] })?.id : null);
+  const inferred = explicit ?? (quiet ? null : signals[0] ?? (prior ? sceneEffect({ text: [prior] })?.id : null));
   return {
     setting: setting?.id ?? null,
-    image: inferred ? `media/detail-${inferred}.jpg` : setting?.backdrop ?? null,
+    image: inferred ? `media/detail-${combatEffects[inferred]?.detail ?? inferred}.jpg` : setting?.backdrop ?? null,
     ambient: quiet ? null : setting?.ambience ?? null,
     music: quiet ? null : volume?.music ?? null,
-    effect: inferred ? `media/event-${inferred}.wav` : null,
-    secondary: !quiet && signals[1] ? `media/event-${signals[1]}.wav` : null,
+    effect: inferred ? combatAsset(inferred) : null,
+    secondary: !quiet && signals[1] ? combatAsset(signals[1]) : null,
     signals,
     quiet
   };

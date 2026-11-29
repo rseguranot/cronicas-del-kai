@@ -186,3 +186,28 @@ for (const [name, length, base, vowel, seed] of [
     return envelope * (0.13 * voice + 0.27 * air + 0.021 * breath);
   });
 }
+
+const combatFoley = {
+  swing: { seconds: 0.61, center: 0.24, width: 0.105, sweep: 0.64, knocks: [[0.31, 433, 0.09, 52]] },
+  hit: { seconds: 0.64, center: 0.16, width: 0.054, sweep: 0.23, knocks: [[0.22, 138, 0.39, 20], [0.24, 750, 0.1, 30]] },
+  damage: { seconds: 0.79, center: 0.32, width: 0.09, sweep: 0.13, knocks: [[0.16, 75, 0.52, 15], [0.28, 104, 0.19, 18]] },
+  dodge: { seconds: 0.69, center: 0.18, width: 0.065, sweep: 0.45, knocks: [[0.34, 187, 0.12, 26], [0.44, 150, 0.085, 28]] },
+  block: { seconds: 0.72, center: 0.18, width: 0.042, sweep: 0.15, knocks: [[0.19, 1033, 0.32, 12], [0.205, 282, 0.19, 22]] },
+  dice: { seconds: 0.57, center: 0.17, width: 0.12, sweep: 0.06, knocks: [[0.08, 615, 0.18, 75], [0.17, 730, 0.13, 60], [0.26, 527, 0.16, 74], [0.37, 842, 0.105, 64], [0.43, 912, 0.15, 70]] }
+};
+
+for (const [index, [name, { seconds, center, width, sweep, knocks }]] of Object.entries(combatFoley).entries()) {
+  const noise = noiseSource(3927 + index * 369);
+  let mids = 0;
+  await wav(`event-${name}`, seconds, t => {
+    const sample = noise();
+    mids = 0.82 * mids + 0.18 * sample;
+    const air = (sample * 0.42 + mids * 0.58) * Math.exp(-(((t - center) / width) ** 2)) * sweep;
+    return knocks.reduce((level, [time, frequency, intensity, damping]) => {
+      const age = t - time;
+      if (age < 0) return level;
+      const ring = Math.sin(tau * frequency * age) + 0.25 * Math.sin(tau * 2.71 * frequency * age);
+      return level + intensity * Math.min(1, age * 460) * Math.exp(-age * damping) * (0.72 * ring + 0.28 * sample);
+    }, air);
+  });
+}

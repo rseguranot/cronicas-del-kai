@@ -3,6 +3,7 @@ import { cueKey } from './engine.js';
 const tracks = new Map();
 let serial = 0;
 let context;
+let preview;
 
 export function unlockAudio() {
   try {
@@ -30,6 +31,28 @@ export function stopAudio() {
   serial++;
   for (const track of tracks.values()) release(track);
   tracks.clear();
+  if (preview) { release(preview); preview = undefined; }
+}
+
+export async function playEffect(source, level) {
+  if (!level) return;
+  if (preview) release(preview);
+  const audio = new Audio(source);
+  const track = { audio, level };
+  preview = track;
+  if (context && context.state === 'running') {
+    track.gain = context.createGain();
+    track.source = context.createMediaElementSource(audio);
+    track.source.connect(track.gain).connect(context.destination);
+  }
+  volume(track);
+  const clear = () => {
+    if (preview !== track) return;
+    release(track);
+    preview = undefined;
+  };
+  audio.addEventListener('ended', clear, { once: true });
+  try { await audio.play(); } catch (error) { clear(); throw error; }
 }
 
 export async function playScene({ scene, run, settings, resolveMedia, onHeard, onBlocked }) {

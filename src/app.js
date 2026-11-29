@@ -2,11 +2,12 @@ import { catalog, demo } from './catalog.js';
 import { categories, advance, newRun, validRun } from './engine.js';
 import { collectionFile, importBook, unpackCollection } from './import.js';
 import { list, load, remove, save } from './storage.js';
-import { playScene, stopAudio, unlockAudio } from './audio.js';
+import { playScene, playEffect, stopAudio, unlockAudio } from './audio.js';
 import { narrate, stopNarration } from './narration.js';
 import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { readingContent } from './conversation.js';
+import { combatAsset, combatEffects } from './combat-audio.js';
 
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#dialog');
@@ -14,7 +15,7 @@ const dialogContent = document.querySelector('#dialog-content');
 const status = document.querySelector('#status');
 const installed = new Map();
 const objectUrls = new Map();
-const initialSettings = { sound: false, volume: { ambiente: 0.4, musica: 0.27, efectos: 0.72, voces: 0.86 } };
+const initialSettings = { sound: false, diceAnimation: true, volume: { ambiente: 0.4, musica: 0.27, efectos: 0.72, voces: 0.86 } };
 const names = { ambiente: 'Ambiente', musica: 'Música', efectos: 'Efectos', voces: 'Voces' };
 const filePicker = document.createElement('input');
 filePicker.type = 'file';
@@ -103,6 +104,8 @@ function card(item) {
 
 function renderLibrary() {
   viewRevision++;
+  main.inert = false;
+  document.querySelector('.dice-overlay')?.remove();
   stopAudio();
   stopNarration();
   active = undefined;
@@ -167,25 +170,52 @@ function commit(next) {
 
 async function choose(index) {
   if (changing || !active) return;
-  await applyTurn(advance(active.book, run, index));
+  const check = active.book.scenes[run.scene].choices?.[index]?.check;
+  const next = advance(active.book, run, index);
+  await applyTurn(next, { dice: check && next !== run ? { value: next.last.roll, sides: check.sides } : null });
 }
 
-async function applyTurn(next, focusDialogue = false) {
+function chance(rule) {
+  if (changing || !active) return;
+  const next = rollTable(active.book, run, rule);
+  return applyTurn(next, { dice: { value: next.tableRoll ?? next.last.roll, sides: 10 } });
+}
+
+async function showDice({ value, sides }) {
+  const face = element('span', { class: 'dice-face' });
+  const overlay = element('div', { class: 'dice-overlay', 'aria-hidden': 'true' },
+    face, element('span', { class: 'dice-label' }, `D${sides}`));
+  document.body.append(overlay);
+  if (audioEnabled && settings.volume.efectos) playEffect('media/event-dice.wav', settings.volume.efectos * 0.55).catch(() => {});
+  try {
+    await new Promise(resolve => setTimeout(resolve, 560));
+    if (!overlay.isConnected) return;
+    overlay.classList.add('dice-landed');
+    face.textContent = value;
+    await new Promise(resolve => setTimeout(resolve, 230));
+  } finally { overlay.remove(); }
+}
+
+async function applyTurn(next, { focusDialogue = false, dice = null } = {}) {
   if (next === run) return;
   changing = true;
+  main.inert = true;
   const revision = viewRevision;
   for (const option of main.querySelectorAll('.choice')) option.disabled = true;
   try {
     await commit(next);
     if (revision !== viewRevision) return;
+    if (dice && settings.diceAnimation && !matchMedia('(prefers-reduced-motion: reduce)').matches) await showDice(dice);
+    if (revision !== viewRevision) return;
     if (next.turn !== run.turn || focusDialogue) stopNarration();
     run = next;
+    main.inert = false;
     renderReader(!focusDialogue);
     if (focusDialogue) main.querySelector('.chat-continue, .reader-next button')?.focus();
     changing = false;
     updateAudio();
   } catch (error) { report(error); if (revision === viewRevision) renderReader(); }
-  finally { changing = false; }
+  finally { changing = false; main.inert = false; }
 }
 
 function updateAudio() {
@@ -194,14 +224,14 @@ function updateAudio() {
   const revision = viewRevision;
   const currentTurn = run.turn;
   const scene = active.book.scenes[run.scene];
-  const profile = scenePresentation(active.book.id, scene, run.last?.automatic ? run.last.label : '');
+  const profile = scenePresentation(active.book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
   const authored = scene.audio ?? [];
   const step = run.dialogueStep ?? 0;
   const spoken = readingContent(scene, active.book.mode === 'manual').lines[step];
   const voice = spoken?.audio ? [{ src: spoken.audio, category: 'voces', frequency: 'entrada', key: `dialogue-${step}` }] : [];
   const layers = [[profile.ambient, 'ambiente'], [profile.music, 'musica']].flatMap(([src, category]) =>
     src && !authored.some(clip => clip.category === category) ? [{ src, category, loop: true }] : []);
-  if (active.book.mode === 'manual' && !authored.some(clip => clip.category === 'efectos')) {
+  if ((active.book.mode === 'manual' || run.last?.combatEffect) && !authored.some(clip => clip.category === 'efectos')) {
     if (profile.effect) layers.push({ src: profile.effect, category: 'efectos', frequency: 'entrada' });
     if (profile.secondary) layers.push({ src: profile.secondary, category: 'efectos', frequency: 'entrada', key: 'context-secondary', delay: 1550, strength: 0.5 });
   }
@@ -240,14 +270,14 @@ function showConversation(indices, lines, scene, step) {
   return element('section', { class: 'conversation', 'aria-label': 'Conversación' },
     element('ol', { class: 'chat-messages', 'aria-live': 'polite' }, messages),
     indices.includes(step) ? button('Continuar', () => {
-      if (!changing) applyTurn({ ...run, dialogueStep: step + 1 }, true);
+      if (!changing) applyTurn({ ...run, dialogueStep: step + 1 }, { focusDialogue: true });
     }, 'primary chat-continue') : null);
 }
 
 function renderReader(focus = false) {
   const { book } = active;
   const scene = book.scenes[run.scene];
-  const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '');
+  const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
   const fallback = profile.image;
   const artwork = resolveMedia(scene.image);
   const art = artwork ?? fallback;
@@ -264,9 +294,7 @@ function renderReader(focus = false) {
   const qualifier = run.tableRoll != null || run.last?.success == null ? '' : run.last.success ? 'Éxito · ' : 'Fallo · ';
   const last = result == null ? null : element('p', { class: `result${qualifier ? run.last.success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
   const rule = book.mode === 'manual' ? tableRule(scene) : null;
-  const roll = rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => {
-    if (!changing) applyTurn(rollTable(book, run, rule));
-  }, 'primary') : null;
+  const roll = rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
   const choiceList = (scene.choices ?? []).map((choice, index) => button([
     element('span', {}, choice.label), element('span', { 'aria-hidden': 'true' }, '↗')
   ], () => choose(index), 'choice', { disabled: !(choice.requires ?? []).every(item => run.inventory.includes(item)) }));
@@ -323,8 +351,14 @@ function showSheet() {
     book.mode === 'manual' ? button('Número al azar (0 a 9)', () => {
       if (changing) return;
       dialog.close();
-      applyTurn(rollTable(book, run, { routes: null }));
+      chance({ routes: null });
     }, 'quiet') : null,
+    element('details', {}, element('summary', {}, 'Efectos de combate'), element('div', { class: 'actions combat-previews' },
+      Object.entries(combatEffects).map(([id, { label }]) => button(label, () => {
+        if (!settings.volume.efectos) return notify('Sube el volumen de Efectos en Ajustes.');
+        unlockAudio();
+        playEffect(combatAsset(id), settings.volume.efectos).catch(report);
+      }, 'secondary')))),
     book.original ? null : button('Personalizar escena', editSceneMedia, 'secondary'),
     book.license ? element('details', {}, element('summary', {}, 'Licencia de la edición'), element('p', {}, book.license)) : null, button('Reiniciar partida', confirmRestart, 'quiet'));
 }
@@ -422,6 +456,10 @@ function showSettings() {
     }, onchange: () => save('settings', 'preferences', settings).catch(report) })));
   const localBooks = [...installed.values()].map(({ book }) => element('div', { class: 'stored-row' }, element('span', {}, book.title), button('Quitar copia', () => confirmRemoval(book), 'quiet')));
   showDialog('Ajustes', element('fieldset', {}, element('legend', {}, 'Volumen'), sliders),
+    element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', checked: settings.diceAnimation, onchange: event => {
+      settings.diceAnimation = event.target.checked;
+      save('settings', 'preferences', settings).catch(report);
+    } }), 'Animar los dados'),
     element('p', {}, offlineReady ? 'La app está preparada para abrirse sin conexión.' : 'Abre la app con conexión para preparar la copia local.'),
     localBooks.length ? element('div', { class: 'stored-books' }, element('h3', {}, 'Archivos en este dispositivo'), localBooks) : null,
     button('Instalar app', showInstall, 'secondary'));
@@ -505,6 +543,6 @@ if ('serviceWorker' in navigator) {
 try {
   const [books, preferences] = await Promise.all([list('books'), load('settings', 'preferences')]);
   for (const data of books) installed.set(data.book.id, data);
-  if (preferences) settings = { sound: Boolean(preferences.sound), volume: { ...initialSettings.volume, ...preferences.volume } };
+  if (preferences) settings = { sound: Boolean(preferences.sound), diceAnimation: preferences.diceAnimation !== false, volume: { ...initialSettings.volume, ...preferences.volume } };
 } catch (error) { report(error); }
 renderLibrary();

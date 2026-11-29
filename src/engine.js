@@ -1,3 +1,5 @@
+import { combatEffects } from './combat-audio.js';
+
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
 const frequencies = ['entrada', 'partida', 'siempre'];
 
@@ -22,6 +24,7 @@ export function validateBook(book) {
         for (const points of [outcome.endurance, outcome.gold]) {
           if (points !== undefined && !Number.isSafeInteger(points)) throw new Error(`Cambio de ficha inválido en ${id}.`);
         }
+        if (outcome.combatEffect != null && !Object.hasOwn(combatEffects, outcome.combatEffect)) throw new Error(`Efecto de combate inválido en ${id}.`);
       }
     }
     if (scene.audio && (!Array.isArray(scene.audio) || scene.audio.some(clip => !clip || typeof clip.src !== 'string' || !categories.includes(clip.category) || (clip.frequency && !frequencies.includes(clip.frequency))))) throw new Error(`Audio inválido en ${id}.`);
@@ -60,7 +63,7 @@ export function advance(book, run, index, random = Math.random) {
     gold: Math.max(0, run.gold + (outcome.gold ?? 0)),
     tableRoll: null,
     dialogueStep: 0,
-    last: { label: choice.label, roll: roll ?? run.tableRoll ?? null, success, from: run.scene }
+    last: { label: choice.label, roll: roll ?? run.tableRoll ?? null, success, from: run.scene, ...(outcome.combatEffect ? { combatEffect: outcome.combatEffect } : {}) }
   };
 }
 

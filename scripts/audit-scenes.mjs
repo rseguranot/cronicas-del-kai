@@ -10,7 +10,7 @@ import { catalog } from '../src/catalog.js';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourceDir = resolve(process.argv[2] ?? join(root, '.private/books'));
 const destination = resolve(process.argv[3] ?? join(root, '.private/scene-audit'));
-const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech', 'secondaryCues', 'review'];
+const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech', 'secondaryCues', 'review'];
 const seenAssets = new Set();
 
 function serverAddress(server) {
@@ -73,6 +73,7 @@ try {
       stats.sections++;
       stats[`${entry.visual.kind}Art`]++;
       stats.effects += Number(Boolean(entry.sound.primary));
+      stats.combat += Number([entry.sound.primary, entry.sound.secondary].some(asset => /\/event-(?:swing|hit|damage|dodge|block)\.wav$/.test(asset ?? '')));
       stats.shouts += Number(entry.sound.primary?.endsWith('/event-shout.wav') ?? false);
       stats.growls += Number(entry.sound.primary?.endsWith('/event-growl.wav') ?? false);
       stats.quiet += Number(entry.sound.quiet);
