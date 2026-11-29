@@ -427,8 +427,31 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     await choice(/\beste\b/iu).click();
     await art(92);
 
+    await resume(251, { disciplines: [], endurance: 20 });
+    await art(251);
+    assert.equal(await scene(251).locator('.choice').count(), 0);
+    await page.locator('.chat-continue').click();
+    assert.equal(await scene(251).locator('.choice').count(), 0);
+    await page.locator('.chat-continue').click();
+    await scene(251).locator('.choice').click();
+    await art(62);
+
+    for (const [index, destination] of ['125', '184'].entries()) {
+      await resume(255, { disciplines: [] });
+      await art(255);
+      assert.equal(await scene(255).locator('.choice').count(), 2);
+      await scene(255).locator('.choice').nth(index).click();
+      await art(destination);
+    }
+
+    await resume(256, { disciplines: [], endurance: 20 });
+    await art(256);
+    await choice(/cubrir/iu).click();
+    await art(7);
+
     for (const endurance of [20, 9]) {
       await resume(256, { disciplines: [], endurance });
+      await art(256);
       await choice(/prepararte para luchar/iu).click();
       await art(217);
       if (endurance === 9) {

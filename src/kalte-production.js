@@ -288,12 +288,15 @@ const captions = {
   246: 'La puerta se abre ante una cámara con un cofre de granito',
   247: 'El cautivo alza la vista hacia la abertura de su celda',
   249: 'Un grupo de guerreros se acerca por el corredor del sur',
+  251: 'El sol reflejado en el glaciar deslumbra al viajero',
+  255: 'Unas huellas en la nieve cruzan la bifurcación iluminada',
+  256: 'Una grieta atraviesa la piedra oscura junto a la puerta',
   299: 'Los pilares descargan un rayo que derriba al viajero',
 };
 
 const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '104', '117',
   '124', '126', '127', '131', '133', '141', '145', '155', '156', '159', '166', '167', '170', '176', '182', '184',
-  '192', '197', '203', '209', '224', '225', '231', '233', '235', '242', '269', '297', '311', '327', '330']);
+  '192', '197', '203', '209', '224', '225', '231', '233', '235', '242', '251', '269', '297', '311', '327', '330']);
 const variants = {
   22: { retirada: 'El viajero deja atrás el cofre cerrado y se dirige a la escalera' },
   88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
