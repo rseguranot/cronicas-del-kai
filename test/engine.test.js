@@ -19,6 +19,23 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('El combate de Quarlen termina al reducir la resistencia de Roark a once', () => {
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    78: { text: ['Roark: DESTREZA EN EL COMBATE 24 RESISTENCIA 30'],
+      choices: [{ to: '180', label: 'Si reduces los puntos de RESISTENCIA de Roark a 11 o menos, no prosigas el combate.' }] }
+  } };
+  const run = { scene: '78', turn: 1, endurance: 25, combatSkill: 20, inventory: ['Espada'], disciplines: [] };
+  const encounter = combatEncounter(book, run);
+  const combat = damage => Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [damage, 0]));
+  const first = resolveBookCombat(run, encounter, combat(18));
+  assert.equal(combatStatus(first, encounter).enemyEndurance, 12);
+  assert.equal(combatDestination(first, encounter), null);
+  const second = resolveBookCombat(first, encounter, combat(1));
+  assert.equal(combatStatus(second, encounter).enemyEndurance, 11);
+  assert.equal(combatDestination(second, encounter), '180');
+  assert.equal(combatDestination({ ...second, endurance: 0 }, encounter), null);
+});
+
 test('El cruce de Maaken aplica la resistencia y el combate respeta los asaltos sin aire', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-4', mode: 'manual', scenes: {

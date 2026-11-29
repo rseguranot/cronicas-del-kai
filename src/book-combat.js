@@ -118,6 +118,10 @@ const abismoEncounters = {
   299: { names: ['Jefe de los bandidos'], victories: ['121'], unarmedPenalty: 4 }
 };
 
+const piedraEncounters = {
+  78: { names: ['Roark'], victories: ['180'], stopAtEndurance: 11 }
+};
+
 const torgarEncounters = {
   33: { names: ['Halgar'], victories: ['145'] },
   208: { names: ['Halgar'], victories: ['145'] }
@@ -153,7 +157,7 @@ export function combatEscapeDestinations(encounter) {
 export function combatEncounter(book, run) {
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
     book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-4' ? abismoEncounters : book.id === 'ls-5' ? desiertoEncounters :
-      book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : book.id === 'ls-9' ? calderoEncounters :
+      book.id === 'ls-6' ? piedraEncounters : book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : book.id === 'ls-9' ? calderoEncounters :
         book.id === 'ls-10' ? torgarEncounters : null;
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
   const original = volume[run.scene];
@@ -172,6 +176,8 @@ export function combatEncounter(book, run) {
   });
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
       !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||
+      (encounter.stopAtEndurance != null && !scene.choices.some(choice => choice.to === encounter.victories[0] &&
+        /resistencia de roark a 11 o menos/iu.test(choice.label))) ||
       (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination &&
         /pierdes (?:alg[uú]n )?puntos? de resistencia/iu.test(choice.label))) ||
       (encounter.allyDamage && !scene.text.some(line => /resta 3 puntos adicionales.*fenor/iu.test(line))) ||
@@ -186,7 +192,7 @@ export function combatEncounter(book, run) {
   const breath = encounter.rollForBreath ? (run.tableRoll || 10) +
     (run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim())) ? 2 : 0) : null;
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
-  const magnakai = [castilloEncounters, junglaEncounters, calderoEncounters, torgarEncounters].includes(volume);
+  const magnakai = [piedraEncounters, castilloEncounters, junglaEncounters, calderoEncounters, torgarEncounters].includes(volume);
   const context = magnakai ? castilloCombatSkill(run, encounter) : {};
   if (!context) return null;
   const shielded = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
@@ -276,6 +282,7 @@ export function combatDestination(round, encounter, escaping = false) {
   if (encounter.defeatDestination && !state.kaiEndurance) return encounter.defeatDestination;
   if (encounter.contestLoss && state.kaiEndurance === 0) return encounter.contestLoss;
   if (encounter.damageDestination && state.last?.received) return encounter.damageDestination;
+  if (round.endurance > 0 && encounter.stopAtEndurance != null && state.enemyEndurance <= encounter.stopAtEndurance) return encounter.victories[0];
   if (!escaping && encounter.limitDestination && round.endurance > 0 && !state.won && state.round >= encounter.roundLimit) return encounter.limitDestination;
   if (round.endurance > 0 && state.round === 1 && encounter.compareFirstRound) {
     const { received, dealt } = state.last;

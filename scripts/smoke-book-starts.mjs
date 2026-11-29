@@ -787,6 +787,26 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await scene(232).locator('.choice').click();
         await scene(219).waitFor();
         assert.deepEqual((await getRun(book.id)).inventory, ['Espada', 'Comida', 'Cuerda']);
+        await reopenOffline(book, 219);
+        const quarlen = await getRun(book.id);
+        await restoreOfflineRun(book, { ...quarlen, inventory: [...quarlen.inventory, 'Arco'] });
+        await page.locator('.choice').click();
+        await assertOriginalSceneMedia(book.id, 301);
+        await readDialogue();
+        await page.locator('.choice').click();
+        await assertOriginalSceneMedia(book.id, 281);
+        await restoreOfflineRun(book, { ...quarlen, combatSkill: 26 });
+        await page.locator('.choice').click();
+        await assertOriginalSceneMedia(book.id, 78);
+        await page.getByText(/Roark baja a 11 de resistencia/u).waitFor();
+        await page.evaluate(() => { Math.random = () => .99; });
+        for (let round = 0; round < 8 && await scene(78).count(); round++) {
+          await button('Tirar para el próximo asalto').click();
+          await page.locator('main:not([inert])').waitFor();
+        }
+        await assertOriginalSceneMedia(book.id, 180);
+        await reopenSavedSection(book, 180);
+        assert.deepEqual((await getRun(book.id)).inventory, quarlen.inventory);
         await context.setOffline(false);
       } else if (book.number === 8) {
         assert.ok(run.inventory.includes('Pase'));
