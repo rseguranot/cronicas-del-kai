@@ -146,6 +146,8 @@ export function combatEncounter(book, run) {
   const hunting = run.disciplines?.some(name => /^arte de cazar$/iu.test(name.trim()));
   const primate = (run.disciplines?.length ?? 0) >= 4;
   const concentration = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
+  const vulnerableToVenom = encounter.lowRankVenom && !primate &&
+    !run.disciplines?.some(name => /^medicina$/iu.test(name.trim()));
   const penalties = [
     !shielded && encounter.unshieldedSkillPenalty ? [encounter.unshieldedSkillPenalty, 'Presión psíquica'] : null,
     !hunting && encounter.withoutHuntingPenalty ? [encounter.withoutHuntingPenalty, 'Ataque del Xlorg'] : null,
@@ -155,6 +157,7 @@ export function combatEncounter(book, run) {
   const spiritSkill = encounter.spiritCircleBonus && hasMagnakaiCircle(run.disciplines, 'espiritu') ? encounter.spiritCircleBonus : 0;
   return { ...encounter, enemies, magnakai, ...context,
     ...(encounter.animalSkillBonus || encounter.spiritCircleBonus ? { skillBonus: (context.skillBonus ?? 0) + animalSkill + spiritSkill } : {}),
+    ...(vulnerableToVenom ? { receivedMultiplier: 2, poisonLabel: encounter.lowRankVenom } : {}),
     ...(encounter.unshieldedEnduranceCost ? { initialRoundCost: shielded ? 0 : encounter.unshieldedEnduranceCost } : {}),
     ...(encounter.unshieldedSkillLoss ? { cumulativeRoundPenalty: shielded ? 0 : encounter.unshieldedSkillLoss } : {}), sunSword: volume !== encounters && !encounter.contestLoss,
     ...(silverHelm ? { skillBonus: (encounter.skillBonus ?? 0) + 2 } : {}),
@@ -195,7 +198,7 @@ export function drinkCombatLaumspur(book, run, encounter) {
 }
 
 export function drinkCombatAlether(book, run, encounter) {
-  if ((book.id !== 'ls-3' && book.id !== 'ls-8') || (book.id === 'ls-3' && run.scene === '304') || !encounter || run.endurance <= 0 ||
+  if ((book.id !== 'ls-3' && book.id !== 'ls-8') || (book.id === 'ls-3' && run.scene === '304') || !encounter || encounter.fixedSkill != null || run.endurance <= 0 ||
       run.aletherTurn === run.turn || combatStatus(run, encounter).round > 0) return run;
   const potion = run.inventory.findIndex(item => /^poci[oó]n de aleth?er$/iu.test(item.trim()));
   if (potion < 0) return run;
@@ -240,7 +243,7 @@ export function canUsePsychicSurge(run, encounter) {
 
 export function resolveBookCombat(run, encounter, table, { escape = false, surge = false, random = Math.random } = {}) {
   const status = combatStatus(run, encounter);
-  if (!status.kaiEndurance || !status.enemy || (escape && !status.canEscape) || run.combatSkill == null) return run;
+  if (!status.kaiEndurance || !status.enemy || (escape && !status.canEscape) || (encounter.fixedSkill ?? run.combatSkill) == null) return run;
   const lit = torchLit(run);
   const empowered = surge && !escape && canUsePsychicSurge(run, encounter);
   const mind = !encounter.psychicImmune && run.disciplines?.some(name =>
@@ -263,7 +266,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
     sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
   const alether = run.aletherTurn === run.turn ? (run.aletherBonus ?? 4) : 0;
   const adgana = run.adgana?.turn === run.turn && run.adgana.roll == null ? (run.adgana.doses === 1 ? 6 : 3) : 0;
-  const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) + surprise + alether + adgana - penalty;
+  const skill = (encounter.fixedSkill ?? run.combatSkill) + (encounter.skillBonus ?? 0) + mastery + (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) + surprise + alether + adgana - penalty;
   const difference = skill - status.enemy.skill;
   const initialLoss = Math.min(status.kaiEndurance, encounter.initialRoundCost ?? 0);
   const remainingAfterCost = status.kaiEndurance - initialLoss;

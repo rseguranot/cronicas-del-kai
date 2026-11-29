@@ -13,7 +13,7 @@ const routes = [
   {
     id: 'ls-8', title: 'La Jungla de los Horrores', archive: '08ljdlh.zip',
     opening: ['Adamas', 'Adamas'], item: 'Pase',
-    added: [2, 3, 4, 6, 7, 8, 11, 12, 14, 16, 17, 18, 20, 22, 23, 24, 26, 27, 29, 30, 31, 33, 35, 36, 37, 39, 40, 42, 44, 46, 47, 48, 49, 53, 55, 56, 57, 59, 60, 61, 63, 64, 65, 66, 68, 70, 71, 73, 75, 76, 77, 78, 80, 81, 82, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 98, 99, 101, 104, 105, 107, 110, 112, 113, 115, 117, 118, 119, 120, 122, 123, 124, 126, 127, 128, 130, 131, 133, 135, 136, 137, 138, 139, 141, 143, 144, 145, 146, 147, 149, 151, 152, 154, 156, 159, 160, 161, 162, 163, 165, 166, 168, 170, 171, 173, 174, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 188, 190, 192, 193, 194, 195, 196, 197, 199, 201, 202, 203, 204, 206, 208, 209, 210, 211, 212, 213, 215, 217, 218, 221, 222, 224, 225, 226, 227, 228, 230, 232, 233, 234, 236, 237, 238, 240, 242, 244, 246, 248, 249, 251, 252, 253, 255, 256, 257, 258, 262, 264, 265, 266, 268, 269, 273, 274, 275, 276, 277, 280, 281, 282, 283, 284, 285, 286, 288, 289, 291, 294, 297, 298, 299, 300, 301, 302, 303, 304, 306, 308, 310, 311, 312, 313, 314, 316, 318, 321, 322, 323, 325, 326, 327, 329, 332, 333, 334, 336, 338, 339, 341, 342, 343, 344, 345, 348],
+    added: [2, 3, 4, 6, 7, 8, 11, 12, 14, 16, 17, 18, 20, 21, 22, 23, 24, 26, 27, 29, 30, 31, 32, 33, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 53, 54, 55, 56, 57, 59, 60, 61, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 97, 98, 99, 101, 104, 105, 107, 110, 112, 113, 114, 115, 116, 117, 118, 119, 120, 122, 123, 124, 126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 151, 152, 154, 155, 156, 157, 159, 160, 161, 162, 163, 165, 166, 168, 170, 171, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 188, 190, 191, 192, 193, 194, 195, 196, 197, 199, 201, 202, 203, 204, 206, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 221, 222, 223, 224, 225, 226, 227, 228, 230, 232, 233, 234, 236, 237, 238, 240, 242, 244, 245, 246, 248, 249, 251, 252, 253, 255, 256, 257, 258, 259, 262, 264, 265, 266, 268, 269, 270, 273, 274, 275, 276, 277, 280, 281, 282, 283, 284, 285, 286, 288, 289, 290, 291, 292, 293, 294, 297, 298, 299, 300, 301, 302, 303, 304, 306, 307, 308, 310, 311, 312, 313, 314, 315, 316, 318, 321, 322, 323, 325, 326, 327, 329, 332, 333, 334, 336, 338, 339, 340, 341, 342, 343, 344, 345, 348],
     branches: [
       { id: 109, label: /gran ruta del norte/iu, speakers: ['Tú', 'Paido'] },
       { id: 271, label: /viaje a tharro en barcaza/iu, speakers: Array(3).fill('Capitán de la barcaza') }
@@ -210,9 +210,9 @@ try {
           await scene(id).waitFor();
         };
         const luck = value => page.evaluate(value => { Math.random = () => value; }, value);
-        const winJunglaCombat = async () => {
+        const winJunglaCombat = async (limit = 3) => {
           await luck(.99);
-          for (let rounds = 0; rounds < 3 && !(await page.getByText('Has vencido.').count()); rounds++) {
+          for (let rounds = 0; rounds < limit && !(await page.getByText('Has vencido.').count()); rounds++) {
             await button('Tirar para el próximo asalto').click();
             await page.waitForFunction(async previous => {
               const { load } = await import('./src/storage.js');
@@ -624,6 +624,82 @@ try {
         await page.getByText(/ataque del xlorg.*−4 de destreza/iu).waitFor();
         await restoreJungla(323, { inventory: ['Espada'], disciplines: [], endurance: 24, combatSkill: 26 });
         await readDialogue(['Monje del Templo', 'Segundo monje', 'Tercer monje']);
+
+        await restoreJungla(86, { endurance: 24, inventory: ['Espada'] });
+        await readDialogue(['Monjes del Templo']);
+        await luck(0);
+        await button('Escapar por la abertura').click();
+        await scene(191).waitFor();
+        await art(191);
+        assert.equal((await saved()).endurance, 24);
+        assert.ok((await saved()).inventory.includes('Frasco de líquido transparente'));
+
+        await restoreJungla(259, { disciplines: ['Adivinación', 'Arte de Cazar'] });
+        await go(/cuadra/iu, 54);
+        await readDialogue(['Paido']);
+        await luck(0);
+        await button('Esquivar la espada · +3').click();
+        await scene(219).waitFor();
+        await art(219);
+        await restoreJungla(54, { disciplines: ['Arte de Cazar'] });
+        await readDialogue(['Paido']);
+        await luck(.29);
+        await button('Esquivar la espada').click();
+        await scene(134).waitFor();
+        await art(134);
+
+        await restoreJungla(72, { disciplines: ['Adivinación'], inventory: ['Espada'], combatSkill: 44, endurance: 24 });
+        await go(/intenciones del carretero/iu, 270);
+        await go(/enfrenta.*monjes/iu, 41);
+        await readDialogue(['Monjes del Templo']);
+        await winJunglaCombat();
+        await choice(/vences|continuar/iu).click();
+        await scene(106).waitFor();
+
+        await restoreJungla(315, { disciplines: ['Pantalla Psíquica', 'Acometida Psíquica'],
+          inventory: ['Espada del Sol', 'Escudo', 'Poción de Aleter', 'Poción de Laumspur'], combatSkill: 44,
+          endurance: 24, initialEndurance: 26 });
+        await go(/resistir con pantalla psíquica/iu, 74);
+        await page.getByText('Combate psíquico · destreza 15', { exact: true }).waitFor();
+        assert.equal(await button('Beber Aleter · +2 de destreza').count(), 0);
+        await luck(.99);
+        await button('Usar Acometida Psíquica · −2 de resistencia').click();
+        await page.waitForFunction(async () => (await (await import('./src/storage.js')).load('runs', 'ls-8')).bookCombat?.round === 1);
+        assert.equal((await saved()).bookCombat.last.difference, -1);
+        assert.equal((await saved()).combatSkill, 44);
+
+        await restoreJungla(290, { inventory: ['Daga'], disciplines: [], endurance: 24 });
+        await go(/usar la daga/iu, 97);
+        assert.equal((await saved()).endurance, 23);
+        await restoreJungla(290, { inventory: ['2 Petardos'], disciplines: [], endurance: 24 });
+        await go(/avance la parálisis/iu, 132);
+        await choice(/petardo/iu).click();
+        await scene(15).waitFor();
+        assert.deepEqual((await saved()).inventory, ['1 Petardo']);
+        assert.equal((await saved()).endurance, 22);
+
+        await restoreJungla(307, { disciplines: ['Control Animal', 'Invisibilidad', 'Adivinación', 'Concentración'] });
+        await go(/repeler a la pitón/iu, 45);
+        await luck(.49);
+        await button('Apartaros de la pitón · +3').click();
+        await scene(167).waitFor();
+        await restoreJungla(307, { disciplines: ['Control Animal'], inventory: ['Espada'], combatSkill: 44, endurance: 24 });
+        await go(/hacer frente a la pitón/iu, 155);
+        await page.getByText(/veneno de la pitón.*×2/iu).waitFor();
+        await winJunglaCombat(6);
+        await choice(/vences|continuar/iu).click();
+        await scene(62).waitFor();
+
+        await restoreJungla(77, { disciplines: [], endurance: 24 });
+        await luck(0);
+        await button('Intentar librarte de la caída').click();
+        await scene(51).waitFor();
+        await art(51);
+
+        await restoreJungla(175, { inventory: [], disciplines: [], endurance: 24 });
+        await button('Seguir sin comer (−3 resistencia)').click();
+        await page.waitForFunction(async () => (await (await import('./src/storage.js')).load('runs', 'ls-8')).endurance === 21);
+        await go(/continuar/iu, 56);
 
       } else {
         await go(/examinar esos artículos/iu, 331);

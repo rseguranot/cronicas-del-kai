@@ -344,6 +344,44 @@ test('El Rahgus impone el gas salvo con Concentración o rango de Primado', () =
   assert.deepEqual(readingContent(sceneForRun(book, hero), true).lines.map(({ text }) => text), ['No puedo avanzar más.']);
 });
 
+test('El Korkuna fija la destreza del asalto e impide usar el equipo', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '74', scenes: {
+    74: { text: ['Korkuna: DESTREZA EN EL COMBATE 20 RESISTENCIA 36',
+      'No puedes usar ningún arma ni Objeto Especial o de la Mochila.'], choices: [{ to: '254', label: 'Continuar' }] }
+  } };
+  const hero = { ...newRun(book), combatSkill: 33, endurance: 24, initialEndurance: 26,
+    inventory: ['Espada del Sol', 'Escudo', 'Poción de Aleter', 'Poción de Laumspur'],
+    disciplines: ['Acometida Psíquica', 'Maestría en el Manejo de Armas'], magnakaiMasteries: ['Espada'] };
+  const encounter = combatEncounter(book, hero);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 1]));
+  assert.equal(drinkCombatAlether(book, hero, encounter), hero);
+  assert.equal(useJunglaRemedy(book, hero, 'laumspur'), hero);
+  const ordinary = resolveBookCombat(hero, encounter, table, { random: () => 0 });
+  assert.equal(ordinary.bookCombat.last.difference, -3);
+  assert.equal(ordinary.bookCombat.last.dealt, 3);
+  const surge = resolveBookCombat(hero, encounter, table, { random: () => 0, surge: true });
+  assert.equal(surge.bookCombat.last.difference, -1);
+  assert.equal(surge.endurance, 21);
+  assert.equal(surge.combatSkill, 33);
+  assert.deepEqual(surge.inventory, hero.inventory);
+});
+
+test('El veneno de la pitón duplica el daño cuando faltan Medicina y Primado', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '155', scenes: {
+    155: { text: ['Pitón de los Pantanos: DESTREZA EN EL COMBATE 20 RESISTENCIA 60'],
+      choices: [{ to: '62', label: 'Continuar' }] }
+  } };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 2]));
+  const hero = { ...newRun(book), combatSkill: 24, endurance: 24, inventory: ['Espada'] };
+  const received = disciplines => {
+    const run = { ...hero, disciplines };
+    return resolveBookCombat(run, combatEncounter(book, run), table).bookCombat.last.received;
+  };
+  assert.equal(received([]), 4);
+  assert.equal(received(['Medicina']), 2);
+  assert.equal(received(['Control Animal', 'Arte de Cazar', 'Adivinación', 'Concentración']), 2);
+});
+
 test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {
   const book = { id: 'ls-9', mode: 'manual', start: '331', scenes: {
     331: { text: ['Podrás adquirir dos comidas o una Jarrita de Boza.'], choices: [] },

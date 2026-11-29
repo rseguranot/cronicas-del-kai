@@ -616,6 +616,7 @@ export function discardSoakedObject(book, run, index) {
 
 export function castilloCombatSkill(run, encounter) {
   if (encounter.bypassDiscipline && hasDiscipline(run, encounter.bypassDiscipline)) return null;
+  if (encounter.fixedSkill != null) return { mastery: 0, skillBonus: 0, unarmed: true };
   if (encounter.liftDoor) {
     return { mastery: 0, skillBonus: 0, unarmed: true,
       skillPenalty: hasDiscipline(run, 'Concentración') ? 0 : 4, penaltyLabel: 'Peso de la puerta' };
@@ -632,7 +633,7 @@ export function castilloCombatSkill(run, encounter) {
   const huntBonus = hunts ? encounter.huntingBonus ?? 0 : 0;
   const wrapped = encounter.invisibleWhip && carries(run.inventory, /^(?:manta|t[uú]nica roja)$/iu);
   const whipPenalty = encounter.invisibleWhip && !hunts ? 2 : 0;
-  return { mastery: mastered ? 3 : 0, skillBonus: shield + huntBonus + Number(Boolean(wrapped)) + (lightCircle ? encounter.lightCircleBonus ?? 0 : 0),
+  return { mastery: mastered ? 3 : 0, skillBonus: (encounter.skillBonus ?? 0) + shield + huntBonus + Number(Boolean(wrapped)) + (lightCircle ? encounter.lightCircleBonus ?? 0 : 0),
     ...(whipPenalty ? { skillPenalty: whipPenalty, penaltyLabel: 'Enemigo invisible' } : {}),
     ...(wrapped ? { whipProtection: true } : {}),
     ...(encounter.concentrationBurns && !hasDiscipline(run, 'Concentración') ? { receivedMultiplier: 2, poisonLabel: 'Quemaduras' } : {}),

@@ -1037,6 +1037,7 @@ function renderReader(focus = false) {
       `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
     battle.last?.venomRoll != null ? element('p', { role: 'status' },
       `Mordisco · Tirada ${battle.last.venomRoll} · ${battle.last.venomRoll === 9 ? 'Los colmillos atraviesan la chaqueta' : 'La chaqueta detiene los colmillos'}`) : null,
+    encounter.fixedSkill != null ? element('p', {}, `Combate psíquico · destreza ${encounter.fixedSkill}`) : null,
     encounter.whipProtection ? element('p', {}, 'Protección de tela · +1 de destreza en combate') : null,
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
     encounter.skillPenalty ? element('p', {},
@@ -1060,10 +1061,10 @@ function renderReader(focus = false) {
     encounter.poisonLabel ? element('p', {}, encounter.poisonLabel + ' · Daño recibido en combate ×' + encounter.receivedMultiplier) : null,
     battle.round < (encounter.disarmedRounds ?? 0) && !encounter.unarmed ?
       element('p', {}, (book.id === 'ls-8' ? 'Ataque por sorpresa' : 'Arma caída') + ' · −4 de destreza durante los dos primeros asaltos') : null,
-    !battle.won && run.combatSkill != null && canUsePsychicSurge(run, encounter) ?
+    !battle.won && (encounter.fixedSkill ?? run.combatSkill) != null && canUsePsychicSurge(run, encounter) ?
       button('Usar Acometida Psíquica · −2 de resistencia', () => performCombatRound(encounter, null, true), 'secondary') : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
-    !battle.won && run.endurance ? (run.combatSkill == null
+    !battle.won && run.endurance ? ((encounter.fixedSkill ?? run.combatSkill) == null
       ? button('Completar destreza en la ficha', showSheet, 'primary')
       : button(encounter.contestLoss ? 'Resolver una ronda del pulso' : 'Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
   const next = outOfEndurance() ? element('div', { class: 'actions end reader-next' },

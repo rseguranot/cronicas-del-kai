@@ -789,6 +789,8 @@ const junglaRemedies = [
 
 export function junglaRemedyOptions(book, run) {
   if (book.id !== 'ls-8' || book.mode !== 'manual' || !run.endurance) return [];
+  if (run.scene === '74' && book.scenes[run.scene]?.text.some(line =>
+    /no puedes usar ning[uú]n arma ni objeto especial o de la mochila/iu.test(line))) return [];
   const treatingTemple = run.scene === '178' && run.junglaTempleRemedyTurn !== run.turn &&
     book.scenes[run.scene]?.text.some(line => /te fuerzas a tragar la poci[oó]n/iu.test(line));
   const missing = Math.max(0, (run.initialEndurance ?? run.endurance) - run.endurance);
