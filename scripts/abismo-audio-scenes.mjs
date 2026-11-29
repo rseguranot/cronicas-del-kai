@@ -93,5 +93,16 @@ export const abismoAudioScenes = [
     effect: 'wood', times: [.32, .62, 1.24] },
   { id: 201, air: .19, ripple: .032, ticks: .042, base: 65.9, motifGap: .55, notes: [0, 1, 6, 8], effect: 'cloth', times: [.24, .78, 1.30] },
   { id: 214, air: .62, ripple: .16, ticks: .022, base: 77.3, motifGap: .44, notes: [0, 1, 5, 9], effect: 'marsh-hiss' },
-  { id: 309, air: .40, ripple: .11, ticks: .063, base: 68.7, motifGap: .59, notes: [0, 2, 7, 8], effect: 'wagon', times: [.26, .61, 1.02, 1.43] }
+  { id: 309, air: .40, ripple: .11, ticks: .063, base: 68.7, motifGap: .59, notes: [0, 2, 7, 8], effect: 'wagon', times: [.26, .61, 1.02, 1.43] },
+  { id: 22, air: .33, ripple: .16, ticks: .049, base: 81.9, motifGap: .55, notes: [0, 2, 6, 8],
+    effect: 'pack-lift', times: [.28, .71, 1.38] },
+  { id: 99, air: .53, ripple: .037, ticks: .023, base: 50.2, motifGap: .93, notes: [0, 1, 5, 7], effect: 'unseated' },
+  { id: 138, air: .24, ripple: .087, ticks: .085, base: 62.3, motifGap: .34, notes: [0, 2, 6, 7], effect: 'curved-blade' },
+  { id: 157, air: .11, ripple: .16, ticks: .023, base: 104.2, motifGap: .83, notes: [0, 4, 7, 11] },
+  { id: 244, air: .20, ripple: .13, ticks: .044, base: 90.3, motifGap: .72, notes: [0, 3, 5, 10],
+    effect: 'embers', times: [.24, .54, .66, .98, 1.37] },
+  { id: 250, air: .20, ripple: .28, ticks: .029, base: 97.1, motifGap: .86, notes: [0, 2, 7, 10] },
+  { id: 256, air: .30, ripple: .17, ticks: .017, base: 115.6, motifGap: .83, notes: [0, 5, 7, 9],
+    effect: 'wood', times: [.17, .62, .92, 1.25] },
+  { id: 298, air: .28, ripple: .23, ticks: .046, base: 76.2, motifGap: .61, notes: [0, 1, 5, 9], effect: 'flee-critters' }
 ];
