@@ -13,7 +13,7 @@ const routes = [
   {
     id: 'ls-8', title: 'La Jungla de los Horrores', archive: '08ljdlh.zip',
     opening: ['Adamas', 'Adamas'], item: 'Pase',
-    added: [3, 4, 7, 8, 11, 12, 14, 16, 18, 20, 22, 23, 24, 26, 27, 29, 30, 31, 33, 35, 36, 37, 39, 40, 42, 44, 46, 49, 53, 55, 57, 59, 60, 61, 63, 64, 65, 66, 68, 70, 73, 76, 78, 80, 82, 84, 85, 87, 88, 89, 91, 92, 93, 94, 95, 98, 99, 101, 104, 107, 112, 113, 115, 117, 118, 119, 120, 122, 124, 126, 127, 128, 130, 133, 135, 136, 137, 138, 139, 141, 143, 144, 145, 146, 147, 149, 151, 152, 154, 156, 159, 161, 162, 163, 165, 166, 168, 170, 171, 173, 174, 176, 179, 180, 181, 182, 183, 184, 185, 186, 188, 190, 193, 194, 196, 199, 202, 203, 204, 206, 208, 209, 210, 213, 215, 217, 218, 221, 222, 224, 225, 226, 227, 228, 230, 232, 233, 234, 236, 237, 238, 240, 242, 244, 246, 248, 249, 251, 252, 253, 255, 256, 257, 258, 262, 264, 265, 266, 268, 269, 273, 274, 275, 276, 277, 280, 282, 283, 284, 286, 288, 291, 294, 297, 298, 299, 300, 302, 303, 304, 306, 308, 310, 311, 312, 314, 316, 318, 321, 322, 325, 326, 327, 329, 332, 334, 336, 338, 341, 342, 343, 345, 348],
+    added: [2, 3, 4, 6, 7, 8, 11, 12, 14, 16, 17, 18, 20, 22, 23, 24, 26, 27, 29, 30, 31, 33, 35, 36, 37, 39, 40, 42, 44, 46, 47, 48, 49, 53, 55, 56, 57, 59, 60, 61, 63, 64, 65, 66, 68, 70, 71, 73, 75, 76, 77, 78, 80, 81, 82, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 98, 99, 101, 104, 105, 107, 110, 112, 113, 115, 117, 118, 119, 120, 122, 123, 124, 126, 127, 128, 130, 131, 133, 135, 136, 137, 138, 139, 141, 143, 144, 145, 146, 147, 149, 151, 152, 154, 156, 159, 160, 161, 162, 163, 165, 166, 168, 170, 171, 173, 174, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 188, 190, 192, 193, 194, 195, 196, 197, 199, 201, 202, 203, 204, 206, 208, 209, 210, 211, 212, 213, 215, 217, 218, 221, 222, 224, 225, 226, 227, 228, 230, 232, 233, 234, 236, 237, 238, 240, 242, 244, 246, 248, 249, 251, 252, 253, 255, 256, 257, 258, 262, 264, 265, 266, 268, 269, 273, 274, 275, 276, 277, 280, 281, 282, 283, 284, 285, 286, 288, 289, 291, 294, 297, 298, 299, 300, 301, 302, 303, 304, 306, 308, 310, 311, 312, 313, 314, 316, 318, 321, 322, 323, 325, 326, 327, 329, 332, 333, 334, 336, 338, 339, 341, 342, 343, 344, 345, 348],
     branches: [
       { id: 109, label: /gran ruta del norte/iu, speakers: ['Tú', 'Paido'] },
       { id: 271, label: /viaje a tharro en barcaza/iu, speakers: Array(3).fill('Capitán de la barcaza') }
@@ -583,6 +583,47 @@ try {
           disciplines: ['Concentración', 'Medicina', 'Control Animal', 'Adivinación'] });
         await readDialogue(['Paido']);
         await go(/examinar la ciénaga con concentración/iu, 326);
+
+        await restoreJungla(178, { endurance: 24, initialEndurance: 24,
+          inventory: ['Poción de Laumspur', 'Elixir de Rendalim'] });
+        await button('Beber la Poción de Laumspur · neutralizar el veneno').click();
+        await go(/continuar/iu, 285);
+        assert.deepEqual((await saved()).inventory, ['Elixir de Rendalim']);
+        await readDialogue(['Paido', 'Tú', 'Paido']);
+        await go(/continuar/iu, 201);
+        await readDialogue(['Gnaag', 'Paido', 'Paido']);
+        await restoreJungla(201, { inventory: ['Carcaj', '4 Flechas'] });
+        await readDialogue(['Gnaag', 'Paido', 'Paido']);
+        await button('Guardar 2 Flechas').click();
+        await button('Guardar 2 Flechas').waitFor({ state: 'detached' });
+        assert.deepEqual((await saved()).inventory, ['Carcaj', '6 Flechas']);
+
+        await restoreJungla(123, { inventory: ['2 Petardos'], combatSkill: 26, endurance: 24 });
+        await go(/lanzar un petardo/iu, 81);
+        assert.equal((await saved()).endurance, 12);
+        assert.deepEqual((await saved()).inventory, ['1 Petardo']);
+        await go(/continuar|sigues vivo/iu, 71);
+        assert.equal((await saved()).combatSkill, 21);
+
+        await restoreJungla(212, { inventory: ['Arco', 'Carcaj', '2 Flechas'],
+          disciplines: ['Maestría en el Manejo de Armas', 'Arte de Cazar', 'Control Animal', 'Medicina'] });
+        await go(/preparar el arco sobre el tronco/iu, 17);
+        await luck(.59);
+        await button('Disparar desde el tronco · +3').click();
+        await scene(77).waitFor();
+        assert.ok((await saved()).inventory.includes('1 Flecha'));
+        await luck(.19);
+        await button('Intentar librarte de la caída · +2').click();
+        await scene(43).waitFor();
+
+        await restoreJungla(339, { inventory: ['Espada'], disciplines: [], endurance: 24, combatSkill: 26 });
+        await readDialogue(['Paido']);
+        await page.getByText(/gas de la ciénaga.*−8 de destreza/iu).waitFor();
+        await restoreJungla(313, { inventory: ['Espada'], disciplines: [], endurance: 24, combatSkill: 26 });
+        await readDialogue(['Paido']);
+        await page.getByText(/ataque del xlorg.*−4 de destreza/iu).waitFor();
+        await restoreJungla(323, { inventory: ['Espada'], disciplines: [], endurance: 24, combatSkill: 26 });
+        await readDialogue(['Monje del Templo', 'Segundo monje', 'Tercer monje']);
 
       } else {
         await go(/examinar esos artículos/iu, 331);

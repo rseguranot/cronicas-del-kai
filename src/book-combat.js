@@ -142,13 +142,25 @@ export function combatEncounter(book, run) {
   if (!context) return null;
   const shielded = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
   const animalSkill = run.disciplines?.some(name => /^control animal$/iu.test(name.trim())) ? encounter.animalSkillBonus ?? 0 : 0;
+  const hunting = run.disciplines?.some(name => /^arte de cazar$/iu.test(name.trim()));
+  const primate = (run.disciplines?.length ?? 0) >= 4;
+  const concentration = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
+  const penalties = [
+    !shielded && encounter.unshieldedSkillPenalty ? [encounter.unshieldedSkillPenalty, 'Presión psíquica'] : null,
+    !hunting && encounter.withoutHuntingPenalty ? [encounter.withoutHuntingPenalty, 'Ataque del Xlorg'] : null,
+    !primate && !concentration && encounter.gasPenalty ? [encounter.gasPenalty, 'Gas de la ciénaga'] : null
+  ].filter(Boolean);
+  const basePenalty = unarmed ? encounter.unarmedPenalty : context.skillPenalty ?? encounter.skillPenalty ?? 0;
   const spiritSkill = encounter.spiritCircleBonus && hasMagnakaiCircle(run.disciplines, 'espiritu') ? encounter.spiritCircleBonus : 0;
   return { ...encounter, enemies, magnakai, ...context,
     ...(encounter.animalSkillBonus || encounter.spiritCircleBonus ? { skillBonus: (context.skillBonus ?? 0) + animalSkill + spiritSkill } : {}),
     ...(encounter.unshieldedEnduranceCost ? { initialRoundCost: shielded ? 0 : encounter.unshieldedEnduranceCost } : {}),
     ...(encounter.unshieldedSkillLoss ? { cumulativeRoundPenalty: shielded ? 0 : encounter.unshieldedSkillLoss } : {}), sunSword: volume !== encounters && !encounter.contestLoss,
     ...(silverHelm ? { skillBonus: (encounter.skillBonus ?? 0) + 2 } : {}),
-    ...(unarmed ? { unarmed: true, skillPenalty: encounter.unarmedPenalty } : {}) };
+    ...(unarmed ? { unarmed: true, skillPenalty: encounter.unarmedPenalty } : {}),
+    ...(penalties.length ? { skillPenalty: basePenalty + penalties.reduce((sum, [amount]) => sum + amount, 0),
+      penaltyLabel: [context.penaltyLabel ?? encounter.penaltyLabel ?? (basePenalty ? 'Combate sin arma' : null),
+        ...penalties.map(([, label]) => label)].filter(Boolean).join(' y ') } : {}) };
 }
 
 export function torchLit(run) {

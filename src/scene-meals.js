@@ -33,6 +33,7 @@ const abismoStops = {
 };
 const castilloStops = { 5: /debes comer o perder[aá]s 3 puntos de resistencia/iu };
 const junglaStops = {
+  105: /debes tomar ahora una comida o perder[aá]s 3 puntos de resistencia/iu,
   152: /tomar(?: ahora)? una comida o perder[aá]s 3 puntos de resistencia/iu,
   170: /tomar ahora una comida o perder[aá]s 3 puntos de resistencia/iu,
   226: /tomar una comida o perder[aá]s otros 3 puntos de resistencia/iu

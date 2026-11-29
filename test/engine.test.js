@@ -286,6 +286,64 @@ test('Tharro resuelve el arma destruida y permite canjear un especial al guardar
   assert.deepEqual(collectFind(book, otherScroll, 'jungla:312:pergamino').inventory, ['Pergamino', 'Pergamino de Kezoor']);
 });
 
+test('El templo aplica un solo remedio y repone flechas sin desbordar el carcaj', () => {
+  const next = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-8', mode: 'manual', start: '178', scenes: {
+    178: { text: ['Te fuerzas a tragar la poción.'], choices: [next('285')] },
+    285: { text: [], choices: [] },
+    201: { text: ['Encuentras 3 Flechas y provisiones.'], choices: [] }
+  } };
+  const hero = { ...newRun(book), endurance: 23, initialEndurance: 23,
+    inventory: ['Poción de Laumspur', 'Elixir de Rendalim', 'Carcaj', '4 Flechas'] };
+  assert.equal(advance(book, hero, 0), hero);
+  const treated = useJunglaRemedy(book, hero, 'laumspur');
+  assert.deepEqual(treated.inventory, ['Elixir de Rendalim', 'Carcaj', '4 Flechas']);
+  assert.equal(treated.endurance, 23);
+  assert.equal(useJunglaRemedy(book, treated, 'rendalim'), treated);
+  assert.equal(advance(book, treated, 0).scene, '285');
+
+  const treasure = { ...treated, scene: '201' };
+  const arrows = collectFind(book, treasure, 'jungla:201:flechas');
+  assert.deepEqual(arrows.inventory, ['Elixir de Rendalim', 'Carcaj', '6 Flechas']);
+  assert.equal(collectFind(book, arrows, 'jungla:201:flechas'), arrows);
+});
+
+test('Las quemaduras del Petardo reducen la destreza actual y la que se hereda en El Caldero', () => {
+  const choices = (...ids) => ids.map(to => ({ to, label: to }));
+  const book = { id: 'ls-8', mode: 'manual', start: '123', scenes: {
+    123: { text: [], choices: choices('339', '105', '81') },
+    81: { text: ['Pierdes 12 puntos de RESISTENCIA.'], choices: choices('71') },
+    71: { text: ['Tus quemaduras reducen en 5 puntos tu DESTREZA EN EL COMBATE.'], choices: [] }
+  } };
+  const hero = { ...newRun(book), inventory: ['2 Petardos'], combatSkill: 26, endurance: 24 };
+  const exploded = advance(book, hero, 2);
+  assert.equal(exploded.endurance, 12);
+  assert.deepEqual(exploded.inventory, ['1 Petardo']);
+  const burned = advance(book, exploded, 0);
+  assert.equal(burned.combatSkill, 21);
+  assert.equal(applySceneEntry(book, burned), burned);
+  const successor = continuingMagnakaiSheet({ id: 'ls-9' }, burned, { inventory: [], gold: 10 }, [], [], 0);
+  assert.equal(successor.combatSkill, 23);
+  assert.equal(successor.junglaBurnLoss, 3);
+});
+
+test('El Rahgus impone el gas salvo con Concentración o rango de Primado', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '339', scenes: {
+    339: { text: ['Antes de avanzar, Paido se detiene: no puedo avanzar más. Cae de rodillas.',
+      'Rahgus: DESTREZA EN EL COMBATE 23 RESISTENCIA 33'],
+    choices: [{ to: '48', label: 'Eludir el combate' }, { to: '344', label: 'Si vences en la lucha' }] }
+  } };
+  const hero = { ...newRun(book), endurance: 23, combatSkill: 26, inventory: ['Espada'] };
+  const encounter = combatEncounter(book, hero);
+  assert.equal(encounter.skillPenalty, 8);
+  assert.equal(combatStatus(hero, encounter).canEscape, false);
+  assert.equal(combatStatus({ ...hero, bookCombat: { scene: '339', turn: hero.turn, round: 3 } }, encounter).canEscape, true);
+  assert.equal(combatEncounter(book, { ...hero, disciplines: ['Concentración'] }).skillPenalty ?? 0, 0);
+  assert.equal(combatEncounter(book, { ...hero,
+    disciplines: ['Adivinación', 'Medicina', 'Arte de Cazar', 'Control Animal'] }).skillPenalty ?? 0, 0);
+  assert.deepEqual(readingContent(sceneForRun(book, hero), true).lines.map(({ text }) => text), ['No puedo avanzar más.']);
+});
+
 test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {
   const book = { id: 'ls-9', mode: 'manual', start: '331', scenes: {
     331: { text: ['Podrás adquirir dos comidas o una Jarrita de Boza.'], choices: [] },

@@ -605,6 +605,14 @@ const junglaFinds = {
     matches: /la pared detr[aá]s del mostrador cuelga un cartel/iu,
     items: junglaShop
   },
+  201: {
+    matches: /tres flechas|3 flechas y provisiones/iu,
+    items: [
+      { id: 'jungla:201:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true },
+      { id: 'jungla:201:arco', label: 'Guardar el Arco', item: 'Arco', weapon: true },
+      { id: 'jungla:201:comidas', label: 'Guardar dos Comidas', meals: 2, slots: 2 }
+    ]
+  },
   242: {
     matches: /aceptar[ií]a a cambio del anillo una piedra im[aá]n/iu,
     items: []
@@ -700,12 +708,16 @@ function eligibleFinds(book, run) {
     run.scene === '242' && !hasRing ? special.filter(({ item }) => /^(?:piedra im[aá]n|maza enjoyada|yelmo de plata)$/iu.test(item.trim()))
       .map(({ item, index }) => ({ id: 'jungla:242:trueque:' + index, label: 'Cambiar ' + item + ' por el Anillo de Cristal Gris',
         item: ring, special: true, tradeSpecial: index, repeatable: true })) : [];
+  const spareArrows = volume === junglaFinds && run.scene === '201' && quivers > 0 ?
+    Math.max(0, Math.min(3, 6 * quivers - arrowsInQuiver(run.inventory))) : 0;
+  const templeArrows = spareArrows ? [{ id: 'jungla:201:flechas', quiverArrows: spareArrows,
+    label: spareArrows === 1 ? 'Guardar una Flecha' : 'Guardar ' + spareArrows + ' Flechas' }] : [];
   const scroll = volume === junglaFinds && run.scene === '312' && specialCount === 12 ? scene.items[0] : null;
   const scrollTrades = scroll ? special.map(({ item, index, count }) => ({
     ...scroll, id: scroll.id + ':' + index, tradeSpecial: index,
     label: 'Dejar ' + (count > 1 ? 'un Petardo' : item) + ' y guardar el Pergamino'
   })) : [];
-  return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades, ...templeArrows].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!find.endurance || run.endurance > 0) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
     (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
@@ -777,25 +789,30 @@ const junglaRemedies = [
 
 export function junglaRemedyOptions(book, run) {
   if (book.id !== 'ls-8' || book.mode !== 'manual' || !run.endurance) return [];
+  const treatingTemple = run.scene === '178' && run.junglaTempleRemedyTurn !== run.turn &&
+    book.scenes[run.scene]?.text.some(line => /te fuerzas a tragar la poci[oó]n/iu.test(line));
   const missing = Math.max(0, (run.initialEndurance ?? run.endurance) - run.endurance);
   return junglaRemedies.flatMap(remedy => {
     const index = run.inventory.findIndex(item => remedy.item.test(item.trim()));
+    const temple = treatingTemple && ['laumspur', 'rendalim', 'oede'].includes(remedy.id);
     const antidote = remedy.antidote && run.junglaInfected;
     const restored = antidote ? 0 : Math.min(missing, remedy.points);
-    return index >= 0 && (antidote || restored) ?
-      [{ ...remedy, index, antidote, restored, label: remedy.label + (antidote ? ' · curar la infección' : ' · +' + restored + ' resistencia') }] : [];
+    return index >= 0 && (temple || antidote || restored) ?
+      [{ ...remedy, index, temple, antidote, restored, label: remedy.label +
+        (temple ? ' · neutralizar el veneno' : antidote ? ' · curar la infección' : ' · +' + restored + ' resistencia') }] : [];
   });
 }
 
 export function useJunglaRemedy(book, run, id) {
   const medicine = junglaRemedyOptions(book, run).find(option => option.id === id);
   if (!medicine) return run;
-  const { index, item, restored, antidote } = medicine;
+  const { index, item, restored, antidote, temple } = medicine;
   const remainingDose = id === 'larnuma' && item.exec(run.inventory[index].trim())?.[1] === '2';
   const inventory = run.inventory.flatMap((item, position) => position !== index ? [item] :
     remainingDose ? ['Licor de Larnuma · 1 trago'] : []);
   return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory,
-    ...(antidote ? { junglaInfected: false } : {}) };
+    ...(antidote ? { junglaInfected: false } : {}),
+    ...(temple ? { junglaTempleRemedyTurn: run.turn } : {}) };
 }
 
 export function drinkHealingPotion(book, run) {

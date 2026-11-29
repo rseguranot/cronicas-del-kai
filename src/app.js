@@ -1005,7 +1005,9 @@ function renderReader(focus = false) {
   const visibleParts = visibleReadingParts(parts, step);
   const prose = visibleParts.flatMap(part => part.text == null ? [] : [readingParagraph(part.text)]).filter(Boolean);
   const finds = availableFinds(book, run);
-  const antidotes = junglaRemedyOptions(book, run).filter(option => option.antidote);
+  const remedies = junglaRemedyOptions(book, run);
+  const templeRemedies = remedies.filter(option => option.temple);
+  const antidotes = remedies.filter(option => option.antidote && !option.temple);
   const extraWeapons = castilloWeaponChoices(book, run);
   const brokenWeapons = brokenWeaponOptions(book, run);
   const soakedPack = soakedPackOptions(book, run);
@@ -1157,7 +1159,9 @@ function renderReader(focus = false) {
         finds.map(find => button(find.label, () => claimFind(find.id), 'secondary'))) : null,
       step >= lines.length && run.endurance > 0 && antidotes.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Tratar la herida' },
         antidotes.map(option => button(option.label, () => { if (!changing) applyTurn(useJunglaRemedy(book, run, option.id)); }, 'secondary'))) : null,
-      step >= lines.length ? next : null)));
+      step >= lines.length && templeRemedies.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Tratar el veneno del templo' },
+        templeRemedies.map(option => button(option.label, () => { if (!changing) applyTurn(useJunglaRemedy(book, run, option.id)); }, 'secondary'))) : null,
+      step >= lines.length && !templeRemedies.length ? next : null)));
   if (focus) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
 }
 
@@ -1230,6 +1234,7 @@ function showSheet() {
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
     book.id === 'ls-8' && run.junglaMoons ? element('p', {}, 'Cambio suelto · ' + run.junglaMoons + (run.junglaMoons === 1 ? ' luna' : ' lunas')) : null,
     book.id === 'ls-8' && run.junglaInfected ? element('p', {}, 'Herida infectada por korovax') : null,
+    run.junglaBurnLoss != null ? element('p', {}, `Quemaduras · −${run.junglaBurnLoss} de destreza en combate`) : null,
     book.id === 'ls-7' && run.castilloGreenClue ? element('p', {}, 'Advertencia de Tavig · El verde significa muerte') : null,
     book.id === 'ls-7' && run.castilloConfiscated?.length ? element('p', {}, 'Equipo confiscado · ' + run.castilloConfiscated.join(', ')) : null,
     book.id === 'ls-7' && run.castilloSerpentClue ? element('p', {}, 'Pista de la serpiente · 123') : null,

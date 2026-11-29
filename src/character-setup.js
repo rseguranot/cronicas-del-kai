@@ -116,6 +116,7 @@ export function magnakaiCarryItems(previous) {
 export function continuingMagnakaiSheet(book, previous, sheet, disciplines, carried, equipmentEndurance) {
   const oldBonuses = magnakaiBonuses(previous.disciplines);
   const newBonuses = magnakaiBonuses(disciplines);
+  const scarAdjustment = book.id === 'ls-9' && previous.junglaBurnLoss != null ? previous.junglaBurnLoss - 3 : 0;
   const endurance = Math.max(1, previous.endurance - oldBonuses.endurance) + newBonuses.endurance + equipmentEndurance;
   const currentQuiver = carried.some(item => /^carcaj$/iu.test(item.trim()));
   const isArrows = item => /^(?:\d+\s+)?flechas?$/iu.test(item.trim());
@@ -123,10 +124,11 @@ export function continuingMagnakaiSheet(book, previous, sheet, disciplines, carr
     ...sheet.inventory.filter(item => !carried.includes(item) && (!currentQuiver || !isArrows(item)))];
   return {
     inventory,
-    combatSkill: Math.max(0, previous.combatSkill - oldBonuses.combatSkill) + newBonuses.combatSkill,
+    combatSkill: Math.max(0, previous.combatSkill - oldBonuses.combatSkill + scarAdjustment) + newBonuses.combatSkill,
     endurance,
     initialEndurance: endurance,
-    gold: Math.min(50, sheet.gold + (book.id === 'ls-8' ? previous.gold : 0))
+    gold: Math.min(50, sheet.gold + (book.id === 'ls-8' ? previous.gold : 0)),
+    ...(book.id === 'ls-9' && previous.junglaBurnLoss != null ? { junglaBurnLoss: 3 } : {})
   };
 }
 

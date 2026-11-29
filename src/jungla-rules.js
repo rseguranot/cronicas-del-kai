@@ -1,3 +1,4 @@
+import { hasMagnakaiCircle } from './character-setup.js';
 import { backpackSlots, bowMasteryBonus, bowReady, isWeapon, loseBackpackPositions, petardCount, removeSpecialObject, specialObjects, spendArrow, spendPetard } from './magnakai-inventory.js';
 import { hasMeal, mealCount, removeMealUnits } from './scene-meals.js';
 
@@ -27,6 +28,8 @@ export const junglaEncounters = {
   8: vordaks,
   30: { ...helghast, undead: true, unshieldedEnduranceCost: 2 },
   40: bourn,
+  47: { ...helghast, victories: ['195'], borrowPaidoSword: true, unshieldedSkillLoss: 2 },
+  110: { names: ['Monjes de la Espada'], victories: ['293'], mindBlastImmune: true, escape: '191', escapeAfter: 3 },
   88: { names: ['Guerreros drakkar'], victories: ['144'], animalSkillBonus: 2 },
   101: vordaks,
   159: kezoor,
@@ -40,7 +43,11 @@ export const junglaEncounters = {
     limitText: /a[uú]n vivos despu[eé]s de dos asaltos/iu },
   265: xlorg,
   298: { names: ['Minero'], victories: ['321'], openingPenalty: 3, openingPenaltyRounds: 2 },
-  308: { ...helghast, victories: ['195'], undead: true, unshieldedEnduranceCost: 2 }
+  308: { ...helghast, victories: ['195'], undead: true, unshieldedEnduranceCost: 2 },
+  313: { ...xlorg, victories: ['160'], withoutHuntingPenalty: 4 },
+  323: { names: ['Monjes de la Espada'], victories: ['293'], mindBlastImmune: true, disarmedRounds: 2, escape: '191', escapeAfter: 3 },
+  333: { names: ['Anapheg'], victories: ['197'], mindBlastImmune: true, unshieldedSkillPenalty: 2 },
+  339: { names: ['Rahgus'], victories: ['344'], psychicImmune: true, gasPenalty: 8, escape: '48', escapeAfter: 3 }
 };
 
 export function isJungla(book) {
@@ -96,6 +103,12 @@ export function acceptJunglaReward(book, run, index) {
 }
 
 const junglaChecks = {
+  17: { targets: '6,77', edition: /c[ií]rculos de la ciencia del fuego y la luz, suma 3/iu, threshold: 8,
+    bonus: run => hasMagnakaiCircle(run.disciplines, 'fuego') && hasMagnakaiCircle(run.disciplines, 'luz') ? 3 : 0,
+    label: 'Disparar desde el tronco', outcomes: ['La flecha se pierde', 'La montura pierde el equilibrio'] },
+  77: { targets: '51,43', edition: /arte de cazar, suma 2/iu, threshold: 2,
+    bonus: run => knows(run, /^arte de cazar$/iu) ? 2 : 0,
+    label: 'Intentar librarte de la caída', outcomes: ['Te hundes con la montura', 'Logras reaccionar al caer'] },
   18: { targets: '57,234', edition: /control animal o arte de cazar, suma 3/iu, threshold: 4,
     bonus: run => (knows(run, /^(?:control animal|arte de cazar)$/iu) ? 3 : 0) + (primate(run) ? 2 : 0),
     label: 'Huir del patio de la cárcel', outcomes: ['Los guardias cierran el cerco', 'Los caballos abren una salida'] },
@@ -116,6 +129,10 @@ const junglaChecks = {
 export function junglaTrial(book, run) {
   const check = isJungla(book) && Object.hasOwn(junglaChecks, run.scene) ? junglaChecks[run.scene] : null;
   const source = book.scenes[run.scene];
+  if (isJungla(book) && run.scene === '86' && source?.choices.map(choice => choice.to).join(',') === '191' &&
+      source.text.some(line => /n[uú]mero que obtengas te indica los puntos de resistencia que has perdido/iu.test(line))) {
+    return { kind: 'jungla-wound', buttons: [{ bonus: 0, label: 'Escapar por la abertura' }] };
+  }
   if (!check || source?.choices.map(choice => choice.to).join(',') !== check.targets ||
       !source.text.some(line => check.edition.test(line))) return null;
   const bonus = check.bonus(run);
@@ -124,6 +141,42 @@ export function junglaTrial(book, run) {
 
 export function junglaScene(book, run, scene) {
   const destinations = scene.choices.map(choice => choice.to).join(',');
+  if (run.scene === '339') {
+    return { ...scene, text: scene.text.flatMap(line => {
+      const [before, after] = line.split(/(?<=Paido se detiene):\s+no puedo avanzar m[aá]s\.\s*/iu);
+      return after == null ? [line] : [before + '.', '-No puedo avanzar más.', after];
+    }) };
+  }
+  if (run.scene === '2' && destinations === '116,315,177') {
+    return { ...scene, choices: [
+      ...(knows(run, /^pantalla ps[ií]quica$/iu) ? [{ to: '116', label: 'Examinar la poza con Pantalla Psíquica' }] : []),
+      { to: '315', label: 'Lavarte en la poza' },
+      { to: '177', label: 'Esperar a Paido junto al árbol' }
+    ] };
+  }
+  if (run.scene === '123' && destinations === '339,105,81') {
+    return { ...scene, choices: [
+      { to: '339', label: 'Acercarte a las criaturas' },
+      { to: '105', label: 'Volver al ramal oeste' },
+      ...(petardCount(run.inventory) ? [{ to: '81', label: 'Lanzar un Petardo' }] : [])
+    ] };
+  }
+  if (run.scene === '195' && destinations === '323,110,86') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '323', label: 'Enfrentarte a los monjes con el arco' }] : []),
+      { to: '110', label: 'Enfrentarte a los monjes' },
+      { to: '86', label: 'Escapar por la abertura' }
+    ] };
+  }
+  if (run.scene === '212' && destinations === '17,333') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '17', label: 'Preparar el arco sobre el tronco' }] : []),
+      { to: '333', label: 'Desmontar y avanzar por el tronco' }
+    ] };
+  }
+  if (run.scene === '301' && destinations === '148,290,177') {
+    return { ...scene, choices: scene.choices.filter(choice => choice.to !== '148' || knows(run, /^arte de cazar$/iu)) };
+  }
   if (['60', '113'].includes(run.scene) && ['308,248', '30,183'].includes(destinations)) {
     const [withSword, withoutSword] = scene.choices;
     return { ...scene, choices: [has(run, sunSword) ? { ...withSword, label: 'Alzar la Espada del Sol' } :
@@ -394,6 +447,7 @@ const injuries = {
   18: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
   39: { loss: 8, confirm: /pierdes 8 puntos de resistencia/iu },
   40: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
+  81: { loss: 12, confirm: /pierdes 12 puntos de resistencia/iu },
   66: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
   104: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
   115: { loss: 8, confirm: /pierdes 8 puntos de resistencia/iu },
@@ -414,6 +468,16 @@ export function applyJunglaEntry(book, run) {
   const text = book.scenes[run.scene]?.text ?? [];
   if (run.scene === '1' && text.some(line => /anota este pase.*como objeto especial/iu.test(line)) && !has(run, /^pase$/iu)) {
     return { ...run, inventory: [...run.inventory, 'Pase'] };
+  }
+  if (run.scene === '71' && run.junglaBurnLoss == null && text.some(line => /reducen en 5 puntos tu destreza/iu.test(line))) {
+    const loss = Math.min(5, run.combatSkill ?? 5);
+    return { ...run, junglaBurnLoss: loss, ...(run.combatSkill == null ? {} : { combatSkill: run.combatSkill - loss }) };
+  }
+  if (run.scene === '81' && run.last?.from === '123' && text.some(line => /pierdes 12 puntos de resistencia/iu.test(line))) {
+    return { ...run, inventory: spendPetard(run.inventory), endurance: Math.max(0, run.endurance - 12) };
+  }
+  if (run.last?.from === '17' && ['6', '77'].includes(run.scene) || run.scene === '323' && run.last?.from === '195') {
+    return spendArrow(run);
   }
   if (run.last?.from === '209' && ['162', '303'].includes(run.scene) ||
       run.scene === '182' && run.last?.from === '36') {
