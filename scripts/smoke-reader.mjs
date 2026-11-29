@@ -10,8 +10,9 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 171 + index), 205];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 186 + index), 208, 234, 253, 303];
 const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
+  ...['mochila', 'herida'].map(outcome => sceneProduction('ls-1', '188', outcome)),
   sceneProduction('ls-1', '170', 'antorcha')];
 const newestBatch = [...new Set([...batchSections.map(section => sceneProduction('ls-1', String(section))), ...variantScenes]
   .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.map(line => line.portrait)].filter(Boolean)))];
@@ -113,10 +114,21 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
 
     await button('Tomar el camino de la derecha').click();
     await page.locator('[data-scene="85"]').waitFor();
+    await page.evaluate(() => {
+      const status = document.getElementById('status');
+      window.kaiDownloadProgress = [];
+      new MutationObserver(() => {
+        const progress = status.textContent.match(/^Guardando recursos · (\d+) %$/u);
+        if (progress) window.kaiDownloadProgress.push(Number(progress[1]));
+      }).observe(status, { childList: true });
+    });
     await button(saveName).click();
     const downloadStatus = page.getByText(/^(?:Libro disponible sin conexión\.|No se pudieron guardar todos los recursos|No hay espacio suficiente)/u);
-    await downloadStatus.waitFor({ timeout: 120000 });
+    await downloadStatus.waitFor({ timeout: 240000 });
     assert.equal(await downloadStatus.textContent(), 'Libro disponible sin conexión.');
+    const observedProgress = await page.evaluate(() => window.kaiDownloadProgress);
+    assert.ok(observedProgress.some(percent => percent > 0 && percent < 100));
+    assert.equal(observedProgress.at(-1), 100);
     assert.equal(await main.getByRole('button', { name: saveName }).count(), 0);
 
     await context.setOffline(true);
@@ -130,6 +142,15 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       }));
     }, newestBatch);
     assert.deepEqual(offlineHashes, assetHashes);
+    const olderClient = await page.evaluate(() => new Promise(resolve => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = event => {
+        channel.port1.close();
+        resolve(event.data);
+      };
+      navigator.serviceWorker.controller.postMessage({ type: 'save-scene-media', volume: 'ls-1' }, [channel.port2]);
+    }));
+    assert.equal(olderClient, true);
     if (mock) {
       const master = await readFile('media/scenes/ls-1/56-effect.wav');
       const recovered = await page.evaluate(async encoded => {
@@ -173,7 +194,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       await page.evaluate(async id => {
         const { load, save } = await import('./src/storage.js');
         const prior = await load('runs', 'ls-1');
-        await save('runs', 'ls-1', { ...prior, scene: id, turn: prior.turn + 1, heard: [], dialogueStep: 0 });
+        await save('runs', 'ls-1', { ...prior, scene: id, turn: prior.turn + 1, heard: [], dialogueStep: 0, tableRoll: null });
       }, String(scene));
       await page.reload();
       await button('Continuar').click();
@@ -414,6 +435,60 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Tirar y continuar').click();
     await page.locator('[data-scene="181"]').waitFor();
     assert.match(await page.locator('.story-text').innerText(), /Has perdido las armas/u);
+    for (const [chance, outcome, endurance] of [[.7, 'herida', '17'], [.6999, 'mochila', '20']]) {
+      await resumeScene(188);
+      await setCombatStats(16, 'Hacha, Comida, Mapa de Sommerlund');
+      await button('Ficha').click();
+      await gold.fill('12');
+      await button('Guardar ficha').click();
+      await modal.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('.choice').count(), 0);
+      await page.evaluate(value => { Math.random = () => value; }, chance);
+      await button('Resolver la embestida').click();
+      const art = page.locator(`[data-scene="188"] img[src$="/188-${outcome}.jpg"]`);
+      await art.evaluate(image => image.decode());
+      await button('Activar sonido').click();
+      await page.waitForFunction(id => window.kaiPlayed.includes(`/media/scenes/ls-1/188-${id}-effect.mp3`), outcome);
+      await button('Silenciar').click();
+      await page.reload();
+      await button('Continuar').click();
+      await art.waitFor();
+      assert.equal(await button('Resolver la embestida').count(), 0);
+      await button('Ficha').click();
+      assert.equal(await stamina.inputValue(), endurance);
+      assert.equal(await gold.inputValue(), outcome === 'mochila' ? '0' : '12');
+      assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), outcome === 'mochila' ? '' : 'Hacha, Comida, Mapa de Sommerlund');
+      await button('Cerrar').click();
+    }
+    await button('Continuar').click();
+    await page.locator('[data-scene="303"]').waitFor();
+
+    await resumeScene(191);
+    await setCombatStats(32, 'Hacha');
+    await page.evaluate(() => { Math.random = () => .99; });
+    await page.locator('.choice').filter({ hasText: /saltar del carruaje/i }).click();
+    await page.locator('[data-scene="234"]').waitFor();
+
+    await resumeScene(208);
+    await setCombatStats(32);
+    await page.evaluate(() => { Math.random = () => .99; });
+    await nextRound.click();
+    await combat.getByText('Has vencido.').waitFor();
+    assert.equal(await page.locator('.choice').count(), 2);
+    await page.locator('.choice').filter({ hasText: /volver al bosque/i }).click();
+    await page.locator('[data-scene="320"]').waitFor();
+
+    await resumeScene(253);
+    await setCombatStats(32);
+    await page.evaluate(() => { Math.random = () => .99; });
+    for (const [enemy, points] of [[2, 23], [3, 22], [4, 21]]) {
+      await nextRound.click();
+      await combat.getByText(`Lobo fatídico ${enemy} · Resistencia ${points}`).waitFor();
+    }
+    await nextRound.click();
+    await combat.getByText('Has vencido.').waitFor();
+    await page.locator('.choice').filter({ hasText: /si los matas a todos/i }).click();
+    await page.locator('[data-scene="278"]').waitFor();
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

@@ -8,7 +8,7 @@ import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { availableFinds, collectFind } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
-import { hasLightningTrial, lightningOutcome, resolveLightning, sceneForRun } from '../src/scene-rules.js';
+import { resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatEncounter, combatStatus, resolveBookCombat, torchLit } from '../src/book-combat.js';
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
@@ -176,19 +176,42 @@ test('el segundo rayo distingue 5 de 6 y se resuelve una sola vez por visita', (
     106: { text: [] }
   } };
   const visit = advance(book, newRun(book), 0);
-  assert.equal(hasLightningTrial(book, visit.scene), true);
+  const rule = sceneTrial(book, visit.scene);
+  assert.ok(rule);
   assert.equal(visit.endurance, 14);
   assert.deepEqual(sceneForRun(book, visit).choices, []);
-  const miss = resolveLightning(book, visit, () => .5999);
-  const hit = resolveLightning(book, visit, () => .6);
+  const miss = resolveSceneTrial(rule, visit, () => .5999);
+  const hit = resolveSceneTrial(rule, visit, () => .6);
   assert.deepEqual([miss.endurance, hit.endurance], [14, 10]);
-  assert.deepEqual([lightningOutcome(miss), lightningOutcome(hit)], ['esquiva', 'impacto']);
-  assert.equal(resolveLightning(book, hit, () => .1), hit);
-  const oldSave = { ...visit, tableRoll: 6, endurance: 10 };
-  assert.equal(lightningOutcome(oldSave), 'impacto');
-  assert.equal(resolveLightning(book, oldSave, () => .1), oldSave);
+  assert.deepEqual([trialOutcome(rule, miss).id, trialOutcome(rule, hit).id], ['esquiva', 'impacto']);
+  assert.equal(resolveSceneTrial(rule, hit, () => .1), hit);
+  const oldSave = { ...visit, lightning: { turn: visit.turn, value: 6 }, endurance: 10 };
+  assert.equal(trialOutcome(rule, oldSave).id, 'impacto');
+  assert.equal(resolveSceneTrial(rule, oldSave, () => .1), oldSave);
   assert.equal(advance(book, hit, 0).scene, '106');
-  assert.equal(resolveLightning(book, { ...visit, endurance: 1 }, () => .9).endurance, 0);
+  assert.equal(resolveSceneTrial(rule, { ...visit, endurance: 1 }, () => .9).endurance, 0);
+});
+
+test('la embestida pierde el equipo con 6 y conserva la mochila con 7', () => {
+  const book = { id: 'ls-1', mode: 'manual', start: '188', scenes: {
+    188: { text: [
+      'La sombra te derriba.',
+      'Si el número así obtenido está entre el 0 y el 6, el kraan te arrebata la mochila.',
+      'Si el número está entre el 7 y el 9, Conservas intacta la mochila, pero resultas herido.'
+    ], choices: [{ to: '303' }] },
+    303: { text: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Hacha', 'Mapa de Sommerlund'], gold: 12, phase: 'story' };
+  const rule = sceneTrial(book, run.scene);
+  assert.equal(advance(book, run, 0), run);
+  const lost = resolveSceneTrial(rule, run, () => .6999);
+  assert.deepEqual([trialOutcome(rule, lost).id, lost.endurance, lost.gold, lost.inventory], ['mochila', 20, 0, []]);
+  assert.equal(lost.backpackLost, true);
+  const wounded = resolveSceneTrial(rule, run, () => .7);
+  assert.deepEqual([trialOutcome(rule, wounded).id, wounded.endurance, wounded.gold, wounded.inventory], ['herida', 17, 12, run.inventory]);
+  assert.equal(resolveSceneTrial(rule, wounded, () => .2), wounded);
+  assert.equal(advance(book, wounded, 0).scene, '303');
+  assert.deepEqual(sceneForRun(book, resolveSceneTrial(rule, { ...run, endurance: 2 }, () => .9)).choices, []);
 });
 
 test('la captura y la corriente quitan la mochila y dejan las coronas y el mapa', () => {

@@ -18,7 +18,7 @@ import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './p
 import { sceneProduction } from './scene-production.js';
 import { availableFinds, collectFind } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
-import { hasLightningTrial, lightningOutcome, lightningValue, resolveLightning, sceneForRun, sceneInjury } from './scene-rules.js';
+import { resolveSceneTrial, sceneForRun, sceneInjury, sceneTrial, trialOutcome, trialValue } from './scene-rules.js';
 import { saveSceneMedia } from './offline-media.js';
 import { characterGuide, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
@@ -69,13 +69,13 @@ function element(tag, attrs = {}, ...children) {
 const button = (label, handler, className = 'secondary', attrs = {}) => element('button', { type: 'button', class: className, onclick: handler, ...attrs }, label);
 const cover = (source, attrs = {}) => source ? element('img', { src: source, alt: '', ...attrs }) : null;
 
-function notify(message) {
+function notify(message, { persistent = false } = {}) {
   clearTimeout(statusTimer);
   status.textContent = message;
   status.hidden = false;
   const dialogNote = dialogContent.querySelector('.dialog-note');
   if (dialog.open && dialogNote) { dialogNote.textContent = message; dialogNote.hidden = false; }
-  statusTimer = setTimeout(() => { status.hidden = true; }, 4300);
+  if (!persistent) statusTimer = setTimeout(() => { status.hidden = true; }, 4300);
 }
 
 function report(error) {
@@ -131,7 +131,7 @@ async function activateAccess(key) {
   accessKey = key;
 }
 
-async function acquire(slot, persist = false) {
+async function acquire(slot, persist = false, onProgress) {
   let data = findBook(slot.id);
   if (!data) {
     data = await fetchBook(slot, accessKey);
@@ -149,7 +149,7 @@ async function acquire(slot, persist = false) {
       }
     } catch { /* Offline copies keep their existing rules and progress. */ }
   }
-  if (persist) await saveSceneMedia(slot.id);
+  if (persist) await saveSceneMedia(slot.id, onProgress);
   if (persist && !installed.has(slot.id)) {
     await save('books', slot.id, data);
     installed.set(slot.id, data);
@@ -165,9 +165,11 @@ async function prepare(slot, action) {
   const revision = viewRevision;
   try {
     const opensRemote = !findBook(slot.id);
-    if (action === 'download') notify('Guardando el libro y sus recursos en este dispositivo…');
+    if (action === 'download') notify('Guardando el libro y sus recursos en este dispositivo…', { persistent: true });
     else if (opensRemote) notify('Abriendo el libro…');
-    const data = await acquire(slot, action === 'download');
+    const data = await acquire(slot, action === 'download', ({ saved, total }) => {
+      if (revision === viewRevision) notify(`Guardando recursos · ${Math.floor(saved / total * 100)} %`, { persistent: true });
+    });
     if (revision !== viewRevision) return;
     if (opensRemote) status.hidden = true;
     if (action === 'download') {
@@ -179,7 +181,10 @@ async function prepare(slot, action) {
     if (action === 'rules') return showReference(data);
     if (action === 'restart' && progress.has(slot.id)) return confirmRestart(() => openBook(slot.id, true));
     await openBook(slot.id);
-  } catch (error) { report(error); } finally { fetching = false; }
+  } catch (error) { report(error); } finally {
+    fetching = false;
+    if (action === 'download' && status.textContent.startsWith('Guardando ')) status.hidden = true;
+  }
 }
 
 function downloadOptions(slot) {
@@ -328,7 +333,7 @@ async function choose(index) {
   if (encounter && combatTables.get(active)) {
     const state = combatStatus(run, encounter);
     if (choices[index].to === encounter.escape && state.canEscape) return performCombatRound(encounter, index);
-    if (!state.won || choices[index].to !== encounter.victory || run.endurance === 0) return;
+    if (!state.won || !encounter.victories.includes(choices[index].to) || run.endurance === 0) return;
   }
   const check = choices[index]?.check;
   const next = advance(book, run, index);
@@ -364,20 +369,21 @@ function performCombatRound(encounter, escapeIndex = null) {
 }
 
 function outOfEndurance(book) {
-  return run.endurance === 0 && (run.mealTurn === run.turn || sceneInjury(book, run.scene) > 0);
+  return run.endurance === 0 && (run.mealTurn === run.turn || sceneInjury(book, run.scene) > 0 || sceneTrial(book, run.scene));
 }
 
 function chance(rule) {
   if (changing || !active) return;
-  if (hasLightningTrial(active.book, run.scene)) return evadeLightning();
+  const trial = sceneTrial(active.book, run.scene);
+  if (trial) return rollSceneTrial(trial);
   const next = rollTable(active.book, run, rule);
   return applyTurn(next, { dice: { value: next.tableRoll ?? next.last.roll, sides: 10 } });
 }
 
-function evadeLightning() {
+function rollSceneTrial(trial) {
   if (changing || !active) return;
-  const next = resolveLightning(active.book, run);
-  if (next !== run) return applyTurn(next, { dice: { value: next.lightning.value, sides: 10 } });
+  const next = resolveSceneTrial(trial, run);
+  if (next !== run) return applyTurn(next, { dice: { value: next.tableRoll, sides: 10 } });
 }
 
 async function claimFind(id) {
@@ -441,8 +447,8 @@ function updateAudio() {
   const currentTurn = run.turn;
   const scene = active.book.scenes[run.scene];
   const profile = scenePresentation(active.book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
-  const outcome = hasLightningTrial(active.book, run.scene) ? lightningOutcome(run) : null;
-  const production = sceneProduction(active.book.id, run.scene, outcome ?? (torchLit(run) ? 'antorcha' : null));
+  const outcome = trialOutcome(sceneTrial(active.book, run.scene), run);
+  const production = sceneProduction(active.book.id, run.scene, outcome?.id ?? (torchLit(run) ? 'antorcha' : null));
   const authored = scene.audio ?? [];
   const step = run.dialogueStep ?? 0;
   const spoken = readingContent(scene, active.book.mode === 'manual').lines[step];
@@ -588,9 +594,9 @@ function renderReader(focus = false) {
   const table = encounter ? encounterTable(active) : null;
   const battle = table ? combatStatus(run, encounter) : null;
   const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
-  const lightning = hasLightningTrial(book, run.scene);
-  const outcome = lightning ? lightningOutcome(run) : null;
-  const production = sceneProduction(book.id, run.scene, outcome ?? (torchLit(run) ? 'antorcha' : null));
+  const trial = sceneTrial(book, run.scene);
+  const outcome = trialOutcome(trial, run);
+  const production = sceneProduction(book.id, run.scene, outcome?.id ?? (torchLit(run) ? 'antorcha' : null));
   const artwork = resolveMedia(scene.image);
   const ownArt = production && !scene.image?.startsWith('personal/') ? production : null;
   const art = ownArt?.image ?? artwork ?? profile.image;
@@ -613,18 +619,18 @@ function renderReader(focus = false) {
     sceneArt.style.setProperty('--scene-hue', `${composition.hue}deg`);
     sceneArt.style.setProperty('--scene-strength', String(composition.strength));
   }
-  const result = outcome ? lightningValue(run) : run.tableRoll ?? run.last?.roll;
-  const success = outcome ? outcome === 'esquiva' : run.tableRoll == null ? run.last?.success : null;
+  const result = trial ? trialValue(run) : run.tableRoll ?? run.last?.roll;
+  const success = trial ? outcome?.dodged : run.tableRoll == null ? run.last?.success : null;
   const qualifier = success == null ? '' : success ? 'Éxito · ' : 'Fallo · ';
   const last = result == null ? null : element('p', { class: `result${qualifier ? success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
-  const rule = book.mode === 'manual' && !lightning ? tableRule(scene) : null;
-  const roll = lightning && !outcome ? button('Intentar esquivar el rayo', evadeLightning, 'primary') :
+  const rule = book.mode === 'manual' && !trial ? tableRule(scene) : null;
+  const roll = trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
     rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
   const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => {
     if (!choice.available || table === undefined) return false;
     if (!battle) return true;
     const destination = scene.choices[choice.index].to;
-    return battle.won ? destination === encounter.victory : battle.canEscape && destination === encounter.escape;
+    return battle.won ? encounter.victories.includes(destination) : battle.canEscape && destination === encounter.escape;
   }).map(({ index, label }) => button([
     element('span', {}, label), element('span', { 'aria-hidden': 'true' }, '›')
   ], () => choose(index), 'choice'));
@@ -736,7 +742,7 @@ function showSheet() {
     run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,
       weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
     form,
-    book.mode === 'manual' && !hasLightningTrial(book, run.scene) && !automaticCombat ? button('Número al azar (0 a 9)', () => {
+    book.mode === 'manual' && !sceneTrial(book, run.scene) && !automaticCombat ? button('Número al azar (0 a 9)', () => {
       if (changing) return;
       dialog.close();
       chance({ routes: null });

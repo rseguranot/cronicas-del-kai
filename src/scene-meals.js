@@ -27,7 +27,7 @@ export function addMeals(inventory, quantity) {
   const total = existing.reduce((count, item) => count + item.count, quantity);
   if (!Number.isSafeInteger(total)) return inventory;
   const replaced = new Set(existing.map(item => item.index));
-  return [...inventory.filter((_, index) => !replaced.has(index)), `${total} Comidas`];
+  return [...inventory.filter((_, index) => !replaced.has(index)), total === 1 ? 'Comida' : `${total} Comidas`];
 }
 
 export function mealOptions(book, run) {

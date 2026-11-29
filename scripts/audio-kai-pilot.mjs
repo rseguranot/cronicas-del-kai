@@ -192,14 +192,33 @@ const scenes = [
   { id: 183, air: .34, ripple: .023, ticks: .033, base: 146.83, motifGap: .166, notes: [0, 4, 9, 12], musicLevel: .73 },
   { id: 184, air: .36, ripple: .02, ticks: .044, base: 130.81, motifGap: .167, notes: [0, 2, 7, 11], effect: 'wagon-brakes' },
   { id: 185, air: .13, ripple: .01, ticks: .014, base: 73.42, motifGap: .168, notes: [0, 1, 7, 4], effect: 'unseated', musicLevel: .5 },
+  { id: 186, air: .45, ripple: .33, ticks: .036, base: 130.81, motifGap: .171, notes: [0, 2, 7, 11], effect: 'stream-reveal' },
+  { id: 187, air: .35, ripple: .019, ticks: .044, base: 155.56, motifGap: .172, notes: [0, 3, 9, 5], effect: 'flee-critters' },
+  { id: 188, air: .51, ripple: .012, ticks: .028, base: 87.31, motifGap: .173, notes: [0, 1, 6, 3], effect: 'wing-landing' },
+  { id: 189, air: .43, ripple: .26, ticks: .048, base: 116.54, motifGap: .174, notes: [0, 5, 7, 10], musicLevel: .64 },
+  { id: 190, air: .33, ripple: .57, ticks: .056, base: 130.81, motifGap: .175, notes: [0, 4, 9, 7] },
+  { id: 191, air: .19, ripple: .014, ticks: .027, base: 98, motifGap: .176, notes: [0, 1, 6, 7], effect: 'curved-blade' },
+  { id: 192, air: .64, ripple: .014, ticks: .021, base: 110, motifGap: .177, notes: [0, 3, 5, 9], effect: 'wagon-and-wings' },
+  { id: 193, air: .37, ripple: .022, ticks: .03, base: 103.83, motifGap: .178, notes: [0, 2, 6, 8], effect: 'howl' },
+  { id: 194, air: .28, ripple: .021, ticks: .056, base: 92.5, motifGap: .179, notes: [0, 1, 8, 7], effect: 'wagon-panic' },
+  { id: 195, air: .27, ripple: .039, ticks: .045, base: 123.47, motifGap: .181, notes: [0, 3, 8, 5] },
+  { id: 196, air: .1, ripple: .012, ticks: .028, base: 146.83, motifGap: .182, notes: [0, 5, 9, 7], effect: 'shelf' },
+  { id: 197, air: .35, ripple: .59, ticks: .033, base: 116.54, motifGap: .183, notes: [0, 5, 10, 7], effect: 'oar' },
+  { id: 198, air: .093, ripple: .01, ticks: .026, base: 103.83, motifGap: .184, notes: [0, 1, 6, 3], musicLevel: .55 },
+  { id: 199, air: .12, ripple: .025, ticks: .037, base: 164.81, motifGap: .185, notes: [0, 4, 9, 11], musicLevel: .57 },
+  { id: 200, air: .53, ripple: .011, ticks: .064, base: 130.81, motifGap: .186, notes: [0, 4, 7, 12], effect: 'river-riders' },
   { id: 205, air: .47, ripple: .013, ticks: .025, base: 103.83, motifGap: .169, notes: [0, 1, 6, 5], effect: 'catch' },
+  { id: 208, air: .39, ripple: .011, ticks: .052, base: 98, motifGap: .187, notes: [0, 1, 8, 3] },
+  { id: 234, air: .4, ripple: .016, ticks: .018, base: 73.42, motifGap: .188, notes: [0, 1, 5, 6], effect: 'tumble', times: [.25, .54, .72, 1.06, 1.4] },
   { id: 245, air: .28, ripple: .73, ticks: .067, base: 123.47, motifGap: .151, notes: [0, 5, 7, 11], effect: 'bank-splash' },
+  { id: 253, air: .5, ripple: .023, ticks: .032, base: 87.31, motifGap: .189, notes: [0, 1, 6, 7], effect: 'forest-calls' },
   { id: 258, air: .49, ripple: .015, ticks: .057, base: 130.81, motifGap: .152, notes: [0, 2, 9, 7], effect: 'branch', times: [.23, .39, .74, 1.14, 1.24, 1.63] },
   { id: 274, air: .42, ripple: .018, ticks: .031, base: 98, notes: [0, 2, 7, 3], effect: 'tumble', times: [.27, .4, .81, 1.31, 1.56] },
   { id: 277, air: .46, ripple: .01, ticks: .022, base: 98, notes: [0, 2, 5, 3], effect: 'cloth', times: [.38, 1.06] },
   { id: 285, air: .26, ripple: .013, ticks: .021, base: 103.83, notes: [0, 3, 9, 5], effect: 'marble-impact' },
   { id: 286, air: .54, ripple: .01, ticks: .016, base: 82.41, motifGap: .153, notes: [0, 1, 6, 3], effect: 'howl' },
   { id: 294, air: .35, ripple: .66, ticks: .042, base: 103.83, motifGap: .154, notes: [0, 4, 7, 9], effect: 'river-escape' },
+  { id: 303, air: .57, ripple: .013, ticks: .036, base: 98, motifGap: .191, notes: [0, 3, 7, 8], effect: 'howl' },
   { id: 316, air: .36, ripple: .012, ticks: .027, base: 110, notes: [0, 5, 8, 9], effect: 'branch', times: [.19, .32, .81, 1.18, 1.31] },
   { id: 333, air: .56, ripple: .018, ticks: .051, base: 98, motifGap: .133, notes: [0, 1, 8, 7], effect: 'wings' },
   { id: 338, air: .61, ripple: .014, ticks: .034, base: 110, notes: [0, 5, 7, 2], effect: 'scree' },
@@ -273,7 +292,8 @@ function foley(scene) {
   const random = noise(4117 + scene.id * 513);
   if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath', 'growl', 'thunder', 'carriage-door',
     'gems', 'wagon-panic', 'unseated', 'farm-door', 'drawer', 'voices-fade', 'bolt-hit', 'bolt-miss',
-    'bank-splash', 'bottles', 'crypt-wings', 'wagon-brakes', 'catch'].includes(scene.effect)) {
+    'bank-splash', 'bottles', 'crypt-wings', 'wagon-brakes', 'catch', 'stream-reveal', 'flee-critters',
+    'curved-blade', 'shelf', 'oar', 'pack-lift', 'wing-impact'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
     return t => {
@@ -346,6 +366,25 @@ function foley(scene) {
         case 'catch':
           return .17 * grit * puff(.48, .09) + .19 * knock(.79, 232, 25) +
             .22 * knock(1.12, 376, 23) + .18 * knock(1.38, 144, 19);
+        case 'stream-reveal':
+          return (sample - mid) * .38 * (puff(.8, .5) + .45 * puff(1.67, .45)) + .24 * grit * puff(1.36, .61);
+        case 'flee-critters':
+          return .105 * puff(.33, .09) * Math.sin(tau * (1830 * t - 609 * t * t)) +
+            .081 * puff(.51, .095) * Math.sin(tau * (2390 * t - 840 * t * t)) +
+            .35 * grit * (puff(.89, .13) + .67 * puff(1.21, .13));
+        case 'curved-blade':
+          return .23 * knock(.5, 604, 12) + .17 * knock(.81, 810, 19) + .42 * grit * puff(.58, .21);
+        case 'shelf':
+          return .36 * knock(.25, 494, 27) + .19 * knock(.32, 251, 19) + .51 * grit * puff(.99, .37) +
+            .26 * knock(1.41, 92, 14);
+        case 'oar':
+          return (.41 * grit + .29 * (sample - mid)) * (puff(.39, .12) + .78 * puff(.93, .17) + .48 * puff(1.48, .12)) +
+            .25 * knock(1.68, 124, 19);
+        case 'pack-lift':
+          return .29 * knock(.29, 172, 25) + .43 * grit * puff(.55, .17) +
+            (.63 * low + .14 * grit) * (puff(.98, .11) + .7 * puff(1.4, .14) + .46 * puff(1.77, .13));
+        case 'wing-impact':
+          return (.78 * low + .24 * grit) * puff(.39, .16) + .55 * knock(.74, 64, 11) + .31 * grit * puff(1.12, .24);
         default:
           return (.61 * low + .37 * grit) * (puff(.42, .17) + .72 * puff(1.27, .26)) +
             .08 * puff(.49, .18) * Math.sin(tau * (121 * t - 32 * t * t));
@@ -624,3 +663,5 @@ for (const scene of scenes) {
 }
 await wav('158-esquiva-effect', 2.2, foley({ id: 15801, effect: 'bolt-miss' }), .05);
 await wav('158-impacto-effect', 2.2, foley({ id: 15802, effect: 'bolt-hit' }), .05);
+await wav('188-mochila-effect', 2.2, foley({ id: 18801, effect: 'pack-lift' }), .05);
+await wav('188-herida-effect', 2.2, foley({ id: 18802, effect: 'wing-impact' }), .05);

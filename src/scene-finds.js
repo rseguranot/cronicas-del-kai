@@ -37,6 +37,19 @@ const finds = {
       { id: '184:espada', label: 'Guardar la espada', item: 'Espada', weapon: true },
       { id: '184:comidas', label: 'Guardar cuatro comidas', meals: 4 }]
   },
+  193: {
+    matches: /encuentras un pergamino medio oculto/iu,
+    items: [{ id: '193:pergamino', label: 'Guardar el pergamino', item: 'Pergamino' }]
+  },
+  197: {
+    matches: /tiene una espada corta y 6 coronas de oro/iu,
+    items: [{ id: '197:coronas', label: 'Recoger 6 coronas', gold: 6 },
+      { id: '197:espada-corta', label: 'Guardar la espada corta', item: 'Espada corta', weapon: true }]
+  },
+  199: {
+    matches: /fruta suficiente para una comida/iu,
+    items: [{ id: '199:fruta', label: 'Guardar fruta para una comida', meals: 1 }]
+  },
   319: {
     matches: /encuentras en su interior 20 coronas de oro/iu,
     items: [{ id: '319:coronas', label: 'Recoger 20 coronas', gold: 20 },

@@ -52,7 +52,7 @@ try {
       const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
       const { reachableSections, routeStatus, routeTargets } = await import('./src/navigation.js');
       const { tableRule } = await import('./src/table-roll.js');
-      const { hasLightningTrial } = await import('./src/scene-rules.js');
+      const { sceneTrial } = await import('./src/scene-rules.js');
       const { combatTable } = await import('./src/combat-table.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
       const data = await importBook(new File([bytes], filename), slot);
@@ -63,10 +63,10 @@ try {
       const sections = Object.entries(book.scenes).map(([id, scene]) => {
         const profile = scenePresentation(book.id, scene);
         const production = sceneProduction(book.id, id);
-        const variants = hasLightningTrial(book, id) ? ['esquiva', 'impacto'].map(outcome => {
+        const variants = sceneTrial(book, id)?.outcomes.map(({ id: outcome }) => {
           const { image, effect } = sceneProduction(book.id, id, outcome);
           return { outcome, image, effect };
-        }) : [];
+        }) ?? [];
         const equipmentImage = book.id === 'ls-1' && id === '170' ? sceneProduction(book.id, id, 'antorcha').image : null;
         const composition = scene.image ? null : sceneComposition(book.id, id, profile);
         const dialogue = readingContent(scene, true).lines.length;

@@ -183,17 +183,36 @@ const pilot = [
   'Jinetes que cruzan junto al río vistos entre los juncos',
   'Un oficial ofrece las riendas de un caballo al borde del camino',
   'Un carruaje detenido y sus caballos exhaustos',
-  'Una libélula verde sobre una hebilla bajo las copas de los árboles'
+  'Una libélula verde sobre una hebilla bajo las copas de los árboles',
+  'Un arroyo que se asoma entre los árboles y la maleza',
+  'Dos criaturas peludas se asoman por encima de un tronco',
+  'Una sombra alada se extiende sobre las raíces del bosque',
+  'Un camino seco bordea el pantano entre los árboles',
+  'Una barcaza varada con una litera bajo la cubierta',
+  'El guardaespaldas se alza dentro del carruaje',
+  'Un caballo al galope y una sombra alada sobre la calzada',
+  'Un pergamino enrollado junto a una hebilla al borde del sendero',
+  'Un carro frente a una casa de labor en medio del alboroto',
+  'La boca de una cueva oculta bajo una roca musgosa',
+  'Una estantería abierta deja ver un pasadizo en la biblioteca',
+  'Una balsa con una funda y unas monedas junto a la orilla del lago',
+  'Una sombra detrás de la mampara de un comercio vacío',
+  'Varias frutas sobre una tabla en el sótano de una casa',
+  'Un gran carruaje pasa entre los caminantes al anochecer'
 ];
 const branches = {
   205: 'Equipo abandonado junto al camino bajo las torres lejanas',
+  208: 'Tres siluetas frente al carro en un camino rural',
+  234: 'Un carruaje se pierde en la curva del camino visto desde el suelo',
   245: 'Ondas y salpicaduras frente a una orilla cubierta de raíces',
+  253: 'Cuatro lobos acechan entre la niebla de un claro',
   258: 'Una cuerda abandonada en la espesura junto al camino',
   274: 'Una raíz al descubierto y un bastón roto en un camino polvoriento',
   277: 'Una mochila junto a un bastón partido al pie de la pendiente',
   285: 'Un fragmento de mármol entre polvo y escombros',
   286: 'Las torres en el horizonte desde una ladera rodeada de lobos',
   294: 'Ramas sobre la superficie fangosa del río vistas desde el agua',
+  303: 'Un bosque que se abre hacia una ladera entre rocas',
   316: 'Un bastón intacto junto al sendero y una cumbre a lo lejos',
   333: 'Una silueta alada visible entre las ramas de los pinos',
   338: 'Una mochila y un bastón intacto visibles cuesta arriba',
@@ -202,11 +221,12 @@ const branches = {
 const speakers = { 82: 'Príncipe', 88: 'Soldado', 155: 'Refugiado' };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
-  '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183']);
+  '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
+  '189', '190', '195', '198', '199', '208']);
 
-const lightning = {
-  esquiva: 'Un rayo se estrella contra la pared de la escalera',
-  impacto: 'Un fogonazo azul envuelve al viajero en la escalera'
+const trialArt = {
+  158: { esquiva: 'Un rayo se estrella contra la pared de la escalera', impacto: 'Un fogonazo azul envuelve al viajero en la escalera' },
+  188: { mochila: 'La silueta alada se aleja con la mochila', herida: 'La mochila permanece junto al viajero caído' }
 };
 
 export function sceneProduction(bookId, section, outcome = null) {
@@ -214,13 +234,13 @@ export function sceneProduction(bookId, section, outcome = null) {
   const description = pilot[Number(section) - 1] ?? branches[section];
   if (!description) return null;
   const base = `media/scenes/${bookId}/${section}`;
-  const bolt = section === '158' && Object.hasOwn(lightning, outcome) ? outcome : null;
+  const trial = trialArt[section];
+  const variant = trial && Object.hasOwn(trial, outcome) ? outcome : null;
   const torch = section === '170' && outcome === 'antorcha';
-  const variant = bolt ?? (torch ? outcome : null);
-  const frame = variant ? `${base}-${variant}` : base;
+  const frame = variant || torch ? `${base}-${outcome}` : base;
   return {
-    image: `${frame}.jpg`, description: torch ? 'Una antorcha ilumina el túnel y su sombra sobre la piedra' : lightning[bolt] ?? description,
-    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${bolt ? frame : base}-effect.mp3`,
+    image: `${frame}.jpg`, description: torch ? 'Una antorcha ilumina el túnel y su sombra sobre la piedra' : trial?.[variant] ?? description,
+    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${variant ? frame : base}-effect.mp3`,
     dialogue: speakers[section] ? [{ speaker: speakers[section], portrait: `${base}-portrait.jpg` }] : []
   };
 }

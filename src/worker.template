@@ -18,26 +18,58 @@ self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('senderos-kai-') && key !== cacheName).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
-async function saveVolume(id) {
+const volumeDownloads = new Map();
+
+async function saveVolume(id, progress) {
   const prefix = new URL(`./media/scenes/${id}/`, self.registration.scope).href;
   const entries = [...sceneMedia].filter(([url]) => url.startsWith(prefix));
   if (!entries.length) return;
   const cache = await caches.open(sceneCacheName);
-  for (let offset = 0; offset < entries.length; offset += 5) {
-    await Promise.all(entries.slice(offset, offset + 5).map(async ([url, key]) => {
-      if (await cache.match(key)) return;
-      const response = await fetch(url, { cache: 'reload' });
-      if (response.status !== 200) throw new Error('Descarga de recursos incompleta.');
-      await cache.put(key, response);
-    }));
+  let index = 0;
+  let saved = 0;
+  let failed = false;
+  const step = Math.max(1, Math.ceil(entries.length / 20));
+  const lane = async () => {
+    while (!failed && index < entries.length) {
+      const [url, key] = entries[index++];
+      try {
+        if (!await cache.match(key)) {
+          const response = await fetch(url, { cache: 'reload' });
+          if (response.status !== 200) throw new Error('Descarga de recursos incompleta.');
+          await cache.put(key, response);
+        }
+        saved++;
+        if (saved % step === 0 || saved === entries.length) progress({ saved, total: entries.length });
+      } catch { failed = true; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, entries.length) }, lane));
+  return !failed;
+}
+
+function volumeDownload(id, port, notifyProgress) {
+  const existing = volumeDownloads.get(id);
+  if (existing) {
+    if (notifyProgress) {
+      existing.ports.add(port);
+      if (existing.progress) port.postMessage(existing.progress);
+    }
+    return existing.done;
   }
+  const job = { ports: new Set(notifyProgress ? [port] : []), done: null, progress: null };
+  job.done = saveVolume(id, progress => {
+    job.progress = progress;
+    for (const listener of job.ports) listener.postMessage(progress);
+  }).then(result => result !== false, () => false).finally(() => volumeDownloads.delete(id));
+  volumeDownloads.set(id, job);
+  return job.done;
 }
 
 self.addEventListener('message', event => {
-  const { type, volume } = event.data ?? {};
+  const { type, volume, notifyProgress } = event.data ?? {};
   const [port] = event.ports;
   if (type !== 'save-scene-media' || !/^ls-(?:[1-9]|1[0-2])$/.test(volume) || !port) return;
-  event.waitUntil(saveVolume(volume).then(() => port.postMessage(true), () => port.postMessage(false)));
+  event.waitUntil(volumeDownload(volume, port, notifyProgress === true).then(result => port.postMessage(result)));
 });
 
 async function partial(response, range) {

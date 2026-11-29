@@ -1,9 +1,12 @@
 import { weaponMasteryReady } from './character-setup.js';
 
 const encounters = {
-  169: { names: ['Bichos de la cripta'], victory: '137', escape: '23', escapeAfter: 1 },
-  170: { names: ['Alacrán zapador'], victory: '319', dark: true, psychicImmune: true },
-  180: { names: ['Jefe', 'Soldado 1', 'Soldado 2'], victory: '62', escape: '22' }
+  169: { names: ['Bichos de la cripta'], victories: ['137'], escape: '23', escapeAfter: 1 },
+  170: { names: ['Alacrán zapador'], victories: ['319'], dark: true, psychicImmune: true },
+  180: { names: ['Jefe', 'Soldado 1', 'Soldado 2'], victories: ['62'], escape: '22' },
+  191: { names: ['Guardaespaldas'], victories: ['24'], escape: '234' },
+  208: { names: ['Giaks'], victories: ['148', '320'] },
+  253: { names: ['Lobo fatídico 1', 'Lobo fatídico 2', 'Lobo fatídico 3', 'Lobo fatídico 4'], victories: ['278'] }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
 
@@ -16,7 +19,7 @@ export function combatEncounter(book, run) {
     return match ? [{ name: match[1], skill: Number(match[2]), endurance: Number(match[3]) }] : [];
   });
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
-      !scene.choices?.some(choice => choice.to === encounter.victory) ||
+      !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
   return { ...encounter, enemies };
 }

@@ -6,26 +6,46 @@ const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la e
 const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 
-export function hasLightningTrial(book, id) {
-  return isFirstVolume(book) && id === '158' &&
-    sectionContains(book, id, /entre el 0 y el 5, el rayo no te da/iu) &&
-    sectionContains(book, id, /entre el 6 y el 9, el rayo te alcanza/iu);
+const trials = {
+  158: {
+    matches: [/entre el 0 y el 5, el rayo no te da/iu, /entre el 6 y el 9, el rayo te alcanza/iu],
+    label: 'Intentar esquivar el rayo', threshold: 6, damage: 4,
+    outcomes: [
+      { id: 'esquiva', text: 'El rayo pasa de largo y se estrella contra la pared.', dodged: true },
+      { id: 'impacto', text: 'El rayo te alcanza en la espalda. Pierdes 4 puntos de resistencia.', dodged: false }
+    ]
+  },
+  188: {
+    matches: [/entre el 0 y el 6, el kraan te arrebata la mochila/iu, /entre el 7 y el 9, conservas intacta la mochila/iu],
+    label: 'Resolver la embestida', threshold: 7, damage: 3,
+    outcomes: [
+      { id: 'mochila', text: 'La criatura se lleva tu mochila. Pierdes todo tu equipo.', lostEquipment: true },
+      { id: 'herida', text: 'Conservas la mochila. La embestida te hiere en los brazos y pierdes 3 puntos de resistencia.' }
+    ]
+  }
+};
+
+export function sceneTrial(book, id) {
+  if (!isFirstVolume(book) || !Object.hasOwn(trials, id)) return null;
+  const rule = trials[id];
+  return rule.matches.every(pattern => sectionContains(book, id, pattern)) ? rule : null;
 }
 
-export function lightningValue(run) {
-  if (run.scene !== '158') return null;
-  return run.lightning?.turn === run.turn ? run.lightning.value : run.tableRoll ?? null;
+export function trialValue(run) {
+  if (run.scene === '158' && run.lightning?.turn === run.turn) return run.lightning.value;
+  return run.tableRoll ?? null;
 }
 
-export function lightningOutcome(run) {
-  const value = lightningValue(run);
-  return value == null ? null : value < 6 ? 'esquiva' : 'impacto';
+export function trialOutcome(rule, run) {
+  const value = trialValue(run);
+  return rule && value != null ? rule.outcomes[Number(value >= rule.threshold)] : null;
 }
 
-export function resolveLightning(book, run, random = Math.random) {
-  if (!hasLightningTrial(book, run.scene) || lightningOutcome(run) || run.endurance === 0) return run;
+export function resolveSceneTrial(rule, run, random = Math.random) {
+  if (!rule || trialOutcome(rule, run) || run.endurance === 0) return run;
   const value = Math.floor(random() * 10);
-  return { ...run, lightning: { turn: run.turn, value }, endurance: Math.max(0, run.endurance - (value < 6 ? 0 : 4)) };
+  const next = { ...run, tableRoll: value, endurance: Math.max(0, run.endurance - (value < rule.threshold ? 0 : rule.damage)) };
+  return trialOutcome(rule, next).lostEquipment ? withoutEquipment(next) : next;
 }
 
 export function sceneForRun(book, run) {
@@ -35,15 +55,14 @@ export function sceneForRun(book, run) {
       text.replace(/\s*Has perdido las armas y el equipo,?\s*5?\s*pero no la vida\./iu,
         run.last?.from === '205' ? ' Has perdido las armas y el equipo, pero sigues con vida.' : '')) };
   }
-  if (hasLightningTrial(book, run.scene)) {
-    const outcome = lightningOutcome(run);
+  const trial = sceneTrial(book, run.scene);
+  if (trial) {
+    const outcome = trialOutcome(trial, run);
     const intro = scene.text.slice(0, 1).map(text => !outcome && run.endurance === 0
       ? text.replace(/(pierdes 6 puntos de resistencia\.).*$/iu, '$1') : text);
     if (!outcome) return { ...scene, text: intro, choices: [] };
-    const effect = outcome === 'esquiva' ? 'El rayo pasa de largo y se estrella contra la pared.' :
-      'El rayo te alcanza en la espalda. Pierdes 4 puntos de resistencia.';
-    const escape = run.endurance > 0 ? scene.text.filter(text => /^si sobrevives,/iu.test(text)) : [];
-    return { ...scene, text: [...intro, effect, ...escape] };
+    const escape = run.scene === '158' && run.endurance > 0 ? scene.text.filter(text => /^si sobrevives,/iu.test(text)) : [];
+    return { ...scene, text: [...intro, outcome.text, ...escape], choices: run.endurance > 0 ? scene.choices : [] };
   }
   if (!isFirstVolume(book) || run.scene !== '147' ||
       scene?.choices?.[0]?.to !== '42' || scene.choices[1]?.to !== '28' ||
@@ -81,13 +100,17 @@ const gearLoss = {
   294: /has perdido el arma \(o las armas\) y la mochila/iu
 };
 
+function withoutEquipment(run) {
+  return { ...run, backpackLost: true, inventory: [], gold: 0 };
+}
+
 export function applySceneEntry(book, run) {
   if (!isFirstVolume(book)) return run;
   const { scene } = run;
   const loss = sceneInjury(book, scene);
   const next = loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
   if (scene === '205' && sectionContains(book, scene, /su jefe recoge el equipo que t[uú] has echado a un lado/iu)) {
-    return { ...next, backpackLost: true, inventory: [], gold: 0 };
+    return withoutEquipment(next);
   }
   if (Object.hasOwn(gearLoss, scene) && sectionContains(book, scene, gearLoss[scene])) {
     return { ...next, backpackLost: true, inventory: next.inventory.filter(item => specialItem.test(item.trim())) };

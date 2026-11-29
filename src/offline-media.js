@@ -1,16 +1,25 @@
 const downloads = new Map();
 
-export function saveSceneMedia(volume) {
-  if (!downloads.has(volume)) {
-    downloads.set(volume, download(volume).then(result => result, error => {
+export function saveSceneMedia(volume, onProgress) {
+  let job = downloads.get(volume);
+  if (!job) {
+    job = { listeners: new Set(), latest: null, promise: null };
+    job.promise = download(volume, progress => {
+      job.latest = progress;
+      for (const listener of job.listeners) listener(progress);
+    }).then(result => { job.listeners.clear(); return result; }, error => {
       downloads.delete(volume);
       throw error;
-    }));
+    });
+    downloads.set(volume, job);
   }
-  return downloads.get(volume);
+  if (!onProgress) return job.promise;
+  job.listeners.add(onProgress);
+  if (job.latest) onProgress(job.latest);
+  return job.promise.finally(() => job.listeners.delete(onProgress));
 }
 
-async function download(volume, worker = navigator.serviceWorker) {
+async function download(volume, progress, worker = navigator.serviceWorker) {
   if (!worker) throw new Error('Este navegador no puede preparar la lectura sin conexión.');
   const controller = worker.controller ?? (await worker.ready).active;
   return new Promise((resolve, reject) => {
@@ -22,8 +31,16 @@ async function download(volume, worker = navigator.serviceWorker) {
       if (success) resolve();
       else reject(new Error(fail));
     };
-    const timer = setTimeout(() => finish(false), 240000);
-    channel.port1.onmessage = event => finish(event.data === true);
-    try { controller.postMessage({ type: 'save-scene-media', volume }, [channel.port2]); } catch { finish(false); }
+    const timeout = () => setTimeout(() => finish(false), 240000);
+    let timer = timeout();
+    channel.port1.onmessage = event => {
+      if (typeof event.data === 'boolean') return finish(event.data);
+      const { saved, total } = event.data ?? {};
+      if (!Number.isSafeInteger(saved) || !Number.isSafeInteger(total) || saved < 1 || saved > total) return;
+      clearTimeout(timer);
+      timer = timeout();
+      progress({ saved, total });
+    };
+    try { controller.postMessage({ type: 'save-scene-media', volume, notifyProgress: true }, [channel.port2]); } catch { finish(false); }
   });
 }
