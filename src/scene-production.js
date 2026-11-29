@@ -4,6 +4,7 @@ import { castilloProduction } from './castillo-production.js';
 import { kalteProduction, kalteProductionVariants } from './kalte-production.js';
 import { abismoProduction } from './abismo-production.js';
 import { desiertoScenes } from './desierto-production.js';
+import { piedraScenes } from './piedra-production.js';
 
 const pilot = [
   'Sendero entre pinos humeantes y brasas al amanecer',
@@ -792,7 +793,8 @@ export function sceneProduction(bookId, section, outcome = null) {
   if (bookId === 'ls-3') return kalteProduction(section, outcome);
   if (bookId === 'ls-4') return abismoProduction(section);
   if (bookId === 'ls-7') return castilloProduction(section);
-  const arrival = bookId === 'ls-5' ? desiertoScenes[section] : bookId === 'ls-8' ? junglaScenes[section] : bookId === 'ls-9' ? calderoScenes[section] : null;
+  const arrival = bookId === 'ls-5' ? desiertoScenes[section] : bookId === 'ls-6' ? piedraScenes[section] :
+    bookId === 'ls-8' ? junglaScenes[section] : bookId === 'ls-9' ? calderoScenes[section] : null;
   if (arrival) {
     const directory = `media/scenes/${bookId}`;
     const base = `${directory}/${section}`;
