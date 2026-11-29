@@ -32,5 +32,8 @@ export const piedraAudioScenes = [
   { id: 22, air: .36, ripple: .045, ticks: .061, base: 103.6, motifGap: .51, notes: [0, 2, 7, 10], effect: 'wood', times: [.27, .38, .85] },
   { id: 41, air: .28, ripple: .09, ticks: .032, base: 83.9, motifGap: .76, notes: [0, 1, 5, 10], effect: 'hum' },
   { id: 151, air: .42, ripple: .18, ticks: .066, base: 91.7, motifGap: .50, notes: [0, 3, 6, 9], effect: 'march', times: [.29, .51, .73, 1.08, 1.31] },
-  { id: 289, air: .38, ripple: .22, ticks: .075, base: 107.2, motifGap: .83, notes: [0, 2, 5, 9], effect: 'crowd', times: [.32, .69, 1.12, 1.49] }
+  { id: 289, air: .38, ripple: .22, ticks: .075, base: 107.2, motifGap: .83, notes: [0, 2, 5, 9], effect: 'crowd', times: [.32, .69, 1.12, 1.49] },
+  { id: 172, air: .14, ripple: .013, ticks: .058, base: 138.8, motifGap: .96, notes: [0, 3, 7, 10], effect: 'bottles' },
+  { id: 232, air: .17, ripple: .018, ticks: .032, base: 96.4, motifGap: .81, notes: [0, 2, 7, 9],
+    times: [.45, .58, .67], effect: 'coins' }
 ];
