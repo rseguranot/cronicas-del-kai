@@ -14,7 +14,7 @@ if (existing) await rm(target, { recursive: true });
 await mkdir(target);
 const core = ['index.html', 'styles.css', 'manifest.webmanifest', 'src', 'media'];
 const exampleMedia = /^(?:dialogo-(?:barranco|refugio).*\.wav|(?:hero|scout|traveler|grip|miss|rope|lantern)\.jpg|(?:wind|score|grip|miss)\.wav)$/;
-const sceneMaster = /^media\/scenes\/ls-\d+\/\d+-(?:ambient|music|effect)\.wav$/u;
+const sceneMaster = /^media\/scenes\/ls-\d+\/\d+(?:-[a-z]+)?-(?:ambient|music|effect)\.wav$/u;
 for (const name of core) {
   await cp(join(root, name), join(target, name), { recursive: true,
     filter: async source => {

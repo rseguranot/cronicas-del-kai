@@ -153,14 +153,33 @@ const pilot = [
   'Pociones y una vara negra en el mostrador del herbolario',
   'El río y las murallas al alba vistos desde la montura',
   'Raíces y cielo entre los árboles vistos desde el fondo de una trampa',
-  'Un grupo de refugiados y un hombre que tiende la mano'
+  'Un grupo de refugiados y un hombre que tiende la mano',
+  'La pendiente de barro y los juncos de una orilla expuesta',
+  'Refugiados y carros de mano en un camino visto desde el bosque',
+  'Un destello azul al pie de una escalera de piedra',
+  'La entrada con cortinas de un carruaje y la sombra del guardaespaldas',
+  'Lobos rastreando la ladera vistos desde un escondite entre ramas',
+  'Una llave de oro suspendida junto a una escultura de serpiente',
+  'Una cuerda y una mochila abandonadas en un camino de bosque',
+  'Un remolino en la curva de un río con árboles en la ribera',
+  'Un frasco naranja entre botellas de vino',
+  'Una joven sostiene un paño junto al lecho, entre sombras',
+  'Formas que se reflejan en una cámara frente a un túnel oscuro',
+  'Dos botas visibles detrás de una roca cubierta de musgo',
+  'Baúles y fardos sobre el techo del carruaje al anochecer',
+  'Siluetas aladas junto a nichos de piedra en una cripta',
+  'Una sombra que se proyecta sobre la pared de un túnel frío'
 ];
 const branches = {
   171: 'El lindero del bosque y una manta de montar abandonada',
   173: 'Una cerradura en una puerta de madera junto al pasaje bloqueado',
+  245: 'Ondas y salpicaduras frente a una orilla cubierta de raíces',
+  258: 'Una cuerda abandonada en la espesura junto al camino',
   274: 'Una raíz al descubierto y un bastón roto en un camino polvoriento',
   277: 'Una mochila junto a un bastón partido al pie de la pendiente',
   285: 'Un fragmento de mármol entre polvo y escombros',
+  286: 'Las torres en el horizonte desde una ladera rodeada de lobos',
+  294: 'Ramas sobre la superficie fangosa del río vistas desde el agua',
   316: 'Un bastón intacto junto al sendero y una cumbre a lo lejos',
   333: 'Una silueta alada visible entre las ramas de los pinos',
   338: 'Una mochila y un bastón intacto visibles cuesta arriba',
@@ -169,16 +188,23 @@ const branches = {
 const speakers = { 82: 'Príncipe', 88: 'Soldado', 155: 'Refugiado' };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
-  '141', '142', '147', '149', '150', '151', '153']);
+  '141', '142', '147', '149', '150', '151', '153', '160', '167']);
 
-export function sceneProduction(bookId, section) {
+const lightning = {
+  esquiva: 'Un rayo se estrella contra la pared de la escalera',
+  impacto: 'Un fogonazo azul envuelve al viajero en la escalera'
+};
+
+export function sceneProduction(bookId, section, outcome = null) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;
   const description = pilot[Number(section) - 1] ?? branches[section];
   if (!description) return null;
   const base = `media/scenes/${bookId}/${section}`;
+  const variant = section === '158' && Object.hasOwn(lightning, outcome) ? outcome : null;
+  const frame = variant ? `${base}-${variant}` : base;
   return {
-    image: `${base}.jpg`, description,
-    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${base}-effect.mp3`,
+    image: `${frame}.jpg`, description: variant ? lightning[variant] : description,
+    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${frame}-effect.mp3`,
     dialogue: speakers[section] ? [{ speaker: speakers[section], portrait: `${base}-portrait.jpg` }] : []
   };
 }

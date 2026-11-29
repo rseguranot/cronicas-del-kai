@@ -1,5 +1,5 @@
 import { asksForAnswer } from './reader-choices.js';
-import { sceneInjury } from './scene-rules.js';
+import { applySceneEntry } from './scene-rules.js';
 
 const terminal = /(?:\baqu[ií] (?:acaba|termina|concluye|finaliza) (?:tu|la)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaba|termina|ha terminado|llega a su fin|finaliza)\b|\bfin de tu (?:misi[oó]n|aventura|vida|b[uú]squeda)\b|(?:^|[.!?]\s*)fin\s*[.!]?\s*$)/iu;
 
@@ -30,9 +30,8 @@ export function reachableSections(book) {
 
 export function jumpToSection(book, run, target) {
   if (!Object.hasOwn(book.scenes, target) || target === run.scene) return run;
-  return {
+  return applySceneEntry(book, {
     ...run, scene: target, turn: run.turn + 1, dialogueStep: 0, tableRoll: null,
-    endurance: Math.max(0, run.endurance - sceneInjury(book, target)),
     last: { from: run.scene, label: 'Salto indicado por el libro', roll: run.tableRoll ?? null, success: null }
-  };
+  });
 }

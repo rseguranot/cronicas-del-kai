@@ -1,5 +1,5 @@
 import { combatEffects } from './combat-audio.js';
-import { sceneForRun, sceneInjury } from './scene-rules.js';
+import { applySceneEntry, sceneForRun } from './scene-rules.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
 const frequencies = ['entrada', 'partida', 'siempre'];
@@ -58,6 +58,9 @@ export function validRun(book, run) {
     (run.weaponMastery == null || (typeof run.weaponMastery === 'string' && run.weaponMastery.trim().length > 0)) &&
     (run.collectedFinds == null || (Array.isArray(run.collectedFinds) && run.collectedFinds.every(id => typeof id === 'string'))) &&
     (run.mealTurn == null || (nonnegative(run.mealTurn) && run.mealTurn <= run.turn)) &&
+    (run.backpackLost == null || typeof run.backpackLost === 'boolean') &&
+    (run.lightning == null || (nonnegative(run.lightning.turn) && run.lightning.turn <= run.turn &&
+      nonnegative(run.lightning.value) && run.lightning.value <= 9)) &&
     (run.combat == null || (Object.hasOwn(book.scenes, run.combat.scene) && [run.combat.enemy, run.combat.received, run.combat.dealt].every(nonnegative))) &&
     Array.isArray(run.heard) && run.heard.every(item => typeof item === 'string') &&
     (run.tableRoll == null || (Number.isInteger(run.tableRoll) && run.tableRoll >= 0 && run.tableRoll <= 9)) &&
@@ -73,14 +76,14 @@ export function advance(book, run, index, random = Math.random) {
   const success = check ? roll >= check.threshold : null;
   const outcome = check ? (success ? check.success : check.failure) : choice;
   const inventory = [...new Set([...run.inventory, ...(outcome.take ?? [])])].filter(item => !(outcome.drop ?? []).includes(item));
-  return {
+  return applySceneEntry(book, {
     ...run, scene: outcome.to, turn: run.turn + 1, inventory,
-    endurance: Math.max(0, run.endurance + (outcome.endurance ?? 0) - sceneInjury(book, outcome.to)),
+    endurance: Math.max(0, run.endurance + (outcome.endurance ?? 0)),
     gold: Math.max(0, run.gold + (outcome.gold ?? 0)),
     tableRoll: null,
     dialogueStep: 0,
     last: { label: choice.label, roll: roll ?? run.tableRoll ?? null, success, from: run.scene, ...(outcome.combatEffect ? { combatEffect: outcome.combatEffect } : {}) }
-  };
+  });
 }
 
 export function cueKey(scene, turn, clip, index) {

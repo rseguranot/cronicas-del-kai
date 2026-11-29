@@ -14,11 +14,15 @@ const finds = {
   },
   137: {
     matches: /\btomas 20 de esas gemas\b/iu,
-    items: [{ id: '137:gemas', label: 'Guardar las 20 gemas', item: '20 Gemas de la cripta' }]
+    items: [{ id: '137:gemas', label: 'Guardar las 20 gemas', item: '20 Gemas de la cripta', special: true }]
   },
   148: {
     matches: /\bapoyado contra el hogar hay un martillo de guerra\b/iu,
     items: [{ id: '148:martillo', label: 'Guardar el martillo de guerra', item: 'Martillo de guerra', weapon: true }]
+  },
+  164: {
+    matches: /es al[eé]ter, una poci[oó]n vigorizante/iu,
+    items: [{ id: '164:aleter', label: 'Guardar la poción de aléter', item: 'Poción de aléter' }]
   },
   184: {
     matches: /\b40 coronas de oro, una espada y provisiones suficientes para 4 comidas\b/iu,
@@ -34,6 +38,7 @@ export function availableFinds(book, run) {
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   const weapons = run.inventory.filter(item => weapon.test(item.trim()));
   return scene.items.filter(find => !run.collectedFinds?.includes(find.id) &&
+    (!run.backpackLost || find.gold || find.weapon || find.special) &&
     (!find.weapon || (weapons.length < 2 && !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase()))));
 }
 

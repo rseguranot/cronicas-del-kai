@@ -8,7 +8,7 @@ import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { availableFinds, collectFind } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
-import { sceneForRun } from '../src/scene-rules.js';
+import { hasLightningTrial, lightningOutcome, resolveLightning, sceneForRun } from '../src/scene-rules.js';
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
   validateBook(demo);
@@ -160,6 +160,49 @@ test('las provisiones del carruaje se suman a las comidas de la mochila', () => 
   const provisioned = collectFind(book, run, '184:comidas');
   assert.deepEqual(provisioned.inventory, ['2 Comidas de Laumspur', '8 Comidas']);
   assert.deepEqual(takeMeal(book, provisioned, 'ration').inventory, ['2 Comidas de Laumspur', '7 Comidas']);
+});
+
+test('el segundo rayo distingue 5 de 6 y se resuelve una sola vez por visita', () => {
+  const book = { id: 'ls-1', mode: 'manual', start: '173', scenes: {
+    173: { text: [], choices: [{ to: '158', label: 'Abrir' }] },
+    158: { text: [
+      'Un rayo relampagueante te alcanza. Pierdes 6 puntos de resistencia. Corres hacia la escalera.',
+      'Elige al azar un número.',
+      'Si el número está entre el 0 y el 5, el rayo no te da.',
+      'Si el número se encuentra entre el 6 y el 9, el rayo te alcanza.',
+      'Si sobrevives, llegas al exterior.'
+    ], choices: [{ to: '106', label: 'Continuar' }] },
+    106: { text: [] }
+  } };
+  const visit = advance(book, newRun(book), 0);
+  assert.equal(hasLightningTrial(book, visit.scene), true);
+  assert.equal(visit.endurance, 14);
+  assert.deepEqual(sceneForRun(book, visit).choices, []);
+  const miss = resolveLightning(book, visit, () => .5999);
+  const hit = resolveLightning(book, visit, () => .6);
+  assert.deepEqual([miss.endurance, hit.endurance], [14, 10]);
+  assert.deepEqual([lightningOutcome(miss), lightningOutcome(hit)], ['esquiva', 'impacto']);
+  assert.equal(resolveLightning(book, hit, () => .1), hit);
+  const oldSave = { ...visit, tableRoll: 6, endurance: 10 };
+  assert.equal(lightningOutcome(oldSave), 'impacto');
+  assert.equal(resolveLightning(book, oldSave, () => .1), oldSave);
+  assert.equal(advance(book, hit, 0).scene, '106');
+  assert.equal(resolveLightning(book, { ...visit, endurance: 1 }, () => .9).endurance, 0);
+});
+
+test('la captura y la corriente quitan la mochila y dejan las coronas y el mapa', () => {
+  const book = { id: 'ls-1', mode: 'manual', start: 'a', scenes: {
+    a: { text: [], choices: [{ to: '162', label: 'Acercarse' }, { to: '294', label: 'Nadar' }] },
+    162: { text: ['Te han quitado la mochila y las armas.'], choices: [{ to: '258', label: 'Escapar' }] },
+    258: { text: ['Has perdido la mochila y las armas.'] },
+    294: { text: ['Has perdido el arma (o las armas) y la mochila.'] }
+  } };
+  const run = { ...newRun(book), gold: 19, inventory: ['Mapa de Sommerlund', 'Comida', 'Gema Vordak', 'Hacha', 'Casco'] };
+  for (const next of [advance(book, run, 0), advance(book, run, 1), advance(book, advance(book, run, 0), 0)]) {
+    assert.equal(next.backpackLost, true);
+    assert.equal(next.gold, run.gold);
+    assert.deepEqual(next.inventory, ['Mapa de Sommerlund', 'Casco']);
+  }
 });
 
 test('un grito audible gana al ambiente y el silencio suprime la mezcla automática', () => {

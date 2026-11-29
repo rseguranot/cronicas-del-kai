@@ -16,7 +16,7 @@ import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './p
 import { sceneProduction } from './scene-production.js';
 import { availableFinds, collectFind } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
-import { sceneForRun, sceneInjury } from './scene-rules.js';
+import { hasLightningTrial, lightningOutcome, lightningValue, resolveLightning, sceneForRun, sceneInjury } from './scene-rules.js';
 import { saveSceneMedia } from './offline-media.js';
 import { characterGuide, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
@@ -333,8 +333,15 @@ function outOfEndurance(book) {
 
 function chance(rule) {
   if (changing || !active) return;
+  if (hasLightningTrial(active.book, run.scene)) return evadeLightning();
   const next = rollTable(active.book, run, rule);
   return applyTurn(next, { dice: { value: next.tableRoll ?? next.last.roll, sides: 10 } });
+}
+
+function evadeLightning() {
+  if (changing || !active) return;
+  const next = resolveLightning(active.book, run);
+  if (next !== run) return applyTurn(next, { dice: { value: next.lightning.value, sides: 10 } });
 }
 
 async function claimFind(id) {
@@ -398,7 +405,8 @@ function updateAudio() {
   const currentTurn = run.turn;
   const scene = active.book.scenes[run.scene];
   const profile = scenePresentation(active.book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
-  const production = sceneProduction(active.book.id, run.scene);
+  const outcome = hasLightningTrial(active.book, run.scene) ? lightningOutcome(run) : null;
+  const production = sceneProduction(active.book.id, run.scene, outcome);
   const authored = scene.audio ?? [];
   const step = run.dialogueStep ?? 0;
   const spoken = readingContent(scene, active.book.mode === 'manual').lines[step];
@@ -411,6 +419,7 @@ function updateAudio() {
   if ((active.book.mode === 'manual' || run.last?.combatEffect) && !authored.some(clip => clip.category === 'efectos')) {
     const primary = run.last?.combatEffect || !production ? profile.effect : production.effect;
     if (primary) layers.push({ src: primary, category: 'efectos', frequency: 'entrada',
+      ...(outcome ? { key: primary } : {}),
       fallback: primary !== profile.effect ? profile.effect : null });
     if (!production && profile.secondary) layers.push({ src: profile.secondary, category: 'efectos', frequency: 'entrada', key: 'context-secondary', delay: 1550, strength: 0.5 });
   }
@@ -532,7 +541,9 @@ function renderReader(focus = false) {
   const { book } = active;
   const scene = sceneForRun(book, run);
   const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
-  const production = sceneProduction(book.id, run.scene);
+  const lightning = hasLightningTrial(book, run.scene);
+  const outcome = lightning ? lightningOutcome(run) : null;
+  const production = sceneProduction(book.id, run.scene, outcome);
   const artwork = resolveMedia(scene.image);
   const ownArt = production && !scene.image?.startsWith('personal/') ? production : null;
   const art = ownArt?.image ?? artwork ?? profile.image;
@@ -555,11 +566,13 @@ function renderReader(focus = false) {
     sceneArt.style.setProperty('--scene-hue', `${composition.hue}deg`);
     sceneArt.style.setProperty('--scene-strength', String(composition.strength));
   }
-  const result = run.tableRoll ?? run.last?.roll;
-  const qualifier = run.tableRoll != null || run.last?.success == null ? '' : run.last.success ? 'Éxito · ' : 'Fallo · ';
-  const last = result == null ? null : element('p', { class: `result${qualifier ? run.last.success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
-  const rule = book.mode === 'manual' ? tableRule(scene) : null;
-  const roll = rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
+  const result = outcome ? lightningValue(run) : run.tableRoll ?? run.last?.roll;
+  const success = outcome ? outcome === 'esquiva' : run.tableRoll == null ? run.last?.success : null;
+  const qualifier = success == null ? '' : success ? 'Éxito · ' : 'Fallo · ';
+  const last = result == null ? null : element('p', { class: `result${qualifier ? success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
+  const rule = book.mode === 'manual' && !lightning ? tableRule(scene) : null;
+  const roll = lightning && !outcome ? button('Intentar esquivar el rayo', evadeLightning, 'primary') :
+    rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
   const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => choice.available).map(({ index, label }) => button([
     element('span', {}, label), element('span', { 'aria-hidden': 'true' }, '›')
   ], () => choose(index), 'choice'));
@@ -656,10 +669,11 @@ function showSheet() {
     element('label', { class: 'field' }, 'Notas', element('textarea', { name: 'notes', rows: 4, maxlength: 8000 }, run.notes)),
     element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Guardar ficha'), button('Exportar partida', exportRun, 'secondary'), button('Restaurar partida', () => pickRun(), 'secondary')));
   showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
+    run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
     run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,
       weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
     form,
-    book.mode === 'manual' ? button('Número al azar (0 a 9)', () => {
+    book.mode === 'manual' && !hasLightningTrial(book, run.scene) ? button('Número al azar (0 a 9)', () => {
       if (changing) return;
       dialog.close();
       chance({ routes: null });

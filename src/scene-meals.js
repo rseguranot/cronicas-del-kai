@@ -3,6 +3,7 @@ const foodName = /^(?:(\d+|una|dos|tres|cuatro)\s+)?(comidas?|raci[oó]n(?:es)?)
 const stops = {
   130: /\btienes que tomar ahora una comida\b/iu,
   147: /\bdebes tomar aqu[ií] una comida\b/iu,
+  168: /\bdebes comer ahora\b/iu,
   184: /\bdebes tomar una comida\b/iu,
   235: /\bdebes tomar una comida mientras cabalgas\b/iu,
   300: /\bahora est[aá]s hambriento y debes tomar una comida\b/iu

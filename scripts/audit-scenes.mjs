@@ -13,7 +13,7 @@ const destination = resolve(process.argv[3] ?? join(root, '.private/scene-audit'
 const routeKinds = ['linked', 'linked-special', 'manual', 'ending', 'unlinked'];
 const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech',
   'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'automaticRoll', 'assistedRoll', 'automaticOutcomesWithOriginalMedia',
-  'originalArt', 'originalAudio', 'originalMedia', 'pendingOriginalMedia', 'filteredWithEmptySheet', 'visiblePageDirections', ...routeKinds];
+  'originalArt', 'originalAudio', 'originalMedia', 'originalInlineOutcomes', 'pendingOriginalMedia', 'filteredWithEmptySheet', 'visiblePageDirections', ...routeKinds];
 const seenAssets = new Set();
 const originalHashes = new Map();
 
@@ -52,6 +52,7 @@ try {
       const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
       const { reachableSections, routeStatus, routeTargets } = await import('./src/navigation.js');
       const { tableRule } = await import('./src/table-roll.js');
+      const { hasLightningTrial } = await import('./src/scene-rules.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
       const { book } = await importBook(new File([bytes], filename), slot);
       const guide = characterGuide(book);
@@ -60,6 +61,10 @@ try {
       const sections = Object.entries(book.scenes).map(([id, scene]) => {
         const profile = scenePresentation(book.id, scene);
         const production = sceneProduction(book.id, id);
+        const variants = hasLightningTrial(book, id) ? ['esquiva', 'impacto'].map(outcome => {
+          const { image, effect } = sceneProduction(book.id, id, outcome);
+          return { outcome, image, effect };
+        }) : [];
         const composition = scene.image ? null : sceneComposition(book.id, id, profile);
         const dialogue = readingContent(scene, true).lines.length;
         const portraits = production?.dialogue?.slice(0, dialogue).map(line => line.portrait) ?? [];
@@ -83,9 +88,10 @@ try {
           visual: { kind: scene.image ? 'edition' : profile.effect ? 'context' : 'setting', editionIllustrations: illustrationCount, fallback: profile.image, composition },
           sound: { quiet: profile.quiet, ambient: profile.ambient, music: profile.music, primary: profile.effect, secondary: profile.secondary, signals: profile.signals },
           production: { image: production?.image ?? null, ambience: production?.ambient ?? null, music: production?.music ?? null, effect: production?.effect ?? null,
-            effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null },
+            effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null, variants },
           dialogue: { turns: dialogue, reported, portraits, voice: dialogue ? 'local-device' : null },
-          navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: rule ? (rule.routes ? 'automatic' : 'assisted') : null,
+          navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: variants.length ? 'automatic-inline' :
+            rule ? (rule.routes ? 'automatic' : 'assisted') : null,
             missingOutcomeMedia },
           decisions: { filteredWithEmptySheet: initial.filter(choice => !choice.available).length, visiblePageDirections },
           review: [
@@ -135,15 +141,18 @@ try {
       stats.originalArt += Number(Boolean(produced.image));
       stats.originalAudio += Number(Boolean(audioComplete && !entry.sound.quiet));
       stats.originalMedia += Number(mediaComplete);
+      stats.originalInlineOutcomes += produced.variants.length;
       stats.pendingOriginalMedia += Number(!mediaComplete);
       stats.review += Number(entry.review.length > 0);
+      const original = [produced.image, produced.ambience, produced.music, produced.effect, ...entry.dialogue.portraits,
+        ...produced.variants.flatMap(({ image, effect }) => [image, effect])];
       for (const asset of [entry.visual.fallback, entry.visual.composition?.wash, entry.sound.ambient, entry.sound.music, entry.sound.primary, entry.sound.secondary,
-        produced.image, produced.ambience, produced.music, produced.effect, ...entry.dialogue.portraits]) {
+        ...original]) {
         if (!asset || seenAssets.has(asset)) continue;
         await access(join(root, 'dist', asset));
         seenAssets.add(asset);
       }
-      for (const asset of [produced.image, produced.ambience, produced.music, produced.effect].filter(Boolean)) {
+      for (const asset of original.filter(Boolean)) {
         const hash = createHash('sha256').update(await readFile(join(root, 'dist', asset))).digest('hex');
         const previous = originalHashes.get(hash);
         if (previous && previous !== asset) throw new Error(`Recursos originales idénticos: ${previous} y ${asset}.`);

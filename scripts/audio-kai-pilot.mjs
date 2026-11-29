@@ -162,11 +162,30 @@ const scenes = [
   { id: 153, air: .57, ripple: .138, ticks: .02, base: 123.47, motifGap: .129, notes: [0, 5, 10, 12] },
   { id: 154, air: .13, ripple: .034, ticks: .011, base: 65.41, motifGap: .131, notes: [0, 1, 6, 5], effect: 'tumble', times: [.39, .71, 1.03, 1.59], musicLevel: .47 },
   { id: 155, air: .39, ripple: .039, ticks: .039, base: 155.56, motifGap: .132, notes: [0, 4, 7, 11], effect: 'voices-fade' },
+  { id: 156, air: .56, ripple: .57, ticks: .051, base: 87.31, motifGap: .134, notes: [0, 1, 6, 3], effect: 'bank-splash' },
+  { id: 157, air: .39, ripple: .031, ticks: .038, base: 130.81, motifGap: .135, notes: [0, 4, 8, 11], effect: 'murmur' },
+  { id: 158, air: .18, ripple: .022, ticks: .054, base: 98, motifGap: .136, notes: [0, 2, 8, 6], effect: 'bolt-hit' },
+  { id: 159, air: .12, ripple: .009, ticks: .021, base: 116.54, motifGap: .137, notes: [0, 3, 7, 5], effect: 'snap', times: [.37] },
+  { id: 160, air: .59, ripple: .011, ticks: .025, base: 92.5, motifGap: .138, notes: [0, 1, 7, 3] },
+  { id: 161, air: .14, ripple: .034, ticks: .061, base: 110, motifGap: .139, notes: [0, 2, 6, 9], effect: 'grille' },
+  { id: 162, air: .35, ripple: .015, ticks: .023, base: 82.41, motifGap: .141, notes: [0, 1, 6, 10], effect: 'cloth', times: [.32, .5, .95, 1.16, 1.63] },
+  { id: 163, air: .43, ripple: .78, ticks: .033, base: 103.83, motifGap: .142, notes: [0, 3, 8, 11], effect: 'river-escape' },
+  { id: 164, air: .09, ripple: .008, ticks: .017, base: 155.56, motifGap: .143, notes: [0, 4, 9, 12], effect: 'bottles' },
+  { id: 165, air: .078, ripple: .014, ticks: .018, base: 138.59, motifGap: .144, notes: [0, 3, 8, 7], effect: 'voices-fade', musicLevel: .55 },
+  { id: 166, air: .24, ripple: .019, ticks: .037, base: 73.42, motifGap: .145, notes: [0, 1, 5, 8], effect: 'hum' },
+  { id: 167, air: .39, ripple: .028, ticks: .031, base: 130.81, motifGap: .146, notes: [0, 2, 8, 5] },
+  { id: 168, air: .67, ripple: .011, ticks: .025, base: 116.54, motifGap: .147, notes: [0, 3, 7, 10], effect: 'murmur' },
+  { id: 169, air: .18, ripple: .047, ticks: .059, base: 87.31, motifGap: .148, notes: [0, 1, 6, 5], effect: 'crypt-wings' },
+  { id: 170, air: .16, ripple: .043, ticks: .062, base: 82.41, motifGap: .149, notes: [0, 2, 6, 4], effect: 'tumble', times: [.52, .78, 1.17] },
   { id: 171, air: .57, ripple: .012, ticks: .025, base: 98, motifGap: .33, notes: [0, 1, 6, 4], effect: 'wing-landing' },
   { id: 173, air: .13, ripple: .064, ticks: .057, base: 87.31, notes: [0, 3, 6, 1], effect: 'collapse' },
+  { id: 245, air: .28, ripple: .73, ticks: .067, base: 123.47, motifGap: .151, notes: [0, 5, 7, 11], effect: 'bank-splash' },
+  { id: 258, air: .49, ripple: .015, ticks: .057, base: 130.81, motifGap: .152, notes: [0, 2, 9, 7], effect: 'branch', times: [.23, .39, .74, 1.14, 1.24, 1.63] },
   { id: 274, air: .42, ripple: .018, ticks: .031, base: 98, notes: [0, 2, 7, 3], effect: 'tumble', times: [.27, .4, .81, 1.31, 1.56] },
   { id: 277, air: .46, ripple: .01, ticks: .022, base: 98, notes: [0, 2, 5, 3], effect: 'cloth', times: [.38, 1.06] },
   { id: 285, air: .26, ripple: .013, ticks: .021, base: 103.83, notes: [0, 3, 9, 5], effect: 'marble-impact' },
+  { id: 286, air: .54, ripple: .01, ticks: .016, base: 82.41, motifGap: .153, notes: [0, 1, 6, 3], effect: 'howl' },
+  { id: 294, air: .35, ripple: .66, ticks: .042, base: 103.83, motifGap: .154, notes: [0, 4, 7, 9], effect: 'river-escape' },
   { id: 316, air: .36, ripple: .012, ticks: .027, base: 110, notes: [0, 5, 8, 9], effect: 'branch', times: [.19, .32, .81, 1.18, 1.31] },
   { id: 333, air: .56, ripple: .018, ticks: .051, base: 98, motifGap: .133, notes: [0, 1, 8, 7], effect: 'wings' },
   { id: 338, air: .61, ripple: .014, ticks: .034, base: 110, notes: [0, 5, 7, 2], effect: 'scree' },
@@ -239,7 +258,8 @@ function score(scene) {
 function foley(scene) {
   const random = noise(4117 + scene.id * 513);
   if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath', 'growl', 'thunder', 'carriage-door',
-    'gems', 'wagon-panic', 'unseated', 'farm-door', 'drawer', 'voices-fade'].includes(scene.effect)) {
+    'gems', 'wagon-panic', 'unseated', 'farm-door', 'drawer', 'voices-fade', 'bolt-hit', 'bolt-miss',
+    'bank-splash', 'bottles', 'crypt-wings'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
     return t => {
@@ -291,6 +311,21 @@ function foley(scene) {
         case 'voices-fade':
           return .11 * puff(.29, .24) * (.51 * low + .49 * Math.sin(tau * (118 * t + .29 * Math.sin(tau * 4.7 * t)))) +
             .093 * puff(.58, .23) * (.7 * grit + .3 * Math.sin(tau * (163 * t - 9 * t * t)));
+        case 'bolt-hit':
+          return puff(.27, .1) * (.28 * grit + .12 * Math.sin(tau * (397 * t - 190 * t * t))) +
+            .68 * knock(.55, 64, 10) + .23 * knock(.61, 124, 14) + .4 * grit * puff(.57, .14);
+        case 'bolt-miss':
+          return puff(.32, .14) * (.36 * grit + .16 * Math.sin(tau * (550 * t - 190 * t * t))) +
+            .37 * knock(.81, 187, 17) + .22 * knock(.87, 359, 22) + .16 * knock(1.29, 165, 27);
+        case 'bank-splash':
+          return (.24 * grit + .37 * (sample - mid)) * (puff(.37, .062) + .56 * puff(.65, .079) + .39 * puff(.99, .073)) +
+            .19 * knock(1.38, 129, 18);
+        case 'bottles':
+          return .31 * knock(.38, 870, 22) + .16 * knock(.58, 1223, 28) + .34 * knock(1.03, 449, 27) +
+            .39 * grit * puff(1.03, .049);
+        case 'crypt-wings':
+          return .32 * knock(.31, 357, 24) + .25 * knock(.44, 144, 26) + .31 * grit * puff(.42, .12) +
+            (.64 * low + .18 * grit) * (puff(.92, .11) + puff(1.22, .09) + .71 * puff(1.52, .14));
         default:
           return (.61 * low + .37 * grit) * (puff(.42, .17) + .72 * puff(1.27, .26)) +
             .08 * puff(.49, .18) * Math.sin(tau * (121 * t - 32 * t * t));
@@ -567,3 +602,5 @@ for (const scene of scenes) {
   await wav(`${scene.id}-music`, 13, score(scene), .38);
   if (scene.effect) await wav(`${scene.id}-effect`, 2.2, foley(scene), .05);
 }
+await wav('158-esquiva-effect', 2.2, foley({ id: 15801, effect: 'bolt-miss' }), .05);
+await wav('158-impacto-effect', 2.2, foley({ id: 15802, effect: 'bolt-hit' }), .05);

@@ -10,9 +10,10 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 141 + index), 333, 171, 173];
-const newestBatch = batchSections.map(section => sceneProduction('ls-1', String(section)))
-  .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.map(line => line.portrait)].filter(Boolean));
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 156 + index), 245, 258, 286, 294];
+const variantScenes = ['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome));
+const newestBatch = [...new Set([...batchSections.map(section => sceneProduction('ls-1', String(section))), ...variantScenes]
+  .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.map(line => line.portrait)].filter(Boolean)))];
 const assetHashes = await Promise.all(newestBatch.map(async path =>
   [path, createHash('sha256').update(await readFile(`dist/${path}`)).digest('hex')]));
 
@@ -259,8 +260,34 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /\bLlave de plata\b/);
     await button('Cerrar').click();
     await resumeScene(173);
+    await button('Ficha').click();
+    const stamina = page.getByLabel('Resistencia', { exact: true });
+    await stamina.fill('20');
+    await button('Guardar ficha').click();
     await page.locator('.choice').filter({ hasText: /intentar abrir la puerta/i }).click();
     await page.locator('[data-scene="158"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '14');
+    await button('Cerrar').click();
+    assert.equal(await page.locator('.choice').count(), 0);
+    for (const [value, outcome, endurance] of [[.59, 'esquiva', 14], [.6, 'impacto', 10]]) {
+      if (outcome === 'impacto') await resumeScene(158);
+      await page.evaluate(random => { Math.random = () => random; }, value);
+      await button('Intentar esquivar el rayo').click();
+      const variant = page.locator(`.scene-art img[src$="/158-${outcome}.jpg"]`);
+      await variant.evaluate(image => image.decode());
+      assert.equal(await button('Intentar esquivar el rayo').count(), 0);
+      await button('Activar sonido').click();
+      await page.waitForFunction(id => window.kaiPlayed.includes(`/media/scenes/ls-1/158-${id}-effect.mp3`), outcome);
+      await button('Silenciar').click();
+      await button('Ficha').click();
+      assert.equal(await stamina.inputValue(), String(endurance));
+      await button('Cerrar').click();
+    }
+    await page.reload();
+    await button('Continuar').click();
+    await page.locator('[data-scene="158"] img[src$="/158-impacto.jpg"]').waitFor();
+    assert.equal(await button('Intentar esquivar el rayo').count(), 0);
     await resumeScene(113);
     await button('Guardar dos comidas de Laumspur').click();
     await button('Guardar dos comidas de Laumspur').waitFor({ state: 'hidden' });
@@ -304,6 +331,17 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.match(range[3], /^audio\/mpeg\b/u);
     await button('Activar sonido').click();
     await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/333-${track}.mp3`)));
+    await button('Silenciar').click();
+    await resumeScene(156);
+    await page.locator('.choice').filter({ hasText: /nadar a favor de la corriente/iu }).click();
+    await page.locator('[data-scene="294"]').waitFor();
+    await button('Ficha').click();
+    await page.getByText('Has perdido la mochila.', { exact: true }).waitFor();
+    const carried = await page.getByLabel('Inventario (separado por comas)').inputValue();
+    assert.match(carried, /Mapa de Sommerlund/u);
+    assert.doesNotMatch(carried, /Hacha|Llave de plata|Comida/u);
+    assert.equal(Number(await gold.inputValue()), beforeGold + 15);
+    await button('Cerrar').click();
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);
