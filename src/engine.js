@@ -1,3 +1,4 @@
+import { junglaLodestone } from './jungla-rules.js';
 import { calderoInvitation } from './caldero-rules.js';
 import { castilloWeaponChoices } from './castillo-labyrinth.js';
 import { isCastillo, soakedPackOptions } from './castillo-rules.js';
@@ -92,6 +93,9 @@ export function validRun(book, run) {
     (run.castilloLabLaumspur == null || typeof run.castilloLabLaumspur === 'boolean') &&
     (run.castilloLoreRestored == null || typeof run.castilloLoreRestored === 'boolean') &&
     (run.castilloLabSword == null || typeof run.castilloLabSword === 'boolean') &&
+    (run.junglaJakoReferral == null || typeof run.junglaJakoReferral === 'boolean') &&
+    (run.junglaToll == null || (nonnegative(run.junglaToll.turn) && run.junglaToll.turn <= run.turn &&
+      (run.junglaToll.item === null || typeof run.junglaToll.item === 'string'))) &&
     (run.castilloGreenClue == null || typeof run.castilloGreenClue === 'boolean') &&
     (run.castilloSerpentClue == null || typeof run.castilloSerpentClue === 'boolean') &&
     (run.visitedCemetery == null || typeof run.visitedCemetery === 'boolean') &&
@@ -116,7 +120,8 @@ export function validRun(book, run) {
 }
 
 export function advance(book, run, index, random = Math.random) {
-  if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || calderoInvitation(book, run)) return run;
+  if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || calderoInvitation(book, run) ||
+      junglaLodestone(book, run)) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];

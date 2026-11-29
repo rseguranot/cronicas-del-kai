@@ -4,7 +4,7 @@ const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|
 const arrows = /^(?:(\d+)\s+)?flechas?$/iu;
 const petards = /^(?:(\d+)\s+)?petardos?$/iu;
 const bottles = /^(?:(\d+)\s+)?jarritas? de boza$/iu;
-const special = /^(?:carcaj|silbato de plata|pase|invitaci[oó]n|llave m[aá]gica|llave de oro|llave de hueso|llave de energ[ií]a|amuleto de platino|piedra de la ciencia de herdos|diamante|pergamino|sello de hammerdal|sommerswerd|espada del sol|espada de sommer|escudo|cota de (?:mallas?|cuero)|casco(?: de plata)?|yelmo(?: de plata)?|colgante de la estrella de cristal|esfera de fuego(?: de kalte)?|piedra centelleante|disco azul de piedra|tri[aá]ngulo azul de piedra|brazalete de oro|efigie de piedra)$/iu;
+const special = /^(?:carcaj|piedra im[aá]n|silbato de plata|pase|invitaci[oó]n|llave m[aá]gica|llave de oro|llave de hueso|llave de energ[ií]a|amuleto de platino|piedra de la ciencia de herdos|diamante|pergamino|sello de hammerdal|sommerswerd|espada del sol|espada de sommer|escudo|cota de (?:mallas?|cuero)|casco(?: de plata)?|yelmo(?: de plata)?|colgante de la estrella de cristal|esfera de fuego(?: de kalte)?|piedra centelleante|disco azul de piedra|tri[aá]ngulo azul de piedra|brazalete de oro|efigie de piedra)$/iu;
 
 export function isWeapon(item) {
   return weapon.test(item.trim()) && !/^daga de tavig \(mochila\)$/iu.test(item.trim());
@@ -77,7 +77,9 @@ export function specialObjects(inventory) {
 }
 
 export function removeSpecialObject(inventory, index) {
+  const losesQuiver = /^carcaj$/iu.test(inventory[index]?.trim() ?? '');
   return inventory.flatMap((item, position) => {
+    if (losesQuiver && arrows.test(item.trim())) return [];
     if (position !== index) return [item];
     const stack = petards.exec(item.trim());
     const remaining = stack ? quantity(stack) - 1 : 0;
@@ -87,7 +89,7 @@ export function removeSpecialObject(inventory, index) {
 
 function backpackCount(item) {
   const label = item.trim();
-  if (isWeapon(label) || special.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b/iu.test(label)) return 0;
+  if (isWeapon(label) || special.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b(?! de tharro$)/iu.test(label)) return 0;
   const stack = bottles.exec(label);
   return stack ? quantity(stack) : mealCount(label) || 1;
 }

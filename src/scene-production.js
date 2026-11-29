@@ -801,7 +801,7 @@ export function sceneProduction(bookId, section, outcome = null) {
       music: arrival.quiet ? null : `${base}-music.mp3`,
       effect: arrival.quiet ? null : `${base}-effect.mp3`,
       dialogue: (arrival.speakers ?? []).map(([speaker, portrait], index) => ({
-        speaker, portrait: `${directory}/${portrait}-portrait.jpg`, voice: `${base}-voz-${index + 1}.mp3`
+        speaker, portrait: `${directory}/${portrait}-portrait.jpg`, voice: arrival.deviceVoice ? null : `${base}-voz-${index + 1}.mp3`
       }))
     };
   }

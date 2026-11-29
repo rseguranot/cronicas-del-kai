@@ -82,7 +82,9 @@ try {
         });
         const equipmentImage = book.id === 'ls-1' && id === '170' ? sceneProduction(book.id, id, 'antorcha').image : null;
         const composition = scene.image ? null : sceneComposition(book.id, id, profile);
-        const dialogue = readingContent(scene, true).lines.length;
+        const emptySheet = { scene: id, turn: 0, inventory: [], disciplines: [], gold: 0, endurance: 20 };
+        const visible = sceneForRun(book, emptySheet);
+        const dialogue = readingContent(visible, true).lines.length;
         const portraits = production?.dialogue?.slice(0, dialogue).map(line => line.portrait) ?? [];
         const recordings = production?.dialogue?.slice(0, dialogue).map(line => line.voice).filter(Boolean) ?? [];
         if (production?.dialogue?.length && portraits.length !== production.dialogue.length) {
@@ -93,10 +95,8 @@ try {
         const targets = routeTargets(scene);
         const quiet = production ? Boolean(production.quiet) : profile.quiet;
         const effectRequired = production ? Boolean(production.effect) : !quiet && profile.signals.length > 0;
-        const emptySheet = { scene: id, turn: 0, inventory: [], disciplines: [], gold: 0, endurance: 20 };
         const scoredEncounter = scene.text.some(text => /^.+?:{1,2}\s*destreza en el combate\s+\d+\s+resistencia\s+\d+$/iu.test(text));
         const automaticEncounter = Boolean(combatEncounter(book, emptySheet));
-        const visible = sceneForRun(book, emptySheet);
         const puzzle = readerPuzzle(book, id, visible);
         const navigation = completedVolume(book, id) ? 'ending' :
           puzzle ? (visible.choices?.length ? 'linked-special' : 'manual') : routeStatus(scene);

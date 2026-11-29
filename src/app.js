@@ -6,6 +6,7 @@ import { playScene, playEffect, stopAudio, unlockAudio } from './audio.js';
 import { narrate, stopNarration } from './narration.js';
 import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
+import { acceptJunglaLodestone, junglaLodestone } from './jungla-rules.js';
 import { acceptCalderoInvitation, calderoInvitation } from './caldero-rules.js';
 import { castilloWeaponChoices, leaveCastilloWeapon } from './castillo-labyrinth.js';
 import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
@@ -905,7 +906,10 @@ function renderReader(focus = false) {
   const brokenWeapons = brokenWeaponOptions(book, run);
   const soakedPack = soakedPackOptions(book, run);
   const crushedPack = crushedKaltePackOptions(book, run);
-  const invitation = calderoInvitation(book, run);
+  const lodestone = junglaLodestone(book, run);
+  const specialReward = lodestone ?? calderoInvitation(book, run);
+  const rewardName = lodestone ? 'Piedra Imán' : 'Invitación';
+  const claimSpecialReward = lodestone ? acceptJunglaLodestone : acceptCalderoInvitation;
   const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = puzzleSpec ? button('Resolver acertijo', () => showPuzzle(puzzleSpec), 'secondary') : null;
@@ -960,11 +964,11 @@ function renderReader(focus = false) {
       button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
     combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' },
       battle.won && encounter.afterRoll && rule?.routes ? roll : null, choiceList)) :
-    invitation ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Invitación' },
-      invitation.length ? element('p', {}, 'Para guardar la Invitación, deja un objeto especial.') : null,
-      (invitation.length ? invitation : [{ item: null, index: null }]).map(({ item, index }) =>
-        button(item ? 'Dejar ' + item + ' por la Invitación' : 'Guardar la Invitación', () => {
-          if (!changing) applyTurn(acceptCalderoInvitation(book, run, index));
+    specialReward ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': rewardName },
+      specialReward.length ? element('p', {}, 'Para guardar la ' + rewardName + ', deja un objeto especial.') : null,
+      (specialReward.length ? specialReward : [{ item: null, index: null }]).map(({ item, index, count }) =>
+        button(item ? 'Dejar ' + (count > 1 ? 'un Petardo' : item) + ' por la ' + rewardName : 'Guardar la ' + rewardName, () => {
+          if (!changing) applyTurn(claimSpecialReward(book, run, index));
         }, 'secondary'))) :
     soakedPack.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Mochila mojada' },
       element('p', {}, run.soakedPackLosses === 1 ? 'Elige el último objeto que perdiste en el agua.' :

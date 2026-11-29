@@ -12,6 +12,7 @@ import { availableFinds, collectFind, discardBrokenWeapon, drinkHealingPotion } 
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatStatus, drinkCombatAlether, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
+import { acceptJunglaLodestone } from '../src/jungla-rules.js';
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
@@ -1417,4 +1418,66 @@ test('Castillo gasta un Petardo con las crías y aplica Arte de Cazar y Primado 
   const shortness = applySceneEntry(book, { ...run, scene: '313', endurance: 12 });
   assert.equal(advance(book, shortness, 0).scene, '263');
   assert.equal(advance(book, { ...shortness, endurance: 10 }, 0).scene, '4');
+});
+
+test('Jungla cobra el peaje en orden y exige sitio para la Piedra Imán', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '269', scenes: {
+    269: { text: ['Entrégale el cuarto de la lista de tu Carta de Acción.'], choices: [] },
+    202: { text: ['Anota esta Piedra Imán en tu Carta de Acción como un Objeto Especial.'],
+      choices: [{ to: '55', label: 'Continuar' }] },
+    55: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', inventory: ['Pase', '3 Petardos', 'Carcaj', 'Espada', '2 Comidas'] };
+  const paid = applySceneEntry(book, run);
+  assert.deepEqual(paid.inventory, ['Pase', '2 Petardos', 'Carcaj', 'Espada', '2 Comidas']);
+  const fallback = applySceneEntry(book, { ...run, inventory: ['Espada', '2 Comidas', 'Cuerda'] });
+  assert.deepEqual(fallback.inventory, ['Espada', 'Comida', 'Cuerda']);
+  const last = applySceneEntry(book, { ...run, inventory: ['Pase', 'Carcaj', '2 Comidas'] });
+  assert.deepEqual(last.inventory, ['Pase', '2 Comidas']);
+  const quiver = applySceneEntry(book, { ...run, inventory: ['Pase', 'Carcaj', '3 Flechas', 'Espada'] });
+  assert.deepEqual(quiver.inventory, ['Pase', 'Espada']);
+  const full = applySceneEntry(book, { ...run, scene: '202', inventory: ['Pase', '11 Petardos'] });
+  assert.equal(advance(book, full, 0), full);
+  const received = acceptJunglaLodestone(book, full, 1);
+  assert.deepEqual(received.inventory, ['Pase', '10 Petardos', 'Piedra Imán']);
+  assert.equal(advance(book, received, 0).scene, '55');
+  assert.equal(acceptJunglaLodestone(book, received, 1), received);
+});
+
+test('Jungla distingue los disparos de la posada y la expulsión con Paido', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '122', scenes: {
+    122: { text: ['Si posees Arte de Cazar, suma 2.'], choices: [{ to: '115' }, { to: '334' }] },
+    176: { text: ['Si posees Arte de Cazar, suma 3.'], choices: [{ to: '115' }, { to: '334' }] },
+    115: { text: ['Pierdes 8 puntos de RESISTENCIA.'], choices: [] },
+    334: { text: [], choices: [] },
+    294: { text: ['Debes dársela a Paido.'], choices: [] }
+  } };
+  const run = { ...newRun(book), endurance: 20, disciplines: ['Arte de Cazar'], inventory: ['2 Comidas', 'Cuerda'] };
+  const fromHere = resolveScriptedRoll(book, run, 2, () => .3).run;
+  assert.equal(fromHere.scene, '115');
+  assert.equal(fromHere.endurance, 12);
+  const fromWarning = resolveScriptedRoll(book, { ...run, scene: '176' }, 3, () => .3).run;
+  assert.equal(fromWarning.scene, '334');
+  assert.equal(fromWarning.endurance, 20);
+  assert.deepEqual(applySceneEntry(book, { ...run, scene: '294' }).inventory, ['Comida', 'Cuerda']);
+});
+
+test('Boran cede el duelo a Paido si sigue vivo al terminar el segundo asalto', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '257', scenes: {
+    257: { text: ['Boran: DESTREZA EN EL COMBATE 20 RESISTENCIA 29'],
+      choices: [{ to: '163', label: 'Si los dos estáis aún vivos después de dos asaltos' }, { to: '12', label: 'Si vences' }] },
+    8: { text: ['Vordaks: DESTREZA EN EL COMBATE 28 RESISTENCIA 40'], choices: [{ to: '202' }] }
+  } };
+  const run = { ...newRun(book), inventory: ['Espada'], combatSkill: 22, endurance: 20, disciplines: ['Acometida Psíquica'] };
+  const encounter = combatEncounter(book, run);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 0]));
+  const first = resolveBookCombat(run, encounter, table);
+  const second = resolveBookCombat(first, encounter, table);
+  assert.equal(combatDestination(first, encounter), null);
+  assert.equal(combatDestination(second, encounter), '163');
+  assert.equal(first.bookCombat.last.difference, 2);
+  const undead = { ...run, scene: '8', inventory: ['Espada del Sol'] };
+  assert.equal(combatEncounter(book, undead).skillPenalty, 3);
+  assert.equal(combatEncounter(book, { ...undead, disciplines: ['Control Animal'] }).skillPenalty, undefined);
+  assert.equal(resolveBookCombat(undead, combatEncounter(book, undead), table).bookCombat.last.dealt, 6);
 });

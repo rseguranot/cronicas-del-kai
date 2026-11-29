@@ -569,6 +569,16 @@ const castilloFinds = {
 };
 
 const junglaFinds = {
+  7: {
+    matches: /te entrega la bonita caja de plata/iu,
+    items: [{ id: 'jungla:7:caja', label: 'Guardar la Caja de plata', item: 'Caja de plata', slots: 1, unique: true }]
+  },
+  306: {
+    matches: /el cofre contiene un mapa de tharro/iu,
+    items: [{ id: 'jungla:306:mapa', label: 'Guardar el Mapa de Tharro', item: 'Mapa de Tharro', slots: 1, unique: true },
+      { id: 'jungla:306:comida', label: 'Guardar una comida', meals: 1, slots: 1 },
+      { id: 'jungla:306:hacha', label: 'Guardar el Hacha', item: 'Hacha', weapon: true }]
+  },
   228: {
     matches: /licor suficiente para dos tragos/iu,
     items: [{ id: 'jungla:228:larnuma', label: 'Guardar el Licor de Larnuma', item: 'Licor de Larnuma · 2 tragos', slots: 1 }]

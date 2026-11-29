@@ -13,7 +13,7 @@ const routes = [
   {
     id: 'ls-8', title: 'La Jungla de los Horrores', archive: '08ljdlh.zip',
     opening: ['Adamas', 'Adamas'], item: 'Pase',
-    added: [53, 61, 95, 98, 119, 151, 173, 188, 196, 210, 218, 228, 284, 302, 318],
+    added: [3, 7, 8, 12, 16, 26, 33, 49, 53, 55, 59, 61, 68, 70, 76, 84, 92, 95, 98, 101, 104, 112, 115, 119, 122, 126, 133, 135, 137, 141, 145, 149, 151, 163, 173, 176, 188, 196, 202, 210, 215, 218, 221, 228, 232, 240, 249, 253, 257, 262, 269, 275, 280, 284, 288, 294, 302, 306, 314, 318, 334, 338, 341],
     branches: [
       { id: 109, label: /gran ruta del norte/iu, speakers: ['Tú', 'Paido'] },
       { id: 271, label: /viaje a tharro en barcaza/iu, speakers: Array(3).fill('Capitán de la barcaza') }
@@ -79,7 +79,10 @@ try {
           const message = page.locator('.chat-message').nth(index);
           await message.waitFor();
           assert.equal(await message.locator('strong').innerText(), speaker);
-          assert.equal(await message.getByRole('button', { name: 'Escuchar dramatización' }).count(), 1);
+          const id = await page.locator('[data-scene]').getAttribute('data-scene');
+          const voice = sceneProduction(volume.id, id)?.dialogue?.[index]?.voice;
+          const listen = voice ? 'Escuchar dramatización' : 'Escuchar mensaje';
+          assert.equal(await message.getByRole('button', { name: listen, exact: true }).count(), 1);
           assert.equal(await page.locator('.choice').count(), 0);
           await message.locator('.chat-avatar').evaluate(image => image.decode());
           await page.locator('.chat-continue').click();
@@ -193,6 +196,117 @@ try {
         await button('Probar la Bor Brew').click();
         await scene(302).waitFor();
         await art(302);
+
+        const restoreJungla = async (id, state) => {
+          await button('← Biblioteca').click();
+          await page.evaluate(async ({ id, state }) => {
+            const { load, save } = await import('./src/storage.js');
+            const prior = await load('runs', 'ls-8');
+            await save('runs', 'ls-8', { ...prior, scene: String(id), turn: prior.turn + 1,
+              dialogueStep: 0, tableRoll: null, last: null, ...state });
+          }, { id, state });
+          await options();
+          await button('Continuar', page.getByRole('dialog')).click();
+          await scene(id).waitFor();
+        };
+        const luck = value => page.evaluate(value => { Math.random = () => value; }, value);
+        const answer = async (value, id) => {
+          await button('Resolver acertijo').click();
+          await page.getByLabel('Tu resultado').fill(String(value));
+          await button('Aplicar respuesta', page.getByRole('dialog')).click();
+          await scene(id).waitFor();
+        };
+
+        await restoreJungla(188, { gold: 12, inventory: ['Espada', 'Pase'], disciplines: ['Adivinación'], endurance: 22 });
+        await readDialogue(['Lardin', 'Lardin']);
+        await go(/comprar comida y cerveza/iu, 145);
+        await readDialogue(['Lardin', 'Tú', 'Lardin', 'Paido', 'Tú', 'Paido', 'Lardin', 'Jako', 'Lardin', 'Jako']);
+        assert.equal((await saved()).gold, 8);
+        await go(/preguntar al labrador/iu, 262);
+        await readDialogue(['Jako', 'Jako']);
+        assert.ok((await saved()).junglaJakoReferral);
+        await go(/continuar/iu, 318);
+
+        await restoreJungla(49, { inventory: ['Espada', 'Arco', 'Carcaj', '2 Flechas', '2 Petardos'],
+          disciplines: ['Concentración', 'Medicina', 'Adivinación', 'Acometida Psíquica'], endurance: 25 });
+        await readDialogue(['Lardin']);
+        await go(/acometida ps[ií]quica como primado/iu, 84);
+        await readDialogue(['Clientes de la posada']);
+        await go(/buscar al posadero con adivinaci[oó]n/iu, 341);
+        await go(/disparar con el arco/iu, 215);
+        assert.ok((await saved()).inventory.includes('1 Flecha'));
+        await restoreJungla(341, { inventory: ['Espada', '2 Petardos'] });
+        await go(/lanzar un petardo/iu, 33);
+        assert.ok((await saved()).inventory.includes('1 Petardo'));
+
+        await restoreJungla(257, { inventory: ['Espada'], disciplines: [], combatSkill: 20, endurance: 27 });
+        await page.getByText('Boran · Resistencia 29', { exact: true }).waitFor();
+        await luck(.39);
+        await button('Tirar para el próximo asalto').click();
+        await page.getByText(/^Asalto 1 /u).waitFor();
+        await button('Tirar para el próximo asalto').click();
+        await scene(163).waitFor();
+        await readDialogue(['Paido', 'Boran', 'Clientes de la posada']);
+        await go(/volverte hacia el ruido/iu, 122);
+        await restoreJungla(122, { disciplines: ['Arte de Cazar'], endurance: 20 });
+        await luck(.39);
+        await button('Esquivar con Arte de Cazar · +2').click();
+        await scene(115).waitFor();
+        assert.equal((await saved()).endurance, 12);
+        await restoreJungla(176, { disciplines: ['Arte de Cazar'], endurance: 20 });
+        await luck(.39);
+        await button('Esquivar con Arte de Cazar · +3').click();
+        await scene(334).waitFor();
+        assert.equal((await saved()).endurance, 20);
+
+        await restoreJungla(275, { inventory: ['Pase', '10 Petardos', 'Sommerswerd'], disciplines: ['Control Animal'],
+          combatSkill: 43, endurance: 27 });
+        await readDialogue(['Paido']);
+        await go(/espada del sol/iu, 8);
+        await page.getByText('Vordaks · Resistencia 40', { exact: true }).waitFor();
+        await luck(.99);
+        for (let number = 1; number <= 6 && !await choice(/vences en la lucha/iu).count(); number++) {
+          await button('Tirar para el próximo asalto').click();
+          await page.getByText(new RegExp('^Asalto ' + number + ' ', 'u')).waitFor();
+        }
+        await go(/vences en la lucha/iu, 202);
+        await readDialogue(['Paido', 'Tú', 'Paido', 'Tú']);
+        await button('Dejar un Petardo por la Piedra Imán').click();
+        await button('Dejar un Petardo por la Piedra Imán').waitFor({ state: 'detached' });
+        assert.ok((await saved()).inventory.includes('Piedra Imán'));
+        assert.ok((await saved()).inventory.includes('9 Petardos'));
+
+        await restoreJungla(280, { gold: 3, inventory: ['Pase', 'Carcaj', 'Cota de Cuero', 'Escudo', 'Cuerda'],
+          disciplines: [], endurance: 20 });
+        await readDialogue(['Encargado del peaje', 'Paido', 'Encargado del peaje', 'Tú',
+          'Encargado del peaje', 'Paido', 'Tú', 'Encargado del peaje']);
+        await go(/acept.*propuesta/iu, 112);
+        await readDialogue(['Encargado del peaje']);
+        await answer(4, 269);
+        await readDialogue(['Encargado del peaje']);
+        await page.getByText('El encargado se queda con tu Escudo.', { exact: true }).waitFor();
+        assert.deepEqual((await saved()).inventory, ['Pase', 'Carcaj', 'Cota de Cuero', 'Cuerda']);
+        await restoreJungla(112, {});
+        await readDialogue(['Encargado del peaje']);
+        await answer(3, 3);
+        await readDialogue(['Encargado del peaje']);
+
+        await restoreJungla(126, { gold: 3, inventory: ['Cuerda'], endurance: 20 });
+        await readDialogue(['Conde Conundrum']);
+        await answer(16, 16);
+        await readDialogue(['Conde Conundrum']);
+        assert.equal((await saved()).gold, 8);
+        await go(/continuar/iu, 141);
+        await readDialogue(['Conde Conundrum', 'Conde Conundrum']);
+        await answer(59, 59);
+        assert.equal((await saved()).gold, 18);
+        await go(/continuar/iu, 338);
+        await readDialogue(['Conde Conundrum', 'Conde Conundrum']);
+        await answer(7, 7);
+        await button('Guardar la Caja de plata').click();
+        await button('Guardar la Caja de plata').waitFor({ state: 'detached' });
+        assert.ok((await saved()).inventory.includes('Caja de plata'));
+
       } else {
         await go(/examinar esos artículos/iu, 331);
         await button('Comprar una Jarrita de Boza · 1 corona').click();

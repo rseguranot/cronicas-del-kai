@@ -1,5 +1,6 @@
 import { weaponMasteryReady } from './character-setup.js';
 import { castilloCombatSkill, castilloEncounters } from './castillo-rules.js';
+import { junglaEncounters } from './jungla-rules.js';
 import { isWeapon } from './scene-finds.js';
 
 const encounters = {
@@ -101,9 +102,11 @@ const kalteEncounters = {
 
 export function combatEncounter(book, run) {
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
-    book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-7' ? castilloEncounters : null;
+    book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : null;
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
-  const encounter = volume[run.scene];
+  const original = volume[run.scene];
+  const lacksControl = original.animalPenalty && !run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));
+  const encounter = lacksControl ? { ...original, skillPenalty: original.animalPenalty, penaltyLabel: 'Presión de los Vordaks' } : original;
   const scene = book.scenes[run.scene];
   if (encounter.contestLoss && (!scene.choices?.some(choice => choice.to === encounter.contestLoss) ||
       run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim())))) return null;
@@ -117,13 +120,13 @@ export function combatEncounter(book, run) {
         /pierdes (?:alg[uú]n )?puntos? de resistencia/iu.test(choice.label))) ||
       (encounter.allyDamage && !scene.text.some(line => /resta 3 puntos adicionales.*fenor/iu.test(line))) ||
       (encounter.collapseAfter && !scene.text.some(line => /al final del tercero, los guardianes se desplomar[aá]n/iu.test(line))) ||
-      (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
+      (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && (encounter.limitText ?? /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu).test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape)) ||
       ([encounter.invisibleEscape, encounter.freeEscape].some(destination => destination &&
         !scene.choices.some(choice => choice.to === destination)))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
-  const magnakai = volume === castilloEncounters;
+  const magnakai = volume === castilloEncounters || volume === junglaEncounters;
   const context = magnakai ? castilloCombatSkill(run, encounter) : {};
   if (!context) return null;
   return { ...encounter, enemies, magnakai, ...context, sunSword: volume !== encounters && !encounter.contestLoss,

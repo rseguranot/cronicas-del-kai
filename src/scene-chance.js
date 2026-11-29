@@ -1,7 +1,7 @@
 import { advance } from './engine.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery } from './castillo-rules.js';
-import { junglaBrewCheck } from './jungla-rules.js';
+import { junglaBrewCheck, junglaCrossbowCheck } from './jungla-rules.js';
 import { bowMasteryBonus, bowReady, spendArrow } from './magnakai-inventory.js';
 import { swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
@@ -200,6 +200,11 @@ export function scriptedChance(book, run) {
     return { kind: 'castillo-sphere', buttons,
       check: { threshold: 5, outcomes: ['La esfera resiste la orden', 'La esfera vacila'] } };
   }
+  const crossbow = junglaCrossbowCheck(book, run);
+  if (crossbow) {
+    return { kind: 'jungla-crossbow', buttons: [crossbow],
+      check: { threshold: 6, outcomes: ['El dardo te alcanza', 'Esquivas el dardo'] } };
+  }
   if (junglaBrewCheck(book, run.scene)) {
     const bonus = (run.disciplines?.length ?? 0) >= 4 ? 3 : 0;
     return { kind: 'jungla-brew', buttons: [{ bonus, label: bonus ? 'Probar la Bor Brew como Primado · +3' : 'Probar la Bor Brew' }],
@@ -259,7 +264,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew' || rule.kind === 'castillo-sphere') {
+  if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew' || rule.kind === 'jungla-crossbow' || rule.kind === 'castillo-sphere') {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
