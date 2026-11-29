@@ -766,8 +766,23 @@ const abismoFinds = {
 };
 
 const desiertoFinds = {
+  27: { matches: /poci[oó]n de laumspur.+5 coronas/iu,
+    items: [{ id: 'desierto:27:laumspur', label: 'Comprar Poción de Laumspur · 5 coronas', item: 'Poción de Laumspur', gold: -5, slots: 1, duplicate: true, repeatable: true }] },
   56: { matches: /el estuche contiene un jakan/iu,
-    items: [{ id: 'desierto:56:jakan', label: 'Guardar el Jakan', item: 'Jakan', weapon: true }] }
+    items: [{ id: 'desierto:56:jakan', label: 'Guardar el Jakan', item: 'Jakan', weapon: true }] },
+  102: { matches: /registro concienzudo de los cad[aá]veres/iu, items: [
+    { id: 'desierto:102:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true },
+    { id: 'desierto:102:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true },
+    { id: 'desierto:102:martillo', label: 'Guardar el Martillo de Guerra', item: 'Martillo de Guerra', weapon: true },
+    { id: 'desierto:102:coronas', gold: 6, goldLimit: 50 },
+    { id: 'desierto:102:llaves', label: 'Guardar las Llaves de Carcelero', item: 'Llaves de Carcelero', special: true, unique: true }
+  ] },
+  131: { matches: /poci[oó]n curativa de laumspur/iu,
+    items: [{ id: 'desierto:131:laumspur', label: 'Guardar la Poción de Laumspur', item: 'Poción de Laumspur', slots: 1, duplicate: true }] },
+  154: { matches: /poci[oó]n de laumspur.+5 coronas/iu,
+    items: [{ id: 'desierto:154:laumspur', label: 'Comprar Poción de Laumspur · 5 coronas', item: 'Poción de Laumspur', gold: -5, slots: 1, duplicate: true, repeatable: true }] },
+  169: { matches: /puesto que exhibe bandas negras/iu,
+    items: [{ id: 'desierto:169:banda', label: 'Comprar Banda negra · 2 coronas', item: 'Banda negra', gold: -2, special: true, unique: true }] }
 };
 
 function eligibleFinds(book, run) {
@@ -782,7 +797,7 @@ function eligibleFinds(book, run) {
   const weapons = run.inventory.filter(item => isWeapon(item) &&
     (volume !== castilloFinds || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())));
   const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : volume === abismoFinds ? abismoBackpackSlots(run.inventory) :
-    volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ? backpackSlots(run.inventory) : 0;
+    volume === desiertoFinds || volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ? backpackSlots(run.inventory) : 0;
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
@@ -941,16 +956,18 @@ export function useJunglaRemedy(book, run, id) {
 
 export function drinkHealingPotion(book, run) {
   if (book.id === 'ls-8') return useJunglaRemedy(book, run, 'larnuma');
-  if (!['ls-2', 'ls-3', 'ls-7'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
-      run.initialEndurance == null || run.endurance >= run.initialEndurance) return run;
+  const infection = book.id === 'ls-5' && run.desiertoInfectionTurn != null;
+  if (!['ls-2', 'ls-3', 'ls-5', 'ls-7'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
+      (!infection && (run.initialEndurance == null || run.endurance >= run.initialEndurance))) return run;
   const kalte = book.id === 'ls-3';
   if (kalte && (['170', '175'].includes(run.scene) || (run.scene === '304' &&
       (run.bookCombat?.turn !== run.turn || run.bookCombat.scene !== run.scene || !run.bookCombat.round)))) return run;
-  const castillo = book.id === 'ls-7';
-  const potionName = kalte ? kalteRedPotion : castillo ? /^poci[oó]n de laumspur$/iu : /^poci[oó]n curativa$/iu;
+  const laumspur = book.id === 'ls-5' || book.id === 'ls-7';
+  const potionName = kalte ? kalteRedPotion : laumspur ? /^poci[oó]n (?:curativa )?de laumspur$/iu : /^poci[oó]n curativa$/iu;
   const potion = run.inventory.findIndex(item => potionName.test(item.trim()));
   if (potion < 0) return run;
-  const restored = Math.min(kalte ? 5 : castillo ? 4 : 3, run.initialEndurance - run.endurance);
+  const restored = Math.max(0, Math.min(kalte ? 5 : laumspur ? 4 : 3, (run.initialEndurance ?? run.endurance) - run.endurance));
   const inventory = run.inventory.filter((_, index) => index !== potion);
-  return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory };
+  return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory,
+    ...(infection ? { desiertoInfectionTurn: null } : {}) };
 }

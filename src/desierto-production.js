@@ -33,5 +33,15 @@ export const desiertoScenes = {
   78: { description: 'Un taburete volcado queda junto a la puerta del corredor' },
   120: { description: 'Un destello cruza el muro cerca de una argolla de hierro' },
   193: { description: 'La columna aparta la vista de la luz de la antorcha' },
-  199: { description: 'Una ventana enrejada apenas ilumina el rincón de la celda' }
+  199: { description: 'Una ventana enrejada apenas ilumina el rincón de la celda' },
+  9: { description: 'Un reflejo cruza la puerta de madera en el forcejeo' },
+  39: { description: 'Dos pasillos se ocultan tras la sombra de los barrotes' },
+  63: { description: 'Unas tiras de tela descansan sobre la piedra de la celda' },
+  102: { description: 'Un manojo de llaves y unas monedas quedan junto a la puerta de hierro' },
+  107: { description: 'Un rayo de luz alcanza el banco de la antesala' },
+  150: { description: 'El cruce del corredor separa una escalera y una puerta cerrada' },
+  42: { description: 'La sombra esconde el recodo donde termina el callejón' },
+  75: { description: 'La puerta claveteada se abre hacia un patio en sombra', speakers: [['Desconocido']], deviceVoice: true },
+  117: { description: 'Las casas enrejadas rodean un patio con un emparrado de madera', speakers: [['Maouk'], ['Maouk']], deviceVoice: true },
+  169: { description: 'Bajo los soportales del mercado se exhiben bandas de tela negra' }
 };

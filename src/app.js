@@ -1015,6 +1015,8 @@ function renderReader(focus = false) {
   const remedies = junglaRemedyOptions(book, run);
   const templeRemedies = remedies.filter(option => option.temple);
   const antidotes = remedies.filter(option => option.antidote && !option.temple);
+  const desiertoInfection = book.id === 'ls-5' && run.desiertoInfectionTurn != null && run.endurance > 0;
+  const curedDesierto = desiertoInfection ? drinkHealingPotion(book, run) : run;
   const extraWeapons = castilloWeaponChoices(book, run);
   const brokenWeapons = brokenWeaponOptions(book, run);
   const soakedPack = soakedPackOptions(book, run);
@@ -1160,6 +1162,7 @@ function renderReader(focus = false) {
       sceneTitle !== book.title ? element('p', { class: 'eyebrow' }, book.title) : null, title), last,
       downloadable ? button('Guardar sin conexión', () => downloadOptions(downloadable), 'secondary reader-download') : null,
       run.last?.automatic ? element('p', { class: 'route-result' }, actionLabel(run.last.label)) : null,
+      desiertoInfection && run.scene !== '63' ? element('p', { class: 'route-result' }, 'Infección de la herida · −2 de resistencia al avanzar') : null,
       sceneArt,
       book.mode === 'manual' && prose.length ? element('div', { class: 'actions narration-tools' },
         button('Escuchar escena', () => readAloud(prose), 'quiet'), button('Detener lectura', stopNarration, 'quiet')) : null,
@@ -1177,6 +1180,8 @@ function renderReader(focus = false) {
           showDialog('Hacer sitio para el premio', ...find.replacements.map(replacement =>
             button(replacement.label, () => { dialog.close(); claimFind(replacement.id); }, 'secondary')));
         }, 'secondary'))) : null,
+      step >= lines.length && curedDesierto !== run ? element('div', { class: 'actions end reader-next' },
+        button('Beber la Poción de Laumspur', () => { if (!changing) applyTurn(curedDesierto); }, 'secondary')) : null,
       step >= lines.length && run.endurance > 0 && antidotes.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Tratar la herida' },
         antidotes.map(option => button(option.label, () => { if (!changing) applyTurn(useJunglaRemedy(book, run, option.id)); }, 'secondary'))) : null,
       step >= lines.length && templeRemedies.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Tratar el veneno del templo' },
@@ -1283,7 +1288,8 @@ function showSheet() {
       await applyTurn(next);
       if (run === next) dialog.close();
     }, 'secondary')) : []),
-    book.id !== 'ls-8' && healed !== run ? button(`Beber ${book.id === 'ls-7' ? 'la Poción de Laumspur' : 'la poción curativa'} · +${healed.endurance - run.endurance} resistencia`, async () => {
+    book.id !== 'ls-8' && healed !== run ? button(`Beber ${['ls-5', 'ls-7'].includes(book.id) ? 'la Poción de Laumspur' : 'la poción curativa'} · ${
+      run.desiertoInfectionTurn != null ? 'Trata la infección' : `+${healed.endurance - run.endurance} resistencia`}`, async () => {
       if (changing) return;
       const next = drinkHealingPotion(book, run);
       if (next === run) return;

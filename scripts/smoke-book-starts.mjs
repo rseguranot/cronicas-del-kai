@@ -415,15 +415,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 176);
         const checked = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const assets = [1, 4, 7, 12, 14, 20, 22, 28, 36, 45, 50, 56, 59, 65, 69, 78, 82, 85, 91, 95, 104, 120, 125,
-            134, 138, 142, 153, 161, 163, 165, 176, 180, 191, 193, 199].flatMap(id => {
+          const assets = [1, 4, 7, 9, 12, 14, 20, 22, 28, 36, 39, 42, 45, 50, 56, 59, 63, 65, 69, 75, 78, 82, 85, 91, 95,
+            102, 104, 107, 117, 120, 125, 134, 138, 142, 150, 153, 161, 163, 165, 169, 176, 180, 191, 193, 199].flatMap(id => {
             const { image, ambient, music, effect } = sceneProduction('ls-5', String(id));
             return [image, ambient, music, effect].filter(Boolean);
           });
           const responses = await Promise.all(assets.map(path => fetch(path)));
           return responses.filter(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type'))).length;
         });
-        assert.equal(checked, 139);
+        assert.equal(checked, 179);
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');
           await save('runs', id, { ...captive, scene: '148', turn: captive.turn + 1, inventory: ['Llave de cobre'], gold: 2, dialogueStep: 0 });
@@ -467,6 +467,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await scene(120).locator('.choice').click();
         await scene(22).waitFor();
         assert.equal((await getRun(book.id)).endurance, 10);
+        await scene(22).locator('.choice').click();
+        await scene(63).locator('.choice').filter({ hasText: /registrar/iu }).click();
+        await button('Guardar las Llaves de Carcelero').click();
+        const withKeys = await getRun(book.id);
+        assert.equal(withKeys.endurance, 8);
+        assert.ok(withKeys.inventory.includes('Llaves de Carcelero'));
+        await scene(102).locator('.choice').click();
+        await scene(150).waitFor();
+        assert.equal((await getRun(book.id)).endurance, 6);
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

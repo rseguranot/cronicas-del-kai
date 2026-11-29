@@ -35,6 +35,27 @@ test('el jinete de Barrakeesh mantiene las dos retiradas y los tres desenlaces d
   assert.equal(applySceneEntry(book, { ...run, scene: '161', last: { from: '20' }, endurance: 0, bookCombat: round }).endurance, 10);
 });
 
+test('la infección de Barrakeesh descuenta resistencia una sola vez por escena y Laumspur la cura', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: {
+    63: { text: ['Puedes morir a consecuencia del envenenamiento de la sangre.'] },
+    102: { text: ['Un registro concienzudo de los cadáveres.'] }
+  } };
+  const start = { scene: '63', turn: 5, endurance: 11, initialEndurance: 24, gold: 48, backpackLost: true,
+    inventory: ['Poción de Laumspur', 'Espada'] };
+  const infected = applySceneEntry(book, start);
+  assert.equal(infected.endurance, 11);
+  const weakened = applySceneEntry(book, { ...infected, scene: '102', turn: 6 });
+  assert.equal(weakened.endurance, 9);
+  assert.deepEqual(applySceneEntry(book, weakened), weakened);
+  const equipped = collectFind(book, collectFind(book, weakened, 'desierto:102:llaves'), 'desierto:102:coronas');
+  assert.equal(equipped.gold, 50);
+  assert.ok(equipped.inventory.includes('Llaves de Carcelero'));
+  const healed = drinkHealingPotion(book, equipped);
+  assert.equal(healed.endurance, 13);
+  assert.equal(healed.inventory.includes('Poción de Laumspur'), false);
+  assert.equal(applySceneEntry(book, { ...healed, scene: '150', turn: 7 }).endurance, 13);
+});
+
 test('el chat conserva el nombre compuesto cuando el narrador se intercala en el diálogo', () => {
   const scene = { text: ['-Sígueme -dice Loi-Kymar-. Conozco la salida.',
     '-Son las cocinas -susurra Loi-Kymar, señalando la puerta.'] };

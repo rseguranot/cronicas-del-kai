@@ -33,5 +33,15 @@ export const desiertoAudioScenes = [
   { id: 78, air: .19, ripple: .042, ticks: .068, base: 72.4, motifGap: .48, notes: [0, 2, 5, 6], effect: 'pack-lift', times: [.34, .88] },
   { id: 120, air: .15, ripple: .04, ticks: .095, base: 63.8, motifGap: .34, notes: [0, 1, 6, 9], effect: 'bolt-hit', times: [.28, .67] },
   { id: 193, air: .21, ripple: .058, ticks: .073, base: 78.6, motifGap: .44, notes: [0, 2, 5, 9], effect: 'bolt-miss', times: [.35, .72] },
-  { id: 199, air: .087, ripple: .045, ticks: .028, base: 90.5, motifGap: .84, notes: [0, 2, 6, 8], effect: 'cloth', times: [.30, .82] }
+  { id: 199, air: .087, ripple: .045, ticks: .028, base: 90.5, motifGap: .84, notes: [0, 2, 6, 8], effect: 'cloth', times: [.30, .82] },
+  { id: 9, air: .14, ripple: .065, ticks: .064, base: 70.7, motifGap: .44, notes: [0, 1, 6, 9], effect: 'pack-lift', times: [.24, .56, 1.03] },
+  { id: 39, air: .15, ripple: .072, ticks: .036, base: 67.4, motifGap: .53, notes: [0, 2, 6, 8], effect: 'hall-steps' },
+  { id: 63, air: .095, ripple: .035, ticks: .020, base: 60.9, motifGap: .71, notes: [0, 2, 5, 8], effect: 'cloth', times: [.37, .81, 1.30] },
+  { id: 102, air: .12, ripple: .04, ticks: .063, base: 93.6, motifGap: .67, notes: [0, 3, 7, 10], effect: 'curved-blade', times: [.39, .53, 1.04] },
+  { id: 107, air: .14, ripple: .05, ticks: .02, base: 103.2, motifGap: .89, notes: [0, 4, 7, 11], effect: 'cloth', times: [.68, 1.19] },
+  { id: 150, air: .16, ripple: .078, ticks: .034, base: 84.9, motifGap: .50, notes: [0, 2, 6, 10], effect: 'hall-steps', times: [.40, .76, 1.10] },
+  { id: 42, air: .51, ripple: .23, ticks: .061, base: 91.4, motifGap: .37, notes: [0, 1, 5, 8], effect: 'gallop', times: [.74, .86, .97] },
+  { id: 75, air: .37, ripple: .16, ticks: .057, base: 98.5, motifGap: .70, notes: [0, 3, 6, 10], effect: 'farm-door', times: [.39, .92] },
+  { id: 117, air: .37, ripple: .085, ticks: .088, base: 72.4, motifGap: .43, notes: [0, 1, 6, 7], effect: 'crowd', times: [.47, .70, .93, 1.24] },
+  { id: 169, air: .39, ripple: .17, ticks: .091, base: 109.7, motifGap: .67, notes: [0, 2, 5, 9], effect: 'crowd', times: [.32, .76, 1.25, 1.84] }
 ];

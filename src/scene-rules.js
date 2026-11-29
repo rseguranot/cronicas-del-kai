@@ -810,6 +810,13 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.desiertoInfectionTurn !== run.turn) {
+    if (run.desiertoInfectionTurn != null) {
+      run = { ...run, endurance: Math.max(0, run.endurance - 2), desiertoInfectionTurn: run.turn };
+    } else if (run.scene === '63' && sectionContains(book, '63', /envenenamiento de la sangre/iu)) {
+      run = { ...run, desiertoInfectionTurn: run.turn };
+    }
+  }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.desiertoInjuryTurn !== run.turn) {
     const injury = { 22: 8, 50: 2 }[run.scene];
     if (injury && sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos de resistencia`, 'iu'))) {

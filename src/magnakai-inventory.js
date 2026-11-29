@@ -4,7 +4,7 @@ const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|
 const arrows = /^(?:(\d+)\s+)?flechas?$/iu;
 const petards = /^(?:(\d+)\s+)?petardos?$/iu;
 const bottles = /^(?:(\d+)\s+)?jarritas? de boza$/iu;
-const special = /^(?:carcaj|piedra im[aá]n|anillo de cristal gris|maza enjoyada|arco de plata de duadon|silbato de plata|pase|invitaci[oó]n|llave m[aá]gica|llave de oro|llave de hueso|llave de energ[ií]a|amuleto de platino|piedra de la ciencia de herdos|diamante|pergamino(?: de kezoor)?|sello de hammerdal|sommerswerd|espada del sol|espada de sommer|escudo|cota de (?:mallas?|cuero)|casco(?: de plata)?|yelmo(?: de plata)?|colgante de la estrella de cristal|esfera de fuego(?: de kalte)?|piedra centelleante|disco azul de piedra|tri[aá]ngulo azul de piedra|brazalete de oro|efigie de piedra)$/iu;
+const special = /^(?:carcaj|piedra im[aá]n|anillo de cristal gris|maza enjoyada|arco de plata de duadon|silbato de plata|pase|llaves de carcelero|banda negra|invitaci[oó]n|llave m[aá]gica|llave de oro|llave de hueso|llave de energ[ií]a|amuleto de platino|piedra de la ciencia de herdos|diamante|pergamino(?: de kezoor)?|sello de hammerdal|sommerswerd|espada del sol|espada de sommer|escudo|cota de (?:mallas?|cuero)|casco(?: de plata)?|yelmo(?: de plata)?|colgante de la estrella de cristal|esfera de fuego(?: de kalte)?|piedra centelleante|disco azul de piedra|tri[aá]ngulo azul de piedra|brazalete de oro|efigie de piedra)$/iu;
 
 export function isWeapon(item) {
   return weapon.test(item.trim()) && !/^daga de tavig \(mochila\)$/iu.test(item.trim());
