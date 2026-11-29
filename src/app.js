@@ -1035,6 +1035,7 @@ function renderReader(focus = false) {
   const referenceArt = resolveMedia(scene.referenceArt ?? book.scenes[puzzleSpec?.imageScene]?.image);
   const recovered = battle?.won ? drinkCombatLaumspur(book, run, encounter) : run;
   const prepared = battle ? drinkCombatAlether(book, run, encounter) : run;
+  const aletherName = book.id === 'ls-8' ? 'Aleter' : 'Alether';
   const adgana = battle ? prepareCombatAdgana(book, run, encounter) : run;
   const adganaBonus = (adgana.adgana?.doses ?? 0) === 1 ? 6 : 3;
   const adganaResult = run.adgana?.turn === run.turn ? run.adgana : null;
@@ -1060,12 +1061,12 @@ function renderReader(focus = false) {
         encounter.openingPenaltyRounds + ' asaltos') : null,
     encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
     encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos ${encounter.deadlineGoal}.`) : null,
-    prepared !== run ? button('Beber ' + (book.id === 'ls-8' ? 'Aleter · +2' : 'Alether · +4') + ' de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
+    prepared !== run ? button('Beber ' + aletherName + ' · +' + prepared.aletherBonus + ' de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
     adgana !== run ? button('Tomar adgana · +' + adganaBonus + ' de destreza', () => { if (!changing) applyTurn(adgana); }, 'secondary') : null,
     adganaResult?.roll != null ? element('p', { role: 'status' }, 'Adgana · Tirada ' + adganaResult.roll + ' · ' +
       (adganaResult.loss ? 'Pierdes ' + adganaResult.loss + ' de resistencia básica' : 'Conservas tu resistencia básica')) :
       adganaResult ? element('p', {}, 'Adgana · +' + adganaBonus + ' de destreza durante el combate') : null,
-    run.aletherTurn === run.turn ? element('p', {}, (book.id === 'ls-8' ? 'Aleter · +2' : 'Alether · +4') + ' de destreza durante el combate') : null,
+    run.aletherTurn === run.turn ? element('p', {}, aletherName + ' · +' + (run.aletherBonus ?? 4) + ' de destreza durante el combate') : null,
     encounter.initialRoundCost ? element('p', {}, 'Presión psíquica · −' + encounter.initialRoundCost + ' de resistencia al empezar cada asalto') : null,
     encounter.cumulativeRoundPenalty ? element('p', {}, 'Presión psíquica · −' + (battle.round + 1) * encounter.cumulativeRoundPenalty + ' de destreza en el próximo asalto') : null,
     battle.round === 0 && encounter.enemyFreeRounds ? element('p', {}, encounter.enemyFreeRoundsLabel ??

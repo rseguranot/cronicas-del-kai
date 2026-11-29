@@ -830,7 +830,21 @@ const abismoFinds = {
   }
 };
 
+const desiertoVestibuleLoot = {
+  matches: /regist(?:ro de|ras) los cad[aá]veres/iu,
+  items: [
+    { id: 'desierto:vestibulo:coronas', gold: 4, goldLimit: 50 },
+    { id: 'desierto:vestibulo:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true },
+    { id: 'desierto:vestibulo:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true },
+    { id: 'desierto:vestibulo:alether', label: 'Guardar la Poción de Alether', item: 'Poción de Alether', slots: 1, duplicate: true },
+    { id: 'desierto:vestibulo:cerbatana', label: 'Guardar la Cerbatana', item: 'Cerbatana', slots: 1 },
+    { id: 'desierto:vestibulo:dardo', label: 'Guardar el Dardo Somnífero', item: 'Dardo Somnífero', slots: 1 }
+  ]
+};
+
 const desiertoFinds = {
+  3: desiertoVestibuleLoot,
+  101: desiertoVestibuleLoot,
   35: { matches: /descubres seis mazas/iu, items: [
     { id: 'desierto:35:maza', label: 'Guardar la Maza enjoyada', item: 'Maza enjoyada', special: true, unique: true },
     { id: 'desierto:35:llave', label: 'Guardar la Llave de Cobre', item: 'Llave de Cobre', special: true, unique: true }

@@ -122,6 +122,10 @@ const torgarEncounters = {
 };
 
 const desiertoEncounters = {
+  46: { names: ['Guardia del vestíbulo'], victories: ['3'], unarmedPenalty: 4 },
+  168: { names: ['Guardia del Vestíbulo'], victories: ['101', '46'], unarmedPenalty: 4,
+    victoryDeadline: 3, deadlineGoal: 'antes de que se incorpore el otro guardia' },
+  273: { names: ['Drakkarim'], victories: ['345'], escape: '238', unarmedPenalty: 4 },
   159: { names: ['Guardia de la Armería'], victories: ['52'], unarmedPenalty: 4,
     openingPenalty: 2, openingPenaltyRounds: 3, openingPenaltyLabel: 'Caída por la escalera' },
   190: { names: ['Armero con Puño de Acero'], victories: ['111'], skillPenalty: 2,
@@ -238,11 +242,11 @@ export function drinkCombatLaumspur(book, run, encounter) {
 }
 
 export function drinkCombatAlether(book, run, encounter) {
-  if ((book.id !== 'ls-3' && book.id !== 'ls-8') || (book.id === 'ls-3' && run.scene === '304') || !encounter || encounter.fixedSkill != null || run.endurance <= 0 ||
+  if (!['ls-3', 'ls-5', 'ls-8'].includes(book.id) || (book.id === 'ls-3' && run.scene === '304') || !encounter || encounter.fixedSkill != null || run.endurance <= 0 ||
       run.aletherTurn === run.turn || combatStatus(run, encounter).round > 0) return run;
   const potion = run.inventory.findIndex(item => /^poci[oó]n de aleth?er$/iu.test(item.trim()));
   if (potion < 0) return run;
-  return { ...run, aletherTurn: run.turn, aletherBonus: book.id === 'ls-8' ? 2 : 4, inventory: run.inventory.filter((_, index) => index !== potion) };
+  return { ...run, aletherTurn: run.turn, aletherBonus: book.id === 'ls-3' ? 4 : 2, inventory: run.inventory.filter((_, index) => index !== potion) };
 }
 
 export function prepareCombatAdgana(book, run, encounter) {

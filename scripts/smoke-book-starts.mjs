@@ -472,19 +472,23 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 176);
         const checked = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const assets = [1, 4, 7, 9, 12, 14, 20, 22, 28, 36, 39, 42, 45, 50, 56, 59, 63, 65, 69, 75, 78, 82, 85, 91, 95,
+          const assets = [...new Set([1, 4, 7, 9, 12, 14, 20, 22, 28, 36, 39, 42, 45, 50, 56, 59, 63, 65, 69, 75, 78, 82, 85, 91, 95,
             102, 104, 107, 117, 120, 125, 134, 138, 142, 150, 153, 161, 163, 165, 169, 176, 180, 191, 193, 199,
             18, 26, 48, 93, 115, 122, 127, 132, 136, 144, 155, 174, 178, 182, 184, 186,
             5, 8, 11, 30, 34, 35, 38, 44, 52, 58, 62, 67, 74, 76, 80, 83, 87, 97, 98, 105, 111,
-            124, 140, 146, 152, 156, 158, 159, 167, 181, 190, 194, 195].flatMap(id => {
+            124, 140, 146, 152, 156, 158, 159, 167, 181, 190, 194, 195,
+            3, 21, 46, 89, 101, 118, 148, 168, 171, 200, 201, 238, 252, 273, 285, 317, 338, 345, 368, 372, 381].flatMap(id => {
             const { image, ambient, music, effect, dialogue } = sceneProduction('ls-5', String(id));
             return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
-          });
+          }))];
           const responses = await Promise.all(assets.map(path => fetch(path)));
-          const recorded = Boolean(sceneProduction('ls-5', '186').dialogue[0].voice);
-          return { count: responses.filter(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type'))).length, recorded };
+          return {
+            count: responses.filter(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type'))).length,
+            recordings: assets.filter(path => /-voz-\d+[.]mp3$/u.test(path)).length
+          };
         });
-        assert.equal(checked.count, checked.recorded ? 377 : 376);
+        assert.equal(checked.count, 463 + checked.recordings);
+        assert.ok([0,1,8,9].includes(checked.recordings));
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');
           await save('runs', id, { ...captive, scene: '148', turn: captive.turn + 1, inventory: ['Llave de cobre'], gold: 2, dialogueStep: 0 });
@@ -667,6 +671,52 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.ok((await getRun(book.id)).inventory.includes('Llaves de Carcelero'));
         assert.equal((await getRun(book.id)).gold, 7);
         await nextDesierto(52, 140);
+
+        await resumeDesierto('118', []);
+        await page.evaluate(() => { Math.random = () => .31; });
+        await button('Esquivar el dardo').click();
+        await scene(89).waitFor();
+        assert.deepEqual((await getRun(book.id)).inventory, []);
+        await nextDesierto(89, 18);
+
+        await resumeDesierto('171', [], { inventory: [] });
+        await chooseDesierto(/penetrar en el pasadizo secreto/iu, 148);
+        await nextDesierto(148, 14);
+
+        await resumeDesierto('200', [], { inventory: ['Espada', 'Poción de Alether'], gold: 4, combatSkill: 36, initialEndurance: 24 });
+        assert.equal(await scene(200).locator('.choice').count(), 0);
+        await readDialogue();
+        assert.deepEqual(await scene(200).locator('.chat-message strong').allTextContents(),
+          ['Haakon', 'Zakhan Kimah', 'Haakon', 'Zakhan Kimah', 'Haakon']);
+        await scene(200).locator('.chat-avatar').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+        await chooseDesierto(/comenzar la segunda parte/iu, 201);
+        assert.equal((await getRun(book.id)).gold, 4);
+        await chooseDesierto(/combatir contra esa criatura/iu, 273);
+        await readDialogue();
+        assert.equal((await getRun(book.id)).endurance, 17);
+        await button('Beber Alether · +2 de destreza').click();
+        await button('Beber Alether · +2 de destreza').waitFor({ state: 'detached' });
+        const prepared = await getRun(book.id);
+        assert.equal(prepared.aletherBonus, 2);
+        assert.deepEqual(prepared.inventory, ['Espada']);
+        await chooseDesierto(/eludir el combate/iu, 238);
+        assert.ok((await getRun(book.id)).endurance < 17);
+
+        await resumeDesierto('201', ['Caza'], { inventory: ['Espada'], initialEndurance: 24 });
+        await chooseDesierto(/eludir el combate/iu, 285);
+        await readDialogue();
+        assert.equal((await getRun(book.id)).endurance, 16);
+        await chooseDesierto(/a trav[eé]s del arco/iu, 381);
+        await page.evaluate(() => { Math.random = () => .21; });
+        await button('Esquivar el hacha · +2').click();
+        await scene(368).waitFor();
+        assert.equal((await getRun(book.id)).endurance, 13);
+
+        await resumeDesierto('317', ['Poder mental sobre la materia'], { inventory: ['Espada'], initialEndurance: 24 });
+        await readDialogue();
+        await chooseDesierto(/seguir subiendo la escalera/iu, 372);
+        assert.equal((await getRun(book.id)).endurance, 17);
+        await chooseDesierto(/poder mental/iu, 269);
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

@@ -144,6 +144,11 @@ export function sceneForRun(book, run) {
   if (isCaldero(book)) return calderoScene(run, scene);
   if (book.id === 'ls-5' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '200' && book.scenes['201'] &&
+        sectionContains(book, '200', /segunda parte de el desierto de las sombras/iu)) {
+      return { ...scene, text: scene.text.filter(line => !/^comienza tu aventura en el n[uú]mero 201[.]?$/iu.test(line)),
+        choices: [{ to: '201', label: 'Comenzar la segunda parte' }] };
+    }
     if (run.scene === '30' && destinations === '62,152,124') {
       return { ...scene, choices: (run.disciplines?.length ?? 0) >= 7 ?
         [{ to: '62', label: 'Evaluar el riesgo con tu rango de Guardián' }] : scene.choices.slice(1) };
@@ -908,7 +913,12 @@ export function applySceneEntry(book, run) {
       34: [1, /resta 1 punto de tu resistencia/iu],
       38: [1, /pierdes 1 punto de resistencia/iu],
       50: [2, /pierdes 2 puntos de resistencia/iu],
-      159: [2, /pierdes 2 puntos de resistencia/iu]
+      159: [2, /pierdes 2 puntos de resistencia/iu],
+      238: [1, /pierdes 1 punto de resistencia/iu],
+      273: [1, /pierdes 1 punto de resistencia/iu],
+      285: [2, /pierdes 2 puntos de resistencia/iu],
+      368: [3, /pierdes 3 puntos de resistencia/iu],
+      372: [1, /pierdes 1 punto de resistencia/iu]
     }[run.scene];
     if (injury && sectionContains(book, run.scene, injury[1])) {
       return { ...run, endurance: Math.max(0, run.endurance - injury[0]), desiertoInjuryTurn: run.turn };
@@ -919,9 +929,12 @@ export function applySceneEntry(book, run) {
         run.scene === '5' && sectionContains(book, '5', /tu fuga y tu vida acaban aqu[ií]/iu)) {
       return { ...run, endurance: 0 };
     }
-    if (run.scene === '83' && sectionContains(book, '83', /el n[uú]mero rese[ñn]ado junto a ella es el 67/iu)) {
-      return { ...run, desiertoBronzeCode: 67 };
-    }
+    const bronzeClue = {
+      3: /la fecha del d[ií]a y el n[uú]mero sesenta y siete/iu,
+      83: /el n[uú]mero rese[ñn]ado junto a ella es el 67/iu,
+      101: /la fecha del d[ií]a y el n[uú]mero 67/iu
+    }[run.scene];
+    if (bronzeClue && sectionContains(book, run.scene, bronzeClue)) return { ...run, desiertoBronzeCode: 67 };
     if (run.scene === '124' && sectionContains(book, '124', /te desarman y te llevan/iu)) {
       return { ...run, inventory: run.inventory.filter(item => !isWeapon(item) && !/^sommerswerd$/iu.test(item.trim())) };
     }
@@ -945,10 +958,15 @@ export function applySceneEntry(book, run) {
       run.bookCombat?.scene === '20' && sectionContains(book, '161', /restablece la mitad de los puntos de resistencia/iu)) {
     return { ...run, endurance: Math.ceil((run.bookCombat.openingEndurance ?? run.combatLoss ?? 0) / 2) };
   }
-  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '176' && !run.desiertoConfiscation &&
-      sectionContains(book, '176', /te despojan de la mochila, de las armas, del dinero/iu)) {
-    return { ...run, inventory: [], gold: 0, backpackLost: true,
-      desiertoConfiscation: { inventory: [...run.inventory], gold: run.gold, backpackLost: Boolean(run.backpackLost) } };
+  if (book.id === 'ls-5' && book.mode === 'manual') {
+    const capture = run.scene === '176' && !run.desiertoConfiscation &&
+      sectionContains(book, '176', /te despojan de la mochila, de las armas, del dinero/iu) ||
+      run.scene === '89' && sectionContains(book, '89', /desarmado y despojado de todo tu equipo/iu);
+    if (capture) {
+      return { ...run, inventory: [], gold: 0, backpackLost: true,
+        desiertoConfiscation: run.desiertoConfiscation ??
+          { inventory: [...run.inventory], gold: run.gold, backpackLost: Boolean(run.backpackLost) } };
+    }
   }
   if (isCastillo(book)) return collectSceneRewards(book, applyCastilloEntry(book, run));
   if (isJungla(book)) {

@@ -140,6 +140,27 @@ export function scriptedChance(book, run) {
     return { kind: 'maaken-ramp', buttons: [{ bonus, label: bonus ? 'Descender con Camuflaje · +4' : 'Bajar por la rampa' }],
       check: { threshold: 8, outcomes: ['Los guardias te ven en la rampa', 'Pasas sin que te vean'] } };
   }
+  if (book.id === 'ls-5' && run.scene === '118' && choices.map(choice => choice.to).join(',') === '89,21' &&
+      scene.text.some(text => /rango del kai de guerrero/iu.test(text))) {
+    const bonus = (knows(run, /^caza$/iu) ? 2 : 0) + ((run.disciplines?.length ?? 0) >= 8 ? 1 : 0);
+    return { kind: 'desierto-projectile', buttons: [{ bonus, label: 'Esquivar el dardo' + (bonus ? ' · +' + bonus : '') }],
+      check: { threshold: 4, outcomes: ['El dardo te alcanza y te desvaneces', 'El dardo se clava en tu capa'] } };
+  }
+  if (book.id === 'ls-5' && run.scene === '381' && choices.map(choice => choice.to).join(',') === '368,252' &&
+      scene.text.some(text => /disciplina de caza, suma 2/iu.test(text))) {
+    const bonus = knows(run, /^caza$/iu) ? 2 : 0;
+    return { kind: 'desierto-projectile', buttons: [{ bonus, label: 'Esquivar el hacha' + (bonus ? ' · +' + bonus : '') }],
+      check: { threshold: 5, outcomes: ['El hacha te hiere', 'Apartas los pies a tiempo'] } };
+  }
+  if (book.id === 'ls-5' && run.scene === '372' && choices.map(choice => choice.to).join(',') === '269,366,277' &&
+      scene.text.some(text => /rango kai de aspirante/iu.test(text))) {
+    if (knows(run, /^poder mental sobre la materia$/iu)) {
+      return { kind: 'desierto-projectile', buttons: [], directChoices: ['269'] };
+    }
+    const bonus = (run.disciplines?.length ?? 0) >= 6 ? 2 : 0;
+    return { kind: 'desierto-projectile', buttons: [{ bonus, label: 'Alcanzar el cerrojo' + (bonus ? ' · +' + bonus : '') }],
+      check: { threshold: 4, outcomeChoices: ['366', '277'], outcomes: ['Un dardo te alcanza', 'Llegas al cerrojo'] } };
+  }
   if (book.id === 'ls-5' && run.scene === '152' && choices.map(choice => choice.to).join(',') === '5,38,87' &&
       scene.text.some(text => /rango de kai de sabio, suma otros 2/iu.test(text))) {
     const bonus = (knows(run, /^caza$/iu) ? 2 : 0) + ((run.disciplines?.length ?? 0) >= 9 ? 2 : 0);
@@ -395,7 +416,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge',
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
     'torgar-dagger'].includes(rule.kind)) {
     const result = raw + bonus;
