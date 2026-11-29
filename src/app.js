@@ -7,6 +7,7 @@ import { atmosphere } from './atmosphere.js';
 import { narrate, stopNarration } from './narration.js';
 import { sceneEffect } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
+import { readingContent } from './conversation.js';
 
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#dialog');
@@ -167,7 +168,7 @@ async function choose(index) {
   await applyTurn(advance(active.book, run, index));
 }
 
-async function applyTurn(next) {
+async function applyTurn(next, focusDialogue = false) {
   if (next === run) return;
   changing = true;
   const revision = viewRevision;
@@ -175,9 +176,10 @@ async function applyTurn(next) {
   try {
     await commit(next);
     if (revision !== viewRevision) return;
-    if (next.turn !== run.turn) stopNarration();
+    if (next.turn !== run.turn || focusDialogue) stopNarration();
     run = next;
-    renderReader(true);
+    renderReader(!focusDialogue);
+    if (focusDialogue) main.querySelector('.chat-continue, .reader-next button')?.focus();
     changing = false;
     updateAudio();
   } catch (error) { report(error); if (revision === viewRevision) renderReader(); }
@@ -193,13 +195,16 @@ function updateAudio() {
   const backdrop = atmosphere(active.book.id, scene)?.ambience;
   const music = catalog.find(item => item.id === active.book.id)?.music;
   const authored = scene.audio ?? [];
+  const step = run.dialogueStep ?? 0;
+  const spoken = readingContent(scene, active.book.mode === 'manual').lines[step];
+  const voice = spoken?.audio ? [{ src: spoken.audio, category: 'voces', frequency: 'entrada', key: `dialogue-${step}` }] : [];
   const layers = [[backdrop, 'ambiente'], [music, 'musica']].flatMap(([src, category]) =>
     src && !authored.some(clip => clip.category === category) ? [{ src, category, loop: true }] : []);
   if (active.book.mode === 'manual' && !authored.some(clip => clip.category === 'efectos')) {
     const event = readerEffect(scene);
     if (event) layers.push({ src: event.sound, category: 'efectos', frequency: 'entrada' });
   }
-  const audioScene = { ...scene, audio: [...authored, ...layers] };
+  const audioScene = { ...scene, audio: [...authored, ...layers, ...voice] };
   playScene({ scene: audioScene, run, settings, resolveMedia: path => layers.some(clip => clip.src === path) ? path : resolveMedia(path),
     onBlocked: () => {
       audioEnabled = false;
@@ -216,6 +221,30 @@ function updateAudio() {
 
 function readerEffect(scene) {
   return sceneEffect(scene) ?? (run.last?.automatic ? sceneEffect({ text: [run.last.label] }) : null);
+}
+
+function readAloud(text) {
+  if (!narrate({ text }, settings.volume.voces, () => notify('La voz del dispositivo se interrumpió.'))) {
+    notify('Para escuchar se necesita una voz local en español.');
+  }
+}
+
+function showConversation(indices, lines, scene, step) {
+  const visible = indices.filter(index => index <= step);
+  if (!visible.length) return null;
+  const messages = visible.map(index => {
+    const line = lines[index];
+    const portrait = resolveMedia(line.image ?? scene.character);
+    return element('li', { class: `chat-message${line.side === 'right' ? ' chat-right' : ''}` },
+      portrait ? cover(portrait, { class: 'chat-avatar' }) : element('span', { class: 'chat-avatar chat-avatar-generic', 'aria-hidden': 'true' }),
+      element('div', { class: 'chat-bubble' }, element('strong', {}, line.speaker), element('p', {}, line.text),
+        line.audio ? null : button('Escuchar mensaje', () => readAloud([line.text]), 'quiet chat-listen')));
+  });
+  return element('section', { class: 'conversation', 'aria-label': 'Conversación' },
+    element('ol', { class: 'chat-messages', 'aria-live': 'polite' }, messages),
+    indices.includes(step) ? button('Continuar', () => {
+      if (!changing) applyTurn({ ...run, dialogueStep: step + 1 }, true);
+    }, 'primary chat-continue') : null);
 }
 
 function renderReader(focus = false) {
@@ -237,21 +266,21 @@ function renderReader(focus = false) {
   const choiceList = (scene.choices ?? []).map((choice, index) => button([
     element('span', {}, choice.label), element('span', { 'aria-hidden': 'true' }, '↗')
   ], () => choose(index), 'choice', { disabled: !(choice.requires ?? []).every(item => run.inventory.includes(item)) }));
-  const lines = Array.isArray(scene.dialogue) ? scene.dialogue : scene.dialogue ? [scene.dialogue] : [];
+  const { parts, lines } = readingContent(scene, book.mode === 'manual');
+  const step = run.dialogueStep ?? 0;
+  const prose = parts.flatMap(part => part.text == null ? [] : [part.text]);
+  const next = rule?.routes ? element('div', { class: 'actions end reader-next' }, roll) : choiceList.length || roll ? element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList) : element('div', { class: 'actions end reader-next' }, button('Volver a la biblioteca', renderLibrary, 'primary'), button('Reiniciar partida', confirmRestart, 'quiet'));
   main.replaceChildren(element('div', { class: 'reader-layout' },
     element('div', { class: 'reader-top' }, button('← Biblioteca', renderLibrary, 'quiet'),
       element('div', { class: 'actions' }, button(audioEnabled ? 'Silenciar' : 'Activar sonido', toggleSound, 'quiet'),
         book.reference?.length ? button('Guía', showReference, 'quiet') : null, button('Ficha', showSheet, 'secondary'))),
     sceneArt, element('article', { class: 'reading' }, element('p', { class: 'eyebrow' }, book.title), title, last,
       run.last?.automatic ? element('p', { class: 'route-result' }, run.last.label) : null,
-      book.mode === 'manual' && scene.text.length ? element('div', { class: 'actions narration-tools' },
-        button('Escuchar escena', () => {
-          if (!narrate(scene, settings.volume.voces, () => notify('La voz del dispositivo se interrumpió.'))) notify('Para narrar la escena se necesita una voz local en español.');
-        }, 'quiet'), button('Detener lectura', stopNarration, 'quiet')) : null,
-      element('div', { class: 'story-text' }, scene.text.map(line => element('p', {}, line))),
+      book.mode === 'manual' && prose.length ? element('div', { class: 'actions narration-tools' },
+        button('Escuchar escena', () => readAloud(prose), 'quiet'), button('Detener lectura', stopNarration, 'quiet')) : null,
+      element('div', { class: 'story-text' }, parts.map(part => part.chat ? showConversation(part.chat, lines, scene, step) : element('p', {}, part.text))),
       (scene.gallery ?? []).map(path => cover(resolveMedia(path), { class: 'reference-art', loading: 'lazy' })),
-      lines.map(line => element('aside', { class: 'dialogue' }, cover(resolveMedia(line.image ?? scene.character)), element('div', {}, element('strong', {}, line.speaker), element('p', {}, line.text)))),
-      rule?.routes ? element('div', { class: 'actions end' }, roll) : choiceList.length || roll ? element('div', { class: 'choices', 'aria-label': 'Decisiones' }, roll, choiceList) : element('div', { class: 'actions end' }, button('Volver a la biblioteca', renderLibrary, 'primary'), button('Reiniciar partida', confirmRestart, 'quiet')))));
+      step >= lines.length ? next : null)));
   if (focus) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
 }
 

@@ -32,7 +32,7 @@ export function validateBook(book) {
 }
 
 export function newRun(book) {
-  return { scene: book.start, turn: 0, inventory: [], endurance: 20, gold: 0, notes: '', last: null, heard: [] };
+  return { scene: book.start, turn: 0, inventory: [], endurance: 20, gold: 0, notes: '', last: null, heard: [], dialogueStep: 0 };
 }
 
 export function validRun(book, run) {
@@ -41,6 +41,7 @@ export function validRun(book, run) {
     typeof run.notes === 'string' && Array.isArray(run.inventory) && run.inventory.every(item => typeof item === 'string') &&
     Array.isArray(run.heard) && run.heard.every(item => typeof item === 'string') &&
     (run.tableRoll == null || (Number.isInteger(run.tableRoll) && run.tableRoll >= 0 && run.tableRoll <= 9)) &&
+    (run.dialogueStep == null || (Number.isSafeInteger(run.dialogueStep) && run.dialogueStep >= 0)) &&
     (!run.last || (typeof run.last.label === 'string' && (run.last.roll === null || Number.isSafeInteger(run.last.roll)))));
 }
 
@@ -57,11 +58,12 @@ export function advance(book, run, index, random = Math.random) {
     endurance: Math.max(0, run.endurance + (outcome.endurance ?? 0)),
     gold: Math.max(0, run.gold + (outcome.gold ?? 0)),
     tableRoll: null,
+    dialogueStep: 0,
     last: { label: choice.label, roll: roll ?? run.tableRoll ?? null, success, from: run.scene }
   };
 }
 
 export function cueKey(scene, turn, clip, index) {
   if (clip.loop || clip.frequency === 'siempre') return null;
-  return `${scene}:${index}:${clip.frequency === 'partida' ? 'partida' : turn}`;
+  return `${scene}:${clip.key ?? index}:${clip.frequency === 'partida' ? 'partida' : turn}`;
 }

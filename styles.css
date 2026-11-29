@@ -76,9 +76,20 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .result { display: inline-block; margin-bottom: 10px; border-radius: 2rem; background: #3d2b2b; padding: 5px 10px; color: #f9baba; font-size: .78rem; }
 .result.success { background: #263832; color: #b7dfc4; }
 .route-result { padding: 10px 12px; margin-bottom: 10px; border-left: 2px solid var(--accent); color: var(--muted); background: var(--panel); }
-.dialogue { margin-top: 14px; display: flex; align-items: center; gap: 12px; padding: 10px 13px; border-left: 2px solid #ad8553; background: var(--panel); }
-.dialogue img { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; }
-.dialogue p { color: var(--muted); margin-top: 3px; }
+.conversation { margin-block: 18px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: #191b21; }
+.chat-messages { display: grid; gap: 11px; padding: 0; margin: 0; list-style: none; }
+.chat-message { display: flex; gap: 9px; align-items: end; }
+.chat-right { flex-direction: row-reverse; }
+.chat-avatar { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1px solid #5e5146; }
+.chat-avatar-generic { position: relative; overflow: hidden; background: #383438; }
+.chat-avatar-generic::before, .chat-avatar-generic::after { position: absolute; left: 50%; content: ''; transform: translateX(-50%); background: #a89b99; }
+.chat-avatar-generic::before { top: 9px; width: 11px; height: 11px; border-radius: 50%; }
+.chat-avatar-generic::after { top: 23px; width: 24px; height: 16px; border-radius: 14px 14px 6px 6px; }
+.chat-bubble { min-width: 0; max-width: calc(100% - 53px); padding: 9px 13px; background: #30323c; border-radius: 13px 13px 13px 3px; color: var(--ink); font: .99rem/1.45 system-ui, sans-serif; overflow-wrap: anywhere; }
+.chat-right .chat-bubble { background: #443b32; border-radius: 13px 13px 3px 13px; }
+.chat-bubble strong { display: block; color: var(--accent); font-size: .76rem; margin-bottom: 2px; }
+.chat-listen { margin-top: 4px; padding: 2px 0; min-height: 32px; font-size: .76rem; }
+.chat-continue { display: block; margin: 12px 0 0 auto; }
 .choices { display: grid; gap: 8px; margin-top: 20px; }
 .choice { display: flex; justify-content: space-between; gap: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--ink); text-align: left; min-height: 46px; padding: 12px 14px; }
 .choice:hover:not(:disabled) { border-color: var(--accent); }

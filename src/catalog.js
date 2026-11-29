@@ -19,19 +19,18 @@ export const catalog = [
 
 const wind = { src: 'media/wind.wav', category: 'ambiente', loop: true };
 const score = { src: 'media/score.wav', category: 'musica', loop: true };
-const conversation = scene => ({ src: `media/dialogo-${scene}.wav`, category: 'voces', frequency: 'entrada' });
 
 export const demo = {
   id: 'demo', title: 'El paso del viento', start: 'borde', original: true,
   scenes: {
     borde: {
       title: 'Al borde del barranco', image: 'media/hero.jpg', character: 'media/scout.jpg',
-      text: ['El viento levanta la bruma del barranco. Mara, una guía que conoce los pasos altos, asegura el extremo de la soga a un saliente. El otro extremo viene hacia ti, a la altura de la mano.', '«Espera a que ceda el viento», dice. «Al próximo balanceo, ya».'],
+      text: ['El viento levanta la bruma del barranco. Mara, una guía que conoce los pasos altos, asegura el extremo de la soga a un saliente. El otro extremo viene hacia ti, a la altura de la mano.'],
       dialogue: [
-        { speaker: 'Mara', text: 'Espera a que ceda el viento. Al próximo balanceo, ya.' },
-        { speaker: 'Viajero', text: 'Estoy listo. Sujeta bien el otro extremo.', image: 'media/traveler.jpg' }
+        { speaker: 'Mara', text: 'Espera a que ceda el viento. Al próximo balanceo, ya.', audio: 'media/dialogo-barranco-1.wav' },
+        { speaker: 'Viajero', text: 'Estoy listo. Sujeta bien el otro extremo.', image: 'media/traveler.jpg', side: 'right', audio: 'media/dialogo-barranco-2.wav' }
       ],
-      audio: [wind, score, conversation('barranco')],
+      audio: [wind, score],
       choices: [{ label: 'Intentar agarrar la soga', check: { sides: 10, threshold: 5, success: { to: 'sujeta', take: ['Soga de cáñamo'] }, failure: { to: 'pierdes', endurance: -2 } } }, { label: 'Buscar un camino por la ladera', to: 'sendero' }]
     },
     sujeta: {
@@ -55,10 +54,10 @@ export const demo = {
       title: 'Luz en el refugio', image: 'media/lantern.jpg', character: 'media/scout.jpg',
       text: ['La puerta se cierra y el viento queda del otro lado. Mara acerca el farol a la mesa. Afuera, la niebla vuelve a cubrir el paso.'],
       dialogue: [
-        { speaker: 'Mara', text: 'Siéntate. El camino puede esperar a que salga el sol.' },
-        { speaker: 'Viajero', text: 'Gracias, Mara. Por un momento pensé que no llegaría.', image: 'media/traveler.jpg' }
+        { speaker: 'Mara', text: 'Siéntate. El camino puede esperar a que salga el sol.', audio: 'media/dialogo-refugio-1.wav' },
+        { speaker: 'Viajero', text: 'Gracias, Mara. Por un momento pensé que no llegaría.', image: 'media/traveler.jpg', side: 'right', audio: 'media/dialogo-refugio-2.wav' }
       ],
-      audio: [score, conversation('refugio')], choices: []
+      audio: [score], choices: []
     }
   }
 };

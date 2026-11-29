@@ -32,7 +32,6 @@ function wrapPcm(pcm) {
 
 try {
   for (const [name, scene] of [['barranco', demo.scenes.borde], ['refugio', demo.scenes.refugio]]) {
-    const parts = [];
     for (const [index, line] of scene.dialogue.entries()) {
       const voice = line.speaker === 'Mara' ? 'Mia' : 'Andres';
       const file = join(folder, `${name}-${index}.pcm`);
@@ -40,10 +39,8 @@ try {
       await execute('aws', ['polly', 'synthesize-speech', '--profile', profile, '--region', region,
         '--engine', 'neural', '--voice-id', voice, '--output-format', 'pcm', '--sample-rate', String(rate),
         '--text', line.text, file, '--no-cli-pager']);
-      if (parts.length) parts.push(Buffer.alloc(Math.round(rate * 0.32) * 2));
-      parts.push(await readFile(file));
+      await writeFile(new URL(`dialogo-${name}-${index + 1}.wav`, target), wrapPcm(await readFile(file)));
     }
-    await writeFile(new URL(`dialogo-${name}.wav`, target), wrapPcm(Buffer.concat(parts)));
     console.log(`Diálogo grabado: ${name}`);
   }
 } finally {

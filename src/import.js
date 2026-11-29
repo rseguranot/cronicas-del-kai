@@ -194,7 +194,10 @@ function packageMedia(book, entries, root) {
     scene.character = attach(scene.character);
     scene.audio = (scene.audio ?? []).flatMap(clip => attach(clip.src) ? [clip] : []);
     const dialogue = Array.isArray(scene.dialogue) ? scene.dialogue : scene.dialogue ? [scene.dialogue] : [];
-    for (const line of dialogue) line.image = attach(line.image);
+    for (const line of dialogue) {
+      line.image = attach(line.image);
+      line.audio = attach(line.audio);
+    }
   }
   book.reference = Array.isArray(book.reference) ? book.reference.flatMap(entry => {
     if (!entry || typeof entry.title !== 'string' || !Array.isArray(entry.text) || !entry.text.every(line => typeof line === 'string')) return [];

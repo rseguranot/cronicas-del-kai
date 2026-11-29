@@ -5,6 +5,7 @@ import { advance, cueKey, newRun, validateBook } from '../src/engine.js';
 import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneEffect } from '../src/scene-effects.js';
+import { readingContent } from '../src/conversation.js';
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
   validateBook(demo);
@@ -59,4 +60,13 @@ test('las reglas con ajustes de ficha dejan la aplicación de las instrucciones 
   assert.equal(tableRule({ text: ['Baja por la escalera.'], choices }), null);
   assert.deepEqual(tableRule({ text: ['Escoge al azar un número.'], choices }), { routes: null });
   assert.match(sceneEffect({ text: ['Una ráfaga de viento mueve la tela.'] }).sound, /event-wind/);
+});
+
+test('el chat conserva el orden de las intervenciones y deja las descripciones como prosa', () => {
+  const description = 'En el muro se lee «herramientas».';
+  const content = readingContent({ text: [description, 'La guardia te dice:', '‘-Espera aquí’ —dice, mirando la puerta.', '—Yo puedo esperar.'] }, true);
+  assert.deepEqual(content.parts, [{ text: description }, { text: 'La guardia te dice:' }, { chat: [0] }, { text: 'dice, mirando la puerta.' }, { chat: [1] }]);
+  assert.deepEqual(content.lines.map(line => line.text), ['Espera aquí', 'Yo puedo esperar.']);
+  assert.equal(readingContent({ text: [description] }, true).lines.length, 0);
+  assert.equal(readingContent(demo.scenes.borde).lines[1].side, 'right');
 });
