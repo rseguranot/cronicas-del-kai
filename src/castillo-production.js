@@ -143,7 +143,7 @@ export function castilloProduction(section) {
     effect: quiet ? null : `${base}-effect.mp3`,
     dialogue: speeches.map((speaker, index) => ({
       speaker, portrait: `${directory}/${speaker === 'Tavig' ? 'mercenario' : speaker.toLowerCase()}-portrait.jpg`,
-      voice: `${base}-voz-${index + 1}.mp3`
+      voice: ['1', '95'].includes(section) ? `${base}-voz-${index + 1}.mp3` : null
     }))
   };
 }

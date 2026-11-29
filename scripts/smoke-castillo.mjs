@@ -449,7 +449,8 @@ try {
     for (const [index, speaker] of speakers.entries()) {
       const message = page.locator('.chat-message').nth(index);
       await message.getByText(speaker, { exact: true }).waitFor();
-      await message.getByRole('button', { name: 'Escuchar dramatización' }).waitFor();
+      await message.locator('.chat-avatar').evaluate(image => image.decode());
+      await message.getByRole('button', { name: 'Escuchar mensaje' }).waitFor();
       assert.equal(await page.locator('.choice').count(), 0);
       await page.locator('.chat-continue').click();
     }
