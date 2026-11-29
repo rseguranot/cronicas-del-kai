@@ -102,8 +102,12 @@ const kalteEncounters = {
 };
 
 const abismoEncounters = {
+  26: { names: ['Gusano de Piedra'], victories: ['321'], psychicImmune: true, unarmedPenalty: 4 },
+  36: { names: ['Dogo de Vassagonia'], victories: ['155', '277'], victoryDeadline: 3,
+    deadlineGoal: 'para salir antes de que llegue el resto de la jauría', unarmedPenalty: 4 },
   46: { names: ['Monstruo del Túnel'], victories: ['281'], unarmedPenalty: 4 },
   65: { names: ['Monstruos del túnel'], victories: ['298'], unarmedPenalty: 4 },
+  88: { names: ['Gusano de piedra'], victories: ['321'], psychicImmune: true, unarmedPenalty: 4 },
   89: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
   114: { names: ['Guerrero Bandido'], victories: ['295'], unarmedPenalty: 4 },
   133: { names: ['Patrulla de Bandidos'], victories: ['265'], escape: '307', damageDestination: '17', unarmedPenalty: 4 },
@@ -113,6 +117,7 @@ const abismoEncounters = {
   194: { names: ['Pulpo gigante'], victories: ['32'], rollForBreath: true, unarmedPenalty: 4 },
   196: { names: ['Guerrero Bandido'], victories: ['217'], unarmedPenalty: 4 },
   233: { names: ['Guerrero Bandido'], victories: ['312'], unarmedPenalty: 4 },
+  277: { names: ['Dogos de Vassagonia'], victories: ['155'], unarmedPenalty: 4 },
   284: { names: ['Guerrero Bandido'], victories: ['7'], escape: '89', unarmedPenalty: 4 },
   287: { names: ['Guerrero Bandido'], victories: ['75'], unarmedPenalty: 4 },
   299: { names: ['Jefe de los bandidos'], victories: ['121'], unarmedPenalty: 4 }

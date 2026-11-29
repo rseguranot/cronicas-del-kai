@@ -19,6 +19,22 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('El Dogo de Vassagonia abre el desenlace que corresponde a la duración del combate', () => {
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    36: { text: ['Dogo de Vassagonia: DESTREZA EN EL COMBATE 17 RESISTENCIA 25'],
+      choices: ['155', '277'].map(to => ({ to, label: 'Continuar' })) }
+  } };
+  const run = { scene: '36', turn: 1, endurance: 20, combatSkill: 17, inventory: ['Espada'], disciplines: [] };
+  const encounter = combatEncounter(book, run);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [9, 0]));
+  const first = resolveBookCombat(run, encounter, table);
+  const second = resolveBookCombat(first, encounter, table);
+  assert.equal(combatDestination(second, encounter), null);
+  assert.equal(combatDestination(resolveBookCombat(second, encounter, table), encounter), '155');
+  const delayed = { ...second, bookCombat: { ...second.bookCombat, round: 3 } };
+  assert.equal(combatDestination(resolveBookCombat(delayed, encounter, table), encounter), '277');
+});
+
 test('La metralla de la Intrépida descuenta la tirada y cuenta cero como diez', () => {
   const book = { id: 'ls-12', mode: 'manual', scenes: {
     180: { text: ['El 0 es igual a 10. Pierdes resistencia por las heridas causadas por la metralla.'],

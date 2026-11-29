@@ -260,7 +260,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             259, 263, 266, 269, 273, 278, 284, 287, 290, 292, 295, 298, 301, 306, 309, 312, 315, 322, 324, 328, 332, 339, 345,
             6, 15, 18, 21, 55, 82, 113, 134, 150, 161, 164, 226, 252, 264, 281, 288, 291, 297, 337, 349,
             27, 52, 68, 80, 91, 130, 187, 191, 254, 299, 101, 121, 156, 180, 200, 213, 248, 326, 331,
-            17, 41, 45, 61, 115, 133, 194, 212, 241, 265, 276, 307, 343];
+            17, 41, 45, 61, 115, 133, 194, 212, 241, 265, 276, 307, 343,
+            8, 26, 32, 36, 88, 136, 155, 189, 225, 240, 277, 304, 321];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -278,7 +279,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 564);
+        assert.equal(cachedResources.length, 616);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -364,6 +365,12 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await resumeAt(133, ['Espada']);
         await button('Tirar para el próximo asalto').waitFor();
         assert.equal(await scene(133).locator('.choice').count(), 1);
+        await resumeAt(88, ['Espada']);
+        await button('Tirar para el próximo asalto').waitFor();
+        assert.equal(await scene(88).locator('.choice').count(), 0);
+        await resumeAt(36, ['Espada']);
+        await page.getByText(/Vence en 3 asaltos o menos/u).waitFor();
+        await button('Tirar para el próximo asalto').waitFor();
         await resumeAt(68, ['Espada', '6 Comidas']);
         await scene(68).locator('.choice').filter({ hasText: /registrar.*cobertizo/iu }).click();
         await scene(213).waitFor();
@@ -766,6 +773,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await scene(166).waitFor();
         assert.equal(await scene(166).locator('.choice').count(), 0);
         await button('Perder 2 Comidas · unidad 1').click();
+        await page.locator('main:not([inert])').waitFor();
         await button('Perder Cuerda').click();
         await scene(166).locator('.choice').click();
         await scene(332).waitFor();
@@ -787,17 +795,19 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await scene(232).locator('.choice').click();
         await scene(219).waitFor();
         assert.deepEqual((await getRun(book.id)).inventory, ['Espada', 'Comida', 'Cuerda']);
-        await reopenOffline(book, 219);
         const quarlen = await getRun(book.id);
         await restoreOfflineRun(book, { ...quarlen, inventory: [...quarlen.inventory, 'Arco'] });
+        await readDialogue();
         await page.locator('.choice').click();
         await assertOriginalSceneMedia(book.id, 301);
         await readDialogue();
         await page.locator('.choice').click();
         await assertOriginalSceneMedia(book.id, 281);
         await restoreOfflineRun(book, { ...quarlen, combatSkill: 26 });
+        await readDialogue();
         await page.locator('.choice').click();
         await assertOriginalSceneMedia(book.id, 78);
+        await readDialogue();
         await page.getByText(/Roark baja a 11 de resistencia/u).waitFor();
         await page.evaluate(() => { Math.random = () => .99; });
         for (let round = 0; round < 8 && await scene(78).count(); round++) {
