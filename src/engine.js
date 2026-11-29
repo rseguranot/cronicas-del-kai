@@ -63,6 +63,7 @@ export function validRun(book, run) {
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
     (run.abismoInjuryTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoInjuryTurn) && run.abismoInjuryTurn <= run.turn)) &&
+    (run.abismoRestTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoRestTurn) && run.abismoRestTurn <= run.turn)) &&
     (run.startingItemRoll == null || (book.id === 'ls-1' && nonnegative(run.startingItemRoll) && run.startingItemRoll <= 9)) &&
     (run.adgana == null || ([1, 2].includes(run.adgana.doses) && nonnegative(run.adgana.turn) && run.adgana.turn <= run.turn &&
       (run.adgana.roll == null || (nonnegative(run.adgana.roll) && run.adgana.roll <= 9 && nonnegative(run.adgana.loss) && run.adgana.loss <= 4)))) &&
@@ -141,7 +142,7 @@ export function advance(book, run, index, random = Math.random) {
   const rewarded = collectSceneRewards(book, run);
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
-  const preserveDuplicates = isCastillo(book) || isJungla(book);
+  const preserveDuplicates = book.id === 'ls-4' || isCastillo(book) || isJungla(book);
   const drops = outcome.drop ?? [];
   const inventory = preserveDuplicates ? [...existing, ...additions.filter(item => !existing.includes(item))] :
     [...new Set([...existing, ...additions])].filter(item => !drops.includes(item));

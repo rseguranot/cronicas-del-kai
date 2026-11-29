@@ -65,7 +65,15 @@ const captions = {
   242: 'Un farol caído queda al pie de la carreta',
   263: 'Un callejón oscuro sale del pueblo hacia la arboleda',
   278: 'Un corte reciente marca la rueda del carromato',
-  292: 'El reflejo dorado alcanza el suelo junto a la carreta'
+  292: 'El reflejo dorado alcanza el suelo junto a la carreta',
+  16: 'La puerta de la taberna se abre a una ladera de helechos',
+  48: 'Un rastro de grava removida sigue por el ramal derecho',
+  145: 'Una cabaña de tablas se apoya en la pared de la caverna',
+  162: 'Dos bocas de túnel salen de la cámara de piedra',
+  192: 'La puerta casi cerrada deja pasar una franja de luz',
+  269: 'Las herramientas quedaron junto al fondo del túnel',
+  315: 'Un arroyo teñido de óxido pasa entre las vigas',
+  322: 'La luz de la antorcha revela las herramientas de la cabaña'
 };
 
 const speakers = {
@@ -104,9 +112,9 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '95', '120', '210', '239', '266'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '48', '95', '120', '162', '210', '239', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(section === '324' ? { effectAfterMeal: true } : {}),
-    ...(section === '242' ? { musicOnce: true } : {}),
+    ...(['192', '242'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null

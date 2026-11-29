@@ -649,6 +649,15 @@ const calderoFinds = {
   }
 };
 
+const mineTorches = Array.from({ length: 6 }, (_, index) => ({
+  id: `abismo:123:antorcha:${index + 1}`, label: 'Guardar una Antorcha · 1 espacio', item: 'Antorcha', slots: 1, duplicate: true,
+  ...(index ? { afterFind: `abismo:123:antorcha:${index}` } : {})
+}));
+
+export function abismoBackpackSlots(inventory) {
+  return backpackSlots(inventory) + inventory.filter(item => /^(?:pico|pala)$/iu.test(item.trim())).length;
+}
+
 const abismoFinds = {
   7: {
     matches: /recuperas un cuerno de combate/iu,
@@ -673,9 +682,23 @@ const abismoFinds = {
     items: [{ id: 'abismo:102:oro', gold: 12, automatic: true },
       { id: 'abismo:102:comidas', meals: 2, automatic: true }]
   },
+  123: {
+    matches: /seis antorchas y una caja de yescas/iu,
+    items: [...mineTorches,
+      { id: 'abismo:123:yescas', label: 'Guardar la Caja de Yescas · 1 espacio', item: 'Caja de Yescas', slots: 1, unique: true }]
+  },
   222: {
     matches: /si decides conservar la espada, an[oó]tala como arma/iu,
     items: [{ id: 'abismo:222:espada', label: 'Guardar la espada del capitán', item: 'Espada del capitán', weapon: true }]
+  },
+  269: {
+    matches: /coge una de las palas/iu,
+    items: [{ id: 'abismo:269:pala', label: 'Guardar una Pala · 2 espacios', item: 'Pala', slots: 2, duplicate: true }]
+  },
+  322: {
+    matches: /coger un pico o una pala/iu,
+    items: ['Pico', 'Pala'].map(item => ({ id: `abismo:322:${item.toLowerCase()}`, label: `Guardar ${item === 'Pico' ? 'un' : 'una'} ${item} · 2 espacios`,
+      item, slots: 2, duplicate: true, exclusive: 'abismo:322:herramienta' }))
   }
 };
 
@@ -690,7 +713,7 @@ function eligibleFinds(book, run) {
   if (scene.maxItems && scene.items.filter(item => run.collectedFinds?.includes(item.id)).length >= scene.maxItems) return [];
   const weapons = run.inventory.filter(item => isWeapon(item) &&
     (volume !== castilloFinds || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())));
-  const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) :
+  const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : volume === abismoFinds ? abismoBackpackSlots(run.inventory) :
     volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ? backpackSlots(run.inventory) : 0;
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,

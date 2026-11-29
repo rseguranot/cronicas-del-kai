@@ -21,7 +21,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, useJunglaRemedy } from './scene-finds.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, useJunglaRemedy } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
@@ -1221,7 +1221,7 @@ function showSheet() {
     const initial = values.get('initialEndurance');
     const updated = { ...run, endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       initialEndurance: initial ? Number(initial) : run.initialEndurance,
-      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: ['ls-7', 'ls-8'].includes(book.id) ? listTerms('inventory') : terms('inventory') };
+      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: ['ls-4', 'ls-7', 'ls-8'].includes(book.id) ? listTerms('inventory') : terms('inventory') };
     const next = run.initialEndurance == null && updated.initialEndurance != null && sceneRestoresEndurance(book, run.scene) ? applySceneEntry(book, updated) : updated;
     if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }
@@ -1237,6 +1237,7 @@ function showSheet() {
       button('Exportar partida', exportRun, 'quiet')));
   showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
+    book.id === 'ls-4' && !run.backpackLost ? element('p', {}, `Mochila · ${abismoBackpackSlots(run.inventory)} de 8 espacios`) : null,
     book.id === 'ls-8' && run.junglaMoons ? element('p', {}, 'Cambio suelto · ' + run.junglaMoons + (run.junglaMoons === 1 ? ' luna' : ' lunas')) : null,
     book.id === 'ls-8' && run.junglaInfected ? element('p', {}, 'Herida infectada por korovax') : null,
     run.junglaBurnLoss != null ? element('p', {}, `Quemaduras · −${run.junglaBurnLoss} de destreza en combate`) : null,
