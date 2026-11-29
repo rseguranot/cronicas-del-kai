@@ -218,6 +218,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await bookOptions.getByText('Disponible sin conexión', { exact: true }).waitFor();
         await button('Continuar', bookOptions).click();
       } else {
+        await page.locator('#library').click();
         await button(`Opciones de ${book.title}`).click();
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
