@@ -125,11 +125,14 @@ export function sceneForRun(book, run) {
 }
 
 const injuries = {
+  76: { loss: 2, text: /la gema desprende un intenso calor y te quema la mano\. pierdes 2 puntos de resistencia/iu },
   144: { loss: 2, text: /caballo desbocado.*pierdes 2 puntos de resistencia/iu },
   146: { loss: 3, text: /derriba del caballo una flecha.*pierdes 3 puntos de resistencia/iu },
   158: { loss: 6, text: /rayo relampagueante.*pierdes 6 puntos de resistencia/iu },
   166: { loss: 4, text: /después de ella pierdes 4 puntos de resistencia/iu },
-  203: { loss: 10, text: /pierdes 10 puntos de resistencia\..*mago.*explosivo/iu }
+  203: { loss: 10, text: /pierdes 10 puntos de resistencia\..*mago.*explosivo/iu },
+  236: { loss: 6, text: /pierdes 6 puntos de resistencia y tu inicial destreza en el combate queda reducida en 1 punto/iu },
+  304: { loss: 2, text: /la gema despide un calor incre[ií]ble y te quema la mano\. pierdes 2 puntos de resistencia/iu }
 };
 
 export function sceneInjury(book, id) {
@@ -157,6 +160,13 @@ export function applySceneEntry(book, run) {
   }
   const loss = sceneInjury(book, scene);
   const next = loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
+  if ((scene === '76' || scene === '304') && loss && !next.inventory.some(item => /^gema vordak$/iu.test(item.trim()))) {
+    return { ...next, inventory: [...next.inventory, 'Gema Vordak'] };
+  }
+  if (scene === '236' && loss) {
+    return { ...next, combatSkill: next.combatSkill == null ? next.combatSkill : Math.max(0, next.combatSkill - 1),
+      inventory: next.inventory.filter(item => !/^gema vordak$/iu.test(item.trim())) };
+  }
   if (scene === '205' && sectionContains(book, scene, /su jefe recoge el equipo que t[uú] has echado a un lado/iu)) {
     return withoutEquipment(next);
   }

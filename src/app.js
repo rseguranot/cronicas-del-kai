@@ -8,7 +8,7 @@ import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
-import { combatEncounter, combatStatus, resolveBookCombat, torchLit } from './book-combat.js';
+import { combatDestination, combatEncounter, combatStatus, resolveBookCombat, torchLit } from './book-combat.js';
 import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
@@ -361,11 +361,13 @@ function performCombatRound(encounter, escapeIndex = null) {
   if (escapeIndex != null && round.endurance > 0) {
     next = advance(active.book, round, escapeIndex);
     next.last = { ...next.last, roll: value, combatEffect: received ? 'damage' : 'dodge' };
-  } else if (received && encounter.damageDestination) {
-    const choices = sceneForRun(active.book, round).choices;
-    const destination = choices.findIndex(choice => choice.to === encounter.damageDestination);
-    next = advance(active.book, round, destination);
-    next.last = { ...next.last, roll: value, combatEffect: 'damage' };
+  } else {
+    const forced = combatDestination(round, encounter);
+    if (forced) {
+      const destination = sceneForRun(active.book, round).choices.findIndex(choice => choice.to === forced);
+      next = advance(active.book, round, destination);
+      if (next !== round) next.last = { ...next.last, roll: value, ...(received ? { combatEffect: 'damage' } : {}) };
+    }
   }
   return applyTurn(next, { dice: { value, sides: 10 } });
 }

@@ -9,6 +9,7 @@ const encounters = {
   220: { names: ['Guardaespaldas'], victories: ['24'], escape: '234' },
   227: { names: ['Víbora de los pantanos'], victories: ['348'], damageDestination: '271' },
   229: { names: ['Kraan'], victories: ['267', '125'], skillPenalty: 1 },
+  231: { names: ['Salteador'], victories: ['94'], escape: '7', escapeAfter: 2, limitDestination: '203', roundLimit: 4 },
   253: { names: ['Lobo fatídico 1', 'Lobo fatídico 2', 'Lobo fatídico 3', 'Lobo fatídico 4'], victories: ['278'] }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
@@ -24,6 +25,7 @@ export function combatEncounter(book, run) {
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
       !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||
       (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination && /pierdes puntos de resistencia/iu.test(choice.label))) ||
+      (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos a[uú]n sigues combatiendo/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
   return { ...encounter, enemies };
 }
@@ -43,6 +45,13 @@ export function combatStatus(run, encounter) {
     round, last: saved?.last, won: !enemy,
     canEscape: Boolean(run.endurance > 0 && enemy && encounter.escape && (encounter.escapeAfter == null || round === encounter.escapeAfter))
   };
+}
+
+export function combatDestination(round, encounter) {
+  const state = combatStatus(round, encounter);
+  if (encounter.damageDestination && state.last?.received) return encounter.damageDestination;
+  if (encounter.limitDestination && round.endurance > 0 && !state.won && state.round >= encounter.roundLimit) return encounter.limitDestination;
+  return null;
 }
 
 export function resolveBookCombat(run, encounter, table, { escape = false, random = Math.random } = {}) {

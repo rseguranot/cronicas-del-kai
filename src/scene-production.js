@@ -228,13 +228,27 @@ const pilot = [
   'Una víbora asoma junto a una bota en el pantano',
   'La maleza cubre el sendero hacia el este',
   'Una sombra de alas se alza entre el polvo del camino',
-  'Varias barcazas forman un puente vigilado en el río'
+  'Varias barcazas forman un puente vigilado en el río',
+  'Un biombo de bambú cae junto al mostrador del herbolario',
+  'El jefe de los salteadores extiende la mano en el camino',
+  'Un caballo se tranquiliza entre los árboles, cerca de la cabaña',
+  'Un carruaje se pierde en la curva del camino visto desde el suelo',
+  'Un poste derribado junto a un cruce en el sendero',
+  'Una gema se rompe en un destello rojo sobre el sarcófago',
+  'Una capa y varias ramas ocultan un hueco en la ladera',
+  'Las cenizas aún humean entre las ruinas junto al bosque',
+  'Una silueta alada se aleja sobre las copas del claro',
+  'El sendero gira al este entre unas colinas cubiertas de bosque',
+  'Un destello corta el aire entre los pilares de las ruinas',
+  'Un sarcófago abierto contiene una corona y un tesoro erosionado',
+  'Un sendero oculto aparece al pie de una pendiente entre raíces',
+  'La luz de la superficie se filtra por un hueco entre las rocas',
+  'Ondas y salpicaduras frente a una orilla cubierta de raíces'
 ];
 const branches = {
-  234: 'Un carruaje se pierde en la curva del camino visto desde el suelo',
-  245: 'Ondas y salpicaduras frente a una orilla cubierta de raíces',
   253: 'Cuatro lobos acechan entre la niebla de un claro',
   258: 'Una cuerda abandonada en la espesura junto al camino',
+  265: 'La patrulla se aleja entre los árboles vista desde el escondite',
   271: 'Una mano alcanza una raíz en el agua fangosa del pantano',
   274: 'Una raíz al descubierto y un bastón roto en un camino polvoriento',
   277: 'Una mochila junto a un bastón partido al pie de la pendiente',
@@ -252,12 +266,12 @@ const branches = {
   348: 'Una víbora roja yace en el barro junto a terreno firme',
   350: 'El Rey recibe al viajero junto a un mapa de la región'
 };
-const speakers = { 82: 'Príncipe', 88: 'Soldado', 155: 'Refugiado', 212: 'Médico', 350: 'Rey' };
+const speakers = { 82: 'Príncipe', 88: 'Soldado', 155: 'Refugiado', 212: 'Médico', 232: 'Jefe de los salteadores', 350: 'Rey' };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
   '189', '190', '195', '198', '199', '201', '204', '206', '208', '211', '214', '215',
-  '216', '217', '222', '224', '228', '331', '346', '348', '350']);
+  '216', '217', '222', '224', '228', '232', '240', '244', '331', '346', '348', '350']);
 
 const trialArt = {
   158: { esquiva: 'Un rayo se estrella contra la pared de la escalera', impacto: 'Un fogonazo azul envuelve al viajero en la escalera' },

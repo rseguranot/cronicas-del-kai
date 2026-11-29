@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 216 + index), 212, 234, 271, 277, 338, 348, 350];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 231 + index), 212, 265, 271, 277, 338, 348, 350];
 const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
   ...['mochila', 'herida'].map(outcome => sceneProduction('ls-1', '188', outcome)),
   sceneProduction('ls-1', '170', 'antorcha')];
@@ -515,6 +515,47 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await setCombatStats(33);
     await combat.getByText('Visibilidad reducida · −1 de destreza en combate').waitFor();
     assert.equal(await page.locator('.choice').count(), 0);
+
+    await resumeScene(231);
+    await setCombatStats(13);
+    await page.evaluate(() => { Math.random = () => .2; });
+    const escape = page.locator('.choice').filter({ hasText: /puerta delantera/iu });
+    assert.equal(await escape.count(), 0);
+    await nextRound.click();
+    await combat.getByText(/^Asalto 1 ·/u).waitFor();
+    assert.equal(await escape.count(), 0);
+    await nextRound.click();
+    await escape.waitFor();
+    await nextRound.click();
+    await combat.getByText(/^Asalto 3 ·/u).waitFor();
+    assert.equal(await escape.count(), 0);
+    await nextRound.click();
+    await page.locator('[data-scene="203"]').waitFor();
+    await page.getByText('Tu resistencia llegó a cero.', { exact: true }).waitFor();
+
+    await resumeScene(123);
+    await setCombatStats(13, 'Hacha');
+    await page.locator('.choice').filter({ hasText: /tomar la gema/iu }).click();
+    await page.locator('[data-scene="304"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '18');
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Hacha, Gema Vordak');
+    await button('Cerrar').click();
+    await resumeScene(9);
+    await page.locator('.choice').filter({ hasText: /gema vordak/iu }).click();
+    await page.locator('[data-scene="236"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '12');
+    assert.equal(await page.getByLabel('Destreza de combate', { exact: true }).inputValue(), '12');
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Hacha');
+    await button('Cerrar').click();
+
+    await resumeScene(232);
+    await page.getByText('Jefe de los salteadores', { exact: true }).waitFor();
+    await button('Escuchar dramatización').click();
+    await page.waitForFunction(() => window.kaiPlayed.includes('/media/scenes/ls-1/232-voz-1.mp3'));
+    await page.locator('.chat-continue').click();
+    await page.locator('.choice').first().waitFor();
 
     await resumeScene(208);
     await setCombatStats(32);
