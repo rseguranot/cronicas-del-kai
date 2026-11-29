@@ -1,6 +1,8 @@
 import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.js';
+import { applyJunglaEntry, isJungla, junglaScene } from './jungla-rules.js';
+import { applyCalderoEntry, calderoScene, isCaldero } from './caldero-rules.js';
 import { catalog } from './catalog.js';
 import { addMeals, hasMeal } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
@@ -120,6 +122,8 @@ const fuegoChanceActions = {
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
   if (isCastillo(book)) return castilloScene(book, run, scene);
+  if (isJungla(book)) return junglaScene(book, run, scene);
+  if (isCaldero(book)) return calderoScene(run, scene);
   if (isKalte(book) && run.scene === '3' && sectionContains(book, '3', /descubres una llave de plata/iu)) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '280' ?
       { ...choice, label: 'Guardar la Llave de Plata', take: ['Llave de Plata'] } : choice) };
@@ -711,12 +715,9 @@ function withoutEquipment(run) {
 
 export function applySceneEntry(book, run) {
   if (isCastillo(book)) return applyCastilloEntry(book, run);
+  if (isJungla(book)) return applyJunglaEntry(book, run);
+  if (isCaldero(book)) return applyCalderoEntry(book, run);
   const { scene } = run;
-  if (book.id === 'ls-8' && book.mode === 'manual' && scene === '1' &&
-      sectionContains(book, scene, /anota este pase.*como objeto especial/iu) &&
-      !run.inventory.some(item => /^pase$/iu.test(item.trim()))) {
-    return { ...run, inventory: [...run.inventory, 'Pase'] };
-  }
   if (isKalte(book)) {
     if (scene === '299' && sectionContains(book, scene, altarDischarge) && !kalteDeflectsAltar(book, run)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2) };

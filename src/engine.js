@@ -1,3 +1,4 @@
+import { calderoInvitation } from './caldero-rules.js';
 import { soakedPackOptions } from './castillo-rules.js';
 import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, sceneForRun } from './scene-rules.js';
@@ -101,7 +102,7 @@ export function validRun(book, run) {
 }
 
 export function advance(book, run, index, random = Math.random) {
-  if (brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length) return run;
+  if (brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || calderoInvitation(book, run)) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];

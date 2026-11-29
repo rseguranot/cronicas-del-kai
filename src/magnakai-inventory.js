@@ -1,0 +1,92 @@
+import { mealCount, removeMealUnits } from './scene-meals.js';
+
+const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|arco)\b/iu;
+const arrows = /^(?:(\d+)\s+)?flechas?$/iu;
+const petards = /^(?:(\d+)\s+)?petardos?$/iu;
+const bottles = /^(?:(\d+)\s+)?jarritas? de boza$/iu;
+const special = /^(?:carcaj|pase|invitaci[oó]n|llave m[aá]gica|llave de oro|sello de hammerdal|sommerswerd|espada del sol|espada de sommer|escudo|cota de mallas?|casco|yelmo(?: de plata)?|colgante de la estrella de cristal|esfera de fuego(?: de kalte)?|piedra centelleante|disco azul de piedra|tri[aá]ngulo azul de piedra|brazalete de oro|efigie de piedra)$/iu;
+
+export function isWeapon(item) {
+  return weapon.test(item.trim());
+}
+
+const carries = (inventory, pattern) => inventory.some(item => pattern.test(item.trim()));
+const quantity = match => Number(match[1] ?? 1);
+
+function arrowsInQuiver(inventory) {
+  const counts = inventory.flatMap(item => {
+    const match = arrows.exec(item.trim());
+    return match ? [quantity(match)] : [];
+  });
+  // Older sheets recorded the quiver without listing its six starting arrows.
+  return counts.length ? counts.reduce((total, count) => total + count, 0) : 6;
+}
+
+export function startingArrows(inventory) {
+  return carries(inventory, /^carcaj$/iu) ? [...inventory, '6 Flechas'] : inventory;
+}
+
+export function bowReady(run) {
+  return carries(run.inventory, /^arco$/iu) && carries(run.inventory, /^carcaj$/iu) && arrowsInQuiver(run.inventory) > 0;
+}
+
+export function bowMasteryBonus(run) {
+  return run.disciplines?.some(discipline => /^maestr[ií]a en el manejo de armas$/iu.test(discipline.trim())) &&
+    run.magnakaiMasteries?.includes('Arco') ? 3 : 0;
+}
+
+export function spendArrow(run) {
+  if (!bowReady(run)) return run;
+  const remaining = arrowsInQuiver(run.inventory) - 1;
+  return { ...run, inventory: [...run.inventory.filter(item => !arrows.test(item.trim())), remaining === 1 ? '1 Flecha' : remaining + ' Flechas'] };
+}
+
+export function specialObjects(inventory) {
+  return inventory.flatMap((item, index) => {
+    const stack = petards.exec(item.trim());
+    if (stack) return quantity(stack) ? [{ item, index, count: quantity(stack) }] : [];
+    return special.test(item.trim()) ? [{ item, index, count: 1 }] : [];
+  });
+}
+
+export function removeSpecialObject(inventory, index) {
+  return inventory.flatMap((item, position) => {
+    if (position !== index) return [item];
+    const stack = petards.exec(item.trim());
+    const remaining = stack ? quantity(stack) - 1 : 0;
+    return remaining > 0 ? [remaining === 1 ? '1 Petardo' : remaining + ' Petardos'] : [];
+  });
+}
+
+function backpackCount(item) {
+  const label = item.trim();
+  if (isWeapon(label) || special.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b/iu.test(label)) return 0;
+  const stack = bottles.exec(label);
+  return stack ? quantity(stack) : mealCount(label) || 1;
+}
+
+export function backpackSlots(inventory) {
+  return inventory.reduce((total, item) => total + backpackCount(item), 0);
+}
+
+function bozaLabel(count) {
+  return count === 1 ? 'Jarrita de Boza' : count + ' Jarritas de Boza';
+}
+
+export function addBoza(inventory) {
+  const index = inventory.findIndex(item => bottles.test(item.trim()));
+  return index === -1 ? [...inventory, bozaLabel(1)] : inventory.map((item, position) =>
+    position === index ? bozaLabel(quantity(bottles.exec(item.trim())) + 1) : item);
+}
+
+export function loseBackpackPositions(inventory, positions) {
+  let slot = 1;
+  return inventory.flatMap(item => {
+    const count = backpackCount(item);
+    const lost = positions.filter(position => position >= slot && position < slot + count).length;
+    slot += count;
+    if (!lost) return [item];
+    if (lost === count) return [];
+    return [mealCount(item) ? removeMealUnits(item, lost) : bozaLabel(count - lost)];
+  });
+}

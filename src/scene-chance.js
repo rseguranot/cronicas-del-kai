@@ -1,5 +1,7 @@
 import { advance } from './engine.js';
-import { castilloBowBonus, castilloBowReady, castilloBowShot, spendCastilloArrow } from './castillo-rules.js';
+import { castilloBowShot } from './castillo-rules.js';
+import { junglaBrewCheck } from './jungla-rules.js';
+import { bowMasteryBonus, bowReady, spendArrow } from './magnakai-inventory.js';
 import { swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
 
@@ -137,9 +139,14 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu.test(text))) {
     return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
   }
-  if (castilloBowShot(book, run.scene) && castilloBowReady(run)) {
-    const bonus = castilloBowBonus(run);
+  if (castilloBowShot(book, run.scene) && bowReady(run)) {
+    const bonus = bowMasteryBonus(run);
     return { kind: 'castillo-bow', buttons: [{ bonus, label: bonus ? 'Disparar con Maestría en el Arco · +3' : 'Disparar una flecha' }] };
+  }
+  if (junglaBrewCheck(book, run.scene)) {
+    const bonus = (run.disciplines?.length ?? 0) >= 4 ? 3 : 0;
+    return { kind: 'jungla-brew', buttons: [{ bonus, label: bonus ? 'Probar la Bor Brew como Primado · +3' : 'Probar la Bor Brew' }],
+      check: { threshold: 6, outcomes: ['La Bor Brew te hace perder el equilibrio', 'Resistes la Bor Brew'] } };
   }
   const check = book.id === 'ls-3' ? kalteChecks[run.scene] : null;
   if (check && choices.map(choice => choice.to).join(',') === check.targets && scene.text.some(text => check.edition.test(text))) {
@@ -185,7 +192,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (rule.kind === 'kalte-check') {
+  if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew') {
     const result = raw + bonus;
     const outcome = Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
@@ -200,7 +207,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const success = result >= 7;
     const next = advance(book, run, Number(success));
     if (next === run) return null;
-    return { run: { ...spendCastilloArrow(next), last: { ...next.last, automatic: true, roll: result, success,
+    return { run: { ...spendArrow(next), last: { ...next.last, automatic: true, roll: result, success,
       label: success ? 'La flecha alcanza la esfera' : 'La esfera esquiva la flecha' } }, raw };
   }
   if (rule.kind === 'samor') {

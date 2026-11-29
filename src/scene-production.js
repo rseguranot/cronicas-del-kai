@@ -794,8 +794,10 @@ export function sceneProduction(bookId, section, outcome = null) {
     const directory = `media/scenes/${bookId}`;
     const base = `${directory}/${section}`;
     return {
-      image: `${base}.jpg`, description: arrival.description,
-      ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: `${base}-effect.mp3`,
+      image: `${base}.jpg`, description: arrival.description, quiet: arrival.quiet ?? false,
+      ambient: arrival.quiet ? null : `${base}-ambient.mp3`,
+      music: arrival.quiet ? null : `${base}-music.mp3`,
+      effect: arrival.quiet ? null : `${base}-effect.mp3`,
       dialogue: (arrival.speakers ?? []).map(([speaker, portrait], index) => ({
         speaker, portrait: `${directory}/${portrait}-portrait.jpg`, voice: `${base}-voz-${index + 1}.mp3`
       }))

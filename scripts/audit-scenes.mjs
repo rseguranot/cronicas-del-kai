@@ -111,11 +111,11 @@ try {
         return {
           section: id, setting: profile.setting,
           visual: { kind: scene.image ? 'edition' : profile.effect ? 'context' : 'setting', editionIllustrations: illustrationCount, fallback: profile.image, composition },
-          sound: { quiet: profile.quiet && !production, ambient: production?.ambient ?? profile.ambient,
+          sound: { quiet: production?.quiet || (profile.quiet && !production), ambient: production?.ambient ?? profile.ambient,
             music: production?.music ?? profile.music, primary: production ? production.effect : profile.effect,
             secondary: production ? null : profile.secondary, signals: profile.signals },
           production: { image: production?.image ?? null, ambience: production?.ambient ?? null, music: production?.music ?? null, effect: production?.effect ?? null,
-            effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null, variants, equipmentImage },
+            effectRequired, effectDecision: production ? (production.quiet ? 'silence' : effectRequired ? 'original' : 'ambient-only') : null, variants, equipmentImage },
           dialogue: { turns: dialogue, reported, portraits, recordings, voice: dialogue ? 'local-device' : null },
           navigation: { kind: navigation, targets, reachableByLinks: reachedByLinks.has(id), reachableByReaderRoutes: reachedByReader.has(id),
             roll: variants.length ? 'automatic-inline' :

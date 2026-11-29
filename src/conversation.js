@@ -1,5 +1,5 @@
-const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vocifera|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|anuncia|anunció|interrumpe|interrumpió)\b/iu;
-const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras|comentas)\b/iu;
+const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vocifera|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
+const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras|comentas|sugieres|interrumpes)\b/iu;
 
 export function mentionsSpeech(scene) {
   return scene.text.some(text => speechAbbreviation.test(text) || /\b(?:te explic[aó]|te cuent[aó]|te adviert[eió]|te inform[aó]|te orden[aó]|le dices|le preguntas|le respondes|le cuentas)\b/iu.test(text));

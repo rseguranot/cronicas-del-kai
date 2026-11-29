@@ -1,4 +1,4 @@
-import { isWeapon } from './scene-finds.js';
+import { bowReady, isWeapon } from './magnakai-inventory.js';
 import { mealCount } from './scene-meals.js';
 
 const initialKey = 'Llave mágica';
@@ -10,7 +10,6 @@ const hasDiscipline = (run, discipline) => run.disciplines?.some(name => name.lo
 const backpackObjects = inventory => inventory.flatMap((item, index) =>
   !mealCount(item) && !isWeapon(item) && !wornOrSpecial.test(item.trim()) ? [{ item, index }] : []);
 
-const arrowCount = /^(?:(\d+)\s+)?flechas?$/iu;
 const injuries = {
   104: { loss: 3, text: /3 puntos de resistencia debido al efecto de la abrasadora arena/iu, protects: 'Concentración' },
   108: { loss: 5, text: /debido a la falta de ox[ií]geno, pierdes 5 puntos de resistencia/iu },
@@ -23,29 +22,6 @@ export function castilloBowShot(book, id) {
   const scene = book.scenes[id];
   return isCastillo(book) && id === '225' && scene?.choices?.map(choice => choice.to).join(',') === '196,112' &&
     scene.text.some(line => /maestr[ií]a en el manejo del arco, suma 3/iu.test(line));
-}
-
-function arrowsInQuiver(inventory) {
-  const counts = inventory.flatMap(item => {
-    const match = arrowCount.exec(item.trim());
-    return match ? [Number(match[1] ?? 1)] : [];
-  });
-  // Older sheets recorded the quiver without listing its six starting arrows.
-  return counts.length ? counts.reduce((total, count) => total + count, 0) : 6;
-}
-
-export function castilloBowReady(run) {
-  return carries(run.inventory, /^arco$/iu) && carries(run.inventory, /^carcaj$/iu) && arrowsInQuiver(run.inventory) > 0;
-}
-
-export function castilloBowBonus(run) {
-  return hasDiscipline(run, 'Maestría en el Manejo de Armas') && run.magnakaiMasteries?.includes('Arco') ? 3 : 0;
-}
-
-export function spendCastilloArrow(run) {
-  if (!castilloBowReady(run)) return run;
-  const arrows = arrowsInQuiver(run.inventory) - 1;
-  return { ...run, inventory: [...run.inventory.filter(item => !arrowCount.test(item.trim())), arrows === 1 ? '1 Flecha' : arrows + ' Flechas'] };
 }
 
 export const castilloEncounters = {
@@ -69,11 +45,11 @@ export function castilloScene(book, run, scene) {
       [{ to: '277', label: 'Adentrarte en la oscuridad' }] };
   }
   if (['104', '177'].includes(run.scene) && scene.choices.some(choice => choice.to === '225')) {
-    return { ...scene, choices: scene.choices.filter(choice => choice.to !== '225' || castilloBowReady(run)) };
+    return { ...scene, choices: scene.choices.filter(choice => choice.to !== '225' || bowReady(run)) };
   }
   if (castilloBowShot(book, run.scene)) {
     return { ...scene, text: scene.text.filter(line => !/^elige al azar/iu.test(line)),
-      choices: castilloBowReady(run) ? scene.choices : [{ to: '16', label: 'Refugiarte en la fisura' }] };
+      choices: bowReady(run) ? scene.choices : [{ to: '16', label: 'Refugiarte en la fisura' }] };
   }
   if (run.scene === '265' && scene.choices.map(choice => choice.to).join(',') === '190,121') {
     return { ...scene, choices: [
@@ -118,10 +94,6 @@ export function soakedPackOptions(book, run) {
 export function discardSoakedObject(book, run, index) {
   if (!soakedPackOptions(book, run).some(option => option.index === index)) return run;
   return { ...run, inventory: run.inventory.filter((_, position) => position !== index), soakedPackLosses: run.soakedPackLosses - 1 };
-}
-
-export function castilloStartingArrows(inventory) {
-  return carries(inventory, /^carcaj$/iu) ? [...inventory, '6 Flechas'] : inventory;
 }
 
 export function castilloCombatSkill(run, encounter) {

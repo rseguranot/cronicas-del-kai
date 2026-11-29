@@ -13,6 +13,7 @@ import { combatDestination, combatEncounter, combatStatus, drinkCombatAlether, r
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll } from '../src/scene-chance.js';
+import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
 test('el chat conserva el nombre compuesto cuando el narrador se intercala en el diálogo', () => {
   const scene = { text: ['-Sígueme -dice Loi-Kymar-. Conozco la salida.',
@@ -33,6 +34,83 @@ test('el chat separa una orden tras dos puntos y conserva el turno del jugador',
   assert.deepEqual(lines.map(({ text }) => text), ['¡Esperad en el muelle!', 'Seguiremos al amanecer', 'Si escampa']);
   assert.equal(lines[1].speaker, 'Tú');
   assert.equal(lines[1].side, 'right');
+});
+
+
+test('La Jungla conserva dos tragos de Larnuma y cobra la ronda del posadero al iniciar la compra', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '188', scenes: {
+    188: { text: [], choices: [{ to: '145', label: 'Comprar comida' }, { to: '232', label: 'Secarse' }, { to: '26', label: 'Hablar' }] },
+    228: { text: ['Hay licor suficiente para dos tragos.'], choices: [] }
+  } };
+  const reader = { ...newRun(book), gold: 7, initialEndurance: 24, endurance: 19 };
+  assert.equal(advance(book, reader, 0).gold, 3);
+  assert.equal(advance(book, { ...reader, gold: 3 }, 0).scene, '188');
+
+  const offer = { ...reader, scene: '228' };
+  const collected = collectFind(book, offer, 'jungla:228:larnuma');
+  assert.deepEqual(collected.inventory, ['Licor de Larnuma · 2 tragos']);
+  const dose = drinkHealingPotion(book, collected);
+  assert.equal(dose.endurance, 22);
+  assert.deepEqual(dose.inventory, ['Licor de Larnuma · 1 trago']);
+  const last = drinkHealingPotion(book, dose);
+  assert.equal(last.endurance, 24);
+  assert.deepEqual(last.inventory, []);
+});
+
+test('La Jungla aplica el rango de Primado al probar la Bor Brew', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '284', scenes: {
+    284: { text: ['Si has alcanzado el rango de Primado, suma 3.'], choices: [
+      { to: '302', label: 'La cerveza te marea' }, { to: '119', label: 'Resistes la cerveza' }
+    ] },
+    302: { text: [], choices: [] },
+    119: { text: [], choices: [] }
+  } };
+  const reader = { ...newRun(book), disciplines: ['Invisibilidad', 'Medicina', 'Concentración'] };
+  assert.equal(resolveScriptedRoll(book, reader, 0, () => .39).run.scene, '302');
+  const primado = { ...reader, disciplines: [...reader.disciplines, 'Adivinación'] };
+  const success = resolveScriptedRoll(book, primado, 3, () => .39).run;
+  assert.equal(success.scene, '119');
+  assert.equal(success.last.roll, 6);
+});
+
+test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {
+  const book = { id: 'ls-9', mode: 'manual', start: '331', scenes: {
+    331: { text: ['Podrás adquirir dos comidas o una Jarrita de Boza.'], choices: [] },
+    235: { text: ['Te roban los artículos que figuraban en tercer y cuarto lugar en la mochila.'], choices: [] },
+    252: { text: ['Has de tomar una comida o perder 3 puntos de RESISTENCIA.'], choices: [] }
+  } };
+  const run = { ...newRun(book), gold: 7,
+    inventory: ['Mapa de Anari', 'Arco', 'Carcaj', '6 Flechas', 'Cuerda', 'Linterna', '3 Raciones especiales', 'Poción de Laumspur'] };
+  const boza = collectFind(book, run, 'caldero:331:boza');
+  assert.equal(boza.gold, 6);
+  assert.ok(boza.inventory.includes('Jarrita de Boza'));
+  assert.equal(collectFind(book, boza, 'caldero:331:raciones'), boza);
+  const theft = applySceneEntry(book, { ...boza, scene: '235' });
+  assert.deepEqual(theft.inventory, ['Mapa de Anari', 'Arco', 'Carcaj', '6 Flechas', 'Cuerda', 'Linterna',
+    'Ración especial', 'Poción de Laumspur', 'Jarrita de Boza']);
+  const hungry = { ...theft, scene: '252' };
+  assert.ok(!takeMeal(book, hungry, 'ration').inventory.includes('Ración especial'));
+  const hunter = { ...hungry, disciplines: ['Arte de Cazar'] };
+  assert.deepEqual(takeMeal(book, hunter, 'hunt').inventory, hunter.inventory);
+});
+
+test('El Caldero pide entregar un objeto especial si la Invitación excede el límite', () => {
+  const book = { id: 'ls-9', mode: 'manual', start: '209', scenes: {
+    209: { text: ['Anota esta Invitación como objeto especial.'], choices: [{ to: '274', label: 'Continuar' }] },
+    274: { text: [], choices: [] }
+  } };
+  const reader = { ...newRun(book),
+    inventory: ['Mapa de Anari', 'Escudo', 'Casco', 'Cota de malla', 'Carcaj', '6 Flechas', '3 Petardos',
+      'Sommerswerd', 'Sello de Hammerdal', 'Llave mágica', 'Llave de Oro', 'Esfera de Fuego', 'Cuerda'] };
+  assert.equal(applySceneEntry(book, reader), reader);
+  assert.equal(advance(book, reader, 0), reader);
+  const options = calderoInvitation(book, reader);
+  assert.ok(!options.some(({ item }) => item === 'Cuerda' || item === '6 Flechas'));
+  const next = acceptCalderoInvitation(book, reader, reader.inventory.indexOf('3 Petardos'));
+  assert.ok(next.inventory.includes('2 Petardos'));
+  assert.ok(next.inventory.includes('Invitación'));
+  assert.equal(advance(book, next, 0).scene, '274');
+  assert.equal(acceptCalderoInvitation(book, next), next);
 });
 
 test('la poción curativa recupera hasta tres puntos sin exceder la resistencia inicial', () => {

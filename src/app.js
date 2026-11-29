@@ -6,6 +6,7 @@ import { playScene, playEffect, stopAudio, unlockAudio } from './audio.js';
 import { narrate, stopNarration } from './narration.js';
 import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
+import { acceptCalderoInvitation, calderoInvitation } from './caldero-rules.js';
 import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
@@ -500,12 +501,13 @@ function updateAudio() {
   const spoken = readingContent(scene, active.book.mode === 'manual').lines[step];
   const voiceSource = spoken ? resolveMedia(spoken.audio) ?? production?.dialogue?.[step]?.voice : null;
   const voice = voiceSource ? [{ src: voiceSource, category: 'voces', frequency: 'entrada', key: `dialogue-${step}` }] : [];
-  const layers = [[production?.ambient, profile.ambient, 'ambiente'], [production?.music, profile.music, 'musica']]
+  const layers = production?.quiet ? [] : [[production?.ambient, profile.ambient, 'ambiente'], [production?.music, profile.music, 'musica']]
     .flatMap(([preferred, fallback, category]) => {
       const src = preferred ?? fallback;
       return src && !authored.some(clip => clip.category === category) ? [{ src, category, loop: true, fallback: preferred ? fallback : null }] : [];
     });
-  if ((active.book.mode === 'manual' || run.last?.combatEffect) && !authored.some(clip => clip.category === 'efectos')) {
+  if (!production?.quiet && (active.book.mode === 'manual' || run.last?.combatEffect) &&
+      !authored.some(clip => clip.category === 'efectos')) {
     const previousCombat = run.last?.combatEffect;
     const primary = previousCombat || !production ? profile.effect : production.effect;
     const portholesRound = portholesOffer(active.book, run)?.last?.round;
@@ -805,6 +807,7 @@ function renderReader(focus = false) {
   const finds = availableFinds(book, run);
   const brokenWeapons = brokenWeaponOptions(book, run);
   const soakedPack = soakedPackOptions(book, run);
+  const invitation = calderoInvitation(book, run);
   const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = puzzleSpec ? button('Resolver acertijo', () => showPuzzle(puzzleSpec), 'secondary') : null;
@@ -846,6 +849,12 @@ function renderReader(focus = false) {
       button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
     combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' },
       battle.won && encounter.afterRoll && rule?.routes ? roll : null, choiceList)) :
+    invitation ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Invitación' },
+      invitation.length ? element('p', {}, 'Para guardar la Invitación, deja un objeto especial.') : null,
+      (invitation.length ? invitation : [{ item: null, index: null }]).map(({ item, index }) =>
+        button(item ? 'Dejar ' + item + ' por la Invitación' : 'Guardar la Invitación', () => {
+          if (!changing) applyTurn(acceptCalderoInvitation(book, run, index));
+        }, 'secondary'))) :
     soakedPack.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Mochila mojada' },
       element('p', {}, run.soakedPackLosses === 1 ? 'Elige el último objeto que perdiste en el agua.' :
         'Elige los dos objetos de la mochila que perdiste en el agua.'),
@@ -871,7 +880,8 @@ function renderReader(focus = false) {
       if (changing) return;
       const amount = Number(new FormData(event.currentTarget).get('donation'));
       if (!Number.isSafeInteger(amount) || amount < 0 || amount > run.gold) return;
-      applyTurn(advance(book, { ...run, gold: run.gold - amount }, 0));
+      const index = scene.donation.threshold ? Number(amount < scene.donation.threshold) : 0;
+      applyTurn(advance(book, { ...run, gold: run.gold - amount }, index));
     } }, element('label', { class: 'field' }, 'Coronas para donar',
       element('input', { name: 'donation', type: 'number', inputmode: 'numeric', min: 0, max: run.gold, value: 0, required: true })),
     element('button', { type: 'submit', class: 'primary' }, 'Continuar')) :
@@ -973,7 +983,7 @@ function showSheet() {
     run.magnakaiMasteries?.length && hasMagnakaiMastery(run.disciplines ?? []) ?
       element('p', {}, `Armas que dominas: ${run.magnakaiMasteries.join(', ')}.`) : null,
     form,
-    healed !== run ? button(`Beber la poción curativa · +${healed.endurance - run.endurance} resistencia`, async () => {
+    healed !== run ? button(`Beber ${book.id === 'ls-8' ? 'el Licor de Larnuma' : 'la poción curativa'} · +${healed.endurance - run.endurance} resistencia`, async () => {
       if (changing) return;
       const next = drinkHealingPotion(book, run);
       if (next === run) return;

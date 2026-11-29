@@ -1,6 +1,7 @@
 import { addMeals, mealCount } from './scene-meals.js';
+import { addBoza, backpackSlots, isWeapon } from './magnakai-inventory.js';
 
-const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|arco)\b/iu;
+export { isWeapon };
 
 const finds = {
   62: {
@@ -377,10 +378,6 @@ export function hasBackpackItem(run) {
     !/^(?:mapa de sommerlund|casco|cota de malla|colgante de la estrella de cristal)$/iu.test(item.trim()));
 }
 
-export function isWeapon(item) {
-  return weapon.test(item.trim());
-}
-
 export function brokenWeaponOptions(book, run) {
   if (book.id !== 'ls-1' || book.mode !== 'manual' || run.scene !== '277' || run.weaponLossTurn === run.turn ||
       !book.scenes[run.scene]?.text.some(text => /el arma se ha partido en dos y es.+inservible/iu.test(text))) return [];
@@ -413,16 +410,35 @@ const castilloFinds = {
   }
 };
 
+const junglaFinds = {
+  228: {
+    matches: /licor suficiente para dos tragos/iu,
+    items: [{ id: 'jungla:228:larnuma', label: 'Guardar el Licor de Larnuma', item: 'Licor de Larnuma · 2 tragos', slots: 1 }]
+  }
+};
+
+const calderoFinds = {
+  331: {
+    matches: /podr[aá]s adquirir dos comidas o una jarrita de boza/iu,
+    items: [
+      { id: 'caldero:331:raciones', label: 'Comprar dos comidas · 1 corona', meals: 2, slots: 2, gold: -1, repeatable: true },
+      { id: 'caldero:331:boza', label: 'Comprar una Jarrita de Boza · 1 corona', boza: true, slots: 1, gold: -1, repeatable: true }
+    ]
+  }
+};
+
 function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
-    book.id === 'ls-3' ? kalteFinds : book.id === 'ls-7' ? castilloFinds : null;
+    book.id === 'ls-3' ? kalteFinds : book.id === 'ls-7' ? castilloFinds :
+      book.id === 'ls-8' ? junglaFinds : book.id === 'ls-9' ? calderoFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (volume === kalteFinds && run.scene === '223' && !kalteSledSuppliesPending(book, run)) return [];
   if (book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   if (scene.maxItems && scene.items.filter(item => run.collectedFinds?.includes(item.id)).length >= scene.maxItems) return [];
   const weapons = run.inventory.filter(isWeapon);
-  const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : 0;
+  const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) :
+    volume === junglaFinds || volume === calderoFinds ? backpackSlots(run.inventory) : 0;
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
@@ -434,7 +450,7 @@ function eligibleFinds(book, run) {
     (find.slots == null || slots + find.slots <= 8) &&
     (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&
     (!find.backpack || run.backpackLost) &&
-    (!run.backpackLost || (!find.item && !find.meals && find.gold) || find.weapon || find.special || find.backpack) &&
+    (!run.backpackLost || (!find.item && !find.meals && !find.boza && find.gold) || find.weapon || find.special || find.backpack) &&
     (!find.weapon || ((find.trade || weapons.length < 2) && !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase()))));
 }
 
@@ -458,7 +474,7 @@ export function collectFind(book, run, id) {
   const hasItem = find.item && run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'));
   const exchanged = find.trade ? run.inventory.indexOf(find.trade) : -1;
   const carried = exchanged < 0 ? run.inventory : run.inventory.filter((_, index) => index !== exchanged);
-  const inventory = find.meals ? addMeals(carried, find.meals) :
+  const inventory = find.meals ? addMeals(carried, find.meals) : find.boza ? addBoza(carried) :
     find.item && !hasItem ? [...carried, find.item] : carried;
   return { ...run, gold, inventory, ...(find.backpack ? { backpackLost: false } : {}),
     ...(find.repeatable ? {} : { collectedFinds: [...(run.collectedFinds ?? []), id, ...(find.exclusive ? [find.exclusive] : [])] }) };
@@ -472,15 +488,20 @@ export function collectSceneRewards(book, run) {
 export const kalteRedPotion = /^poci[oó]n (?:(?:roja|concentrada) )?de laumspur$/iu;
 
 export function drinkHealingPotion(book, run) {
-  if (!['ls-2', 'ls-3'].includes(book.id) || book.mode !== 'manual' || !run.endurance || run.endurance >= run.initialEndurance ||
-      run.initialEndurance == null) return run;
+  if (!['ls-2', 'ls-3', 'ls-8'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
+      run.initialEndurance == null || run.endurance >= run.initialEndurance) return run;
   const kalte = book.id === 'ls-3';
   if (kalte && (['170', '175'].includes(run.scene) || (run.scene === '304' &&
       (run.bookCombat?.turn !== run.turn || run.bookCombat.scene !== run.scene || !run.bookCombat.round)))) return run;
-  const potionName = kalte ? kalteRedPotion : /^poci[oó]n curativa$/iu;
+  const larnuma = book.id === 'ls-8';
+  const potionName = kalte ? kalteRedPotion : larnuma ? /^licor de larnuma · ([12]) tragos?$/iu : /^poci[oó]n curativa$/iu;
   const potion = run.inventory.findIndex(item => potionName.test(item.trim()));
   if (potion < 0) return run;
   const restored = Math.min(kalte ? 5 : 3, run.initialEndurance - run.endurance);
-  return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored),
-    inventory: run.inventory.filter((_, index) => index !== potion) };
+  const remainingDose = larnuma && potionName.exec(run.inventory[potion].trim())?.[1] === '2';
+  const inventory = run.inventory.flatMap((item, index) => {
+    if (index !== potion) return [item];
+    return remainingDose ? ['Licor de Larnuma · 1 trago'] : [];
+  });
+  return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory };
 }
