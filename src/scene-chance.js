@@ -11,6 +11,25 @@ const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hace
 const hasSixthSense = run => run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
 const knows = (run, discipline) => run.disciplines?.some(name => discipline.test(name.trim()));
 
+const desiertoTowerChecks = {
+  205: { targets: '234,293', edition: /0 y 4/iu, threshold: 5, reverse: true,
+    bonus: () => 0, label: 'Resolver el salto desde la torre', outcomes: ['Caes en el estanque', 'La caída es mortal'] },
+  222: { targets: '378,262', edition: /0 y 2/iu, threshold: 3, reverse: true,
+    bonus: () => 0, label: 'Escabullirte del Vordak', outcomes: ['El Vordak pasa de largo', 'No consigues pasar inadvertido'] },
+  242: { targets: '262,378', edition: /defensa ps[ií]quica, suma 3/iu, threshold: 7,
+    bonus: run => (knows(run, /^camuflaje$/iu) ? 2 : 0) + (knows(run, /^defensa ps[ií]quica$/iu) ? 3 : 0),
+    label: 'Ocultarte del Vordak', outcomes: ['No consigues ocultarte', 'El Vordak pasa de largo'] },
+  282: { targets: '295,357,389,236', edition: /camuflaje, suma 2/iu, threshold: 5, upperThreshold: 10,
+    bonus: run => (knows(run, /^(?:caza|camuflaje)$/iu) ? 2 : 0) + ((run.disciplines?.length ?? 0) >= 8 ? 3 : 0),
+    directDiscipline: /^poder mental sobre la materia$/iu, directChoices: ['295'], outcomeChoices: ['357','389','236'],
+    label: 'Cruzar la pasarela', outcomes: ['Te intercepta en la pasarela', 'Llegas a la plataforma y te descubre', 'Llegas sin que te vea'] },
+  305: { targets: '293,234', edition: /0 y 2/iu, threshold: 3,
+    bonus: () => 0, label: 'Resolver la caída al jardín', outcomes: ['La caída es mortal', 'Caes en el estanque'] },
+  325: { targets: '384,398', edition: /de cualquier arma/iu, threshold: 4,
+    bonus: run => knows(run, /^dominio en el manejo de armas$/iu) ? 2 : 0,
+    label: 'Disparar el Dardo Somnífero', outcomes: ['El dardo no alcanza al centinela', 'El centinela queda inconsciente'] }
+};
+
 const kalteChecks = {
   54: {
     targets: '250,268', edition: /de poder mental sobre la materia o de ataque ps[ií]quico, suma 3/iu,
@@ -149,6 +168,26 @@ export function scriptedChance(book, run) {
   if (book.id === 'ls-4' && run.scene === '194' && run.tableRoll == null && choices[0]?.to === '32' &&
       scene.text.some(text => /el 0 equivale a 10.*aguantar bajo el agua/iu.test(text))) {
     return { kind: 'maaken-breath', buttons: [{ bonus: 0, label: 'Tirar para saber cuánto aguantas bajo el agua' }] };
+  }
+  const tower = book.id === 'ls-5' ? desiertoTowerChecks[run.scene] : null;
+  if (tower && choices.map(choice => choice.to).join(',') === tower.targets &&
+      (scene.text.some(line => tower.edition.test(line)) || choices.some(choice => tower.edition.test(choice.label)))) {
+    if (tower.directDiscipline && knows(run, tower.directDiscipline)) {
+      return { kind: 'desierto-tower', buttons: [], directChoices: tower.directChoices };
+    }
+    const bonus = tower.bonus(run);
+    return { kind: 'desierto-tower', buttons: [{ bonus, label: tower.label + (bonus ? ' · +' + bonus : '') }], check: tower };
+  }
+  if (book.id === 'ls-5' && run.scene === '301' && choices.map(choice => choice.to).join(',') === '363,259' &&
+      scene.text.some(text => /rango del kai de guardi[aá]n.*resta 2/iu.test(text))) {
+    const bonus = -((run.disciplines?.length ?? 0) >= 7 ? 2 : 0) - (knows(run, /^caza$/iu) ? 1 : 0);
+    return { kind: 'desierto-projectile', buttons: [{ bonus, label: 'Saltar al jardín' + (bonus ? ' · −' + -bonus : '') }],
+      check: { threshold: 5, reverse: true, outcomes: ['Saltas a cubierto en el jardín', 'Los dardos te alcanzan en la verja'] } };
+  }
+  if (book.id === 'ls-5' && run.scene === '360' && choices.map(choice => choice.to).join(',') === '226,297,334' &&
+      scene.text.some(text => /luego elige tambi[eé]n al azar otro n[uú]mero/iu.test(text))) {
+    const bonus = knows(run, /^caza$/iu) ? 1 : 0;
+    return { kind: 'desierto-reaction', buttons: [{ bonus, label: 'Comparar dos tiradas' + (bonus ? ' · +1 a la primera' : '') }] };
   }
   if (book.id === 'ls-5' && run.scene === '118' && choices.map(choice => choice.to).join(',') === '89,21' &&
       scene.text.some(text => /rango del kai de guerrero/iu.test(text))) {
@@ -367,6 +406,17 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   const raw = Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
+  if (rule.kind === 'desierto-reaction') {
+    const first = raw + bonus;
+    const second = Math.floor(random() * 10);
+    const outcome = second === first ? 2 : Number(second > first);
+    const next = advance(book, run, outcome);
+    if (next === run) return null;
+    return { run: { ...next, last: { ...next.last, automatic: true, roll: second,
+      comparedRolls: { raw, bonus, second }, success: outcome === 2 ? null : outcome === 0,
+      label: ['Te repones primero', 'Los guardias reaccionan antes', 'Reaccionáis a la vez'][outcome] } },
+      dice: [raw, second].map(value => ({ value, sides: 10 })) };
+  }
   if (rule.kind === 'desierto-door') {
     if (run.combatSkill == null) return null;
     const roll = raw + bonus;
@@ -432,7 +482,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile',
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
     'torgar-dagger'].includes(rule.kind)) {
     const result = raw + bonus;

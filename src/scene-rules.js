@@ -144,6 +144,42 @@ export function sceneForRun(book, run) {
   if (isCaldero(book)) return calderoScene(run, scene);
   if (book.id === 'ls-5' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '215' && destinations === '246,301,375') {
+      const key = run.inventory.some(item => /^llave de cobre$/iu.test(item.trim()));
+      return { ...scene, choices: [
+        key ? { to: '246', label: 'Abrir con la Llave de Cobre' } : { to: '301', label: 'Trepar por encima de la puerta' },
+        { to: '375', label: 'Volver al puente y atacar a los guardias' }
+      ] };
+    }
+    if (['246', '363'].includes(run.scene) && destinations === '220,352,391') {
+      const tracks = run.disciplines?.some(name => /^rastreo$/iu.test(name.trim()));
+      return { ...scene, choices: tracks ? [{ to: '220', label: 'Examinar los caminos con Rastreo' }] :
+        [{ to: '352', label: 'Subir por la escalera' }, { to: '391', label: 'Seguir el sendero del jardín' }] };
+    }
+    if (run.scene === '391' && destinations === '242,222') {
+      const warrior = (run.disciplines?.length ?? 0) >= 8;
+      return { ...scene, choices: [warrior ? { to: '242', label: 'Reconocer a la figura con el rango de Guerrero' } :
+        { to: '222', label: 'Ocultarte entre las ramas' }] };
+    }
+    if (run.scene === '396' && destinations === '266,322,360') {
+      const sense = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
+      return { ...scene, choices: [
+        ...(sense ? [{ to: '266', label: 'Escuchar con Sexto Sentido' }] : []),
+        { to: '322', label: 'Subir por la escalera de caracol' },
+        { to: '360', label: 'Bajar por la escalera de caracol' }
+      ] };
+    }
+    if (run.scene === '329' && destinations === '305,387') {
+      const rope = run.inventory.some(item => /^cuerda$/iu.test(item.trim()));
+      return { ...scene, choices: [rope ? { to: '305', label: 'Descolgarte con la Cuerda' } :
+        { to: '387', label: 'Salir a la plataforma' }] };
+    }
+    if (run.scene === '313' && destinations === '325,282') {
+      const gear = [/^cerbatana$/iu, /^dardo somn[ií]fero$/iu];
+      const canShoot = gear.every(pattern => run.inventory.some(item => pattern.test(item.trim())));
+      return { ...scene, choices: [canShoot ? { to: '325', label: 'Preparar la Cerbatana y el Dardo Somnífero' } :
+        { to: '282', label: 'Acercarte al centinela por el tejado' }] };
+    }
     if (run.scene === '200' && book.scenes['201'] &&
         sectionContains(book, '200', /segunda parte de el desierto de las sombras/iu)) {
       return { ...scene, text: scene.text.filter(line => !/^comienza tu aventura en el n[uú]mero 201[.]?$/iu.test(line)),
@@ -917,6 +953,7 @@ export function applySceneEntry(book, run) {
       238: [1, /pierdes 1 punto de resistencia/iu],
       273: [1, /pierdes 1 punto de resistencia/iu],
       285: [2, /pierdes 2 puntos de resistencia/iu],
+      297: [4, /pierdes 4 puntos de\s*resistencia/iu],
       368: [3, /pierdes 3 puntos de resistencia/iu],
       372: [1, /pierdes 1 punto de resistencia/iu]
     }[run.scene];
@@ -926,8 +963,24 @@ export function applySceneEntry(book, run) {
   }
   if (book.id === 'ls-5' && book.mode === 'manual') {
     if (run.scene === '18' && sectionContains(book, '18', /tu vida y tu esperanza de salvar a tu pa[ií]s/iu) ||
-        run.scene === '5' && sectionContains(book, '5', /tu fuga y tu vida acaban aqu[ií]/iu)) {
+        run.scene === '5' && sectionContains(book, '5', /tu fuga y tu vida acaban aqu[ií]/iu) ||
+        run.scene === '259' && sectionContains(book, '259', /al desangrarte hasta morir/iu) ||
+        run.scene === '293' && sectionContains(book, '293', /se ha desangrado y est[aá] muerto/iu) ||
+        run.scene === '366' && sectionContains(book, '366', /est[aá]s muerto/iu)) {
       return { ...run, endurance: 0 };
+    }
+    if (['310', '341'].includes(run.scene) && sectionContains(book, run.scene, /agarras la llave/iu) &&
+        !run.inventory.some(item => /^llave de cobre$/iu.test(item.trim()))) {
+      return { ...run, inventory: [...run.inventory, 'Llave de Cobre'] };
+    }
+    if (run.scene === '305' && run.last?.from === '329' && sectionContains(book, '305', /la cuerda se rompe/iu)) {
+      const rope = run.inventory.findIndex(item => /^cuerda$/iu.test(item.trim()));
+      if (rope >= 0) return { ...run, inventory: run.inventory.filter((_, index) => index !== rope) };
+    }
+    if (['384', '398'].includes(run.scene) && run.last?.from === '325' &&
+        sectionContains(book, '325', /hinchas las mejillas y disparas/iu)) {
+      const dart = run.inventory.findIndex(item => /^dardo somn[ií]fero$/iu.test(item.trim()));
+      if (dart >= 0) return { ...run, inventory: run.inventory.filter((_, index) => index !== dart) };
     }
     const bronzeClue = {
       3: /la fecha del d[ií]a y el n[uú]mero sesenta y siete/iu,

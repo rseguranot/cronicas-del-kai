@@ -469,7 +469,7 @@ function outOfEndurance() {
 function attemptScriptedRoll(bonus) {
   if (changing || !active) return;
   const result = resolveScriptedRoll(active.book, run, bonus);
-  if (result) return applyTurn(result.run, { dice: result.raw == null ? null : { value: result.raw, sides: 10 } });
+  if (result) return applyTurn(result.run, { dice: result.dice ?? (result.raw == null ? null : { value: result.raw, sides: 10 }) });
 }
 
 function chance(rule) {
@@ -984,7 +984,9 @@ function renderReader(focus = false) {
   const result = trial ? trialValue(run) : run.tableRoll ?? run.last?.roll;
   const success = trial ? outcome?.dodged : run.tableRoll == null ? run.last?.success : null;
   const qualifier = success == null ? '' : success ? 'Éxito · ' : 'Fallo · ';
-  const last = result == null ? null : element('p', { class: `result${qualifier ? success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
+  const compared = run.tableRoll == null ? run.last?.comparedRolls : null;
+  const rollText = compared ? `Tiradas ${compared.raw}${compared.bonus ? ' + ' + compared.bonus : ''} y ${compared.second}` : `Tirada ${result}`;
+  const last = result == null ? null : element('p', { class: `result${qualifier ? success ? ' success' : ' failure' : ''}`, role: 'status' }, qualifier + rollText);
   const scripted = scriptedChance(book, run);
   const wheel = wheelOffer(book, run);
   const portholes = portholesOffer(book, run);

@@ -133,6 +133,9 @@ const torgarEncounters = {
 };
 
 const desiertoEncounters = {
+  375: { names: ['Guardia de la torre'], victories: ['396'], psychicImmune: true, unarmedPenalty: 4 },
+  387: { names: ['Drakkarim'], victories: ['341'], escape: '205', unarmedPenalty: 4 },
+  334: { names: ['Guardias de la torre'], victories: ['310'], escape: '209', unarmedPenalty: 4 },
   46: { names: ['Guardia del vestíbulo'], victories: ['3'], unarmedPenalty: 4 },
   168: { names: ['Guardia del Vestíbulo'], victories: ['101', '46'], unarmedPenalty: 4,
     victoryDeadline: 3, deadlineGoal: 'antes de que se incorpore el otro guardia' },
@@ -167,7 +170,9 @@ export function combatEncounter(book, run) {
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
   const original = volume[run.scene];
   const lacksControl = original.animalPenalty && !run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));
-  const encounter = lacksControl ? { ...original, skillPenalty: original.animalPenalty, penaltyLabel: original.animalPenaltyLabel ?? 'Presión de los Vordaks' } : original;
+  const surprise = volume === desiertoEncounters && run.scene === '334' && run.last?.from === '226';
+  const encounter = lacksControl ? { ...original, skillPenalty: original.animalPenalty, penaltyLabel: original.animalPenaltyLabel ?? 'Presión de los Vordaks' } :
+    surprise ? { ...original, freeRounds: 2 } : original;
   const scene = book.scenes[run.scene];
   if (encounter.contestLoss && (!scene.choices?.some(choice => choice.to === encounter.contestLoss) ||
       run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim())))) return null;

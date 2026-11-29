@@ -506,7 +506,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             18, 26, 48, 93, 115, 122, 127, 132, 136, 144, 155, 174, 178, 182, 184, 186,
             5, 8, 11, 30, 34, 35, 38, 44, 52, 58, 62, 67, 74, 76, 80, 83, 87, 97, 98, 105, 111,
             124, 140, 146, 152, 156, 158, 159, 167, 181, 190, 194, 195,
-            3, 21, 46, 89, 101, 118, 148, 168, 171, 200, 201, 238, 252, 273, 285, 317, 338, 345, 368, 372, 381].flatMap(id => {
+            3, 21, 46, 89, 101, 118, 148, 168, 171, 200, 201, 238, 252, 273, 285, 317, 338, 345, 368, 372, 381,
+            205, 209, 215, 220, 222, 226, 242, 246, 259, 266, 269, 277, 279, 282, 297, 301, 305, 310, 313,
+            322, 325, 329, 334, 341, 352, 360, 363, 366, 375, 387, 391, 396].flatMap(id => {
             const { image, ambient, music, effect, dialogue } = sceneProduction('ls-5', String(id));
             return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
           }))];
@@ -516,7 +518,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             recordings: assets.filter(path => /-voz-\d+[.]mp3$/u.test(path)).length
           };
         });
-        assert.equal(checked.count, 463 + checked.recordings);
+        assert.equal(checked.count, 591 + checked.recordings);
         assert.ok([0,1,8,9].includes(checked.recordings));
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');
@@ -746,6 +748,54 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await chooseDesierto(/seguir subiendo la escalera/iu, 372);
         assert.equal((await getRun(book.id)).endurance, 17);
         await chooseDesierto(/poder mental/iu, 269);
+        await nextDesierto(269, 352);
+        await nextDesierto(352, 313);
+
+        await resumeDesierto('215', ['Rastreo'], { inventory: ['Llave de Cobre'] });
+        await chooseDesierto(/abrir con la llave de cobre/iu, 246);
+        assert.ok((await getRun(book.id)).inventory.includes('Llave de Cobre'));
+        await chooseDesierto(/examinar los caminos con rastreo/iu, 220);
+        await chooseDesierto(/senda|sendero/iu, 391);
+        await chooseDesierto(/ocultarte entre las ramas/iu, 222);
+
+        await resumeDesierto('215', sage, { inventory: ['Espada'] });
+        await chooseDesierto(/trepar por encima de la puerta/iu, 301);
+        await page.evaluate(() => { Math.random = () => .71; });
+        await button('Saltar al jardín · −3').click();
+        await scene(363).waitFor();
+        assert.equal((await getRun(book.id)).last.roll, 4);
+        assert.equal((await getRun(book.id)).endurance, 18);
+
+        await resumeDesierto('396', ['Caza'], { inventory: ['Espada'] });
+        await chooseDesierto(/bajar por la escalera/iu, 360);
+        await page.evaluate(() => {
+          const values = [.21, .21];
+          Math.random = () => values.shift() ?? .51;
+        });
+        await button('Comparar dos tiradas · +1 a la primera').click();
+        await scene(226).waitFor();
+        await scene(226).getByText(/Tiradas 2 \+ 1 y 2/u).waitFor();
+        await chooseDesierto(/atacar a los guardias/iu, 334);
+        await button('Tirar para el próximo asalto').click();
+        await page.waitForFunction(async () => {
+          const { load } = await import('./src/storage.js');
+          return (await load('runs', 'ls-5'))?.bookCombat?.round === 1;
+        }, null, { polling: 60 });
+        assert.equal((await getRun(book.id)).bookCombat.last.received, 0);
+
+        await resumeDesierto('329', [], { inventory: ['Cuerda','Espada'] });
+        await chooseDesierto(/descolgarte con la cuerda/iu, 305);
+        assert.deepEqual((await getRun(book.id)).inventory, ['Espada']);
+        await page.evaluate(() => { Math.random = () => .31; });
+        await button('Resolver la caída al jardín').click();
+        await scene(234).waitFor();
+
+        await resumeDesierto('313', [], { inventory: ['Cerbatana','Dardo Somnífero','Espada'] });
+        await chooseDesierto(/preparar la cerbatana/iu, 325);
+        await page.evaluate(() => { Math.random = () => .41; });
+        await button('Disparar el Dardo Somnífero').click();
+        await scene(398).waitFor();
+        assert.deepEqual((await getRun(book.id)).inventory, ['Cerbatana','Espada']);
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

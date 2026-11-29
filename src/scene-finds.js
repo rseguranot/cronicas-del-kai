@@ -842,7 +842,17 @@ const desiertoVestibuleLoot = {
   ]
 };
 
+const desiertoTowerFinds = {
+  matches: /cuelgan? una cantimplora/iu,
+  items: [
+    { id: 'desierto:torre:cantimplora', label: 'Guardar la Cantimplora', item: 'Cantimplora de Agua', slots: 1 },
+    { id: 'desierto:torre:espadon', label: 'Guardar el Espadón', item: 'Espadón', weapon: true }
+  ]
+};
+
 const desiertoFinds = {
+  310: desiertoTowerFinds,
+  341: desiertoTowerFinds,
   3: desiertoVestibuleLoot,
   101: desiertoVestibuleLoot,
   35: { matches: /descubres seis mazas/iu, items: [
