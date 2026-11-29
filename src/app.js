@@ -16,7 +16,7 @@ import { addAttachment } from './personal-media.js';
 import { jumpToSection, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { availableFinds, collectFind } from './scene-finds.js';
+import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
 import { applySceneEntry, closesFirstVolume, resolveSceneTrial, sceneForRun, sceneInjury, sceneRestoresEndurance, sceneTrial, trialOutcome, trialValue } from './scene-rules.js';
 import { saveSceneMedia } from './offline-media.js';
@@ -657,6 +657,7 @@ function renderReader(focus = false) {
   const visibleParts = visibleReadingParts(parts, step);
   const prose = visibleParts.flatMap(part => part.text == null ? [] : [readingParagraph(part.text)]).filter(Boolean);
   const finds = availableFinds(book, run);
+  const brokenWeapons = brokenWeaponOptions(book, run);
   const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = ['manual', 'linked-special'].includes(route) ? button('Resolver acertijo', showPuzzle, 'secondary') : null;
@@ -682,6 +683,11 @@ function renderReader(focus = false) {
       button('Reiniciar partida', confirmRestart, 'primary'),
       button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
     combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
+    brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Arma rota' },
+      element('p', {}, 'Elige el arma que se rompió en la caída.'),
+      brokenWeapons.map(item => button(`Descartar ${item}`, () => {
+        if (!changing) applyTurn(discardBrokenWeapon(book, run, item));
+      }, 'secondary'))) :
     meal.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Comida' },
       meal.map(option => button(option.label, () => resolveMeal(option.id), 'secondary'))) :
     rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?

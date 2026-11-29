@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 261 + index), 212, 232, 255, 277, 304, 338, 348, 350];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 276 + index), 212, 232, 255, 267, 304, 338, 348, 350];
 const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
   ...['mochila', 'herida'].map(outcome => sceneProduction('ls-1', '188', outcome)),
   sceneProduction('ls-1', '170', 'antorcha')];
@@ -607,6 +607,32 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.equal(await gold.inputValue(), '17');
     assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Mensaje');
     await button('Cerrar').click();
+
+    await resumeScene(226);
+    await setCombatStats(18, 'Hacha, Daga, Comida');
+    await page.evaluate(() => { Math.random = () => .1; });
+    await button('Tirar y continuar').click();
+    await page.locator('[data-scene="277"]').waitFor();
+    assert.equal(await page.locator('.choice').count(), 0);
+    await button('Descartar Daga').click();
+    await button('Descartar Daga').waitFor({ state: 'hidden' });
+    await page.reload();
+    await button('Continuar').click();
+    await page.locator('[data-scene="277"] .choice').waitFor();
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Hacha, Comida');
+    await button('Cerrar').click();
+
+    for (const [id, speaker] of [[282, 'Tú'], [288, 'Oficial']]) {
+      await resumeScene(id);
+      const message = page.locator('.chat-message');
+      await message.getByText(speaker, { exact: true }).waitFor();
+      assert.equal(await page.locator('.chat-right').count(), id === 282 ? 1 : 0);
+      await button('Escuchar dramatización').click();
+      await page.waitForFunction(section => window.kaiPlayed.includes(`/media/scenes/ls-1/${section}-voz-1.mp3`), id);
+      await page.locator('.chat-continue').click();
+      await page.locator('.choice').waitFor();
+    }
 
     await resumeScene(208);
     await setCombatStats(32);

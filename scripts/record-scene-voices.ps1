@@ -16,6 +16,8 @@ $Lines = @(
   @{ File = '155-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Nos dijeron que no quedaba nadie del Kai. <break time="220ms"/> Después de lo que hemos visto en el camino, encontraros aquí nos devuelve el ánimo.' }
   @{ File = '212-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = 'Ya ha pasado el peligro. El cuerpo sanará si le dais tiempo. <break time="310ms"/> Pero habéis despertado como si aún llevarais encima todo el camino. Decidme, ¿qué os trae hasta aquí?' }
   @{ File = '232-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'Hasta aquí llegáis solo, forastero. <break time="260ms"/> Dejad la bolsa en el suelo y podréis seguir de una pieza.' }
+  @{ File = '282-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '107%'; Body = '¡Apartaos, por favor! <break time="150ms"/> La mujer del cocinero está a punto de dar a luz. Traigo los remedios y me esperan dentro.' }
+  @{ File = '288-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '96%'; Body = '¡Un señor del Kai, al fin! <break time="230ms"/> ¿Han podido salir los demás? Si traéis noticias del monasterio, el Consejo necesita oírlas.' }
   @{ File = '350-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Acercaos. <break time="300ms"/> Vuestros maestros habrían reconocido el valor que os trajo hasta esta sala. Lo que habéis contado nos duele a todos. Habéis hecho bien en llegar.' }
   @{ File = '350-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '89%'; Body = 'El reino aún os necesita. <break time="350ms"/> En Durenor está la Espada del Sol. Si podemos traerla, nuestras gentes tendrán una oportunidad. ¿Aceptaréis viajar en su busca?' }
 )

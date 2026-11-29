@@ -63,6 +63,10 @@ const finds = {
     matches: /te entrega una recompensa de 10 coronas de oro/iu,
     items: [{ id: '269:recompensa', label: 'Recibir 10 coronas de recompensa', gold: 10 }]
   },
+  290: {
+    matches: /dentro de una larga caja hay una estaca envuelta en piel/iu,
+    items: [{ id: '290:estaca', label: 'Tomar la estaca', item: 'Estaca', weapon: true }]
+  },
   346: {
     matches: /entre las costillas del esqueleto hay una lanza/iu,
     items: [{ id: '346:lanza', label: 'Guardar la lanza', item: 'Lanza', weapon: true }]
@@ -81,6 +85,18 @@ export function hasBackpackItem(run) {
 
 export function isWeapon(item) {
   return weapon.test(item.trim());
+}
+
+export function brokenWeaponOptions(book, run) {
+  if (book.id !== 'ls-1' || book.mode !== 'manual' || run.scene !== '277' || run.weaponLossTurn === run.turn ||
+      !book.scenes[run.scene]?.text.some(text => /el arma se ha partido en dos y es.+inservible/iu.test(text))) return [];
+  return run.inventory.filter(isWeapon);
+}
+
+export function discardBrokenWeapon(book, run, item) {
+  if (!brokenWeaponOptions(book, run).includes(item)) return run;
+  const index = run.inventory.indexOf(item);
+  return { ...run, inventory: run.inventory.filter((_, position) => position !== index), weaponLossTurn: run.turn };
 }
 
 export function availableFinds(book, run) {

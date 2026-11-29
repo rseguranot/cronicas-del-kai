@@ -1,4 +1,4 @@
-import { collectFind, hasBackpackItem, isWeapon } from './scene-finds.js';
+import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon } from './scene-finds.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
@@ -101,6 +101,10 @@ export function sceneForRun(book, run) {
     return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '159' ? [choice] :
       hasBackpackItem(run) ? [{ ...choice, label: 'Ofrecerle algo de la mochila' }] : []) };
   }
+  if (isFirstVolume(book) && run.scene === '277') {
+    return { ...scene, text: scene.text.map(text => text.replace(
+      /\s*Acu[eé]rdate de tacharla en tu Carta de Acci[oó]n\.\s*\(Si tienes m[aá]s de un arma,[^)]*\)/iu, '')) };
+  }
   if (isFirstVolume(book) && run.scene === '181' && scene.text.some(text => /has perdido las armas y el equipo/iu.test(text))) {
     return { ...scene, text: scene.text.filter(text => !/^\[5\]/u.test(text)).map(text =>
       text.replace(/\s*Has perdido las armas y el equipo,?\s*5?\s*pero no la vida\./iu,
@@ -180,6 +184,10 @@ export function applySceneEntry(book, run) {
   if (scene === '269') return collectFind(book, next, '269:recompensa');
   if (scene === '274' && sectionContains(book, scene, /has perdido el arma \(o armas\).*conservas la vida y la mochila/iu)) {
     return { ...next, inventory: next.inventory.filter(item => !isWeapon(item)) };
+  }
+  if (scene === '277') {
+    const weapons = brokenWeaponOptions(book, next);
+    if (weapons.length === 1) return discardBrokenWeapon(book, next, weapons[0]);
   }
   if (Object.hasOwn(gearLoss, scene) && sectionContains(book, scene, gearLoss[scene])) {
     return { ...next, backpackLost: true, inventory: next.inventory.filter(item => specialItem.test(item.trim())) };

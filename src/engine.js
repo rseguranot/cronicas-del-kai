@@ -2,6 +2,7 @@ import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, sceneForRun } from './scene-rules.js';
 import { characterGuide } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
+import { brokenWeaponOptions } from './scene-finds.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
 const frequencies = ['entrada', 'partida', 'siempre'];
@@ -61,6 +62,7 @@ export function validRun(book, run) {
     (run.weaponMastery == null || (typeof run.weaponMastery === 'string' && run.weaponMastery.trim().length > 0)) &&
     (run.collectedFinds == null || (Array.isArray(run.collectedFinds) && run.collectedFinds.every(id => typeof id === 'string'))) &&
     (run.mealTurn == null || (nonnegative(run.mealTurn) && run.mealTurn <= run.turn)) &&
+    (run.weaponLossTurn == null || (nonnegative(run.weaponLossTurn) && run.weaponLossTurn <= run.turn)) &&
     (run.backpackLost == null || typeof run.backpackLost === 'boolean') &&
     (run.lightning == null || (nonnegative(run.lightning.turn) && run.lightning.turn <= run.turn &&
       nonnegative(run.lightning.value) && run.lightning.value <= 9)) &&
@@ -77,6 +79,7 @@ export function validRun(book, run) {
 }
 
 export function advance(book, run, index, random = Math.random) {
+  if (brokenWeaponOptions(book, run).length) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];
