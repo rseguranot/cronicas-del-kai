@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { demo } from './fixtures/branching-book.mjs';
-import { advance, cueKey, newRun, validateBook } from '../src/engine.js';
+import { advance, cueKey, newRun, validateBook, validRun } from '../src/engine.js';
 import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
@@ -337,6 +337,34 @@ test('la espada del Príncipe otorga dominio con espada y el duelo del río igno
   assert.equal(resolveBookCombat(run, combatEncounter(book, run), table).bookCombat.last.difference, 2);
   const unarmed = { ...run, scene: '260' };
   assert.equal(resolveBookCombat(unarmed, combatEncounter(book, unarmed), table).bookCombat.last.difference, 7);
+});
+
+test('Fuego conserva la victoria contra seis guardias y aplica las reglas de cada encuentro', () => {
+  const combatScene = (names, ...targets) => ({
+    text: names.map(name => `${name}: DESTREZA EN EL COMBATE 16 RESISTENCIA 10`),
+    choices: targets.map(to => ({ to }))
+  });
+  const book = { id: 'ls-2', mode: 'manual', start: '296', scenes: {
+    296: combatScene(['Sargento de la guardia', 'Cabo de la guardia', 'Guardia 1', 'Guardia 2', 'Guardia 3', 'Guardia 4'], '221', '88'),
+    298: combatScene(['Jefe de los ladrones callejeros', 'Ladrón 1', 'Ladrón 2'], '301', '121'),
+    306: combatScene(['Guardia Fronterizo'], '35')
+  } };
+  const run = { ...newRun(book), phase: 'story', combatSkill: 16 };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [10, 1]));
+  const guards = combatEncounter(book, run);
+  let after = run;
+  for (const guard of guards.enemies) {
+    assert.equal(combatStatus(after, guards).enemy, guard);
+    after = resolveBookCombat(after, guards, table);
+  }
+  assert.equal(validRun(book, after), true);
+  assert.equal(combatStatus(after, guards).won, true);
+  const unarmed = { ...run, scene: '298', inventory: ['Sommerswerd'] };
+  assert.equal(resolveBookCombat(unarmed, combatEncounter(book, unarmed), table).bookCombat.last.difference, -4);
+  const frontier = { ...run, scene: '306' };
+  const closeFight = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 2]));
+  const round = resolveBookCombat(frontier, combatEncounter(book, frontier), closeFight);
+  assert.deepEqual([round.bookCombat.last.dealt, round.bookCombat.last.received], [6, 2]);
 });
 
 test('la recompensa se entrega una vez y la caída quita solo las armas', () => {

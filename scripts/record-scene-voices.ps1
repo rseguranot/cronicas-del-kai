@@ -168,6 +168,13 @@ if ($Volume -eq 'ls-2') {
     @{ File = '273-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '124%'; Body = '¡Alto, señor! ¡Soy Ronan! ¡Vengo de parte del capitán!' }
     @{ File = '342-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '105%'; Body = 'Una corona por la jarra. Dos por una cama. <break time="200ms"/> ¿Qué vais a tomar?' }
     @{ File = '350-voz-1'; Voice = 'Lupe'; Language = 'es-US'; Rate = '119%'; Body = '¡Mirad los estandartes! ¡Ha vuelto el caballero del Kai!' }
+    @{ File = '299-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '89%'; Body = 'Come algo, Lobo Solitario. <break time="240ms"/> Tendrás que atravesar el Tarnalin solo. Yo me quedaré aquí y los detendré mientras pueda. <break time="260ms"/> El éxito de tu misión es lo que importa.' }
+    @{ File = '300-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '115%'; Body = '¡Levad anclas!' }
+    @{ File = '300-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '91%'; Body = 'Alguien nos ha traicionado. El enemigo ya ha puesto en marcha sus planes. <break time="230ms"/> Vos habéis perdido la sorpresa y yo a mi primer oficial. Ojalá la travesía a Durenor sea rápida.' }
+    @{ File = '316-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '124%'; Body = '¡Barco a la vista! ¡A estribor, por la proa!' }
+    @{ File = '321-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '88%'; Body = 'Tengo que confesaros algo, Señor del Kai. <break time="250ms"/> El fuego destruyó las provisiones. Apenas quedaba para la cena. Hasta Port Bax tendremos que arreglarnos con lo que pesquemos.' }
+    @{ File = '347-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '130%'; Body = '¡Allí está el asesino!' }
+    @{ File = '348-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '88%'; Body = 'Quizá los dos hayamos mentido sobre quiénes somos. <break time="350ms"/> Viene a dar igual. No vais a vivir lo bastante para saber quién soy.' }
   )
 }
 

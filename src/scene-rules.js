@@ -399,6 +399,7 @@ export function sceneInjury(book, id) {
     if (id === '219' && sectionContains(book, id, /pierdes 3 puntos de resistencia/iu)) return 3;
     if (id === '330' && sectionContains(book, id, /has sobrevivido al veneno\. pierdes 5 puntos de resistencia/iu)) return 5;
     if (id === '338' && sectionContains(book, id, /perdiendo 2 puntos de resistencia/iu)) return 2;
+    if (id === '347' && sectionContains(book, id, /un hacha vuela por el aire y te roza el hombro\. pierdes 1 punto de resistencia/iu)) return 1;
     return 0;
   }
   if (!isFirstVolume(book) || !Object.hasOwn(injuries, id)) return 0;

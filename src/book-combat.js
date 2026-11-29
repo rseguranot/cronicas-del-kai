@@ -57,9 +57,13 @@ const fuegoEncounters = {
   270: { names: ['Ganon y Dorier'], victories: ['33'], psychicImmune: true, surpriseBonus: 2 },
   276: { names: ['Marinero'], victories: ['305'], contestLoss: '192', psychicImmune: true, unarmed: true },
   282: { names: ['Guardia 1', 'Guardia 2'], victories: ['187'] },
+  296: { names: ['Sargento de la guardia', 'Cabo de la guardia', 'Guardia 1', 'Guardia 2', 'Guardia 3', 'Guardia 4'], victories: ['221'], escape: '88' },
+  298: { names: ['Jefe de los ladrones callejeros', 'Ladrón 1', 'Ladrón 2'], victories: ['301'], escape: '121', unarmed: true, skillPenalty: 4 },
+  306: { names: ['Guardia Fronterizo'], victories: ['35'], doubleDamage: true },
   326: { names: ['Drakkar'], victories: ['184'] },
   332: { names: ['Helghast'], victories: ['92'], escape: '183', psychicImmune: true, undead: true, psychicDamage: 2 },
-  345: { names: ['Drakkar'], victories: ['243'] }
+  345: { names: ['Drakkar'], victories: ['243'] },
+  348: { names: ['Maleantes del Puerto'], victories: ['333'], escape: '125', escapeFrom: 2 }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
 
@@ -129,7 +133,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const surprise = status.round === 0 ? encounter.surpriseBonus ?? 0 : 0;
   const influence = status.round >= (encounter.psychicPenaltyStart ?? 1) && !defense ? encounter.psychicPenalty ?? 0 : 0;
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence;
-  const sunSword = encounter.sunSword && !encounter.forcedLance && run.inventory.some(item => /^(?:sommerswerd|espada del sol)$/iu.test(item.trim()));
+  const sunSword = encounter.sunSword && !encounter.unarmed && !encounter.forcedLance &&
+    run.inventory.some(item => /^(?:sommerswerd|espada del sol)$/iu.test(item.trim()));
   const masteredSword = /^(?:espada(?: corta)?|espad[oó]n)$/iu.test(run.weaponMastery ?? '') &&
     run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const lanceMastery = /^lanza$/iu.test(run.weaponMastery ?? '') && run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
@@ -143,7 +148,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const [enemyLoss, kaiLoss] = result;
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
   const received = status.round < (encounter.freeRounds ?? 0) ? 0 : Math.min(status.kaiEndurance, (kaiLoss ?? status.kaiEndurance) + psychicDamage);
-  const dealt = escape ? 0 : Math.min(status.enemyEndurance, (enemyLoss ?? status.enemyEndurance) * (sunSword && encounter.undead ? 2 : 1));
+  const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) ? 2 : 1;
+  const dealt = escape ? 0 : Math.min(status.enemyEndurance, (enemyLoss ?? status.enemyEndurance) * multiplier);
   const remaining = status.enemyEndurance - dealt;
   const current = status.current + Number(remaining === 0);
   const endurance = status.kaiEndurance - received;
