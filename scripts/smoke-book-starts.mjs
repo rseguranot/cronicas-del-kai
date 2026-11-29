@@ -435,17 +435,20 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       } else if (book.number === 8) {
         assert.ok(run.inventory.includes('Pase'));
       } else if (book.number === 10) {
-        async function assertTorgarMedia(section) {
+        async function assertTorgarMedia(section, { effect = true, visible = true } = {}) {
           const base = `media/scenes/ls-10/${section}`;
-          const illustration = scene(section).locator(`.scene-art img[src="${base}.jpg"]`);
-          await illustration.waitFor();
-          assert.ok(await illustration.evaluate(async image => { await image.decode(); return image.naturalWidth >= 1200; }));
-          const playable = await page.evaluate(async base => {
-            const responses = await Promise.all(['ambient', 'music', 'effect'].map(kind => fetch(`${base}-${kind}.mp3`)));
+          if (visible) await scene(section).locator(`.scene-art img[src="${base}.jpg"]`).waitFor();
+          const readable = await page.evaluate(async ({ base, effect }) => {
+            const image = new Image();
+            image.src = `${base}.jpg`;
+            await image.decode();
+            if (image.naturalWidth < 1200) return false;
+            const tracks = effect ? ['ambient', 'music', 'effect'] : ['ambient', 'music'];
+            const responses = await Promise.all(tracks.map(kind => fetch(`${base}-${kind}.mp3`)));
             if (responses.some(response => !response.ok || response.headers.get('Content-Type') !== 'audio/mpeg')) return false;
             return (await Promise.all(responses.map(response => response.arrayBuffer()))).every(track => track.byteLength > 1000);
-          }, base);
-          assert.ok(playable, `Faltan pistas de Torgar en la sección ${section}.`);
+          }, { base, effect });
+          assert.ok(readable, `Faltan recursos de Torgar en la sección ${section}.`);
         }
 
         const choices = page.locator('.choice');
@@ -455,6 +458,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await assertNoPage();
         await reopenOffline(book, 176);
         await assertTorgarMedia(176);
+        await choices.first().click();
+        await assertTorgarMedia(232);
+        await assertTorgarMedia(75, { visible: false });
         await button('← Biblioteca').click();
         await button(`Opciones de ${book.title}`).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
@@ -464,6 +470,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await choices.last().click();
         await scene(308).waitFor();
         await assertTorgarMedia(308);
+        await choices.first().click();
+        await assertTorgarMedia(244, { effect: false });
+        await assertTorgarMedia(90, { effect: false, visible: false });
         await context.setOffline(false);
       } else if (book.number >= 11) {
         const destination = book.number === 11 ? 20 : 94;
