@@ -515,6 +515,9 @@ export function applySceneEntry(book, run) {
     if (scene === '62' && sectionContains(book, scene, /tus ropas est[aá]n heladas y tiesas\. pierdes 3 puntos/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 3) };
     }
+    if (scene === '209' && sectionContains(book, scene, /pierdes 2 puntos de resistencia.*la grasa de baknar/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2) };
+    }
     if (scene === '331' && sectionContains(book, scene, /a menos que domines la disciplina kai de curaci[oó]n, perder[aá]s 4 puntos/iu) &&
         !run.disciplines?.some(name => /^curaci[oó]n$/iu.test(name.trim()))) {
       return { ...run, endurance: Math.max(0, run.endurance - 4) };

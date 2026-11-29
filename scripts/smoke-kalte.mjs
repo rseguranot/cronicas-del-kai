@@ -52,6 +52,14 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     activate.hash = `acceso=${key}`;
     await page.goto(activate.href);
     await button('Iniciar lectura').waitFor();
+    await page.evaluate(async () => {
+      const { save } = await import('./src/storage.js');
+      await Promise.all([
+        save('runs', 'ls-1', { scene: '350', phase: 'story', turn: 30, endurance: 20, inventory: [], visitedCemetery: true, gold: 0, disciplines: [] }),
+        save('runs', 'ls-2', { scene: '350', phase: 'story', turn: 35, endurance: 17, inventory: ['Sommerswerd'], gold: 0, disciplines: [] })
+      ]);
+    });
+    await page.reload();
     await button('Opciones de Las Cavernas de Kalte').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
     await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
@@ -60,10 +68,18 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
       await page.getByRole('checkbox', { name: new RegExp(`^${name}$`, 'iu') }).check();
     }
     const gear = page.locator('input[name="gear"]');
-    await gear.nth(0).check();
-    await gear.nth(1).check();
+    const options = await gear.evaluateAll(items => items.map(item => item.parentElement.textContent));
+    const weapon = options.findIndex(label => label.includes(' · arma'));
+    const supply = options.findIndex(label => !label.includes(' · arma'));
+    assert.ok(weapon >= 0 && supply >= 0, options.join(', '));
+    await gear.nth(weapon).check();
+    await gear.nth(supply).check();
+    await page.getByRole('checkbox', { name: /llevar la espada del sol/iu }).check();
     await button('Comenzar aventura').click();
     await art(1);
+    await button('Ficha').click();
+    assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Sommerswerd/iu);
+    await button('Cerrar').click();
     await button('Guardar sin conexión').click();
     await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 120000 });
     await context.setOffline(true);
@@ -138,8 +154,36 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), '');
     await button('Cerrar').click();
 
+    await resume(54, { disciplines: [], visitedCemetery: false });
+    await page.evaluate(() => { Math.random = () => .3; });
+    await button('Intentar abrir el frasco').click();
+    await art(250);
+    assert.equal(await page.locator('.choice').count(), 1);
+    await choice(/examinar otro frasco/iu).click();
+    await scene(10).waitFor();
+    await resume(54, { disciplines: ['Poder mental sobre la materia'], visitedCemetery: true });
+    await page.evaluate(() => { Math.random = () => .3; });
+    await button('Abrir el frasco con disciplina · +3').click();
+    await art(268);
+    await choice(/recordar el olor del cementerio/iu).click();
+    await scene(177).waitFor();
+
+    for (const [baknarOil, target] of [[false, 339], [true, 209]]) {
+      await resume(70, { baknarOil, endurance: 20 });
+      await art(70);
+      await page.getByText('Fenor', { exact: true }).first().waitFor();
+      for (let line = 0; line < 2; line++) await page.locator('.chat-continue').click();
+      await page.locator('.choice').first().click();
+      await art(target);
+      if (baknarOil) {
+        await button('Ficha').click();
+        assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '18');
+        await button('Cerrar').click();
+      } else await button('Reiniciar partida').waitFor();
+    }
+
     assert.deepEqual(errors, []);
-    console.log(`${engine.name()}: ${scenes.length} escenas de Kalte guardadas y rutas iniciales y trineo verificados sin conexión.`);
+    console.log(`${engine.name()}: ${scenes.length} escenas guardadas; continuidad, frasco, trineo y ventisca verificados sin conexión.`);
   } finally {
     await browser.close();
   }

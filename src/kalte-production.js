@@ -67,16 +67,55 @@ const captions = {
   291: 'La Roca da abrigo a los trineos y al campamento',
   318: 'El viajero protege a los perros con una antorcha',
   334: 'El panel del templo se abre y deja al descubierto la Piedra Centelleante',
+  51: 'Los lobos malditos duermen frente al guardia de la celda',
+  52: 'Una serpiente de cristal se desenrolla al pie de la rampa',
+  53: 'La puerta de piedra cae en el corredor oscuro',
+  54: 'El viajero examina el frágil cuello de un frasco',
+  55: 'El viajero se arrodilla en un reborde de hielo para descansar',
+  56: 'Loi-Kymar recibe al viajero al abrirse su celda',
+  57: 'Los guías se cubren del viento junto a los trineos',
+  58: 'El puente de enredaderas se congela y cede sobre el foso',
+  59: 'El Kalkoth rompe el hielo de la laguna',
+  60: 'Una descarga azul anima la estatua entre los pilares',
+  61: 'Un trineo a vela espera junto a la puerta del patio',
+  62: 'La ventisca sacude la tienda de los exploradores',
+  63: 'La escalera sube por el pasadizo junto a una puerta de piedra',
+  64: 'Los dos túneles se internan en las sombras de Ikaya',
+  65: 'El viajero intenta mover los botones del altar',
+  66: 'Una sombra se aleja entre el agua de la gruta',
+  67: 'Tygon mira al viajero desde la abertura de la celda',
+  68: 'Un Bárbaro de los Hielos se abalanza gritando sobre el viajero',
+  69: 'Seis bárbaros avanzan por el pasillo junto a una escalera',
+  70: 'Los guías desmontan el campamento en plena ventisca',
+  71: 'El niño mueve la mano hacia su bota',
+  72: 'La Esfera de Fuego ilumina los dos botones del altar',
+  73: 'El trineo cruza el estrecho puente de hielo',
+  74: 'El viajero se oculta entre las sombras de los relieves',
+  75: 'Las huellas de las bestias llegan a una bifurcación',
+  136: 'El puente cede y el trineo pierde el equilibrio',
+  172: 'El viajero trata de dormir mientras los guías se untan el aceite',
+  188: 'Los exploradores arrastran los trineos entre bloques de hielo',
+  209: 'El viajero se aferra a la pared rocosa bajo el viento nocturno',
+  250: 'El líquido negro se derrama entre fragmentos de cristal',
+  268: 'El viajero abre el frasco de líquido negro sin romperlo',
+  287: 'El guardia descubre al viajero y da la alarma',
+  288: 'La nieve hunde la lona de la tienda sobre los exploradores',
+  307: 'Los exploradores bárbaros escapan sobre esquís',
+  327: 'Los tres viajeros marchan hacia la fortaleza de Ikaya',
+  331: 'Los exploradores empujan el trineo contra la ventisca',
+  339: 'En la pared helada el viajero pierde el conocimiento',
 };
 
-const withoutEffect = new Set(['11', '13', '15', '27', '45', '50']);
+const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '209', '327']);
 const fenor = ['Fenor', '8-fenor'];
 const dyce = ['Dyce', '12-dyce'];
 const irian = ['Irian', '19-irian'];
 const loi = ['Loi-Kymar', '44-loi'];
+const tygon = ['Tygon', '67-tygon'];
 const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 34: [loi, loi, loi, loi, loi],
-  44: [loi, loi], 91: [irian], 119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian],
-  257: [irian, fenor, irian], 273: [irian], 291: [irian, fenor, fenor] };
+  44: [loi, loi], 56: [loi, loi, loi, loi], 67: [tygon, tygon], 70: [fenor, fenor], 91: [irian],
+  119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian], 257: [irian, fenor, irian],
+  273: [irian], 291: [irian, fenor, fenor], 307: [irian, irian] };
 
 export function kalteProduction(section) {
   const description = captions[section];
