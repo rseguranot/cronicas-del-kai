@@ -516,6 +516,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Pagar el soborno · 10 coronas').click();
         await scene(332).waitFor();
         assert.equal((await getRun(book.id)).gold, 0);
+        await resumeQuarlen('332', 3);
+        assert.equal(await button('Cenar y tomar habitación · 5 coronas').count(), 0);
+        await button('Tomar una habitación · 3 coronas').click();
+        await scene(232).waitFor();
+        await readDialogue();
+        assert.equal((await getRun(book.id)).gold, 0);
+        await scene(232).locator('.choice').click();
+        await scene(219).waitFor();
+        assert.deepEqual((await getRun(book.id)).inventory, ['Espada', 'Comida', 'Cuerda']);
         await context.setOffline(false);
       } else if (book.number === 8) {
         assert.ok(run.inventory.includes('Pase'));
