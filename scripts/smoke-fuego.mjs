@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { chromium, devices, webkit } from 'playwright-core';
+import { sceneProduction } from '../src/scene-production.js';
+
+const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
+const local = ['127.0.0.1', 'localhost'].includes(url.hostname);
+const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
+const archive = local ? await readFile('.private/books/02fsea.zip') : null;
+const assets = [...new Set(Array.from({ length: 350 }, (_, index) => sceneProduction('ls-2', String(index + 1)))
+  .filter(Boolean).flatMap(scene => [scene.image, scene.ambient, scene.music, scene.effect,
+    ...scene.dialogue.flatMap(line => [line.portrait, line.voice])]).filter(Boolean))];
+const expected = await Promise.all(assets.map(async path =>
+  createHash('sha256').update(await readFile(`dist/${path}`)).digest('hex')));
+const devicesToTest = [{
+  engine: chromium, profile: devices['Pixel 7'],
+  launch: { channel: process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }
+}];
+if (!local) devicesToTest.push({ engine: webkit, profile: devices['iPhone 15'], launch: {} });
+
+await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
+  const browser = await engine.launch(launch);
+  try {
+    const context = await browser.newContext(profile);
+    if (local) await context.route('https://*.lambda-url.*.on.aws/**', async route => {
+      const request = route.request();
+      const headers = { 'Access-Control-Allow-Origin': url.origin, 'Access-Control-Allow-Headers': 'x-kai-key',
+        'Access-Control-Allow-Methods': 'GET' };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (request.headers()['x-kai-key'] !== key) return route.fulfill({ status: 401, headers });
+      return route.fulfill({ status: 200, headers, body: new URL(request.url()).pathname === '/ls-2' ? archive : 'OK' });
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.setDefaultTimeout(25000);
+    const button = name => page.getByRole('button', { name, exact: true });
+    const modal = page.getByRole('dialog');
+    const scene = id => page.locator(`[data-scene="${id}"]`);
+    const choice = text => page.locator('.choice').filter({ hasText: text });
+    const stamina = page.getByLabel('Resistencia', { exact: true });
+    const money = page.getByLabel('Oro', { exact: true });
+    const inventory = page.getByLabel('Inventario (separado por comas)');
+    const resume = async (id, sheet = {}) => {
+      await page.evaluate(async ({ id, sheet }) => {
+        const { load, save } = await import('./src/storage.js');
+        const run = await load('runs', 'ls-2');
+        await save('runs', 'ls-2', { ...run, ...sheet, scene: String(id), turn: run.turn + 1,
+          heard: [], tableRoll: null, dialogueStep: 0 });
+      }, { id, sheet });
+      await page.reload();
+      await button('Continuar').click();
+      await scene(id).waitFor();
+    };
+    const skipChat = async turns => {
+      for (let step = 0; step < turns; step++) await page.locator('.chat-continue').click();
+    };
+
+    const activate = new URL(url);
+    activate.hash = `acceso=${key}`;
+    await page.goto(activate.href);
+    await button('Iniciar lectura').waitFor();
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 60000 });
+    await button('Opciones de Fuego sobre el Agua').click();
+    await modal.getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
+    await button('Preparar personaje').click();
+    const disciplines = page.locator('input[name="discipline"]');
+    for (let index = 0; index < 5; index++) await disciplines.nth(index).check();
+    const gear = page.locator('input[name="gear"]');
+    for (let index = 0; index < 2; index++) await gear.nth(index).check();
+    await button('Comenzar aventura').click();
+    await scene(1).waitFor();
+    assert.equal(await page.locator('.choice').count(), 0);
+    await page.getByText('Cochero', { exact: true }).waitFor();
+    await skipChat(2);
+    await choice(/atacar/iu).waitFor();
+    await button('Guardar sin conexión').click();
+    await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 240000 });
+    await context.setOffline(true);
+    const actual = await page.evaluate(async paths => Promise.all(paths.map(async path => {
+      const response = await fetch(new URL(path, document.baseURI));
+      if (!response.ok) throw new Error(`Recurso sin conexión: ${path} (${response.status})`);
+      const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+      return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    })), assets);
+    assert.deepEqual(actual, expected);
+
+    await resume(136, { gold: 23 });
+    await skipChat(1);
+    await choice(/comprar un billete/i).click();
+    await scene(10).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '3');
+    assert.match(await inventory.inputValue(), /Billete para Port Bax/iu);
+    await button('Cerrar').click();
+
+    await resume(12, { gold: 30, disciplines: [] });
+    await page.evaluate(() => { Math.random = () => .29; });
+    assert.equal(await button('Tirar con Sexto sentido').count(), 0);
+    await button('Tirar y continuar').click();
+    await scene(58).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '20');
+    await button('Cerrar').click();
+    await resume(12, { gold: 30, disciplines: ['Sexto sentido'] });
+    await page.evaluate(() => { Math.random = () => .5; });
+    await button('Tirar con Sexto sentido').click();
+    await scene(329).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '40');
+    await button('Cerrar').click();
+
+    await resume(15, { inventory: ['Hacha'] });
+    await skipChat(2);
+    await button('Tomar la maza').click();
+    await button('Tomar la maza').waitFor({ state: 'hidden' });
+    assert.equal(await button('Tomar el espadón').count(), 0);
+    await resume(258, { endurance: 24, combatSkill: 32, inventory: ['Sommerswerd'] });
+    await choice(/encaramarte/iu).click();
+    await scene(17).waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '19');
+    await button('Cerrar').click();
+    await page.evaluate(() => { Math.random = () => .99; });
+    await button('Tirar para el próximo asalto').click();
+    await page.getByText('Has vencido.', { exact: true }).waitFor();
+    await page.locator('.choice').click();
+    await scene(166).waitFor();
+    assert.deepEqual(errors, []);
+    console.log(`${engine.name()}: Fuego sobre el Agua verificado con escenas, voces, equipo, azar y combate sin conexión.`);
+  } finally {
+    await browser.close();
+  }
+}));

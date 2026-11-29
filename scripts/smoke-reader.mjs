@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium, devices, webkit } from 'playwright-core';
-import { sceneProduction } from '../src/scene-production.js';
+import { sceneProduction, sceneProductionVariants } from '../src/scene-production.js';
 
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4194/');
 const mock = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
@@ -11,8 +11,8 @@ const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
 const batchSections = Array.from({ length: 350 }, (_, index) => index + 1);
-const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
-  ...['mochila', 'herida'].map(outcome => sceneProduction('ls-1', '188', outcome)),
+const variantScenes = [...['21', '158', '188'].flatMap(section => sceneProductionVariants('ls-1', section)
+  .map(outcome => sceneProduction('ls-1', section, outcome))),
   sceneProduction('ls-1', '170', 'antorcha')];
 const newestBatch = [...new Set([...batchSections.map(section => sceneProduction('ls-1', String(section))), ...variantScenes]
   .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.flatMap(line => [line.portrait, line.voice])].filter(Boolean)))];
@@ -695,6 +695,34 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.locator('[data-scene="293"]').waitFor();
     await button('Ficha').click();
     assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Colgante de la Estrella de Cristal/iu);
+    await button('Cerrar').click();
+
+    await resumeScene(21, { endurance: 20, swamp: null });
+    await page.evaluate(() => { Math.random = () => .1; });
+    await button('Buscar tierra firme').click();
+    await page.locator('.scene-art img[src$="/21-lodazal.jpg"]').evaluate(img => img.decode());
+    await page.reload();
+    await button('Continuar').click();
+    await page.evaluate(() => { Math.random = () => .1; });
+    await button('Intentar librarte del barro').click();
+    await page.locator('.scene-art img[src$="/21-hundimiento.jpg"]').evaluate(img => img.decode());
+    await button('Hacer un último esfuerzo').click();
+    await page.locator('.scene-art img[src$="/21-fin.jpg"]').evaluate(img => img.decode());
+    await page.getByText('Tu resistencia llegó a cero.', { exact: true }).waitFor();
+    await resumeScene(21, { endurance: 20, swamp: null });
+    await page.evaluate(() => { Math.random = () => .1; });
+    await button('Buscar tierra firme').click();
+    await button('Intentar librarte del barro').click();
+    await page.evaluate(() => { Math.random = () => .9; });
+    await button('Hacer un último esfuerzo').click();
+    await page.locator('[data-scene="312"]').waitFor();
+
+    await resumeScene(36, { endurance: 20 });
+    await page.evaluate(() => { Math.random = () => .4; });
+    await button('Tirar y continuar').click();
+    await page.locator('[data-scene="140"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '18');
     await button('Cerrar').click();
 
     await resumeScene(208);

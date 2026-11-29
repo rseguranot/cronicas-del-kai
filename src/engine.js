@@ -62,6 +62,7 @@ export function validRun(book, run) {
     (run.weaponMastery == null || (typeof run.weaponMastery === 'string' && run.weaponMastery.trim().length > 0)) &&
     (run.collectedFinds == null || (Array.isArray(run.collectedFinds) && run.collectedFinds.every(id => typeof id === 'string'))) &&
     (run.mealTurn == null || (nonnegative(run.mealTurn) && run.mealTurn <= run.turn)) &&
+    (run.swamp == null || (nonnegative(run.swamp.turn) && run.swamp.turn <= run.turn && [1, 2, 3].includes(run.swamp.step))) &&
     (run.weaponLossTurn == null || (nonnegative(run.weaponLossTurn) && run.weaponLossTurn <= run.turn)) &&
     (run.backpackLost == null || typeof run.backpackLost === 'boolean') &&
     (run.lightning == null || (nonnegative(run.lightning.turn) && run.lightning.turn <= run.turn &&

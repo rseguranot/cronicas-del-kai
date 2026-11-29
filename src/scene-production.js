@@ -350,11 +350,50 @@ const pilot = [
   'Banedon se apoya junto a una columna caída',
   'El Rey recibe al viajero junto a un mapa de la región'
 ];
-const speakers = { 24: 'Mercader', 82: 'Príncipe', 88: 'Soldado', 136: 'Giak', 155: 'Refugiado',
+const speakers = { 24: 'Mercader', 30: 'Viajera', 82: 'Príncipe', 88: 'Soldado', 136: 'Giak', 139: 'Comandante', 155: 'Refugiado',
   212: 'Médico', 232: 'Jefe de los salteadores', 241: 'Oficial giak', 282: 'Tú', 288: 'Oficial',
   307: 'Ermitaño', 318: 'Sargento', 325: 'Oficial giak', 349: 'Banedon', 350: 'Rey' };
 const dialogueLengths = { 325: 2, 349: 6, 350: 2 };
 const sharedPortraits = { 241: 325 };
+const fuegoCaptions = [
+  'La carabela Cetro Verde espera en el puerto bajo la luz de la mañana',
+  'Una diligencia se detiene ante un desprendimiento junto al mar',
+  'Un caballo espera atado al final de un callejón',
+  'Un grupo de marineros canta en un mesón del puerto',
+  'Una espada negra aparece en la puerta de la bodega',
+  'Un muchacho huye entre las calles de la factoría',
+  'Dos hermanos se alzan de la mesa y desenvainan sus espadas',
+  'La luz de la luna descubre el rastro de una serpiente junto al lecho',
+  'Hammerdal se alza sobre los campos que rodean la capital',
+  'Un billete en la mano y una diligencia junto a la puerta oriental',
+  'La oscuridad del camarote se ve entre las duelas de un barril',
+  'Piezas de samor talladas sobre la mesa del capitán',
+  'El sendero de la izquierda se abre hacia la costa',
+  'El rival estudia sus piezas del samor bajo la luz de la lámpara',
+  'El guardia ofrece provisiones sobre una mesa de roble',
+  'El borde de un vaso roto brilla frente a la mesa del mesón',
+  'Una sombra con espada negra aparece sobre la cubierta',
+  'Carros cargados cierran el paso hacia los muelles',
+  'Varias figuras se acercan a un pasaje entre adoquines mojados',
+  'Una calle en pendiente desemboca en los embarcaderos del Dorn'
+];
+const fuegoBranches = {
+  51: 'La diligencia se detiene junto a la capilla de Kalanane',
+  58: 'El capitán realiza la jugada decisiva del samor',
+  136: 'El cochero ofrece un billete en la puerta oriental',
+  166: 'La batalla naval envuelve la cubierta y el castillo de popa',
+  167: 'Dos manos se detienen sobre un tablero que queda en tablas',
+  195: 'La diligencia espera junto al pontazgo',
+  258: 'El agua y la bruma se acumulan en la bodega',
+  329: 'El capitán entrega una bolsa de monedas junto al tablero',
+  339: 'Unos jinetes cierran el paso de la diligencia'
+};
+const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 58: 'Capitán Kelman', 136: 'Cochero de Ragadorn',
+  167: 'Capitán Kelman', 195: 'Cochero de Ragadorn', 329: 'Capitán Kelman' };
+const fuegoDialogueLengths = { 1: 2, 15: 2, 58: 3, 167: 3 };
+const fuegoPortraits = { 58: 12, 167: 12, 195: 136, 329: 12 };
+const fuegoPlayerLine = { 58: 2, 167: 1 };
+const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '136']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
@@ -364,24 +403,38 @@ const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '2
   '307', '310', '312', '315', '323', '324', '330', '331', '332', '334', '343', '346', '347', '348', '349', '350']);
 
 const trialArt = {
+  21: {
+    lodazal: 'El barro alcanza el vientre del caballo',
+    hundimiento: 'Una mano sobresale del barro junto a los juncos',
+    fin: 'Los remolinos se apagan en la superficie oscura de la ciénaga'
+  },
   158: { esquiva: 'Un rayo se estrella contra la pared de la escalera', impacto: 'Un fogonazo azul envuelve al viajero en la escalera' },
   188: { mochila: 'La silueta alada se aleja con la mochila', herida: 'La mochila permanece junto al viajero caído' }
 };
 
+export function sceneProductionVariants(bookId, section) {
+  return bookId === 'ls-1' ? Object.keys(trialArt[section] ?? {}) : [];
+}
+
 export function sceneProduction(bookId, section, outcome = null) {
-  if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;
-  const description = pilot[Number(section) - 1];
+  if (!['ls-1', 'ls-2'].includes(bookId) || !/^[1-9]\d*$/u.test(section)) return null;
+  const first = bookId === 'ls-1';
+  const description = first ? pilot[Number(section) - 1] : fuegoCaptions[Number(section) - 1] ?? fuegoBranches[section];
   if (!description) return null;
   const base = `media/scenes/${bookId}/${section}`;
-  const trial = trialArt[section];
+  const trial = first ? trialArt[section] : null;
   const variant = trial && Object.hasOwn(trial, outcome) ? outcome : null;
-  const torch = section === '170' && outcome === 'antorcha';
+  const torch = first && section === '170' && outcome === 'antorcha';
   const frame = variant || torch ? `${base}-${outcome}` : base;
+  const speaker = (first ? speakers : fuegoSpeakers)[section];
+  const lines = (first ? dialogueLengths : fuegoDialogueLengths)[section] ?? 1;
+  const portraitSection = (first ? sharedPortraits : fuegoPortraits)[section] ?? section;
   return {
     image: `${frame}.jpg`, description: torch ? 'Una antorcha ilumina el túnel y su sombra sobre la piedra' : trial?.[variant] ?? description,
-    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${variant ? frame : base}-effect.mp3`,
-    dialogue: speakers[section] ? Array.from({ length: dialogueLengths[section] ?? 1 }, (_, index) => ({
-      speaker: speakers[section], portrait: `media/scenes/${bookId}/${sharedPortraits[section] ?? section}-portrait.jpg`, voice: `${base}-voz-${index + 1}.mp3`
+    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: (first ? withoutEffect : fuegoWithoutEffect).has(section) ? null : `${variant ? frame : base}-effect.mp3`,
+    dialogue: speaker ? Array.from({ length: lines }, (_, index) => ({
+      speaker, portrait: `media/scenes/${bookId}/${!first && fuegoPlayerLine[section] === index ? '12-kai' : portraitSection}-portrait.jpg`,
+      voice: `${base}-voz-${index + 1}.mp3`
     })) : []
   };
 }

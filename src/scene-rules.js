@@ -6,6 +6,7 @@ const cabinNote = /^\[4\] La formulaci[oó]n del texto de esta secci[oó]n/iu;
 const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la estrella de cristal|20 gemas(?: de la cripta)?)$/iu;
 
 const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
+const isFuego = book => book.id === 'ls-2' && book.mode === 'manual';
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 
 export function sceneRestoresEndurance(book, id) {
@@ -18,6 +19,17 @@ export function closesFirstVolume(book, id) {
     sectionContains(book, id, /comienza tu aventura en el libro segundo/iu) &&
     sectionContains(book, id, /^fuego sobre el agua$/iu);
 }
+
+export function swampPhase(run) {
+  return run.scene === '21' && run.swamp && run.swamp.turn === run.turn ? run.swamp.step : 0;
+}
+
+const swampNarration = [
+  '',
+  'El caballo se hunde hasta el vientre. El barro se cierra a tu alrededor.',
+  'El caballo desaparece bajo el barro. Ya estás hundido hasta los hombros.',
+  'La ciénaga te engulle.'
+];
 
 const trials = {
   158: {
@@ -63,6 +75,15 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
 
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
+  if (isFirstVolume(book) && swampPhase(run)) {
+    return { ...scene, text: [...scene.text.slice(0, 1), swampNarration[swampPhase(run)]] };
+  }
+  if (isFirstVolume(book) && run.scene === '36' && scene.choices?.some(choice => choice.to === '140' &&
+      /pierdes 2 puntos de resistencia/iu.test(choice.label))) {
+    return { ...scene, choices: scene.choices.map(choice => choice.to === '140' ? {
+      ...choice, label: choice.label.replace(/, pierdes 2 puntos de resistencia/iu, ''), endurance: -2
+    } : choice) };
+  }
   const puzzleArt = book.id === 'ls-11' && book.mode === 'manual' && run.scene === '315' && book.scenes['166']?.image;
   if (puzzleArt && scene.choices?.some(choice => choice.to === '166' && /^secci[oó]n 166$/iu.test(choice.label)) &&
       scene.text.some(text => /grupo correcto de s[ií]mbolos/iu.test(text))) {
@@ -152,6 +173,11 @@ const injuries = {
 };
 
 export function sceneInjury(book, id) {
+  if (isFuego(book)) {
+    if (id === '17' && sectionContains(book, id, /pierdes 5 puntos de resistencia y caes en el interior de la bodega/iu)) return 5;
+    if (id === '258' && sectionContains(book, id, /el hedor del barco te sofoca\. pierdes 1 punto de resistencia/iu)) return 1;
+    return 0;
+  }
   if (!isFirstVolume(book) || !Object.hasOwn(injuries, id)) return 0;
   const { loss, text } = injuries[id];
   return sectionContains(book, id, text) ? loss : 0;
@@ -169,8 +195,14 @@ function withoutEquipment(run) {
 }
 
 export function applySceneEntry(book, run) {
-  if (!isFirstVolume(book)) return run;
   const { scene } = run;
+  if (isFuego(book)) {
+    if (scene === '10') return collectFind(book, run, 'fuego:10:billete');
+    if (scene === '58' || scene === '329') return collectFind(book, run, `fuego:${scene}:apuesta`);
+    const loss = sceneInjury(book, scene);
+    return loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
+  }
+  if (!isFirstVolume(book)) return run;
   if (sceneRestoresEndurance(book, scene) && run.initialEndurance != null && run.endurance < run.initialEndurance) {
     return { ...run, endurance: run.initialEndurance };
   }

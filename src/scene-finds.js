@@ -98,6 +98,35 @@ const finds = {
   }
 };
 
+const fuegoFinds = {
+  10: {
+    matches: /compras un billete .*objeto especial/iu,
+    items: [{ id: 'fuego:10:billete', item: 'Billete para Port Bax', special: true, automatic: true }]
+  },
+  15: {
+    matches: /coloca sobre una gran mesa de roble los siguientes objetos/iu,
+    items: [{ id: 'fuego:15:espadon', label: 'Tomar el espadón', item: 'Espadón', weapon: true },
+      { id: 'fuego:15:maza', label: 'Tomar la maza', item: 'Maza', weapon: true },
+      { id: 'fuego:15:estaca', label: 'Tomar la estaca', item: 'Estaca', weapon: true },
+      { id: 'fuego:15:pocion', label: 'Guardar la poción curativa', item: 'Poción curativa' },
+      { id: 'fuego:15:comidas', label: 'Guardar tres comidas', meals: 3 },
+      { id: 'fuego:15:mochila', label: 'Recoger una mochila', backpack: true },
+      { id: 'fuego:15:coronas', label: 'Recoger 12 coronas', gold: 12 }]
+  },
+  58: {
+    matches: /dominio que tiene del samor y le das 10 coronas de oro/iu,
+    items: [{ id: 'fuego:58:apuesta', gold: -10, automatic: true }]
+  },
+  196: {
+    matches: /toma la espada del sol, lobo solitario/iu,
+    items: [{ id: 'fuego:196:sommerswerd', item: 'Sommerswerd', special: true, automatic: true }]
+  },
+  329: {
+    matches: /te entrega una bolsita con 10 coronas de oro/iu,
+    items: [{ id: 'fuego:329:apuesta', gold: 10, automatic: true }]
+  }
+};
+
 export function hasBackpackItem(run) {
   return !run.backpackLost && run.inventory.some(item => !isWeapon(item) &&
     !/^(?:mapa de sommerlund|casco|cota de malla|colgante de la estrella de cristal)$/iu.test(item.trim()));
@@ -120,8 +149,9 @@ export function discardBrokenWeapon(book, run, item) {
 }
 
 function eligibleFinds(book, run) {
-  const scene = Object.hasOwn(finds, run.scene) ? finds[run.scene] : null;
-  if (book.id !== 'ls-1' || book.mode !== 'manual' || !scene ||
+  const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds : null;
+  const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
+  if (book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   const weapons = run.inventory.filter(isWeapon);
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
@@ -141,7 +171,7 @@ export function availableFinds(book, run) {
 export function collectFind(book, run, id) {
   const find = eligibleFinds(book, run).find(candidate => candidate.id === id);
   if (!find) return run;
-  const gold = run.gold + (find.gold ?? 0);
+  const gold = Math.max(0, run.gold + (find.gold ?? 0));
   if (!Number.isSafeInteger(gold)) return run;
   const hasItem = find.item && run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'));
   const exchanged = find.trade ? run.inventory.indexOf(find.trade) : -1;

@@ -1,20 +1,24 @@
 param(
   [string]$Profile = 'personal',
   [string]$Region = 'us-east-1',
+  [ValidateSet('ls-1','ls-2')]
+  [string]$Volume = 'ls-1',
   [switch]$Replace
 )
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$Output = Join-Path $Root 'media/scenes/ls-1'
-$Drafts = Join-Path $Root '.private/voice-scripts'
+$Output = Join-Path $Root "media/scenes/$Volume"
+$Drafts = Join-Path $Root ".private/voice-scripts/$Volume"
 New-Item -ItemType Directory -Path $Output, $Drafts -Force | Out-Null
 
 $Lines = @(
   @{ File = '24-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '125%'; Body = '¡Salta del pescante! ¡Nos han tendido una emboscada!' }
+  @{ File = '30-voz-1'; Voice = 'Lupe'; Language = 'es-US'; Rate = '119%'; Body = '¡Por el norte! ¡Apartaos del camino y buscad refugio entre los árboles!' }
   @{ File = '82-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '100%'; Body = 'La línea no aguantará. <break time="220ms"/> Lleva mi aviso al Rey. La ayuda que necesitamos está en Durenor. Monta en mi caballo y no pares hasta llegar a la capital.' }
   @{ File = '88-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '84%'; Body = 'Señor, por favor... <break time="380ms"/> El brazo ya no me responde. ¿Podéis hacer algo?' }
   @{ File = '136-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '102%'; Body = '¡Pegados al suelo! <break time="160ms"/> Que nadie se mueva hasta mi señal.' }
+  @{ File = '139-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '117%'; Body = '¡Guardias, cerrad el paso! ¡Que ese hombre no salga del patio!' }
   @{ File = '155-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Nos dijeron que no quedaba nadie del Kai. <break time="220ms"/> Después de lo que hemos visto en el camino, encontraros aquí nos devuelve el ánimo.' }
   @{ File = '212-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = 'Ya ha pasado el peligro. El cuerpo sanará si le dais tiempo. <break time="310ms"/> Pero habéis despertado como si aún llevarais encima todo el camino. Decidme, ¿qué os trae hasta aquí?' }
   @{ File = '232-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'Hasta aquí llegáis solo, forastero. <break time="260ms"/> Dejad la bolsa en el suelo y podréis seguir de una pieza.' }
@@ -34,6 +38,24 @@ $Lines = @(
   @{ File = '350-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Acercaos. <break time="300ms"/> Vuestros maestros habrían reconocido el valor que os trajo hasta esta sala. Lo que habéis contado nos duele a todos. Habéis hecho bien en llegar.' }
   @{ File = '350-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '89%'; Body = 'El reino aún os necesita. <break time="350ms"/> En Durenor está la Espada del Sol. Si podemos traerla, nuestras gentes tendrán una oportunidad. ¿Aceptaréis viajar en su busca?' }
 )
+
+if ($Volume -eq 'ls-2') {
+  $Lines = @(
+    @{ File = '1-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '102%'; Body = 'Ya estamos en los muelles. Veis esa carabela de allá, la de la borda verde. Es el Cetro Verde, vuestro barco.' }
+    @{ File = '1-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '95%'; Body = 'Preguntad por Ronan al otro lado de la plaza. Es el primer oficial del Cetro y os espera en El Buen Ánimo.' }
+    @{ File = '15-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '93%'; Body = 'Tomé vuestra historia por una mentira. <break time="250ms"/> Mi deber me obliga a quedarme en la frontera, pero puedo ayudaros a seguir. Mirad qué podéis aprovechar de lo que tengo aquí.' }
+    @{ File = '15-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'Seguid el Rymerift hacia el norte hasta que veáis el puente. Si los soldados os detienen, decid «ocaso». Encontraréis el camino de Port Bax en la otra orilla.' }
+    @{ File = '58-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Habéis jugado con valor, viajero. <break time="220ms"/> Mirad dónde queda vuestra pieza si muevo la mía aquí.' }
+    @{ File = '58-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '95%'; Body = 'Si mañana os queda ánimo, podemos probar otra partida. Os daré ocasión de recuperar la apuesta.' }
+    @{ File = '58-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '92%'; Body = 'Puede ser, capitán.' }
+    @{ File = '136-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '101%'; Body = 'Si vais a Port Bax, son veinte coronas por el asiento. El carruaje sale de esta misma puerta.' }
+    @{ File = '167-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '98%'; Body = 'Confieso que no esperaba esa maniobra. Aun así, creo que puedo cerraros el paso con esta pieza.' }
+    @{ File = '167-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '101%'; Body = 'Entonces quedamos en empate.' }
+    @{ File = '167-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = '¡Habéis encontrado una salida que yo no veía! Cada vez aprendo algo distinto de un caballero del Kai.' }
+    @{ File = '195-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '110%'; Body = '¡Preparad las monedas! El paso del puente cuesta una corona por persona.' }
+    @{ File = '329-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Habéis ganado limpiamente. La bolsa es vuestra. <break time="230ms"/> Pocas veces me dejan sin respuesta ante este tablero.' }
+  )
+}
 
 foreach ($Line in $Lines) {
   $Destination = Join-Path $Output ($Line.File + '.mp3')

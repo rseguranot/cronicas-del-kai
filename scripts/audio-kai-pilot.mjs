@@ -1,8 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { fuegoAudioScenes } from './fuego-audio-scenes.mjs';
 
 const sampleRate = 22050;
 const tau = Math.PI * 2;
-const output = new URL('../media/scenes/ls-1/', import.meta.url);
+const args = process.argv.slice(2);
+const volume = args[0]?.startsWith('ls-') ? args.shift() : 'ls-1';
+if (!['ls-1', 'ls-2'].includes(volume)) throw new Error('Indica ls-1 o ls-2.');
+const output = new URL(`../media/scenes/${volume}/`, import.meta.url);
 await mkdir(output, { recursive: true });
 
 const scenes = [
@@ -804,21 +808,27 @@ function foley(scene) {
   };
 }
 
-const requested = new Set(process.argv.slice(2).map(Number));
-if ([...requested].some(id => !scenes.some(scene => scene.id === id))) {
+const roster = volume === 'ls-1' ? scenes : fuegoAudioScenes;
+const requested = new Set(args.map(Number));
+if ([...requested].some(id => !roster.some(scene => scene.id === id))) {
   throw new Error('Indica números de escena que tengan una mezcla definida.');
 }
 const selected = id => !requested.size || requested.has(id);
-for (const scene of scenes.filter(({ id }) => selected(id))) {
+for (const scene of roster.filter(({ id }) => selected(id))) {
   await wav(`${scene.id}-ambient`, 11, ambience(scene), .32);
   await wav(`${scene.id}-music`, 13, score(scene), .38);
   if (scene.effect) await wav(`${scene.id}-effect`, 2.2, foley(scene), .05);
 }
-if (selected(158)) {
+if (volume === 'ls-1' && selected(21)) {
+  await wav('21-lodazal-effect', 2.2, foley({ id: 2101, effect: 'ditch' }), .05);
+  await wav('21-hundimiento-effect', 2.2, foley({ id: 2102, effect: 'river-escape' }), .05);
+  await wav('21-fin-effect', 2.2, foley({ id: 2103, effect: 'bank-splash' }), .05);
+}
+if (volume === 'ls-1' && selected(158)) {
   await wav('158-esquiva-effect', 2.2, foley({ id: 15801, effect: 'bolt-miss' }), .05);
   await wav('158-impacto-effect', 2.2, foley({ id: 15802, effect: 'bolt-hit' }), .05);
 }
-if (selected(188)) {
+if (volume === 'ls-1' && selected(188)) {
   await wav('188-mochila-effect', 2.2, foley({ id: 18801, effect: 'pack-lift' }), .05);
   await wav('188-herida-effect', 2.2, foley({ id: 18802, effect: 'wing-impact' }), .05);
 }

@@ -31,11 +31,17 @@ const encounters = {
   340: { names: ['Giak + lobo fatídico'], victories: ['193'] },
   342: { names: ['Vordak'], victories: ['123'], psychicImmune: true, psychicPenalty: 2, psychicPenaltyStart: 0 }
 };
+const fuegoEncounters = {
+  5: { names: ['Helghast herido'], victories: ['166'], psychicImmune: true, sunSword: true },
+  7: { names: ['Dorier y Ganon'], victories: ['33'], psychicImmune: true, surpriseBonus: 2 },
+  17: { names: ['Helghast'], victories: ['166'], psychicImmune: true, sunSword: true }
+};
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
 
 export function combatEncounter(book, run) {
-  if (book.id !== 'ls-1' || book.mode !== 'manual' || !Object.hasOwn(encounters, run.scene)) return null;
-  const encounter = encounters[run.scene];
+  const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters : null;
+  if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
+  const encounter = volume[run.scene];
   const scene = book.scenes[run.scene];
   const enemies = scene.text.flatMap(line => {
     const match = line.match(/^(.+?):\s*destreza en el combate\s+(\d+)\s+resistencia\s+(\d+)$/iu);
@@ -82,15 +88,18 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const surprise = status.round === 0 ? encounter.surpriseBonus ?? 0 : 0;
   const influence = status.round >= (encounter.psychicPenaltyStart ?? 1) && !defense ? encounter.psychicPenalty ?? 0 : 0;
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence;
-  const skill = run.combatSkill + (encounter.skillBonus ?? 0) +
-    (!encounter.unarmed && weaponMasteryReady(run) ? 2 : 0) + (mind ? 2 : 0) + surprise - penalty;
+  const sunSword = encounter.sunSword && run.inventory.some(item => /^(?:sommerswerd|espada del sol)$/iu.test(item.trim()));
+  const masteredSword = /^(?:espada(?: corta)?|espad[oó]n)$/iu.test(run.weaponMastery ?? '') &&
+    run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
+  const mastery = sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && weaponMasteryReady(run) ? 2 : 0);
+  const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (mind ? 2 : 0) + surprise - penalty;
   const difference = skill - status.enemy.skill;
   const value = Math.floor(random() * 10);
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
   if (!result) return run;
   const [enemyLoss, kaiLoss] = result;
   const received = Math.min(run.endurance, kaiLoss ?? run.endurance);
-  const dealt = escape ? 0 : Math.min(status.enemyEndurance, enemyLoss ?? status.enemyEndurance);
+  const dealt = escape ? 0 : Math.min(status.enemyEndurance, (enemyLoss ?? status.enemyEndurance) * (sunSword ? 2 : 1));
   const remaining = status.enemyEndurance - dealt;
   const current = status.current + Number(remaining === 0);
   return { ...run, endurance: run.endurance - received,

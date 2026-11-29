@@ -1,0 +1,43 @@
+import { advance } from './engine.js';
+import { swampPhase } from './scene-rules.js';
+
+const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hacer un último esfuerzo'];
+const hasSixthSense = run => run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
+
+export function scriptedChance(book, run) {
+  if (book.mode !== 'manual') return null;
+  const scene = book.scenes[run.scene];
+  const choices = scene.choices ?? [];
+  if (book.id === 'ls-1' && run.scene === '21' && choices.length === 3 &&
+      choices[0].to === '189' && choices[1].to === '189' && choices[2].to === '312' &&
+      /la ci[eé]naga putrefacta te engulle/iu.test(choices[2].label)) {
+    return { kind: 'swamp', buttons: swampPhase(run) < 3 ? [{ label: swampLabels[swampPhase(run)], bonus: 0 }] : [] };
+  }
+  if (book.id === 'ls-2' && run.scene === '12' && choices.map(choice => choice.to).join(',') === '58,167,329' &&
+      scene.text.some(text => /si posees la disciplina de sexto sentido, puedes sumar 2 a ese n[uú]mero/iu.test(text))) {
+    return { kind: 'samor',
+      buttons: [{ label: 'Tirar y continuar', bonus: 0 }, ...(hasSixthSense(run) ? [{ label: 'Tirar con Sexto sentido', bonus: 2 }] : [])] };
+  }
+  return null;
+}
+
+export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) {
+  const rule = scriptedChance(book, run);
+  if (!run.endurance || !rule?.buttons.some(button => button.bonus === bonus)) return null;
+  const raw = Math.floor(random() * 10);
+  if (rule.kind === 'samor') {
+    const result = raw + bonus;
+    const choice = result <= 3 ? 0 : result <= 6 ? 1 : 2;
+    const next = advance(book, { ...run, tableRoll: result }, choice);
+    return { run: { ...next, last: { ...next.last, label: bonus ? 'Jugaste con Sexto sentido' : 'Jugaste al samor', roll: result } }, raw };
+  }
+
+  const phase = swampPhase(run);
+  const escaped = raw >= [5, 8, 9][phase];
+  if (escaped) {
+    const next = advance(book, { ...run, tableRoll: raw }, phase);
+    return { run: { ...next, last: { ...next.last, label: 'Alcanzaste terreno firme', roll: raw, automatic: true } }, raw };
+  }
+  return { run: { ...run, tableRoll: raw, swamp: { turn: run.turn, step: phase + 1 },
+    endurance: phase === 2 ? 0 : run.endurance }, raw };
+}

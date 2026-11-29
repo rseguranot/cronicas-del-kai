@@ -18,7 +18,8 @@ import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './p
 import { sceneProduction } from './scene-production.js';
 import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
-import { applySceneEntry, closesFirstVolume, resolveSceneTrial, sceneForRun, sceneInjury, sceneRestoresEndurance, sceneTrial, trialOutcome, trialValue } from './scene-rules.js';
+import { applySceneEntry, closesFirstVolume, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
+import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { saveSceneMedia } from './offline-media.js';
 import { characterGuide, disciplineDescription, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
@@ -325,7 +326,7 @@ function commit(next) {
 async function choose(index) {
   if (changing || !active) return;
   const { book } = active;
-  if (mealOptions(book, run).length || outOfEndurance(book) || (run.initialEndurance == null && sceneRestoresEndurance(book, run.scene))) return;
+  if (mealOptions(book, run).length || outOfEndurance() || (run.initialEndurance == null && sceneRestoresEndurance(book, run.scene))) return;
   const choices = sceneForRun(book, run).choices ?? [];
   const encounter = combatEncounter(book, run);
   if (encounter && combatTables.get(active)) {
@@ -372,8 +373,14 @@ function performCombatRound(encounter, escapeIndex = null) {
   return applyTurn(next, { dice: { value, sides: 10 } });
 }
 
-function outOfEndurance(book) {
-  return run.endurance === 0 && (run.mealTurn === run.turn || sceneInjury(book, run.scene) > 0 || sceneTrial(book, run.scene));
+function outOfEndurance() {
+  return run.endurance === 0;
+}
+
+function attemptScriptedRoll(bonus) {
+  if (changing || !active) return;
+  const result = resolveScriptedRoll(active.book, run, bonus);
+  if (result) return applyTurn(result.run, { dice: { value: result.raw, sides: 10 } });
 }
 
 function chance(rule) {
@@ -444,6 +451,12 @@ async function applyTurn(next, { focusDialogue = false, dice = null } = {}) {
   finally { changing = false; main.inert = false; }
 }
 
+const swampArt = [null, 'lodazal', 'hundimiento', 'fin'];
+
+function readerVariant(book, run, outcome) {
+  return outcome?.id ?? (book.id === 'ls-1' ? swampArt[swampPhase(run)] : null) ?? (torchLit(run) ? 'antorcha' : null);
+}
+
 function updateAudio() {
   if (!active) return;
   if (!audioEnabled || (run.phase && run.phase !== 'story')) { stopAudio(); return; }
@@ -452,7 +465,8 @@ function updateAudio() {
   const scene = active.book.scenes[run.scene];
   const profile = scenePresentation(active.book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
   const outcome = trialOutcome(sceneTrial(active.book, run.scene), run);
-  const production = sceneProduction(active.book.id, run.scene, outcome?.id ?? (torchLit(run) ? 'antorcha' : null));
+  const variant = readerVariant(active.book, run, outcome);
+  const production = sceneProduction(active.book.id, run.scene, variant);
   const authored = scene.audio ?? [];
   const step = run.dialogueStep ?? 0;
   const spoken = readingContent(scene, active.book.mode === 'manual').lines[step];
@@ -465,7 +479,7 @@ function updateAudio() {
   if ((active.book.mode === 'manual' || run.last?.combatEffect) && !authored.some(clip => clip.category === 'efectos')) {
     const primary = run.last?.combatEffect || !production ? profile.effect : production.effect;
     if (primary) layers.push({ src: primary, category: 'efectos', frequency: 'entrada',
-      ...(outcome ? { key: primary } : {}),
+      ...(variant ? { key: primary } : {}),
       fallback: primary !== profile.effect ? profile.effect : null });
     if (run.last?.combatEffect && production?.effect && production.effect !== primary) {
       layers.push({ src: production.effect, category: 'efectos', frequency: 'entrada', key: 'scene-after-combat', delay: 550, strength: .65 });
@@ -614,7 +628,7 @@ function renderReader(focus = false) {
   const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
   const trial = sceneTrial(book, run.scene);
   const outcome = trialOutcome(trial, run);
-  const production = sceneProduction(book.id, run.scene, outcome?.id ?? (torchLit(run) ? 'antorcha' : null));
+  const production = sceneProduction(book.id, run.scene, readerVariant(book, run, outcome));
   const artwork = resolveMedia(scene.image);
   const ownArt = production && !scene.image?.startsWith('personal/') ? production : null;
   const art = ownArt?.image ?? artwork ?? profile.image;
@@ -641,11 +655,13 @@ function renderReader(focus = false) {
   const success = trial ? outcome?.dodged : run.tableRoll == null ? run.last?.success : null;
   const qualifier = success == null ? '' : success ? 'Éxito · ' : 'Fallo · ';
   const last = result == null ? null : element('p', { class: `result${qualifier ? success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
-  const rule = book.mode === 'manual' && !trial ? tableRule(scene) : null;
-  const roll = trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
+  const scripted = scriptedChance(book, run);
+  const rule = book.mode === 'manual' && !trial && !scripted ? tableRule(scene) : null;
+  const roll = scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
+    trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
     rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
   const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => {
-    if (!choice.available || table === undefined) return false;
+    if (!choice.available || table === undefined || scripted) return false;
     if (!battle) return true;
     if (encounter.afterRoll && rule?.routes) return false;
     const destination = scene.choices[choice.index].to;
@@ -673,7 +689,7 @@ function renderReader(focus = false) {
     !battle.won && run.endurance ? (run.combatSkill == null
       ? button('Completar destreza en la ficha', showSheet, 'primary')
       : button('Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
-  const next = outOfEndurance(book) || (battle && run.endurance === 0) ? element('div', { class: 'actions end reader-next' },
+  const next = outOfEndurance() ? element('div', { class: 'actions end reader-next' },
     element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', confirmRestart, 'primary')) :
     table === undefined ? element('p', { role: 'status' }, 'Preparando la tabla de combate…') :
     recoveryPending ? element('div', { class: 'actions end reader-next' }, button('Registrar resistencia inicial', showSheet, 'primary')) :
@@ -785,7 +801,7 @@ function showSheet() {
     run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,
       !encounter?.unarmed && weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
     form,
-    book.mode === 'manual' && !sceneTrial(book, run.scene) && !automaticCombat ? button('Número al azar (0 a 9)', () => {
+    book.mode === 'manual' && !sceneTrial(book, run.scene) && !scriptedChance(book, run) && !automaticCombat ? button('Número al azar (0 a 9)', () => {
       if (changing) return;
       dialog.close();
       chance({ routes: null });
