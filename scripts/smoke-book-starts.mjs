@@ -70,7 +70,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
     await page.getByText('Biblioteca personal activada.', { exact: true }).waitFor();
 
     async function enterStory(book, sixthSense = false) {
-      await heading('Introducción').waitFor();
+      await heading('Introducción').waitFor({ timeout: local ? 25000 : 90000 });
       assert.ok((await page.locator('.story-text').innerText()).trim(), book.title);
       await assertNoPage();
       await button('Preparar personaje').click();

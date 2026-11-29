@@ -4,6 +4,7 @@ export const desiertoAudioScenes = [
   { id: 104, air: .56, ripple: .69, ticks: .052, base: 88.1, motifGap: .47, notes: [0, 2, 3, 8], effect: 'gallop', times: [.23, .34, .42, .77, .86, 1.19] },
   { id: 176, air: .11, ripple: .039, ticks: .058, base: 66.2, motifGap: .63, notes: [0, 1, 5, 8], effect: 'carriage-door' },
   { id: 12, air: .18, ripple: .81, ticks: .039, base: 60.1, motifGap: .33, notes: [0, 1, 6, 9], effect: 'bank-splash' },
+  { id: 14, air: .12, ripple: .015, ticks: .026, base: 110.6, motifGap: .82, notes: [0, 2, 4, 7], effect: 'drawer' },
   { id: 20, air: .48, ripple: .51, ticks: .08, base: 77.4, motifGap: .39, notes: [0, 2, 5, 8], effect: 'horse-breath' },
   { id: 69, air: .13, ripple: .16, ticks: .025, base: 81.5, motifGap: .78, notes: [0, 2, 6, 9], effect: 'farm-door' },
   { id: 85, air: .17, ripple: .06, ticks: .068, base: 68.5, motifGap: .42, notes: [0, 3, 6, 7], effect: 'curved-blade' },
