@@ -61,6 +61,10 @@ try {
         const production = sceneProduction(book.id, id);
         const composition = scene.image ? null : sceneComposition(book.id, id, profile);
         const dialogue = readingContent(scene, true).lines.length;
+        const portraits = production?.dialogue?.slice(0, dialogue).map(line => line.portrait) ?? [];
+        if (production?.dialogue?.length && portraits.length !== production.dialogue.length) {
+          throw new Error(`Hay retratos sin intervención en la sección ${id}.`);
+        }
         const reported = !dialogue && mentionsSpeech(scene);
         const illustrationCount = Number(Boolean(scene.image)) + (scene.gallery?.length ?? 0);
         const navigation = routeStatus(scene);
@@ -79,7 +83,7 @@ try {
           sound: { quiet: profile.quiet, ambient: profile.ambient, music: profile.music, primary: profile.effect, secondary: profile.secondary, signals: profile.signals },
           production: { image: production?.image ?? null, ambience: production?.ambient ?? null, music: production?.music ?? null, effect: production?.effect ?? null,
             effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null },
-          dialogue: { turns: dialogue, reported, voice: dialogue ? 'local-device' : null },
+          dialogue: { turns: dialogue, reported, portraits, voice: dialogue ? 'local-device' : null },
           navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: rule ? (rule.routes ? 'automatic' : 'assisted') : null,
             missingOutcomeMedia },
           decisions: { filteredWithEmptySheet: initial.filter(choice => !choice.available).length, visiblePageDirections },
@@ -88,7 +92,8 @@ try {
             !profile.quiet && !production?.ambient && 'ambiente-original-por-producir',
             !profile.quiet && !production?.music && 'musica-original-por-producir',
             effectRequired && !production?.effect && 'efecto-original-por-producir',
-            dialogue > 0 && 'voces-y-retratos',
+            dialogue > 0 && 'voces-por-producir',
+            dialogue > portraits.length && 'retratos-por-producir',
             reported && 'habla-narrada',
             !profile.quiet && profile.signals.length > 2 && 'mezcla-de-efectos',
             missingOutcomeMedia?.length > 0 && 'recursos-de-desenlaces-por-producir',
@@ -132,7 +137,7 @@ try {
       stats.pendingOriginalMedia += Number(!mediaComplete);
       stats.review += Number(entry.review.length > 0);
       for (const asset of [entry.visual.fallback, entry.visual.composition?.wash, entry.sound.ambient, entry.sound.music, entry.sound.primary, entry.sound.secondary,
-        produced.image, produced.ambience, produced.music, produced.effect]) {
+        produced.image, produced.ambience, produced.music, produced.effect, ...entry.dialogue.portraits]) {
         if (!asset || seenAssets.has(asset)) continue;
         await access(join(root, 'dist', asset));
         seenAssets.add(asset);

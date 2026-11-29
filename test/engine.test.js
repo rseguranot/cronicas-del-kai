@@ -5,7 +5,7 @@ import { advance, cueKey, newRun, validateBook } from '../src/engine.js';
 import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
-import { readingContent } from '../src/conversation.js';
+import { readingContent, visibleReadingParts } from '../src/conversation.js';
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
   validateBook(demo);
@@ -69,6 +69,13 @@ test('el chat conserva el orden de las intervenciones y deja las descripciones c
   assert.deepEqual(content.lines.map(line => line.text), ['Espera aquí', 'Yo puedo esperar.']);
   assert.equal(readingContent({ text: [description] }, true).lines.length, 0);
   assert.equal(readingContent(demo.scenes.borde).lines[1].side, 'right');
+});
+
+test('detiene la narración después de un diálogo hasta que el lector continúa', () => {
+  const reading = readingContent({ text: ['La guardia dice:', '-El puente está cerrado.', 'Se marcha del puente.'] }, true);
+  assert.equal(reading.lines.length, 1);
+  assert.deepEqual(visibleReadingParts(reading.parts, 0), [{ text: 'La guardia dice:' }, { chat: [0] }]);
+  assert.deepEqual(visibleReadingParts(reading.parts, 1), reading.parts);
 });
 
 test('un grito audible gana al ambiente y el silencio suprime la mezcla automática', () => {

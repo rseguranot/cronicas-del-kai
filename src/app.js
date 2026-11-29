@@ -6,7 +6,7 @@ import { playScene, playEffect, stopAudio, unlockAudio } from './audio.js';
 import { narrate, stopNarration } from './narration.js';
 import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
-import { readingContent } from './conversation.js';
+import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
@@ -411,15 +411,18 @@ function readAloud(text, speaker) {
 function showConversation(indices, lines, scene, step) {
   const visible = indices.filter(index => index <= step);
   if (!visible.length) return null;
+  const production = sceneProduction(active.book.id, run.scene);
   const messages = visible.map(index => {
     const line = lines[index];
-    const portrait = resolveMedia(line.image ?? scene.character);
+    const dialogue = production?.dialogue?.[index];
+    const speaker = line.speaker === 'Interlocutor' ? dialogue?.speaker ?? line.speaker : line.speaker;
+    const portrait = resolveMedia(line.image ?? scene.character) ?? dialogue?.portrait;
     return element('li', { class: `chat-message${line.side === 'right' ? ' chat-right' : ''}` },
       portrait ? cover(portrait, { class: 'chat-avatar' }) : element('span', { class: 'chat-avatar chat-avatar-generic', 'aria-hidden': 'true' }),
-      element('div', { class: 'chat-bubble' }, element('strong', {}, line.speaker), element('p', {}, line.text),
+      element('div', { class: 'chat-bubble' }, element('strong', {}, speaker), element('p', {}, line.text),
         button('Escuchar mensaje', () => {
           const audio = resolveMedia(line.audio);
-          if (!audio) return readAloud([line.text], line.speaker);
+          if (!audio) return readAloud([line.text], speaker);
           if (!settings.volume.voces) return notify('Sube el volumen de Voces en Ajustes.');
           unlockAudio();
           playEffect(audio, settings.volume.voces).catch(report);
@@ -527,7 +530,8 @@ function renderReader(focus = false) {
   ], () => choose(index), 'choice'));
   const { parts, lines } = readingContent(scene, book.mode === 'manual');
   const step = run.dialogueStep ?? 0;
-  const prose = parts.flatMap(part => part.text == null ? [] : [readingParagraph(part.text)]).filter(Boolean);
+  const visibleParts = visibleReadingParts(parts, step);
+  const prose = visibleParts.flatMap(part => part.text == null ? [] : [readingParagraph(part.text)]).filter(Boolean);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = ['manual', 'linked-special'].includes(route) ? button('Resolver acertijo', showPuzzle, 'secondary') : null;
   const next = rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
@@ -545,7 +549,7 @@ function renderReader(focus = false) {
       sceneArt,
       book.mode === 'manual' && prose.length ? element('div', { class: 'actions narration-tools' },
         button('Escuchar escena', () => readAloud(prose), 'quiet'), button('Detener lectura', stopNarration, 'quiet')) : null,
-      element('div', { class: 'story-text' }, parts.map(part => {
+      element('div', { class: 'story-text' }, visibleParts.map(part => {
         if (part.chat) return showConversation(part.chat, lines, scene, step);
         const text = readingParagraph(part.text);
         return text ? element('p', {}, text) : null;

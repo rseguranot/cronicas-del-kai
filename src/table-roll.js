@@ -9,6 +9,8 @@ function interval(label) {
   if (between) return [Number(between[1]), Number(between[2])];
   const bound = label.match(/\b(?:es|sale)\s+(?:un\s+|el\s+)?([0-9])\s+o\s+(?:esta\s+)?por\s+(debajo|encima)\s+del?\s+([0-9])\b/);
   if (bound && bound[1] === bound[3]) return bound[2] === 'debajo' ? [0, Number(bound[1])] : [Number(bound[1]), 9];
+  const pair = label.match(/\b(?:es|sale|sacas)\s+(?:(?:un|el)\s+)?([0-9])\s+o\s+(?:(?:un|el)\s+)?([0-9])\s*[,.:]/);
+  if (pair && Number(pair[2]) - Number(pair[1]) === 1) return [Number(pair[1]), Number(pair[2])];
   const exact = label.match(/\b(?:es|sale|sacas)\s+(?:un\s+|el\s+)?([0-9])\s*[,.:]/);
   return exact ? [Number(exact[1]), Number(exact[1])] : null;
 }

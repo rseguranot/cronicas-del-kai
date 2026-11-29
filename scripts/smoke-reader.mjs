@@ -10,9 +10,9 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = Array.from({ length: 15 }, (_, index) => 66 + index);
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 81 + index), 274, 316];
 const newestBatch = batchSections.map(section => sceneProduction('ls-1', String(section)))
-  .flatMap(({ image, ambient, music, effect }) => [image, ambient, music, effect].filter(Boolean));
+  .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.map(line => line.portrait)].filter(Boolean));
 const assetHashes = await Promise.all(newestBatch.map(async path =>
   [path, createHash('sha256').update(await readFile(`dist/${path}`)).digest('hex')]));
 
@@ -171,7 +171,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       await button('Continuar').click();
       await page.locator(`[data-scene="${scene}"]`).waitFor();
     };
-    for (const [origin, random, destination] of [[44, 0, 277], [44, .99, 338], [49, 0, 339], [49, .99, 60]]) {
+    for (const [origin, random, destination] of [[44, 0, 277], [44, .99, 338], [49, 0, 339], [49, .99, 60], [89, .1, 53], [89, .3, 274], [89, .9, 316]]) {
       await resumeScene(origin);
       await page.evaluate(value => { Math.random = () => value; }, random);
       await button('Tirar y continuar').click();
@@ -191,12 +191,26 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Guardar ficha').click();
     await page.locator('.choice').filter({ hasText: /trepar al tronco/i }).waitFor();
     assert.equal(await page.locator('.choice').filter({ hasText: /Afinidad animal/i }).count(), 0);
-    await resumeScene(76);
-    const originalImage = page.locator('[data-scene="76"] .scene-art img');
+    for (const [id, speaker] of [[82, 'Príncipe'], [88, 'Soldado']]) {
+      await resumeScene(id);
+      const chat = page.getByRole('region', { name: 'Conversación' });
+      await chat.getByText(speaker, { exact: true }).waitFor();
+      const avatar = chat.locator('img.chat-avatar');
+      await avatar.evaluate(image => image.decode());
+      assert.ok((await avatar.getAttribute('src')).endsWith(`/ls-1/${id}-portrait.jpg`));
+      assert.equal(await page.locator('.reader-next').count(), 0);
+      const prose = page.locator('.story-text > p');
+      const countBeforeContinuing = await prose.count();
+      await chat.getByRole('button', { name: 'Continuar', exact: true }).click();
+      await page.locator('.reader-next').waitFor();
+      if (id === 82) assert.ok(await prose.count() > countBeforeContinuing);
+    }
+    await resumeScene(93);
+    const originalImage = page.locator('[data-scene="93"] .scene-art img');
     await originalImage.evaluate(image => image.decode());
-    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/76\.jpg$/);
+    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/93\.jpg$/);
     const range = await page.evaluate(async () => {
-      const response = await fetch('./media/scenes/ls-1/76-effect.wav', { headers: { Range: 'bytes=0-31' } });
+      const response = await fetch('./media/scenes/ls-1/93-effect.wav', { headers: { Range: 'bytes=0-31' } });
       return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength, response.headers.get('Content-Type')];
     });
     assert.equal(range[0], 206);
@@ -204,7 +218,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.equal(range[2], 32);
     assert.match(range[3], /^audio\/mpeg\b/u);
     await button('Activar sonido').click();
-    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/76-${track}.mp3`)));
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/93-${track}.mp3`)));
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

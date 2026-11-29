@@ -1,4 +1,4 @@
-const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|contesta|contestó)\b/iu;
+const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|contesta|contestó|implora|imploró)\b/iu;
 
 export function mentionsSpeech(scene) {
   return scene.text.some(text => speechAbbreviation.test(text) || /\b(?:te explic[aó]|te cuent[aó]|te adviert[eió]|te inform[aó]|te orden[aó]|le dices|le preguntas|le respondes|le cuentas)\b/iu.test(text));
@@ -10,7 +10,19 @@ function directSpeech(paragraph, previous) {
     return { text: quoted[2].trim(), tail: quoted[3].trim().replace(/^\s*[-–—]\s*/, '') };
   }
   const dash = paragraph.match(/^\s*[–—]\s*(.+?)(?:\s+[–—]\s*([^]+))?$/u);
-  return dash ? { text: dash[1].trim(), tail: dash[2]?.trim() } : null;
+  if (dash) return { text: dash[1].trim(), tail: dash[2]?.trim() };
+  const hyphen = paragraph.match(/^\s*-(?=[\p{Lu}¿¡])(.+)$/u);
+  if (!hyphen) return null;
+  const attribution = hyphen[1].match(/^(.+?)\s+-([^\n-]+)-([,.;:!?]?)(.*)$/u);
+  if (attribution && speechAbbreviation.test(attribution[2])) {
+    return { text: `${attribution[1]}${attribution[3]}${attribution[4]}`.trim(), tail: attribution[2].trim() + '.' };
+  }
+  return previous?.endsWith(':') && speechAbbreviation.test(previous) ? { text: hyphen[1].trim() } : null;
+}
+
+export function visibleReadingParts(parts, step) {
+  const pendingChat = parts.findIndex(part => part.chat?.at(-1) >= step);
+  return pendingChat === -1 ? parts : parts.slice(0, pendingChat + 1);
 }
 
 export function readingContent(scene, detectSpeech = false) {

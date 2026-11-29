@@ -78,14 +78,33 @@ const pilot = [
   'Una mochila abierta junto a las raíces de un árbol',
   'La escalerilla de un carruaje y su portezuela trasera entreabierta',
   'Un puente de madera sobre una corriente rápida',
-  'Humo que sale de la puerta de una tienda junto a la calle'
+  'Humo que sale de la puerta de una tienda junto a la calle',
+  'Jinetes lejanos que se acercan al borde del bosque',
+  'Una línea de escudos lisos junto a un puente sobre el río',
+  'Un puente de piedra visto desde su arco',
+  'Una sombra alada cruza una zanja de barro junto al camino',
+  'Silueta alada sobre un sendero ancho y una copa de árboles',
+  'Cuatro caminos se cruzan entre pinos',
+  'Una puerta de granito entreabierta frente a un cementerio con niebla',
+  'Un escudo claro apoyado junto a una roca en un claro',
+  'Polvo y piedras sueltas en un sendero que baja por una colina',
+  'Una manta enrollada al pie de un árbol en un bosque nocturno',
+  'Un perro negro en una tienda de frascos, libros y biombos',
+  'Un sendero estrecho visto desde debajo de un matorral',
+  'Una escalera de piedra con polvo que sube de una cámara derrumbada',
+  'Frascos y una caja de monedas junto al mostrador',
+  'Un sendero entre hayas jóvenes y niebla matinal'
 ];
 const branches = {
+  274: 'Una raíz al descubierto y un bastón roto en un camino polvoriento',
   277: 'Una mochila junto a un bastón partido al pie de la pendiente',
+  316: 'Un bastón intacto junto al sendero y una cumbre a lo lejos',
   338: 'Una mochila y un bastón intacto visibles cuesta arriba',
   339: 'Fragmentos de cristal sobre el mostrador frente a un biombo'
 };
-const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79']);
+const speakers = { 82: 'Príncipe', 88: 'Soldado' };
+const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
+  '86', '88', '90', '95']);
 
 export function sceneProduction(bookId, section) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;
@@ -94,6 +113,7 @@ export function sceneProduction(bookId, section) {
   const base = `media/scenes/${bookId}/${section}`;
   return {
     image: `${base}.jpg`, description,
-    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${base}-effect.mp3`
+    ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${base}-effect.mp3`,
+    dialogue: speakers[section] ? [{ speaker: speakers[section], portrait: `${base}-portrait.jpg` }] : []
   };
 }
