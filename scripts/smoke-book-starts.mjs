@@ -153,7 +153,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 126);
         const cachedResources = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const ids = [1, 25, 37, 63, 84, 126, 141, 160, 171, 182, 205, 247, 273, 290, 306];
+          const ids = [1, 25, 37, 44, 58, 63, 78, 84, 95, 102, 126, 141, 160, 165, 171, 182, 205, 247, 253, 259, 273, 290, 306, 332];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -171,7 +171,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 63);
+        assert.equal(cachedResources.length, 98);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -189,6 +189,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await page.locator('.choice').first().click();
           await scene(290).locator('img[src$="/ls-4/290.jpg"]').evaluate(image => image.decode());
           assert.equal(await page.locator('.choice').count(), 3);
+          const beforeCapture = await getRun(book.id);
+          await page.locator('.choice').nth(1).click();
+          await scene(102).locator('img[src$="/ls-4/102.jpg"]').evaluate(image => image.decode());
+          assert.equal((await getRun(book.id)).gold, beforeCapture.gold + 12);
         }
         await context.setOffline(false);
       } else if (book.number === 6) {

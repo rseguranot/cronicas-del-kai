@@ -126,6 +126,11 @@ export function sceneForRun(book, run) {
   if (isCastillo(book)) return castilloScene(book, run, scene);
   if (isJungla(book)) return junglaScene(book, run, scene);
   if (isCaldero(book)) return calderoScene(run, scene);
+  if (book.id === 'ls-4' && book.mode === 'manual' && run.scene === '95' &&
+      sectionContains(book, '95', /mostrarle tu insignia/iu)) {
+    return { ...scene, choices: scene.choices.map(choice => choice.to === '195' ?
+      { ...choice, label: 'Mostrar la insignia', requires: ['Insignia'] } : choice) };
+  }
   if (isKalte(book) && run.scene === '3' && sectionContains(book, '3', /descubres una llave de plata/iu)) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '280' ?
       { ...choice, label: 'Recoger la Llave de Plata', take: [] } : choice) };

@@ -586,9 +586,24 @@ const calderoFinds = {
 };
 
 const abismoFinds = {
+  44: {
+    matches: /se descubren 12 coronas de oro y alimento suficiente para 2 comidas/iu,
+    items: [{ id: 'abismo:44:oro', label: 'Recoger 12 coronas', gold: 12 },
+      { id: 'abismo:44:comidas', label: 'Guardar dos comidas', meals: 2 },
+      { id: 'abismo:44:amuleto', label: 'Guardar el amuleto de madera', item: 'Amuleto de madera' }]
+  },
+  78: {
+    matches: /un peque[ñn]o frasco que contiene una poci[oó]n de agua santa/iu,
+    items: [{ id: 'abismo:78:agua', label: 'Guardar el frasco de Agua Santa', item: 'Frasco de Agua Santa' }]
+  },
   84: {
     matches: /guardas el pergamino en tu mochila/iu,
     items: [{ id: 'abismo:84:pergamino', item: 'Pergamino', special: true, automatic: true }]
+  },
+  102: {
+    matches: /descubres 12 coronas de oro y alimento suficiente para 2 comidas/iu,
+    items: [{ id: 'abismo:102:oro', gold: 12, automatic: true },
+      { id: 'abismo:102:comidas', meals: 2, automatic: true }]
   }
 };
 

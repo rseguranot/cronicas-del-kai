@@ -22,6 +22,8 @@ const kalteStops = {
   294: /necesitar[aá]s hacer dos comidas despu[eé]s de trabajar/iu
 };
 const abismoStops = {
+  13: /debes hacer una comida de las que llevas en la mochila/iu,
+  78: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   126: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   141: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   247: /debes hacer una comida o perder por el contrario 3 puntos de resistencia/iu
@@ -71,8 +73,10 @@ export function addMeals(inventory, quantity) {
 export function mealOptions(book, run) {
   const volume = mealStops[book.id];
   const meal = volume?.[run.scene];
+  const abismoRefusedDinner = volume === abismoStops && run.scene === '13';
+  const ruleScene = abismoRefusedDinner && run.last?.from === '165' ? '165' : run.scene;
   if (!meal || book.mode !== 'manual' || run.mealTurn === run.turn ||
-      !book.scenes[run.scene]?.text.some(text => meal.test(text))) return [];
+      !book.scenes[ruleScene]?.text.some(text => meal.test(text))) return [];
   if (book.id === 'ls-3' && run.scene === '294') {
     const enough = run.inventory.reduce((total, item) => total + mealCount(item), 0) >= 2;
     return enough ? [{ id: 'double', label: 'Comer dos raciones' }] :
@@ -80,7 +84,7 @@ export function mealOptions(book, run) {
   }
   const inn = book.id === 'ls-2' && run.scene === '346';
   const cannotHuntHere = (book.id === 'ls-3' && ['132', '155', '237'].includes(run.scene)) ||
-    (book.id === 'ls-4' && run.scene === '141');
+    (volume === abismoStops && ['13', '78', '141'].includes(run.scene));
   if (book.id === 'ls-3' && run.scene === '132' && ['295', '309'].includes(run.last?.from)) return [];
   if (!inn && !cannotHuntHere && run.disciplines?.some(name => name.trim().toLowerCase() === (['ls-7', 'ls-9'].includes(book.id) ? 'arte de cazar' : 'caza'))) return [{ id: 'hunt', label: 'Cazar para comer' }];
   const food = run.inventory.map(foodItem).filter(Boolean);
