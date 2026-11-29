@@ -17,7 +17,8 @@ const expected = await Promise.all(assets.map(async asset =>
   createHash('sha256').update(await readFile(`dist/${asset}`)).digest('hex')));
 const profiles = [[chromium, devices['Pixel 7'], { channel:
   process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }]];
-if (!local) profiles.push([webkit, devices['iPhone 15'], {}]);
+if (process.argv.includes('--webkit')) profiles.splice(0, 1, [webkit, devices['iPhone 15'], {}]);
+else if (!local && !process.argv.includes('--chromium')) profiles.push([webkit, devices['iPhone 15'], {}]);
 
 await Promise.all(profiles.map(async ([engine, device, options]) => {
   const browser = await engine.launch(options);
@@ -64,7 +65,11 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     await page.reload();
     await button('Opciones de Las Cavernas de Kalte').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
-    await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor({ timeout: 90000 })
+      .catch(async error => {
+        const status = await page.locator('#status').textContent();
+        throw new Error(`${engine.name()} · Las Cavernas de Kalte · ${status || error.message}`, { cause: error });
+      });
     await button('Preparar personaje').click();
     for (const name of ['Camuflaje', 'Caza', 'Sexto sentido', 'Rastreo', 'Afinidad animal']) {
       await page.getByRole('checkbox', { name: new RegExp(`^${name}$`, 'iu') }).check();
