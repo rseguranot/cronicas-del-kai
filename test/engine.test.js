@@ -226,6 +226,66 @@ test('El segundo disparo de Kezoor y los dos disparos del templo gastan las flec
   assert.ok(advance(book, temple, 0).inventory.includes('0 Flechas'));
 });
 
+test('Los Helghast conservan las variantes de arma, coste psíquico y disciplina', () => {
+  const passage = (skill, to) => ({
+    text: ['Helghast de Gnaag: DESTREZA EN EL COMBATE ' + skill + ' RESISTENCIA 48'],
+    choices: [{ to, label: 'Continuar' }]
+  });
+  const book = { id: 'ls-8', mode: 'manual', start: '183', scenes: {
+    30: passage(34, '268'), 183: passage(34, '268'), 308: passage(38, '195')
+  } };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 1]));
+  const hero = { ...newRun(book), inventory: [], endurance: 25, combatSkill: 30, disciplines: ['Acometida Psíquica'] };
+  const borrowed = combatEncounter(book, hero);
+  const first = resolveBookCombat(hero, borrowed, table);
+  const second = resolveBookCombat(first, borrowed, table);
+  assert.equal(first.bookCombat.last.difference, -6);
+  assert.equal(second.bookCombat.last.difference, -8);
+  assert.equal(first.bookCombat.last.dealt, 0);
+  assert.equal(second.bookCombat.last.dealt, 3);
+  assert.deepEqual(second.inventory, []);
+
+  const sword = { ...hero, scene: '30', inventory: ['Espada del Sol'] };
+  const unshielded = combatEncounter(book, sword);
+  const hit = resolveBookCombat(sword, unshielded, table, { surge: true });
+  assert.equal(hit.bookCombat.last.difference, 8);
+  assert.equal(hit.bookCombat.last.dealt, 6);
+  assert.equal(hit.endurance, 20);
+  assert.equal(resolveBookCombat({ ...sword, endurance: 2 }, unshielded, table, {
+    random: () => { throw new Error('La pérdida inicial impide la tirada'); }
+  }).endurance, 0);
+
+  const shield = { ...sword, scene: '308', disciplines: ['Acometida Psíquica', 'Pantalla Psíquica', 'Concentración', 'Adivinación'] };
+  const protectedRound = resolveBookCombat(shield, combatEncounter(book, shield), table);
+  assert.equal(protectedRound.bookCombat.last.difference, 2);
+  assert.equal(protectedRound.endurance, 24);
+});
+
+test('Tharro resuelve el arma destruida y permite canjear un especial al guardar el pergamino', () => {
+  const choices = (...ids) => ids.map(to => ({ to, label: to }));
+  const book = { id: 'ls-8', mode: 'manual', start: '248', scenes: {
+    248: { text: [], choices: choices('27', '39', '258') },
+    258: { text: ['Pierdes 8 puntos de Resistencia. Tacha esa arma en la lista de tu Carta de Acción.'], choices: choices('27', '75') },
+    312: { text: ['Si quieres conservar este pergamino, anótalo en tu Carta de Acción como Objeto Especial.'], choices: [] },
+    27: { text: [], choices: [] },
+    75: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Espada', 'Arco', 'Carcaj', '3 Flechas'] };
+  const burned = advance(book, run, 2);
+  assert.equal(burned.endurance, 12);
+  assert.deepEqual(burned.inventory, ['Arco', 'Carcaj', '3 Flechas']);
+  assert.equal(sceneForRun(book, burned).choices.length, 1);
+
+  const full = { ...run, scene: '312', inventory: ['12 Petardos'] };
+  const offer = availableFinds(book, full);
+  assert.equal(offer.length, 1);
+  const replaced = collectFind(book, full, offer[0].id);
+  assert.deepEqual(replaced.inventory, ['11 Petardos', 'Pergamino de Kezoor']);
+  assert.equal(availableFinds(book, replaced).length, 0);
+  const otherScroll = { ...full, inventory: ['Pergamino'] };
+  assert.deepEqual(collectFind(book, otherScroll, 'jungla:312:pergamino').inventory, ['Pergamino', 'Pergamino de Kezoor']);
+});
+
 test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {
   const book = { id: 'ls-9', mode: 'manual', start: '331', scenes: {
     331: { text: ['Podrás adquirir dos comidas o una Jarrita de Boza.'], choices: [] },

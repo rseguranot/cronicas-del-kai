@@ -1,4 +1,4 @@
-import { weaponMasteryReady } from './character-setup.js';
+import { hasMagnakaiCircle, weaponMasteryReady } from './character-setup.js';
 import { castilloCombatSkill, castilloEncounters } from './castillo-rules.js';
 import { junglaEncounters } from './jungla-rules.js';
 import { isWeapon } from './scene-finds.js';
@@ -139,7 +139,13 @@ export function combatEncounter(book, run) {
   const magnakai = volume === castilloEncounters || volume === junglaEncounters;
   const context = magnakai ? castilloCombatSkill(run, encounter) : {};
   if (!context) return null;
-  return { ...encounter, enemies, magnakai, ...context, sunSword: volume !== encounters && !encounter.contestLoss,
+  const shielded = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
+  const animalSkill = run.disciplines?.some(name => /^control animal$/iu.test(name.trim())) ? encounter.animalSkillBonus ?? 0 : 0;
+  const spiritSkill = encounter.spiritCircleBonus && hasMagnakaiCircle(run.disciplines, 'espiritu') ? encounter.spiritCircleBonus : 0;
+  return { ...encounter, enemies, magnakai, ...context,
+    ...(encounter.animalSkillBonus || encounter.spiritCircleBonus ? { skillBonus: (context.skillBonus ?? 0) + animalSkill + spiritSkill } : {}),
+    ...(encounter.unshieldedEnduranceCost ? { initialRoundCost: shielded ? 0 : encounter.unshieldedEnduranceCost } : {}),
+    ...(encounter.unshieldedSkillLoss ? { cumulativeRoundPenalty: shielded ? 0 : encounter.unshieldedSkillLoss } : {}), sunSword: volume !== encounters && !encounter.contestLoss,
     ...(silverHelm ? { skillBonus: (encounter.skillBonus ?? 0) + 2 } : {}),
     ...(unarmed ? { unarmed: true, skillPenalty: encounter.unarmedPenalty } : {}) };
 }
@@ -214,7 +220,7 @@ export function combatDestination(round, encounter) {
 }
 
 export function canUsePsychicSurge(run, encounter) {
-  return encounter.magnakai && !encounter.psychicImmune && run.endurance > 6 &&
+  return encounter.magnakai && !encounter.psychicImmune && run.endurance - (encounter.initialRoundCost ?? 0) > 6 &&
     run.disciplines?.some(name => /^acometida ps[ií]quica$/iu.test(name.trim()));
 }
 
@@ -232,7 +238,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const disarmed = status.round < (encounter.disarmedRounds ?? 0);
   const openingPenalty = status.round < (encounter.openingPenaltyRounds ?? 0) ? encounter.openingPenalty ?? 0 : 0;
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence +
-    openingPenalty + (disarmed && !encounter.unarmed ? 4 : 0);
+    openingPenalty + (status.round + 1) * (encounter.cumulativeRoundPenalty ?? 0) + (disarmed && !encounter.unarmed ? 4 : 0);
   const sunSword = encounter.sunSword && !encounter.unarmed && !disarmed && !encounter.forcedLance &&
     run.inventory.some(item => /^(?:sommerswerd|espada del sol|espada de sommer)$/iu.test(item.trim()));
   const masteredSword = /^(?:espada(?: corta)?|espad[oó]n)$/iu.test(run.weaponMastery ?? '') &&
@@ -245,6 +251,9 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const adgana = run.adgana?.turn === run.turn && run.adgana.roll == null ? (run.adgana.doses === 1 ? 6 : 3) : 0;
   const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) + surprise + alether + adgana - penalty;
   const difference = skill - status.enemy.skill;
+  const initialLoss = Math.min(status.kaiEndurance, encounter.initialRoundCost ?? 0);
+  const remainingAfterCost = status.kaiEndurance - initialLoss;
+  if (!remainingAfterCost) return { ...run, endurance: 0 };
   const value = Math.floor(random() * 10);
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
   if (!result) return run;
@@ -253,11 +262,11 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + (empowered ? 2 : 0);
   const tableLoss = encounter.allySharesDamage && kaiLoss != null ? Math.ceil(kaiLoss / 2) : kaiLoss;
   const hit = status.round < (encounter.freeRounds ?? 0) ? 0 :
-    Math.min(status.kaiEndurance, (tableLoss ?? status.kaiEndurance) * (encounter.receivedMultiplier ?? 1) + extraLoss);
+    Math.min(remainingAfterCost, (tableLoss ?? remainingAfterCost) * (encounter.receivedMultiplier ?? 1) + extraLoss);
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
-  const received = venomRoll === null ? hit : venomRoll === 9 ? status.kaiEndurance : 0;
+  const received = initialLoss + (venomRoll === null ? hit : venomRoll === 9 ? remainingAfterCost : 0);
   const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) || (encounter.psychicVulnerable && (mind || empowered)) ? 2 : 1;
-  const dealt = escape ? 0 : Math.min(status.enemyEndurance,
+  const dealt = escape || status.round < (encounter.enemyFreeRounds ?? 0) ? 0 : Math.min(status.enemyEndurance,
     (enemyLoss ?? status.enemyEndurance) * multiplier + (encounter.allyDamage ?? 0));
   const remaining = status.enemyEndurance - dealt;
   const collapsed = encounter.collapseAfter === status.round + 1;

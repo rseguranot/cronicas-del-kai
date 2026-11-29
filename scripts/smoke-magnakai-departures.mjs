@@ -13,7 +13,7 @@ const routes = [
   {
     id: 'ls-8', title: 'La Jungla de los Horrores', archive: '08ljdlh.zip',
     opening: ['Adamas', 'Adamas'], item: 'Pase',
-    added: [3, 4, 7, 8, 11, 12, 14, 16, 18, 20, 22, 23, 24, 26, 29, 31, 33, 35, 37, 40, 42, 44, 46, 49, 53, 55, 57, 59, 61, 64, 65, 66, 68, 70, 73, 76, 78, 82, 84, 85, 87, 89, 91, 92, 93, 94, 95, 98, 101, 104, 107, 112, 115, 117, 118, 119, 120, 122, 124, 126, 127, 128, 130, 133, 135, 136, 137, 138, 139, 141, 143, 145, 146, 147, 149, 151, 152, 154, 156, 159, 161, 163, 165, 166, 168, 170, 171, 173, 174, 176, 180, 181, 184, 186, 188, 190, 193, 194, 196, 199, 202, 204, 206, 210, 213, 215, 217, 218, 221, 222, 224, 226, 227, 228, 230, 232, 233, 234, 236, 237, 238, 240, 242, 244, 246, 249, 251, 253, 257, 262, 264, 266, 269, 273, 274, 275, 276, 280, 282, 283, 284, 286, 288, 291, 294, 297, 298, 299, 302, 304, 306, 310, 311, 314, 316, 318, 321, 322, 325, 327, 329, 332, 334, 336, 338, 341, 343, 345, 348],
+    added: [3, 4, 7, 8, 11, 12, 14, 16, 18, 20, 22, 23, 24, 26, 27, 29, 30, 31, 33, 35, 36, 37, 39, 40, 42, 44, 46, 49, 53, 55, 57, 59, 60, 61, 63, 64, 65, 66, 68, 70, 73, 76, 78, 80, 82, 84, 85, 87, 88, 89, 91, 92, 93, 94, 95, 98, 99, 101, 104, 107, 112, 113, 115, 117, 118, 119, 120, 122, 124, 126, 127, 128, 130, 133, 135, 136, 137, 138, 139, 141, 143, 144, 145, 146, 147, 149, 151, 152, 154, 156, 159, 161, 162, 163, 165, 166, 168, 170, 171, 173, 174, 176, 179, 180, 181, 182, 183, 184, 185, 186, 188, 190, 193, 194, 196, 199, 202, 203, 204, 206, 208, 209, 210, 213, 215, 217, 218, 221, 222, 224, 225, 226, 227, 228, 230, 232, 233, 234, 236, 237, 238, 240, 242, 244, 246, 248, 249, 251, 252, 253, 255, 256, 257, 258, 262, 264, 265, 266, 268, 269, 273, 274, 275, 276, 277, 280, 282, 283, 284, 286, 288, 291, 294, 297, 298, 299, 300, 302, 303, 304, 306, 308, 310, 311, 312, 314, 316, 318, 321, 322, 325, 326, 327, 329, 332, 334, 336, 338, 341, 342, 343, 345, 348],
     branches: [
       { id: 109, label: /gran ruta del norte/iu, speakers: ['Tú', 'Paido'] },
       { id: 271, label: /viaje a tharro en barcaza/iu, speakers: Array(3).fill('Capitán de la barcaza') }
@@ -522,6 +522,67 @@ try {
         await readDialogue(['Paido', 'Paido', 'Tú']);
         await button('Guardar un Saco de plata').click();
         await page.waitForFunction(async () => (await (await import('./src/storage.js')).load('runs', 'ls-8')).inventory.includes('Saco de plata'));
+
+        await restoreJungla(113, { inventory: [], disciplines: ['Acometida Psíquica'], endurance: 25, combatSkill: 44 });
+        await readDialogue(['Helghast de Gnaag']);
+        await go(/recurrir a la espada de paido/iu, 183);
+        await page.getByText(/presión psíquica.*−2 de destreza/iu).waitFor();
+        await button('Usar Acometida Psíquica · −2 de resistencia').waitFor();
+        await luck(.49);
+        await button('Tirar para el próximo asalto').click();
+        await page.getByText(/presión psíquica.*−4 de destreza/iu).waitFor();
+        assert.equal((await saved()).bookCombat.last.dealt, 0);
+        assert.deepEqual((await saved()).inventory, []);
+
+        await restoreJungla(60, { inventory: ['Espada del Sol'], disciplines: [], endurance: 2, combatSkill: 44 });
+        await go(/alzar la espada del sol/iu, 308);
+        await page.getByText(/−2 de resistencia al empezar cada asalto/iu).waitFor();
+        await button('Tirar para el próximo asalto').click();
+        await page.getByText(/tu resistencia llegó a cero/iu).waitFor();
+        assert.equal((await saved()).endurance, 0);
+
+        await restoreJungla(248, { inventory: ['Espada', 'Maza', 'Arco', 'Carcaj', '3 Flechas'], disciplines: [], endurance: 25 });
+        await go(/desviar la esfera/iu, 258);
+        assert.equal((await saved()).endurance, 17);
+        await button('Descartar Maza').click();
+        await button('Descartar Maza').waitFor({ state: 'detached' });
+        assert.deepEqual((await saved()).inventory, ['Espada', 'Arco', 'Carcaj', '3 Flechas']);
+
+        await restoreJungla(80, { inventory: ['12 Petardos'], endurance: 25,
+          disciplines: ['Adivinación', 'Control Animal', 'Concentración', 'Invisibilidad', 'Medicina'] });
+        await readDialogue(['Capitán', 'Capitán', 'Paido', 'Capitán']);
+        await go(/examinar el libro con adivinación/iu, 179);
+        await go(/examinar el libro/iu, 312);
+        await button('Dejar un Petardo y guardar el Pergamino').click();
+        await button('Dejar un Petardo y guardar el Pergamino').waitFor({ state: 'detached' });
+        assert.deepEqual((await saved()).inventory, ['11 Petardos', 'Pergamino de Kezoor']);
+        await go(/continuar/iu, 255);
+
+        await restoreJungla(127, { inventory: ['Espada', 'Arco', 'Carcaj', '2 Flechas'], disciplines: ['Control Animal'], endurance: 25 });
+        await go(/preparar el arco a caballo/iu, 209);
+        await luck(.49);
+        await button('Disparar al jefe de los jinetes · +3').click();
+        await scene(303).waitFor();
+        assert.ok((await saved()).inventory.includes('1 Flecha'));
+        await readDialogue(['Paido']);
+        await go(/continuar/iu, 136);
+        await readDialogue(['Paido']);
+
+        await restoreJungla(36, { inventory: ['Espada', 'Arco', 'Carcaj', '2 Flechas', '2 Petardos'], disciplines: [], endurance: 25 });
+        await go(/lanzar un petardo/iu, 225);
+        assert.ok((await saved()).inventory.includes('1 Petardo'));
+        await go(/continuar/iu, 265);
+        await page.getByText('Xlorg · Resistencia 30', { exact: true }).waitFor();
+        await restoreJungla(36, { inventory: ['Espada', 'Arco', 'Carcaj', '2 Flechas'], disciplines: [], endurance: 25 });
+        await go(/preparar el arco/iu, 182);
+        assert.ok((await saved()).inventory.includes('1 Flecha'));
+        await go(/continuar/iu, 252);
+        await page.getByText(/ataque por sorpresa.*dos primeros asaltos/iu).waitFor();
+
+        await restoreJungla(300, { inventory: [], endurance: 25,
+          disciplines: ['Concentración', 'Medicina', 'Control Animal', 'Adivinación'] });
+        await readDialogue(['Paido']);
+        await go(/examinar la ciénaga con concentración/iu, 326);
 
       } else {
         await go(/examinar esos artículos/iu, 331);

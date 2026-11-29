@@ -776,7 +776,11 @@ export function advanceDialogue(book, run) {
 
 export function applySceneEntry(book, run) {
   if (isCastillo(book)) return collectSceneRewards(book, applyCastilloEntry(book, run));
-  if (isJungla(book)) return applyJunglaEntry(book, run);
+  if (isJungla(book)) {
+    const next = applyJunglaEntry(book, run);
+    const weapons = brokenWeaponOptions(book, next);
+    return weapons.length === 1 ? discardBrokenWeapon(book, next, weapons[0]) : next;
+  }
   if (isCaldero(book)) return applyCalderoEntry(book, run);
   if (book.id === 'ls-4' && book.mode === 'manual') {
     const injuredOnEntry = ['176', '284'].includes(run.scene) && run.abismoInjuryTurn !== run.turn &&

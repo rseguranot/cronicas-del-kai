@@ -434,6 +434,7 @@ function performCombatRound(encounter, escapeIndex = null, surge = false) {
   if (!table) return;
   const round = resolveBookCombat(run, encounter, table, { escape: escapeIndex != null, surge });
   if (round === run) return;
+  if (!round.endurance && encounter.initialRoundCost >= run.endurance) return applyTurn(round);
   const { value, received, venomRoll } = round.bookCombat.last;
   let next = round;
   const forced = combatDestination(round, encounter);
@@ -1039,11 +1040,14 @@ function renderReader(focus = false) {
       (adganaResult.loss ? 'Pierdes ' + adganaResult.loss + ' de resistencia básica' : 'Conservas tu resistencia básica')) :
       adganaResult ? element('p', {}, 'Adgana · +' + adganaBonus + ' de destreza durante el combate') : null,
     run.aletherTurn === run.turn ? element('p', {}, (book.id === 'ls-8' ? 'Aleter · +2' : 'Alether · +4') + ' de destreza durante el combate') : null,
+    encounter.initialRoundCost ? element('p', {}, 'Presión psíquica · −' + encounter.initialRoundCost + ' de resistencia al empezar cada asalto') : null,
+    encounter.cumulativeRoundPenalty ? element('p', {}, 'Presión psíquica · −' + (battle.round + 1) * encounter.cumulativeRoundPenalty + ' de destreza en el próximo asalto') : null,
+    battle.round === 0 && encounter.enemyFreeRounds ? element('p', {}, 'El Helghast conserva su resistencia mientras tomas la espada de Paido.') : null,
     encounter.allySharesDamage ? element('p', {}, 'Paido comparte el daño. Tu mitad se redondea hacia arriba.') : null,
     book.id === 'ls-8' && battle.round === 0 && encounter.freeRounds ? element('p', {}, 'Tu ataque inicial impide que pierdas resistencia en el primer asalto.') : null,
     encounter.poisonLabel ? element('p', {}, encounter.poisonLabel + ' · Daño recibido en combate ×' + encounter.receivedMultiplier) : null,
     battle.round < (encounter.disarmedRounds ?? 0) && !encounter.unarmed ?
-      element('p', {}, 'Arma caída · −4 de destreza durante los dos primeros asaltos') : null,
+      element('p', {}, (book.id === 'ls-8' ? 'Ataque por sorpresa' : 'Arma caída') + ' · −4 de destreza durante los dos primeros asaltos') : null,
     !battle.won && run.combatSkill != null && canUsePsychicSurge(run, encounter) ?
       button('Usar Acometida Psíquica · −2 de resistencia', () => performCombatRound(encounter, null, true), 'secondary') : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
@@ -1087,7 +1091,8 @@ function renderReader(focus = false) {
         if (!changing) applyTurn(leaveCastilloWeapon(book, run, item));
       }, 'secondary'))) :
     brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de arma' },
-      element('p', {}, book.id === 'ls-7' ? 'Elige el arma que perdiste entre las telarañas.' : 'Elige el arma que se rompió en la caída.'),
+      element('p', {}, book.id === 'ls-7' ? 'Elige el arma que perdiste entre las telarañas.' :
+        book.id === 'ls-8' ? 'Elige el arma que desintegró la esfera.' : 'Elige el arma que se rompió en la caída.'),
       brokenWeapons.map(item => button(`Descartar ${item}`, () => {
         if (!changing) applyTurn(discardBrokenWeapon(book, run, item));
       }, 'secondary'))) :

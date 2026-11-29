@@ -415,11 +415,13 @@ export function hasBackpackItem(run) {
 
 export function brokenWeaponOptions(book, run) {
   if (book.mode !== 'manual' || run.weaponLossTurn === run.turn) return [];
-  const lost = book.id === 'ls-7' && run.scene === '131' ? /tacha el arma que elijas/iu :
+  const lost = book.id === 'ls-8' && run.scene === '258' ? /tacha esa arma en la lista de tu carta de acci[oó]n/iu :
+    book.id === 'ls-7' && run.scene === '131' ? /tacha el arma que elijas/iu :
     book.id === 'ls-1' && run.scene === '277' ? /el arma se ha partido en dos y es.+inservible/iu : null;
   return lost && book.scenes[run.scene]?.text.some(text => lost.test(text)) ?
     [...new Set(run.inventory.filter(item => isWeapon(item) &&
-      (book.id !== 'ls-7' || !/^espada (?:del sol|de sommer)$/iu.test(item.trim()))))] : [];
+      (book.id !== 'ls-7' || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())) &&
+      (book.id !== 'ls-8' || !/^(?:arco\b|espada (?:del sol|de sommer)$)/iu.test(item.trim()))))] : [];
 }
 
 export function discardBrokenWeapon(book, run, item) {
@@ -611,6 +613,10 @@ const junglaFinds = {
     matches: /te entrega la bonita caja de plata/iu,
     items: [{ id: 'jungla:7:caja', label: 'Guardar la Caja de plata', item: 'Caja de plata', slots: 1, unique: true }]
   },
+  312: {
+    matches: /conservar este pergamino, an[oó]talo en tu carta de acci[oó]n como objeto especial/iu,
+    items: [{ id: 'jungla:312:pergamino', label: 'Guardar el Pergamino', item: 'Pergamino de Kezoor', special: true, unique: true }]
+  },
   64: silverSacks,
   321: silverSacks,
   306: {
@@ -682,6 +688,7 @@ function eligibleFinds(book, run) {
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
   const special = volume === junglaFinds ? specialObjects(run.inventory) : [];
+  const specialCount = special.reduce((count, item) => count + item.count, 0);
   const lunas = 4 * run.gold + (run.junglaMoons ?? 0);
   const quivers = run.inventory.filter(item => /^carcaj$/iu.test(item.trim())).length;
   const ring = 'Anillo de Cristal Gris';
@@ -693,7 +700,12 @@ function eligibleFinds(book, run) {
     run.scene === '242' && !hasRing ? special.filter(({ item }) => /^(?:piedra im[aá]n|maza enjoyada|yelmo de plata)$/iu.test(item.trim()))
       .map(({ item, index }) => ({ id: 'jungla:242:trueque:' + index, label: 'Cambiar ' + item + ' por el Anillo de Cristal Gris',
         item: ring, special: true, tradeSpecial: index, repeatable: true })) : [];
-  return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  const scroll = volume === junglaFinds && run.scene === '312' && specialCount === 12 ? scene.items[0] : null;
+  const scrollTrades = scroll ? special.map(({ item, index, count }) => ({
+    ...scroll, id: scroll.id + ':' + index, tradeSpecial: index,
+    label: 'Dejar ' + (count > 1 ? 'un Petardo' : item) + ' y guardar el Pergamino'
+  })) : [];
+  return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!find.endurance || run.endurance > 0) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
     (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
@@ -701,7 +713,7 @@ function eligibleFinds(book, run) {
     (!find.afterRoll || run.tableRoll != null) &&
     (find.moons == null || find.moons <= lunas) &&
     (!find.moons || !find.quiverArrows || (quivers > 0 && arrowsInQuiver(run.inventory) < 6 * quivers)) &&
-    (!find.moons || !find.special || special.reduce((count, item) => count + item.count, 0) < 12) &&
+    (volume !== junglaFinds || !find.special || find.tradeSpecial != null || specialCount < 12) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (find.slots == null || slots + find.slots <= 8) &&
     (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&
