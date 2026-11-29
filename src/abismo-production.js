@@ -1,4 +1,12 @@
 const captions = {
+  13: 'Los carromatos quedan atrás entre la niebla del amanecer',
+  74: 'Un carromato quemado queda junto a un camino estrecho del bosque',
+  110: 'La puerta de la carreta se cierra sobre el camino',
+  139: 'Un farol ilumina el lindero por donde se fueron los exploradores',
+  149: 'La luz del valle alcanza dos amuletos sobre la piedra',
+  188: 'La cúpula de mármol se alza junto a la fogata del campamento',
+  251: 'La luna ilumina el carromato quemado en la bifurcación',
+  319: 'Las escudillas quedan junto a las brasas mientras se levanta el campamento',
   1: 'El camino sale de los campos de trigo hacia las montañas',
   7: 'Un cuerno de combate cuelga de la silla en la llanura',
   19: 'Una fogata arde bajo la cúpula del refugio',
