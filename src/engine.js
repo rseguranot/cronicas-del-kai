@@ -25,6 +25,7 @@ export function validateBook(book) {
       }
     }
     if (scene.audio && (!Array.isArray(scene.audio) || scene.audio.some(clip => !clip || typeof clip.src !== 'string' || !categories.includes(clip.category) || (clip.frequency && !frequencies.includes(clip.frequency))))) throw new Error(`Audio inválido en ${id}.`);
+    if (scene.audio?.some(clip => (clip.delay != null && (!Number.isFinite(clip.delay) || clip.delay < 0 || clip.delay > 5000)) || (clip.strength != null && (!Number.isFinite(clip.strength) || clip.strength < 0 || clip.strength > 1)))) throw new Error(`Mezcla de audio inválida en ${id}.`);
     const dialogue = Array.isArray(scene.dialogue) ? scene.dialogue : scene.dialogue ? [scene.dialogue] : [];
     if (dialogue.some(line => !line || typeof line.text !== 'string' || typeof line.speaker !== 'string')) throw new Error(`Diálogo inválido en ${id}.`);
   }

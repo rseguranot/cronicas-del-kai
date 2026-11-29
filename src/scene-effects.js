@@ -50,7 +50,22 @@ export function scenePresentation(bookId, scene, prior = '') {
     ambient: quiet ? null : setting?.ambience ?? null,
     music: quiet ? null : volume?.music ?? null,
     effect: inferred ? `media/event-${inferred}.wav` : null,
+    secondary: !quiet && signals[1] ? `media/event-${signals[1]}.wav` : null,
     signals,
     quiet
+  };
+}
+
+export function sceneComposition(bookId, section, profile) {
+  const setting = catalog.find(item => item.id === profile.setting);
+  if (!setting) return null;
+  let seed = 2166136261;
+  for (const char of `${bookId}/${section}/${profile.setting}`) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+  return {
+    wash: `media/light-${String(setting.number).padStart(2, '0')}.jpg`,
+    horizontal: 34 + ((seed >>> 0) % 33),
+    vertical: 35 + ((seed >>> 8) % 28),
+    hue: ((seed >>> 16) % 19) - 9,
+    strength: profile.quiet ? 0.21 : 0.24 + ((seed >>> 24) % 17) / 100
   };
 }

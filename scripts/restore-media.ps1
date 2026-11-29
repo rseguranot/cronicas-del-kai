@@ -4,7 +4,8 @@ param(
   [string]$Bucket,
   [switch]$IncludeBooks,
   [switch]$IncludeImageSources,
-  [switch]$IncludeSceneAudit
+  [switch]$IncludeSceneAudit,
+  [switch]$IncludeCollection
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,3 +30,4 @@ Restore-Prefix 'project/media' 'media'
 if ($IncludeImageSources) { Restore-Prefix 'project/image-sources' '.private/image-sources' }
 if ($IncludeBooks) { Restore-Prefix 'private/books' '.private/books' }
 if ($IncludeSceneAudit) { Restore-Prefix 'private/scene-audit' '.private/scene-audit' }
+if ($IncludeCollection) { Restore-Prefix 'private/collections' '.private/collections' }

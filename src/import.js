@@ -1,5 +1,6 @@
 import { validateBook } from './engine.js';
 import { inflateSync } from './vendor/fflate.js';
+import { catalog } from './catalog.js';
 
 const maxBytes = 96 * 1024 * 1024;
 const htmlName = /\.(x?html?|xht)$/i;
@@ -21,7 +22,8 @@ function checksum(bytes) {
   return (state ^ 0xffffffff) >>> 0;
 }
 
-async function unzip(file) {
+async function unzip(file, include = name => htmlName.test(name) || supportedMedia.test(name) || /(?:^|\/)book\.json$/i.test(name)) {
+  if (file.size > maxBytes) throw new Error('El archivo supera el límite de 96 MiB.');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const view = new DataView(bytes.buffer);
   let end = bytes.length - 22;
@@ -44,7 +46,7 @@ async function unzip(file) {
     const local = view.getUint32(offset + 42, true);
     const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameSize));
     offset += 46 + nameSize + view.getUint16(offset + 30, true) + view.getUint16(offset + 32, true);
-    if (!(htmlName.test(name) || supportedMedia.test(name) || /(?:^|\/)book\.json$/i.test(name))) continue;
+    if (!include(name)) continue;
     total += size;
     if (total > maxBytes || flags & 1 || ![0, 8].includes(method) || local + 30 > end || view.getUint32(local, true) !== 0x04034b50) throw new Error('El paquete es demasiado grande, usa cifrado o tiene una entrada inválida.');
     const body = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
@@ -55,6 +57,18 @@ async function unzip(file) {
     entries.set(name, data);
   }
   return entries;
+}
+
+export function collectionFile(file) {
+  return /^senderos-kai-libros(?:\s*\(\d+\))?\.zip$/i.test(file.name);
+}
+
+export async function unpackCollection(file) {
+  const books = catalog.map(slot => ({ slot, name: slot.download.split('/').at(-1) }));
+  const names = new Set(books.map(book => book.name));
+  const found = await unzip(file, name => names.has(name));
+  if (found.size !== books.length) throw new Error('La colección debe incluir los 12 ZIP oficiales.');
+  return books.map(({ slot, name }) => ({ slot, file: new File([found.get(name)], name, { type: 'application/zip' }) }));
 }
 
 function textOf(node) {

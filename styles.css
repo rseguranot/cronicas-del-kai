@@ -67,6 +67,9 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .scene-art { overflow: hidden; border-radius: 16px; background: var(--panel); }
 .scene-art img { height: clamp(270px, 50vw, 520px); object-fit: cover; object-position: center 58%; animation: enter .45s ease both; }
 .edition-art img { object-fit: contain; object-position: center; }
+.composed-art { position: relative; isolation: isolate; }
+.composed-art img { object-position: var(--scene-position, center); filter: hue-rotate(var(--scene-hue, 0deg)); }
+.composed-art::after { position: absolute; inset: 0; content: ''; pointer-events: none; background: var(--scene-wash) center / cover; opacity: var(--scene-strength, .24); mix-blend-mode: screen; }
 @keyframes enter { from { opacity: .65; } to { opacity: 1; } }
 .reading { max-width: 660px; margin: 28px auto 0; }
 .reading h1 { margin: 6px 0 16px; font-size: clamp(36px, 6vw, 66px); line-height: .99; letter-spacing: -.045em; }

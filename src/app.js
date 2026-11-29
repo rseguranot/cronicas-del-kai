@@ -1,10 +1,10 @@
 import { catalog, demo } from './catalog.js';
 import { categories, advance, newRun, validRun } from './engine.js';
-import { importBook } from './import.js';
+import { collectionFile, importBook, unpackCollection } from './import.js';
 import { list, load, remove, save } from './storage.js';
 import { playScene, stopAudio, unlockAudio } from './audio.js';
 import { narrate, stopNarration } from './narration.js';
-import { scenePresentation } from './scene-effects.js';
+import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { readingContent } from './conversation.js';
 
@@ -29,6 +29,7 @@ let run;
 let viewRevision = 0;
 let statusTimer;
 let changing = false;
+let importing = false;
 let offlineReady = false;
 let audioEnabled = false;
 let saveQueue = Promise.resolve();
@@ -67,7 +68,9 @@ function updateMode(reader) {
 }
 
 function pick(slot) {
+  if (importing) return;
   selectedSlot = slot;
+  filePicker.multiple = !slot;
   filePicker.value = '';
   filePicker.click();
 }
@@ -116,7 +119,7 @@ function renderLibrary() {
         element('div', { class: 'actions' }, demoButton, button('Instalar app', showInstall, 'secondary')))),
     element('section', { class: 'catalog-section', 'aria-labelledby': 'books-heading' },
       element('div', { class: 'section-head' }, element('div', {}, element('h2', { id: 'books-heading' }, 'Biblioteca'),
-        element('p', {}, `${catalog.filter(item => installed.has(item.id)).length} de 12 volúmenes guardados`)), button('Importar libro', () => pick(), 'secondary')),
+        element('p', {}, `${catalog.filter(item => installed.has(item.id)).length} de 12 volúmenes guardados`)), button('Importar libros', () => pick(), 'secondary')),
       element('div', { class: 'book-grid' }, catalog.map(card)),
       extras.length ? element('div', { class: 'extra-books' }, element('h3', {}, 'Otros libros importados'), extras.map(({ book }) => button(book.title, () => openBook(book.id)))) : null)));
   window.scrollTo(0, 0);
@@ -200,6 +203,7 @@ function updateAudio() {
     src && !authored.some(clip => clip.category === category) ? [{ src, category, loop: true }] : []);
   if (active.book.mode === 'manual' && !authored.some(clip => clip.category === 'efectos')) {
     if (profile.effect) layers.push({ src: profile.effect, category: 'efectos', frequency: 'entrada' });
+    if (profile.secondary) layers.push({ src: profile.secondary, category: 'efectos', frequency: 'entrada', key: 'context-secondary', delay: 1550, strength: 0.5 });
   }
   const audioScene = { ...scene, audio: [...authored, ...layers, ...voice] };
   playScene({ scene: audioScene, run, settings, resolveMedia: path => layers.some(clip => clip.src === path) ? path : resolveMedia(path),
@@ -216,8 +220,8 @@ function updateAudio() {
     } });
 }
 
-function readAloud(text) {
-  if (!narrate({ text }, settings.volume.voces, () => notify('La voz del dispositivo se interrumpió.'))) {
+function readAloud(text, speaker) {
+  if (!narrate({ text, speaker }, settings.volume.voces, () => notify('La voz del dispositivo se interrumpió.'))) {
     notify('Para escuchar se necesita una voz local en español.');
   }
 }
@@ -231,7 +235,7 @@ function showConversation(indices, lines, scene, step) {
     return element('li', { class: `chat-message${line.side === 'right' ? ' chat-right' : ''}` },
       portrait ? cover(portrait, { class: 'chat-avatar' }) : element('span', { class: 'chat-avatar chat-avatar-generic', 'aria-hidden': 'true' }),
       element('div', { class: 'chat-bubble' }, element('strong', {}, line.speaker), element('p', {}, line.text),
-        line.audio ? null : button('Escuchar mensaje', () => readAloud([line.text]), 'quiet chat-listen')));
+        line.audio ? null : button('Escuchar mensaje', () => readAloud([line.text], line.speaker), 'quiet chat-listen')));
   });
   return element('section', { class: 'conversation', 'aria-label': 'Conversación' },
     element('ol', { class: 'chat-messages', 'aria-live': 'polite' }, messages),
@@ -248,7 +252,14 @@ function renderReader(focus = false) {
   const artwork = resolveMedia(scene.image);
   const art = artwork ?? fallback;
   const title = element('h1', { tabindex: '-1' }, scene.title || `Sección ${run.scene}`);
-  const sceneArt = art ? element('div', { class: artwork && !book.original ? 'scene-art edition-art' : 'scene-art' }, cover(art, { fetchpriority: 'high' })) : null;
+  const composition = artwork ? null : sceneComposition(book.id, run.scene, profile);
+  const sceneArt = art ? element('div', { class: artwork && !book.original ? 'scene-art edition-art' : composition ? 'scene-art composed-art' : 'scene-art' }, cover(art, { fetchpriority: 'high' })) : null;
+  if (composition) {
+    sceneArt.style.setProperty('--scene-wash', `url("${new URL(composition.wash, document.baseURI).href}")`);
+    sceneArt.style.setProperty('--scene-position', `${composition.horizontal}% ${composition.vertical}%`);
+    sceneArt.style.setProperty('--scene-hue', `${composition.hue}deg`);
+    sceneArt.style.setProperty('--scene-strength', String(composition.strength));
+  }
   const result = run.tableRoll ?? run.last?.roll;
   const qualifier = run.tableRoll != null || run.last?.success == null ? '' : run.last.success ? 'Éxito · ' : 'Fallo · ';
   const last = result == null ? null : element('p', { class: `result${qualifier ? run.last.success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
@@ -445,21 +456,46 @@ document.querySelector('#home').addEventListener('click', renderLibrary);
 document.querySelector('#library').addEventListener('click', renderLibrary);
 document.querySelector('#options').addEventListener('click', showSettings);
 filePicker.addEventListener('change', async () => {
-  const [file] = filePicker.files;
-  if (!file) return;
-  const detected = catalog.find(item => item.download.split('/').at(-1) === file.name.toLowerCase());
-  const slot = selectedSlot || detected;
+  const files = [...filePicker.files];
+  if (!files.length || importing) return;
+  const destination = selectedSlot;
   selectedSlot = undefined;
-  notify('Comprobando el archivo…');
+  importing = true;
+  let saved = 0;
+  let skipped = 0;
+  let lastId;
   try {
-    if (detected && detected.id !== slot.id) throw new Error(`Este ZIP es de «${detected.title}». Abre su ficha para importarlo.`);
-    const data = await importBook(file, slot);
-    await save('books', data.book.id, data);
-    installed.set(data.book.id, data);
+    const batch = files.length > 1 || files.some(collectionFile);
+    const errors = [];
+    for (const selected of files) {
+      try {
+        const items = collectionFile(selected) ? await unpackCollection(selected) : [{ file: selected }];
+        for (const { file, slot } of items) {
+          try {
+            const detected = slot ?? catalog.find(item => item.download.split('/').at(-1) === file.name.toLowerCase().replace(/\s*\(\d+\)(?=\.zip$)/, ''));
+            if (destination && detected && destination.id !== detected.id) throw new Error(`Este ZIP es de «${detected.title}».`);
+            const target = destination ?? detected;
+            if (batch && target && installed.has(target.id)) { skipped++; continue; }
+            notify(`Guardando ${target?.title ?? file.name}…`);
+            const data = await importBook(file, target);
+            if (batch && installed.has(data.book.id)) { skipped++; continue; }
+            await save('books', data.book.id, data);
+            installed.set(data.book.id, data);
+            saved++;
+            lastId = data.book.id;
+          } catch (error) { errors.push(`${file.name}: ${error?.message || 'No se pudo importar'}`); }
+        }
+      } catch (error) { errors.push(`${selected.name}: ${error?.message || 'No se pudo abrir'}`); }
+    }
     try { navigator.storage?.persist?.()?.catch(() => {}); } catch { /* Some browsers handle persistence automatically. */ }
-    await openBook(data.book.id);
-    notify('Libro guardado en este dispositivo.');
-  } catch (error) { report(error); }
+    if (!batch && lastId) await openBook(lastId);
+    if (batch) {
+      if (dialog.open) dialog.close();
+      renderLibrary();
+    }
+    if (errors.length) notify(`${saved ? `${saved} guardados. ` : ''}${errors[0]}${errors.length > 1 ? ` (${errors.length} errores)` : ''}`);
+    else notify(batch ? `${saved} guardados${skipped ? ` · ${skipped} ya estaban instalados` : ''}.` : 'Libro guardado en este dispositivo.');
+  } finally { importing = false; }
 });
 
 if ('serviceWorker' in navigator) {

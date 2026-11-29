@@ -41,12 +41,13 @@ try {
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     const sections = await page.evaluate(async ({ slot, filename, encoded }) => {
       const { importBook } = await import('./src/import.js');
-      const { scenePresentation } = await import('./src/scene-effects.js');
+      const { sceneComposition, scenePresentation } = await import('./src/scene-effects.js');
       const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
       const { book } = await importBook(new File([bytes], filename), slot);
       return Object.entries(book.scenes).map(([id, scene]) => {
         const profile = scenePresentation(book.id, scene);
+        const composition = scene.image ? null : sceneComposition(book.id, id, profile);
         const dialogue = readingContent(scene, true).lines.length;
         const reported = !dialogue && mentionsSpeech(scene);
         const illustrationCount = Number(Boolean(scene.image)) + (scene.gallery?.length ?? 0);
@@ -54,14 +55,14 @@ try {
         if (!profile.quiet && (!profile.ambient || !profile.music)) throw new Error(`La sección ${id} carece de ambiente o música.`);
         return {
           section: id, setting: profile.setting,
-          visual: { kind: scene.image ? 'edition' : profile.effect ? 'context' : 'setting', editionIllustrations: illustrationCount, fallback: profile.image },
-          sound: { quiet: profile.quiet, ambient: profile.ambient, music: profile.music, primary: profile.effect, signals: profile.signals },
+          visual: { kind: scene.image ? 'edition' : profile.effect ? 'context' : 'setting', editionIllustrations: illustrationCount, fallback: profile.image, composition },
+          sound: { quiet: profile.quiet, ambient: profile.ambient, music: profile.music, primary: profile.effect, secondary: profile.secondary, signals: profile.signals },
           dialogue: { turns: dialogue, reported, voice: dialogue ? 'local-device' : null },
           review: [
             !scene.image && 'arte-especifico',
             dialogue > 0 && 'voces-y-retratos',
             reported && 'habla-narrada',
-            !profile.quiet && profile.signals.length > 1 && 'mezcla-de-efectos'
+            !profile.quiet && profile.signals.length > 2 && 'mezcla-de-efectos'
           ].filter(Boolean)
         };
       });
@@ -79,7 +80,7 @@ try {
       stats.reportedSpeech += Number(entry.dialogue.reported);
       stats.secondaryCues += Number(!entry.sound.quiet && entry.sound.signals.length > 1);
       stats.review += Number(entry.review.length > 0);
-      for (const asset of [entry.visual.fallback, entry.sound.ambient, entry.sound.music, entry.sound.primary]) {
+      for (const asset of [entry.visual.fallback, entry.visual.composition?.wash, entry.sound.ambient, entry.sound.music, entry.sound.primary, entry.sound.secondary]) {
         if (!asset || seenAssets.has(asset)) continue;
         await access(join(root, 'dist', asset));
         seenAssets.add(asset);
@@ -91,7 +92,7 @@ try {
     console.log(`${slot.number} ${slot.title}: ${stats.sections} secciones; ${stats.effects} con efecto; ${stats.dialogue} con diálogo; ${stats.quiet} en silencio.`);
   }
   const totals = Object.fromEntries(counts.map(field => [field, volumes.reduce((sum, volume) => sum + volume.totals[field], 0)]));
-  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 1, method: 'clasificación automática de indicios en copias locales', totals, volumes }, null, 2) + '\n');
+  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 2, method: 'clasificación automática de indicios en copias locales', totals, volumes }, null, 2) + '\n');
   console.log(JSON.stringify(totals));
 } finally {
   await browser?.close();

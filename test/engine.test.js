@@ -4,7 +4,7 @@ import { demo } from '../src/catalog.js';
 import { advance, cueKey, newRun, validateBook } from '../src/engine.js';
 import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
-import { sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
+import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent } from '../src/conversation.js';
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
@@ -74,11 +74,20 @@ test('el chat conserva el orden de las intervenciones y deja las descripciones c
 test('un grito audible gana al ambiente y el silencio suprime la mezcla automática', () => {
   const alarm = scenePresentation('ls-1', { text: ['Sobre el río el viento mueve las ramas. Oyes un grito.'] });
   assert.equal(alarm.effect, 'media/event-shout.wav');
+  assert.equal(alarm.secondary, 'media/event-wind.wav');
   assert.match(alarm.ambient, /^media\/ambient-/);
   const silence = scenePresentation('ls-1', { text: ['Todo está en silencio. Ves la puerta cerrada.'] });
   assert.equal(silence.quiet, true);
-  assert.deepEqual([silence.effect, silence.ambient, silence.music], [null, null, null]);
+  assert.deepEqual([silence.effect, silence.secondary, silence.ambient, silence.music], [null, null, null, null]);
   assert.match(silence.image, /^media\/setting-/);
+});
+
+test('la composición conserva su aspecto al reabrir y varía entre secciones', () => {
+  const profile = scenePresentation('ls-1', { text: ['Caminas por el bosque.'] });
+  const frame = sceneComposition('ls-1', '1', profile);
+  assert.deepEqual(frame, sceneComposition('ls-1', '1', profile));
+  assert.notDeepEqual(frame, sceneComposition('ls-1', '2', profile));
+  assert.equal(frame.wash, 'media/light-01.jpg');
 });
 
 test('una condición hipotética y un sonido negado conservan el ambiente sin disparar el efecto', () => {

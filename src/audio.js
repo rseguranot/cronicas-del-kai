@@ -20,6 +20,7 @@ function volume(track, multiplier = 1) {
 }
 
 function release(track) {
+  clearTimeout(track.timer);
   track.audio.pause();
   track.source?.disconnect();
   track.gain?.disconnect();
@@ -51,10 +52,11 @@ export async function playScene({ scene, run, settings, resolveMedia, onHeard, o
   };
   await Promise.all(cues.map(async ({ clip, source, key, id }) => {
     const existing = tracks.get(id);
-    if (existing) { existing.level = settings.volume[clip.category]; updateMix(); return; }
+    const level = settings.volume[clip.category] * (clip.strength ?? 1);
+    if (existing) { existing.level = level; existing.revision = revision; existing.onHeard = onHeard; existing.onBlocked = onBlocked; updateMix(); return; }
     const audio = new Audio(source);
     audio.loop = Boolean(clip.loop);
-    const track = { audio, category: clip.category, level: settings.volume[clip.category], playing: false };
+    const track = { audio, category: clip.category, level, playing: false, revision, onHeard, onBlocked };
     if (context && context.state !== 'closed') {
       try {
         track.gain = context.createGain();
@@ -70,14 +72,20 @@ export async function playScene({ scene, run, settings, resolveMedia, onHeard, o
       release(track);
       updateMix();
     }, { once: true });
-    try {
-      await audio.play();
-      if (revision === serial && key) await onHeard(key);
-    } catch (error) {
-      if (tracks.get(id) === track) tracks.delete(id);
-      release(track);
-      updateMix();
-      if (revision === serial && error.name === 'NotAllowedError') onBlocked();
-    }
+    const play = async () => {
+      if (tracks.get(id) !== track) return;
+      try {
+        await audio.play();
+        if (track.revision === serial && key && tracks.get(id) === track) await track.onHeard(key);
+      } catch (error) {
+        if (tracks.get(id) !== track) return;
+        tracks.delete(id);
+        release(track);
+        updateMix();
+        if (track.revision === serial && error.name === 'NotAllowedError' && !clip.delay) track.onBlocked();
+      }
+    };
+    if (clip.delay) track.timer = setTimeout(play, clip.delay);
+    else await play();
   }));
 }

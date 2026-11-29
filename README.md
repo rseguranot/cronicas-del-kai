@@ -9,6 +9,8 @@ Lector personal e instalable de librojuegos. La app guarda el libro, los recurso
 3. Regresa a la app y elige **Importar archivo**. Selecciona el ZIP descargado. La biblioteca indicará que el volumen está disponible sin conexión.
 4. Activa el sonido desde el lector, si lo deseas. La **Guía** abre la introducción y las tablas que incluya tu edición. En **Ficha** puedes llevar valores y objetos, sacar un número al azar, exportar o restaurar la partida y adjuntar medios a una sección.
 
+Para instalar toda la biblioteca de una vez, descarga `senderos-kai-libros.zip` del respaldo privado y selecciónalo en **Biblioteca → Importar libros**. También se pueden seleccionar varios ZIP individuales. La importación en lote conserva los volúmenes ya instalados, sus personalizaciones y sus partidas.
+
 Los ZIP de Proyecto Aon permiten navegar entre secciones y llevar el estado en la ficha. Cuando la instrucción de azar y los intervalos cubren del 0 al 9 de forma inequívoca, **Tirar y continuar** guarda el número y abre el destino. Para reglas con ajustes, rondas adicionales o instrucciones ambiguas, el lector guarda la tirada y deja visible la instrucción del libro. Los paquetes JSON pueden añadir reglas automáticas propias, imágenes por rama, voces o efectos con una frecuencia definida. La exportación de la partida permite restaurar el progreso tras importar la misma edición.
 
 **Escuchar escena** y **Escuchar mensaje** usan una voz española marcada como local por el dispositivo. La disponibilidad depende de las voces instaladas. El lector activa seis efectos de entrada y sus fondos correspondientes según las palabras de la sección o del desenlace. Las ilustraciones incluidas en el archivo importado conservan prioridad. [Voces locales de Web Speech](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService)
@@ -56,6 +58,8 @@ pwsh -File scripts/restore-media.ps1 -Profile personal
 
 Para recuperar también el material de análisis, añade `-IncludeBooks -IncludeImageSources -IncludeSceneAudit`. Los libros quedan en `.private/books`, los archivos de imagen fuente en `.private/image-sources` y el inventario en `.private/scene-audit`. El script puede recibir `-Bucket` si hay más de un respaldo en la cuenta. `media/` contiene las imágenes, el audio y los iconos que usa la compilación.
 
+`-IncludeCollection` descarga la colección en `.private/collections`. `node scripts/bundle-books.mjs` puede reconstruirla desde los doce ZIP y las sumas SHA-256 de `.private/books/catalog.json`.
+
 ```powershell
 npm ci
 npm test
@@ -84,3 +88,5 @@ La versión publicada se probó con Chromium y WebKit en tamaños de móvil. Se 
 `node scripts/audit-scenes.mjs` analiza los 12 ZIP después de `npm run build`. Usa Edge en Windows y Chromium en los demás sistemas. El navegador trabaja con los ZIP de `.private/books` y el servidor local. Puedes pasar la carpeta de entrada y de salida como argumentos. La salida predeterminada es `.private/scene-audit` y contiene un JSON por volumen y `summary.json`. Registra la huella SHA-256 de la edición, los recursos visuales, el ambiente, la música, el efecto principal, las señales secundarias, el diálogo directo, el habla descrita y los puntos de revisión. Los informes guardan metadatos y números de sección. Los términos y textos completos siguen en las copias privadas del lector.
 
 La biblioteca de ambiente incluye ocho nuevos pares de imágenes y sonidos reutilizables. Son detalles originales de fantasía para pasos sobre grava, cuerda, polvo de caída, cascos, gritos no verbales, gruñidos, salpicaduras y hielo. Las imágenes se generaron juntas en una lámina y se recortaron para la app. El lector aplica un efecto principal al entrar en una sección y reserva el silencio explícito para los pasajes donde el texto lo indica. Las coincidencias son orientativas y el inventario permite revisar las escenas con varias señales o con necesidades de retratos, voces e ilustraciones específicas.
+
+Se añadieron doce capas de luz originales generadas en una lámina de ambientes genéricos sin personajes. Para las secciones con arte contextual, la app combina la capa, el fondo y un encuadre estable para cada sección. Cuando identifica dos señales, el efecto secundario entra después y con menor volumen. El inventario registra ambas capas de audio y la composición aplicada. Los mensajes sin audio grabado emplean voces locales en español, con una selección estable por hablante cuando el sistema dispone de varias voces.
