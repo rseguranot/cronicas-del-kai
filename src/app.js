@@ -383,7 +383,7 @@ function outOfEndurance() {
 function attemptScriptedRoll(bonus) {
   if (changing || !active) return;
   const result = resolveScriptedRoll(active.book, run, bonus);
-  if (result) return applyTurn(result.run, { dice: { value: result.raw, sides: 10 } });
+  if (result) return applyTurn(result.run, { dice: result.raw == null ? null : { value: result.raw, sides: 10 } });
 }
 
 function chance(rule) {
@@ -764,7 +764,8 @@ function renderReader(focus = false) {
   const portholes = portholesOffer(book, run);
   const puzzleSpec = readerPuzzle(book, run.scene, scene);
   const rule = book.mode === 'manual' && !trial && !scripted && !wheel && !portholes ? tableRule(scene) : null;
-  const roll = scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
+  const coinDistraction = scripted?.kind === 'coin-distraction';
+  const roll = coinDistraction ? null : scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
     trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
     rule ? button(rule.routes ? scene.rollAction ?? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
   const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => {
@@ -821,6 +822,13 @@ function renderReader(focus = false) {
       }, 'secondary'))) :
     meal.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Comida' },
       meal.map(option => button(option.label, () => resolveMeal(option.id), 'secondary'))) :
+    coinDistraction ? element('form', { class: 'actions reader-next', onsubmit: event => {
+      event.preventDefault();
+      const amount = new FormData(event.currentTarget).get('distraction');
+      if (amount !== '') attemptScriptedRoll(Number(amount));
+    } }, run.gold ? element('label', { class: 'field' }, 'Coronas que vas a lanzar',
+      element('input', { name: 'distraction', type: 'number', inputmode: 'numeric', min: 1, max: run.gold, value: 1, required: true })) : null,
+    element('button', { type: 'submit', class: 'primary' }, run.gold ? 'Lanzar las coronas' : 'Seguir sin lanzar monedas')) :
     scene.donation ? element('form', { class: 'actions reader-next', onsubmit: event => {
       event.preventDefault();
       if (changing) return;

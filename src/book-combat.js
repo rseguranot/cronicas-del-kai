@@ -75,7 +75,10 @@ const kalteEncounters = {
   88: { names: ['Javek'], victories: ['269'], psychicImmune: true, venomCheck: true },
   89: { names: ['Primer Lobo Maldito', 'Segundo Lobo Maldito', 'Tercer Lobo Maldito'], victories: ['161'] },
   99: { names: ['Helghast'], victories: ['230'], psychicImmune: true, undead: true, psychicDamage: 2 },
-  123: { names: ['Kalkoth'], victories: ['174'], damageDestination: '66' }
+  103: { names: ['Baknar'], victories: ['305'] },
+  106: { names: ['Bárbaros de los Hielos'], victories: ['338'], escape: '145', psychicImmune: true },
+  123: { names: ['Kalkoth'], victories: ['174'], damageDestination: '66' },
+  137: { names: ['Bárbaro de los Hielos + Lobo Maligno'], victories: ['28'], psychicBonus: 1 }
 };
 
 export function combatEncounter(book, run) {
@@ -155,7 +158,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const lanceMastery = /^lanza$/iu.test(run.weaponMastery ?? '') && run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const masteredWeapon = encounter.forcedLance ? lanceMastery : weaponMasteryReady(run);
   const mastery = sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
-  const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (mind ? 2 : 0) + surprise - penalty;
+  const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (mind ? encounter.psychicBonus ?? 2 : 0) + surprise - penalty;
   const difference = skill - status.enemy.skill;
   const value = Math.floor(random() * 10);
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];

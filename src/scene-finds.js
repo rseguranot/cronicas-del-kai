@@ -297,7 +297,11 @@ const kalteFinds = {
     items: [{ id: 'kalte:38:mochila', label: 'Recoger la mochila', backpack: true },
       { id: 'kalte:38:cuerda', label: 'Guardar la Cuerda', item: 'Cuerda', unique: true, slots: 2 }]
   },
-  119: {
+    102: {
+      matches: /una efigie de piedra que representa a un extra[ñn]o ser dotado de tent[aá]culos/iu,
+      items: [{ id: 'kalte:102:efigie', label: 'Guardar la Efigie de Piedra', item: 'Efigie de Piedra', special: true }]
+    },
+    119: {
     matches: /llevar en [eé]sta un m[aá]ximo de 8 objetos/iu,
     items: [
       ...Array.from({ length: 5 }, (_, index) => {

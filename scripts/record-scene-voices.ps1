@@ -220,6 +220,11 @@ if ($Volume -eq 'ls-3') {
     @{ File = '307-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '96%'; Body = 'Las banderas azules son de una caravana de trineos. Probablemente vuelven de la factoría de Ljuk. El convoy debe de estar cerca.' }
     @{ File = '79-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '91%'; Body = 'Estas hierbas deben de venir de las factorías de Ljuk.' }
     @{ File = '79-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '85%'; Body = 'Prueba estas hojas, Lobo Solitario. Te devolverán las fuerzas.' }
+    @{ File = '117-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '86%'; Body = 'Es un espejismo. <break time="250ms"/> Aquí el aire está limpio y el horizonte refleja las cosas en el cielo. Eso es Ikaya, sí. Aún hemos de recorrer casi sesenta kilómetros para llegar.' }
+    @{ File = '301-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '87%'; Body = 'Estamos en el piso del salón del trono del Brumalmarc.' }
+    @{ File = '301-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '83%'; Body = 'Al fondo del pasillo. Ved a esos dos guardias junto a las puertas.' }
+    @{ File = '301-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '78%'; Body = 'Hemos de pasar antes de que puedan dar la alarma.' }
+    @{ File = '301-voz-4'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'Estas hierbas los dejarán sin voz, si conseguimos acercarles el cuenco.' }
   )
 }
 

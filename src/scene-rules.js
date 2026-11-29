@@ -148,6 +148,26 @@ export function sceneForRun(book, run) {
   if (isKalte(book) && run.scene === '97' && scene.choices?.map(choice => choice.to).join(',') === '24,152,208' && run.gold === 0) {
     return { ...scene, choices: scene.choices.filter(choice => choice.to !== '152') };
   }
+  if (isKalte(book) && run.scene === '107' && scene.choices?.map(choice => choice.to).join(',') === '202,284,138' &&
+      sectionContains(book, '107', /son kalkoths, depredadores salvajes/iu)) {
+    return { ...scene, choices: [
+      run.baknarOil ? { to: '202', label: 'Seguir con la piel untada en grasa de Baknar' } :
+        { to: '284', label: 'Esquivarlos y volver al otro túnel' },
+      scene.choices[2]
+    ] };
+  }
+  if (isKalte(book) && run.scene === '152' && sectionContains(book, '152', /arrojando unas coronas de oro/iu)) {
+    return { ...scene, text: scene.text.filter(line => !/^antes de nada, determina el n[uú]mero de coronas/iu.test(line)) };
+  }
+  if (isKalte(book) && run.scene === '181' && scene.choices?.map(choice => choice.to).join(',') === '152,208,189') {
+    return { ...scene, choices: [
+      ...(run.gold ? [{ to: '152', label: 'Volver a intentar distraer al guardia' }] : []),
+      { to: '208', label: 'Atacar al guardia' }, { to: '189', label: 'Volver al cruce y tomar el túnel del oeste' }
+    ] };
+  }
+  if (isKalte(book) && run.scene === '319' && run.last?.from === '152' && run.last.automatic) {
+    return { ...scene, text: scene.text.map(line => line.replace(/\s*no olvides restar el n[uú]mero de coronas[^.]+[.]?/iu, '')) };
+  }
   if (isKalte(book) && ['250', '268'].includes(run.scene) &&
       scene.choices?.some(choice => /cementerio de los ancianos/iu.test(choice.label))) {
     const recollect = run.scene === '250' ? '77' : '177';

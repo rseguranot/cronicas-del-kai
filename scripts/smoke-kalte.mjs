@@ -217,6 +217,25 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
       else await page.getByText(/La chaqueta detiene los colmillos/iu).waitFor();
     }
 
+    for (const [oil, target] of [[false, 284], [true, 202]]) {
+      await resume(107, { baknarOil: oil, endurance: 20 });
+      assert.equal(await choice(oil ? /volver al otro túnel/iu : /piel untada/iu).count(), 0);
+      await choice(oil ? /piel untada/iu : /volver al otro túnel/iu).click();
+      await art(target);
+    }
+
+    for (const [gold, amount, sample, target] of [[4, 3, .0, 181], [6, 3, .3, 319], [3, 3, .4, 181]]) {
+      await resume(152, { gold, endurance: 20 });
+      await page.getByRole('spinbutton', { name: 'Coronas que vas a lanzar', exact: true }).fill(String(amount));
+      await page.evaluate(sample => { Math.random = () => sample; }, sample);
+      await button('Lanzar las coronas').click();
+      await art(target);
+      assert.equal(await choice(/volver a intentar distraer/iu).count(), target === 181 && gold > amount ? 1 : 0);
+      await button('Ficha').click();
+      assert.equal(await page.getByLabel('Oro', { exact: true }).inputValue(), String(gold - amount));
+      await button('Cerrar').click();
+    }
+
     assert.deepEqual(errors, []);
     console.log(`${engine.name()}: ${scenes.length} escenas y ${variants.length} variantes guardadas. Se verificaron los desenlaces sin conexión.`);
   } finally {

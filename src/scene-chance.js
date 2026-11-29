@@ -44,6 +44,15 @@ const kalteChecks = {
     buttons: run => [{ bonus: run.endurance < 10 ? -2 : run.endurance > 20 ? 1 : 0, label: 'Bajar por los escalones de hielo' }],
     outcomes: ['Pierdes pie en la escalera', 'Bajas sin caer']
   },
+  284: {
+    targets: '94,176', edition: /si tu total actual de resistencia es inferior a 8, resta 2/iu, threshold: 4,
+    buttons: run => {
+      const penalty = run.endurance < 8 ? -2 : 0;
+      return [{ bonus: penalty, label: 'Saltar de un bloque de hielo a otro' },
+        ...(knows(run, /^caza$/iu) ? [{ bonus: penalty + 2, label: 'Cruzar el río con Caza' }] : [])];
+    },
+    outcomes: ['Caes al agua helada', 'Cruzas a la otra orilla']
+  },
   346: {
     targets: '195,232', edition: /si dominas la disciplina kai de caza, puedes sumar 2/iu, threshold: 4,
     buttons: run => [{ bonus: 0, label: 'Saltar la grieta' },
@@ -60,6 +69,10 @@ export function scriptedChance(book, run) {
   if (shadowGate && run.scene === book.start && choices.length === 1 && choices[0].to === shadowGate &&
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
     return { kind: 'shadow-gate', buttons: [{ label: 'Atravesar la Puerta de las Sombras', bonus: 0 }] };
+  }
+  if (book.id === 'ls-3' && run.scene === '152' && choices.map(choice => choice.to).join(',') === '319,181' &&
+      scene.text.some(text => /arrojando unas coronas de oro/iu.test(text))) {
+    return { kind: 'coin-distraction', buttons: [] };
   }
   if (book.id === 'ls-1' && run.scene === '21' && choices.length === 3 &&
       choices[0].to === '189' && choices[1].to === '189' && choices[2].to === '312' &&
@@ -92,6 +105,15 @@ export function scriptedChance(book, run) {
 
 export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) {
   const rule = scriptedChance(book, run);
+  if (rule?.kind === 'coin-distraction') {
+    if (!run.endurance || !Number.isSafeInteger(bonus) || bonus < (run.gold ? 1 : 0) || bonus > run.gold) return null;
+    if (!bonus) return { run: advance(book, run, 1), raw: null };
+    const raw = Math.floor(random() * 10);
+    const success = (raw || 10) <= bonus;
+    const next = advance(book, { ...run, gold: run.gold - bonus }, success ? 0 : 1);
+    return { run: { ...next, last: { ...next.last, automatic: true, roll: raw, success,
+      label: success ? 'El guardia se vuelve hacia las monedas' : 'El guardia sigue alerta' } }, raw };
+  }
   if (!run.endurance || mealOptions(book, run).length || !rule?.buttons.some(button => button.bonus === bonus)) return null;
   const raw = Math.floor(random() * 10);
   if (rule.kind === 'shadow-gate') {

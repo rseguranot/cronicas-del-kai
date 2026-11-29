@@ -140,9 +140,40 @@ const captions = {
   232: 'La expedición iza el equipo por la pared del glaciar',
   248: 'El viajero pierde el equilibrio en la escalera helada',
   346: 'Los guías izan a Irian desde la grieta',
+  101: 'El viajero se acerca con la espada al Baknar dormido',
+  102: 'El compartimento del pilar revela la Efigie de Piedra',
+  103: 'La expedición guía el trineo por un paso estrecho en el banco de hielo',
+  104: 'El viajero descubre una hendidura junto a la gran puerta de piedra',
+  105: 'El viajero sale de la nieve bajo las copas luminosas de M’lare',
+  106: 'Tres guerreros de ojos blancos avanzan al unísono',
+  107: 'Tres Kalkoths se disputan una presa al fondo de la cueva',
+  108: 'Un bárbaro sale de la oscuridad con una lanza de hueso',
+  109: 'El viajero sale por el túnel del norte al oír un rugido lejano',
+  110: 'La puerta se cierra detrás del viajero y del monolito negro',
+  111: 'La puerta secreta descubre un corredor iluminado',
+  113: 'El viajero ajusta el equipo tras escapar de la puerta',
+  114: 'Un Baknar duerme sobre una plataforma de hielo',
+  115: 'Una caja de hueso tallado asoma entre las estalagmitas',
+  116: 'La poción alivia la irritación y el viajero arroja la piedra maldita',
+  117: 'La silueta invertida de Ikaya parece flotar sobre el hielo',
+  118: 'El viajero iza a Loi-Kymar a través de la abertura de la prisión',
+  120: 'La Espada del Sol divide en dos el ciclón del demonio',
+  122: 'El viajero esconde el cuenco humeante cerca de los guardias',
+  124: 'El viajero intenta identificar una presencia al otro lado de la arcada',
+  125: 'Un Kalkoth acecha en la orilla del lago helado',
+  137: 'El bárbaro y el lobo que queda atacan al viajero a la vez',
+  152: 'El viajero prepara las coronas para distraer al guardia',
+  181: 'El guardia sigue en su puesto y las monedas quedan en el suelo',
+  202: 'Los Kalkoths reconocen el olor del Baknar y se abalanzan',
+  261: 'Tras caer en la escalera, el viajero descubre una palanca entre los relieves',
+  269: 'El viajero llega al pie de una caverna de techo agrietado',
+  284: 'Tres bloques de hielo flotan entre el viajero y la otra orilla',
+  301: 'Loi-Kymar observa a los guardias desde la cocina',
+  319: 'El guardia recoge las monedas mientras el viajero sube la escalera',
 };
 
-const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '155', '167', '176', '209', '327']);
+const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '104', '117',
+  '124', '155', '167', '176', '209', '269', '327']);
 const variants = {
   88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
   94: { fatal: 'El agua helada se cierra sobre el viajero' }
@@ -155,7 +186,8 @@ const tygon = ['Tygon', '67-tygon'];
 const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 34: [loi, loi, loi, loi, loi],
   44: [loi, loi], 56: [loi, loi, loi, loi], 67: [tygon, tygon], 70: [fenor, fenor], 91: [irian],
   119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian], 257: [irian, fenor, irian],
-  273: [irian], 291: [irian, fenor, fenor], 307: [irian, irian], 79: [loi, loi] };
+  273: [irian], 291: [irian, fenor, fenor], 307: [irian, irian], 79: [loi, loi],
+  117: [dyce], 301: [loi, loi, loi, loi] };
 
 export function kalteProductionVariants(section) {
   return Object.keys(variants[section] ?? {});
