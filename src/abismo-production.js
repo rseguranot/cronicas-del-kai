@@ -1,4 +1,14 @@
 const captions = {
+  38: 'Los remaches retorcidos del carromato apenas sobresalen de las cenizas',
+  40: 'Las vagonetas vacías esperan bajo el arco y el balcón de la mina',
+  46: 'Una luz verdosa y una sombra alada cruzan el túnel',
+  81: 'Un puntal de madera sostiene la viga quebrada del corredor',
+  152: 'La luz de las antorchas alcanza una llave junto a la rampa',
+  175: 'El sendero se curva entre helechos hacia una salida iluminada',
+  185: 'El túnel se abre lentamente hacia una galería desierta',
+  206: 'La niebla cubre el camino del valle y el borde del bosque',
+  293: 'Las huellas de los caballos se marcan en el barro del sendero',
+  330: 'La niebla del amanecer rodea el carromato quemado en la cuneta',
   13: 'Los carromatos quedan atrás entre la niebla del amanecer',
   74: 'Un carromato quemado queda junto a un camino estrecho del bosque',
   110: 'La puerta de la carreta se cierra sobre el camino',
@@ -101,6 +111,7 @@ const captions = {
 };
 
 const speakers = {
+  38: ['Tú'],
   1: ['Tú'],
   37: ['Yesu', 'Juglaresa', 'Juglaresa', 'Juglaresa'],
   63: ['Tú'],

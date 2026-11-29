@@ -29,6 +29,7 @@ const abismoStops = {
   129: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   139: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   141: /debes hacer una comida o perder 3 puntos de resistencia/iu,
+  185: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   188: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   247: /debes hacer una comida o perder por el contrario 3 puntos de resistencia/iu,
   269: /debes hacer una comida o perder 3 puntos de resistencia/iu,
@@ -106,7 +107,7 @@ export function mealOptions(book, run) {
   }
   const inn = book.id === 'ls-2' && run.scene === '346';
   const cannotHuntHere = (book.id === 'ls-3' && ['132', '155', '237'].includes(run.scene)) ||
-    (volume === abismoStops && ['13', '19', '78', '129', '141', '269', '324', '339'].includes(run.scene)) ||
+    (volume === abismoStops && ['13', '19', '78', '129', '141', '185', '269', '324', '339'].includes(run.scene)) ||
     (volume === calderoStops && ['175', '218'].includes(run.scene));
   if (book.id === 'ls-3' && run.scene === '132' && ['295', '309'].includes(run.last?.from)) return [];
   if (!inn && !cannotHuntHere && run.disciplines?.some(name => name.trim().toLowerCase() === (['ls-7', 'ls-8', 'ls-9'].includes(book.id) ? 'arte de cazar' : 'caza'))) return [{ id: 'hunt', label: 'Cazar para comer' }];

@@ -112,5 +112,15 @@ export const abismoAudioScenes = [
   { id: 188, air: .35, ripple: .097, ticks: .030, base: 68.7, motifGap: .77, notes: [0, 3, 6, 9], effect: 'embers', times: [.33, .63, 1.08, 1.49] },
   { id: 74, air: .43, ripple: .098, ticks: .068, base: 91.7, motifGap: .64, notes: [0, 2, 5, 8], effect: 'branch', times: [.53, .78, 1.28] },
   { id: 139, air: .33, ripple: .096, ticks: .053, base: 64.3, motifGap: .52, notes: [0, 1, 6, 10], effect: 'forest-calls', times: [.62, 1.23] },
-  { id: 251, air: .49, ripple: .071, ticks: .031, base: 81.6, motifGap: .82, notes: [0, 2, 6, 9], effect: 'caw', times: [.52, 1.33] }
+  { id: 251, air: .49, ripple: .071, ticks: .031, base: 81.6, motifGap: .82, notes: [0, 2, 6, 9], effect: 'caw', times: [.52, 1.33] },
+  { id: 38, air: .37, ripple: .062, ticks: .071, base: 72.5, motifGap: .46, notes: [0, 1, 6, 8], effect: 'bolt-miss', times: [.26, .53, .83] },
+  { id: 175, air: .64, ripple: .11, ticks: .085, base: 68.5, motifGap: .39, notes: [0, 2, 6, 9], effect: 'gallop', times: [.27, .36, .46, .78, .90, 1.01] },
+  { id: 293, air: .40, ripple: .17, ticks: .043, base: 103.9, motifGap: .76, notes: [0, 2, 5, 9], effect: 'branch', times: [.47, 1.03] },
+  { id: 206, air: .51, ripple: .095, ticks: .033, base: 85.1, motifGap: .63, notes: [0, 2, 6, 10], effect: 'forest-calls', times: [.55, 1.21] },
+  { id: 330, air: .56, ripple: .12, ticks: .029, base: 79.4, motifGap: .73, notes: [0, 1, 5, 8], effect: 'wood', times: [.31, .73, 1.15] },
+  { id: 46, air: .18, ripple: .075, ticks: .079, base: 65.2, motifGap: .45, notes: [0, 1, 6, 7], effect: 'wing-impact' },
+  { id: 40, air: .18, ripple: .135, ticks: .034, base: 92.4, motifGap: .78, notes: [0, 3, 6, 9], effect: 'hall-steps', times: [.41, .79, 1.32] },
+  { id: 185, air: .19, ripple: .08, ticks: .049, base: 69.9, motifGap: .67, notes: [0, 2, 5, 8], effect: 'hall-steps', times: [.47, .89, 1.43] },
+  { id: 81, air: .17, ripple: .048, ticks: .085, base: 74.7, motifGap: .36, notes: [0, 1, 6, 9], effect: 'hall-steps', times: [.31, .51, .79, 1.04] },
+  { id: 152, air: .20, ripple: .083, ticks: .061, base: 80.0, motifGap: .48, notes: [0, 2, 6, 7], effect: 'fanfare' }
 ];

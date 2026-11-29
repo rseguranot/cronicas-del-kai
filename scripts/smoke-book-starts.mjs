@@ -487,6 +487,35 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Audio').click();
         await page.getByRole('slider', { name: 'Ambiente' }).waitFor();
         await page.keyboard.press('Escape');
+        async function resumeQuarlen(section, gold) {
+          await page.evaluate(async ({ id, run, section, gold }) => {
+            const { save } = await import('./src/storage.js');
+            await save('runs', id, { ...run, scene: section, turn: run.turn + 1, gold,
+              disciplines: ['Control Animal'], inventory: ['Espada', '2 Comidas', 'Cuerda'], dialogueStep: 0 });
+          }, { id: book.id, run, section, gold });
+          await page.reload();
+          await button(`Opciones de ${book.title}`).click();
+          await button('Continuar', page.getByRole('dialog')).click();
+          await scene(section).waitFor();
+        }
+        await resumeQuarlen('72', 10);
+        await page.evaluate(() => { Math.random = () => 0; });
+        await button('Saltar con Control Animal · +2').click();
+        await scene(166).waitFor();
+        assert.equal(await scene(166).locator('.choice').count(), 0);
+        await button('Perder 2 Comidas · unidad 1').click();
+        await button('Perder Cuerda').click();
+        await scene(166).locator('.choice').click();
+        await scene(332).waitFor();
+        assert.deepEqual((await getRun(book.id)).inventory, ['Espada', 'Comida']);
+        await resumeQuarlen('9', 9);
+        await readDialogue();
+        assert.equal(await button('Pagar el soborno · 10 coronas').count(), 0);
+        await resumeQuarlen('9', 10);
+        await readDialogue();
+        await button('Pagar el soborno · 10 coronas').click();
+        await scene(332).waitFor();
+        assert.equal((await getRun(book.id)).gold, 0);
         await context.setOffline(false);
       } else if (book.number === 8) {
         assert.ok(run.inventory.includes('Pase'));

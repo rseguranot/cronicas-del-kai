@@ -766,6 +766,12 @@ export function discardQuarlenItem(book, run, position) {
 }
 
 const abismoFinds = {
+  152: { matches: /al registrar el cuerpo encuentras los siguientes objetos/iu, items: [
+    { id: 'abismo:152:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true },
+    { id: 'abismo:152:coronas', gold: 6, goldLimit: 50 },
+    { id: 'abismo:152:comidas', label: 'Guardar dos comidas', meals: 2, slots: 2 },
+    { id: 'abismo:152:llave', label: 'Guardar la Llave de Bronce', item: 'Llave de Bronce', slots: 1, unique: true }
+  ] },
   7: {
     matches: /recuperas un cuerno de combate/iu,
     items: [{ id: 'abismo:7:cuerno', item: 'Cuerno de combate', automatic: true }]
