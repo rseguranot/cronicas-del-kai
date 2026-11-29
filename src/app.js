@@ -991,7 +991,8 @@ function renderReader(focus = false) {
   const puzzleSpec = readerPuzzle(book, run.scene, scene);
   const rule = book.mode === 'manual' && !trial && !scripted && !wheel && !portholes ? tableRule(scene) : null;
   const coinDistraction = scripted?.kind === 'coin-distraction';
-  const roll = coinDistraction ? null : scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
+  const roll = coinDistraction ? null : scripted?.requiresCombatSkill && run.combatSkill == null ?
+    button('Registrar destreza en el combate', showSheet, 'primary') : scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
     trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
     rule ? button(rule.routes ? scene.rollAction ?? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
   const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => {

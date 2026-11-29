@@ -43,5 +43,21 @@ export const desiertoScenes = {
   42: { description: 'La sombra esconde el recodo donde termina el callejón' },
   75: { description: 'La puerta claveteada se abre hacia un patio en sombra', speakers: [['Desconocido']], deviceVoice: true },
   117: { description: 'Las casas enrejadas rodean un patio con un emparrado de madera', speakers: [['Maouk'], ['Maouk']], deviceVoice: true },
-  169: { description: 'Bajo los soportales del mercado se exhiben bandas de tela negra' }
+  169: { description: 'Bajo los soportales del mercado se exhiben bandas de tela negra' },
+  184: { description: "La tinaja se hace añicos en la cubierta del velero" },
+  144: { description: "La antorcha recorta a los guardias de espaldas a la celda" },
+  174: { description: "La espada del guardia cae al umbral de la celda" },
+  18: { description: "El Zakhan recibe al prisionero en el salón del trono" },
+  93: { description: "Una jarra de agua espera bajo la ventana enrejada" },
+  122: { description: "Clavos de bronce refuerzan la puerta cerrada" },
+  155: { description: "Los barrotes ocultan parte de la vista de Barrakeesh" },
+  182: { description: "Una lanza y un espadón descansan junto a la puerta claveteada" },
+  136: { description: "Tras la puerta se distinguen el guardia y las rejas de la armería" },
+  26: { description: "Una chapa bloquea el ojo de la cerradura" },
+  48: { description: "El Kai se concentra ante la cerradura del palacio" },
+  127: { description: "El corredor queda despejado frente a la puerta de hierro y madera" },
+  132: { description: "Un resplandor de herrería alcanza el pasillo abovedado" },
+  115: { description: "La luz se cuela por la cerradura de una cámara cerrada" },
+  186: { description: "El viajero llama al centinela desde lo alto de la escalera", speakers: [['Tú', 'kai-barrakeesh']], deviceVoice: true, effectAfterDialogue: 1 },
+  178: { description: "El centinela se interpone ante las rejas de la armería" }
 };

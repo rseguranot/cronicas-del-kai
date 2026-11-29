@@ -142,6 +142,27 @@ export function sceneForRun(book, run) {
   if (isCastillo(book)) return castilloScene(book, run, scene);
   if (isJungla(book)) return junglaScene(book, run, scene);
   if (isCaldero(book)) return calderoScene(run, scene);
+  if (book.id === 'ls-5' && book.mode === 'manual') {
+    const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '95' && destinations === '184,56') {
+      const hasPower = run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim()));
+      return { ...scene, choices: hasPower ? [{ to: '184', label: 'Distraer a los guardias con Poder Mental sobre la Materia' }] :
+        [{ to: '56', label: 'Registrar el esquife' }] };
+    }
+    if (run.scene === '163' && destinations === '144,174,18') {
+      const sixthSense = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
+      return { ...scene, choices: [
+        ...(sixthSense ? [{ to: '144', label: 'Confiar en el Sexto Sentido' }] : []),
+        { to: '174', label: 'Atacar a los guardias' },
+        { to: '18', label: 'Esperar en la celda' }
+      ] };
+    }
+    if (run.scene === '122' && destinations === '136,26') {
+      const hasKeys = run.inventory.some(item => /^llaves? de carcelero$/iu.test(item.trim()));
+      return { ...scene, choices: hasKeys ? [{ to: '136', label: 'Abrir con las Llaves de Carcelero' }] :
+        [{ to: '26', label: 'Examinar la cerradura' }] };
+    }
+  }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '9' &&
       sectionContains(book, '9', /diez coronas de oro le convertir[aá]n/iu)) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '332' ?
@@ -872,7 +893,16 @@ export function applySceneEntry(book, run) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), desiertoInjuryTurn: run.turn };
     }
   }
-  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '4' && ['59', '138'].includes(run.last?.from) &&
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '18' &&
+      sectionContains(book, '18', /tu vida y tu esperanza de salvar a tu pa[ií]s/iu)) {
+    return { ...run, endurance: 0 };
+  }
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '93' && run.endurance &&
+      run.desiertoRecoveryTurn !== run.turn && sectionContains(book, '93', /suma 1 punto a tu resistencia/iu)) {
+    const recovery = Number(run.initialEndurance == null || run.endurance < run.initialEndurance);
+    return { ...run, endurance: run.endurance + recovery, desiertoRecoveryTurn: run.turn };
+  }
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '4' && ['59', '138', '174'].includes(run.last?.from) &&
       sectionContains(book, '4', /te agachas para agarrar la espada/iu) && !run.inventory.includes('Espada')) {
     return { ...run, inventory: [...run.inventory, 'Espada'] };
   }

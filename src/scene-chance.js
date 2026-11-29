@@ -140,6 +140,16 @@ export function scriptedChance(book, run) {
     return { kind: 'maaken-ramp', buttons: [{ bonus, label: bonus ? 'Descender con Camuflaje · +4' : 'Bajar por la rampa' }],
       check: { threshold: 8, outcomes: ['Los guardias te ven en la rampa', 'Pasas sin que te vean'] } };
   }
+  if (book.id === 'ls-5' && run.scene === '48' && choices.map(choice => choice.to).join(',') === '34,80' &&
+      scene.text.some(text => /rango del kai de guardi[aá]n.*suma 3/iu.test(text))) {
+    const bonus = (run.disciplines?.length ?? 0) >= 7 ? 3 : 0;
+    return { kind: 'desierto-lock', buttons: [{ bonus, label: bonus ? 'Mover la cerradura con el rango de Guardián · +3' : 'Mover la cerradura con Poder Mental' }],
+      check: { threshold: 5, outcomes: ['La cerradura resiste', 'La cerradura cede'] } };
+  }
+  if (book.id === 'ls-5' && run.scene === '127' && choices.map(choice => choice.to).join(',') === '159,93' &&
+      scene.text.some(text => /tabla de la suerte y s[uú]male 10/iu.test(text))) {
+    return { kind: 'desierto-door', requiresCombatSkill: true, buttons: [{ bonus: 10, label: 'Intentar derribar la puerta · +10' }] };
+  }
   if (book.id === 'ls-5' && run.scene === '125' && choices.map(choice => choice.to).join(',') === '50,191' &&
       scene.text.some(text => /disciplina del kai de caza suma 2/iu.test(text))) {
     const bonus = knows(run, /^caza$/iu) ? 2 : 0;
@@ -301,6 +311,16 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const raw = Math.floor(random() * 10);
+  if (rule.kind === 'desierto-door') {
+    if (run.combatSkill == null) return null;
+    const roll = raw + bonus;
+    const success = roll <= run.combatSkill;
+    const prepared = success ? run : { ...run, endurance: Math.max(0, run.endurance - 1) };
+    const next = advance(book, prepared, success ? 0 : 1);
+    if (next === prepared) return null;
+    return { run: { ...next, last: { ...next.last, automatic: true, roll, success,
+      label: success ? 'La puerta cede' : 'La puerta resiste y te magullas el hombro' } }, raw };
+  }
   if (rule.kind === 'caldero-theft') {
     const robbed = applyCalderoTheft(run, raw);
     const items = robbed.calderoStolen.items;
@@ -355,7 +375,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'desierto-balance', 'desierto-jakan', 'desierto-dagger',
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);

@@ -835,6 +835,10 @@ const desiertoFinds = {
     items: [{ id: 'desierto:131:laumspur', label: 'Guardar la Poción de Laumspur', item: 'Poción de Laumspur', slots: 1, duplicate: true }] },
   154: { matches: /poci[oó]n de laumspur.+5 coronas/iu,
     items: [{ id: 'desierto:154:laumspur', label: 'Comprar Poción de Laumspur · 5 coronas', item: 'Poción de Laumspur', gold: -5, slots: 1, duplicate: true, repeatable: true }] },
+  182: { matches: /reposan una lanza y un espad[oó]n/iu, items: [
+    { id: 'desierto:182:lanza', label: 'Guardar la Lanza', item: 'Lanza', weapon: true },
+    { id: 'desierto:182:espadon', label: 'Guardar el Espadón', item: 'Espadón', weapon: true }
+  ] },
   169: { matches: /puesto que exhibe bandas negras/iu,
     items: [{ id: 'desierto:169:banda', label: 'Comprar Banda negra · 2 coronas', item: 'Banda negra', gold: -2, special: true, unique: true }] }
 };

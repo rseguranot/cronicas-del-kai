@@ -187,8 +187,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       const saved = await getRun(book.id);
       await context.setOffline(true);
       await page.reload();
-      await button(`Opciones de ${book.title}`).click();
-      await button('Continuar', page.getByRole('dialog')).click();
+      if (book.number === 5) await button('Continuar', page.locator('.mobile-home')).click();
+      else {
+        await button(`Opciones de ${book.title}`).click();
+        await button('Continuar', page.getByRole('dialog')).click();
+      }
       await scene(section).waitFor();
       assert.deepEqual(await getRun(book.id), saved, book.title);
       const mediaAvailable = await page.evaluate(async ({ image, ambience, music }) => {
@@ -217,6 +220,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const bookOptions = page.getByRole('dialog');
         await bookOptions.getByText('Disponible sin conexión', { exact: true }).waitFor();
         await button('Continuar', bookOptions).click();
+      } else if (book.number === 5) {
+        await button('Iniciar').click();
+        await button(book.title, page.getByRole('dialog')).click();
       } else {
         await button(`Opciones de ${book.title}`).click();
         await button('Iniciar lectura', page.getByRole('dialog')).click();
@@ -444,21 +450,22 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const checked = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
           const assets = [1, 4, 7, 9, 12, 14, 20, 22, 28, 36, 39, 42, 45, 50, 56, 59, 63, 65, 69, 75, 78, 82, 85, 91, 95,
-            102, 104, 107, 117, 120, 125, 134, 138, 142, 150, 153, 161, 163, 165, 169, 176, 180, 191, 193, 199].flatMap(id => {
-            const { image, ambient, music, effect } = sceneProduction('ls-5', String(id));
-            return [image, ambient, music, effect].filter(Boolean);
+            102, 104, 107, 117, 120, 125, 134, 138, 142, 150, 153, 161, 163, 165, 169, 176, 180, 191, 193, 199,
+            18, 26, 48, 93, 115, 122, 127, 132, 136, 144, 155, 174, 178, 182, 184, 186].flatMap(id => {
+            const { image, ambient, music, effect, dialogue } = sceneProduction('ls-5', String(id));
+            return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
           });
           const responses = await Promise.all(assets.map(path => fetch(path)));
-          return responses.filter(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type'))).length;
+          const recorded = Boolean(sceneProduction('ls-5', '186').dialogue[0].voice);
+          return { count: responses.filter(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type'))).length, recorded };
         });
-        assert.equal(checked, 179);
+        assert.equal(checked.count, checked.recorded ? 245 : 244);
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');
           await save('runs', id, { ...captive, scene: '148', turn: captive.turn + 1, inventory: ['Llave de cobre'], gold: 2, dialogueStep: 0 });
         }, { id: book.id, captive });
         await page.reload();
-        await button(`Opciones de ${book.title}`).click();
-        await button('Continuar', page.getByRole('dialog')).click();
+        await button('Continuar', page.locator('.mobile-home')).click();
         await scene(148).locator('.choice').click();
         await scene(14).waitFor();
         const restored = await getRun(book.id);
@@ -466,15 +473,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(restored.gold, Math.min(50, run.gold + 2));
         assert.equal(restored.backpackLost, false);
         assert.equal(restored.desiertoConfiscation, undefined);
-        async function resumeDesierto(section, disciplines) {
-          await page.evaluate(async ({ id, restored, section, disciplines }) => {
+        async function resumeDesierto(section, disciplines, overrides = {}) {
+          await page.evaluate(async ({ id, restored, section, disciplines, overrides }) => {
             const { save } = await import('./src/storage.js');
             await save('runs', id, { ...restored, scene: section, turn: restored.turn + 1, endurance: 18,
-              disciplines, dialogueStep: 0 });
-          }, { id: book.id, restored, section, disciplines });
+              disciplines, dialogueStep: 0, ...overrides });
+          }, { id: book.id, restored, section, disciplines, overrides });
           await page.reload();
-          await button(`Opciones de ${book.title}`).click();
-          await button('Continuar', page.getByRole('dialog')).click();
+          await button('Continuar', page.locator('.mobile-home')).click();
+          await scene(section).waitFor();
         }
         await resumeDesierto('125', ['Caza']);
         await page.evaluate(success => { Math.random = () => success ? .21 : 0; }, engine === webkit);
@@ -504,6 +511,76 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await scene(102).locator('.choice').click();
         await scene(150).waitFor();
         assert.equal((await getRun(book.id)).endurance, 6);
+
+        const chooseDesierto = async (name, section) => {
+          await page.locator('.choice').filter({ hasText: name }).click();
+          await scene(section).waitFor();
+        };
+        const nextDesierto = async (from, to) => {
+          await scene(from).locator('.choice').click();
+          await scene(to).waitFor();
+        };
+
+        await resumeDesierto('95', ['Poder mental sobre la materia']);
+        await chooseDesierto(/poder mental sobre la materia/iu, 184);
+        await assertOriginalSceneMedia('ls-5', 184);
+        await nextDesierto(184, 153);
+        await resumeDesierto('95', []);
+        await chooseDesierto(/registrar el esquife/iu, 56);
+
+        await resumeDesierto('163', ['Sexto sentido'], { inventory: [] });
+        await readDialogue();
+        await chooseDesierto(/confiar en el sexto sentido/iu, 144);
+        await nextDesierto(144, 174);
+        await chooseDesierto(/recoger la espada/iu, 4);
+        assert.deepEqual((await getRun(book.id)).inventory, ['Espada']);
+
+        await resumeDesierto('163', [], { inventory: [] });
+        await readDialogue();
+        await chooseDesierto(/atacar a los guardias/iu, 174);
+        await chooseDesierto(/dejar la espada/iu, 91);
+        assert.deepEqual((await getRun(book.id)).inventory, []);
+        await resumeDesierto('163', []);
+        await readDialogue();
+        await chooseDesierto(/esperar en la celda/iu, 18);
+        await button('Reiniciar partida').waitFor();
+        assert.equal((await getRun(book.id)).endurance, 0);
+
+        await resumeDesierto('150', [], { inventory: [], initialEndurance: 24 });
+        await chooseDesierto(/lado este/iu, 93);
+        assert.equal((await getRun(book.id)).endurance, 19);
+        await chooseDesierto(/asomarte por la ventana/iu, 155);
+        await nextDesierto(155, 182);
+        await button('Guardar la Lanza').click();
+        await button('Guardar el Espadón').click();
+        assert.deepEqual((await getRun(book.id)).inventory, ['Lanza', 'Espadón']);
+
+        await resumeDesierto('150', ['Camuflaje'], { inventory: ['Llaves de Carcelero'] });
+        await chooseDesierto(/lado oeste/iu, 122);
+        await chooseDesierto(/abrir con las llaves/iu, 136);
+        await chooseDesierto(/camuflaje/iu, 186);
+        await page.locator('.chat-avatar[src$="/kai-barrakeesh-portrait.jpg"]').evaluate(image => image.decode());
+        await readDialogue();
+        await scene(186).locator('.choice').first().waitFor();
+
+        await resumeDesierto('150', [], { inventory: [], combatSkill: 14 });
+        await chooseDesierto(/lado oeste/iu, 122);
+        await chooseDesierto(/examinar la cerradura/iu, 26);
+        await chooseDesierto(/derribar la puerta/iu, 127);
+        await page.evaluate(success => { Math.random = () => success ? .4 : .5; }, engine === webkit);
+        await button('Intentar derribar la puerta · +10').click();
+        await scene(engine === webkit ? 159 : 93).waitFor();
+        assert.equal((await getRun(book.id)).last.success, engine === webkit);
+
+        await resumeDesierto('26', ['Poder mental sobre la materia', 'Camuflaje', 'Caza', 'Sexto sentido', 'Curación', 'Rastreo', 'Afinidad animal']);
+        await chooseDesierto(/poder mental/iu, 48);
+        await page.evaluate(() => { Math.random = () => .21; });
+        await button('Mover la cerradura con el rango de Guardián · +3').click();
+        await scene(80).waitFor();
+
+        await resumeDesierto('136', [], { inventory: ['Espada'] });
+        await chooseDesierto(/atacar al guardia/iu, 178);
+        await button('Tirar para el próximo asalto').waitFor();
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

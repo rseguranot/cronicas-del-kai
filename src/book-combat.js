@@ -116,6 +116,7 @@ const abismoEncounters = {
 };
 
 const desiertoEncounters = {
+  178: { names: ['Guardián de la Armería'], victories: ['52', '140'], unarmedPenalty: 4 },
   4: { names: ['Carcelero de Palacio'], victories: ['165', '180'], enemyFreeRounds: 1,
     enemyFreeRoundsLabel: 'En el primer asalto solo puedes parar los golpes del carcelero.',
     victoryDeadline: 4, deadlineGoal: 'para salir antes de que lleguen refuerzos' },

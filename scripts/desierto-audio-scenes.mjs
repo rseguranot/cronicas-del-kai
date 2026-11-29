@@ -43,5 +43,21 @@ export const desiertoAudioScenes = [
   { id: 42, air: .51, ripple: .23, ticks: .061, base: 91.4, motifGap: .37, notes: [0, 1, 5, 8], effect: 'gallop', times: [.74, .86, .97] },
   { id: 75, air: .37, ripple: .16, ticks: .057, base: 98.5, motifGap: .70, notes: [0, 3, 6, 10], effect: 'farm-door', times: [.39, .92] },
   { id: 117, air: .37, ripple: .085, ticks: .088, base: 72.4, motifGap: .43, notes: [0, 1, 6, 7], effect: 'crowd', times: [.47, .70, .93, 1.24] },
-  { id: 169, air: .39, ripple: .17, ticks: .091, base: 109.7, motifGap: .67, notes: [0, 2, 5, 9], effect: 'crowd', times: [.32, .76, 1.25, 1.84] }
+  { id: 169, air: .39, ripple: .17, ticks: .091, base: 109.7, motifGap: .67, notes: [0, 2, 5, 9], effect: 'crowd', times: [.32, .76, 1.25, 1.84] },
+  { id: 184, air: .44, ripple: .68, ticks: .026, base: 60.7, motifGap: .53, notes: [0, 2, 7, 9], effect: 'clay-break', times: [.68, .75, .84, 1.13, 1.38] },
+  { id: 144, air: .12, ripple: .037, ticks: .038, base: 51.4, motifGap: .39, notes: [0, 1, 6, 8], effect: 'hall-steps', times: [.44, .87, 1.27] },
+  { id: 174, air: .15, ripple: .065, ticks: .086, base: 69.8, motifGap: .47, notes: [0, 2, 6, 8], effect: 'curved-blade', times: [.32, .82, 1.02, 1.23] },
+  { id: 18, air: .13, ripple: .021, ticks: .016, base: 45.9, motifGap: .92, notes: [0, 3, 8, 10], effect: 'farm-door', times: [.49, 1.15] },
+  { id: 93, air: .11, ripple: .205, ticks: .024, base: 112.4, motifGap: .69, notes: [0, 4, 7, 9], effect: 'bank-splash', times: [.48, .78] },
+  { id: 122, air: .11, ripple: .066, ticks: .047, base: 71.4, motifGap: .61, notes: [0, 1, 5, 9], effect: 'sarcophagus-latch', times: [.46, .74, 1.17] },
+  { id: 155, air: .76, ripple: .018, ticks: .018, base: 122.5, motifGap: .83, notes: [0, 2, 7, 11], effect: 'hall-steps', times: [.74, 1.23] },
+  { id: 182, air: .22, ripple: .042, ticks: .033, base: 97.1, motifGap: .72, notes: [0, 3, 5, 10], effect: 'shelf', times: [.55, .93, 1.37] },
+  { id: 136, air: .14, ripple: .023, ticks: .064, base: 83.8, motifGap: .53, notes: [0, 1, 6, 10], effect: 'sarcophagus-latch', times: [.33, .59, 1.11] },
+  { id: 26, air: .08, ripple: .033, ticks: .052, base: 75.6, motifGap: .67, notes: [0, 2, 6, 11], effect: 'sarcophagus-latch', times: [.36, .85, 1.32] },
+  { id: 48, air: .09, ripple: .027, ticks: .041, base: 62.7, motifGap: .44, notes: [0, 1, 4, 8], effect: 'sarcophagus-latch', times: [.68, 1.14, 1.51] },
+  { id: 127, air: .17, ripple: .051, ticks: .096, base: 58.2, motifGap: .34, notes: [0, 2, 5, 6], effect: 'hall-steps', times: [.35, .58, .81, 1.0, 1.21] },
+  { id: 132, air: .24, ripple: .14, ticks: .108, base: 105.1, motifGap: .59, notes: [0, 2, 5, 10], effect: 'curved-blade', times: [.41, .71, 1.01, 1.31, 1.69] },
+  { id: 115, air: .15, ripple: .013, ticks: .047, base: 47.7, motifGap: .64, notes: [0, 1, 5, 6], effect: 'hall-steps', times: [.68, .88, 1.08, 1.28] },
+  { id: 186, air: .19, ripple: .014, ticks: .073, base: 66.1, motifGap: .41, notes: [0, 3, 5, 8], effect: 'hall-steps', times: [.29, .51, .68, .97, 1.35] },
+  { id: 178, air: .17, ripple: .026, ticks: .082, base: 55.8, motifGap: .36, notes: [0, 1, 7, 10], effect: 'curved-blade', times: [.48, .97] }
 ];
