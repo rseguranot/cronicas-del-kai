@@ -104,5 +104,13 @@ export const abismoAudioScenes = [
   { id: 250, air: .20, ripple: .28, ticks: .029, base: 97.1, motifGap: .86, notes: [0, 2, 7, 10] },
   { id: 256, air: .30, ripple: .17, ticks: .017, base: 115.6, motifGap: .83, notes: [0, 5, 7, 9],
     effect: 'wood', times: [.17, .62, .92, 1.25] },
-  { id: 298, air: .28, ripple: .23, ticks: .046, base: 76.2, motifGap: .61, notes: [0, 1, 5, 9], effect: 'flee-critters' }
+  { id: 298, air: .28, ripple: .23, ticks: .046, base: 76.2, motifGap: .61, notes: [0, 1, 5, 9], effect: 'flee-critters' },
+  { id: 110, air: .39, ripple: .04, ticks: .074, base: 91.8, motifGap: .39, notes: [0, 2, 6, 9], effect: 'rough-shout', times: [.49, 1.13] },
+  { id: 319, air: .41, ripple: .13, ticks: .036, base: 104.6, motifGap: .75, notes: [0, 2, 7, 10], effect: 'stable', times: [.40, .82, 1.41] },
+  { id: 13, air: .45, ripple: .091, ticks: .041, base: 113.4, motifGap: .91, notes: [0, 4, 7, 9], effect: 'pack-lift', times: [.37, .75, 1.26] },
+  { id: 149, air: .25, ripple: .057, ticks: .022, base: 74.8, motifGap: .87, notes: [0, 3, 5, 8], effect: 'cloth', times: [.70, 1.11] },
+  { id: 188, air: .35, ripple: .097, ticks: .030, base: 68.7, motifGap: .77, notes: [0, 3, 6, 9], effect: 'embers', times: [.33, .63, 1.08, 1.49] },
+  { id: 74, air: .43, ripple: .098, ticks: .068, base: 91.7, motifGap: .64, notes: [0, 2, 5, 8], effect: 'branch', times: [.53, .78, 1.28] },
+  { id: 139, air: .33, ripple: .096, ticks: .053, base: 64.3, motifGap: .52, notes: [0, 1, 6, 10], effect: 'forest-calls', times: [.62, 1.23] },
+  { id: 251, air: .49, ripple: .071, ticks: .031, base: 81.6, motifGap: .82, notes: [0, 2, 6, 9], effect: 'caw', times: [.52, 1.33] }
 ];
