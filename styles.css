@@ -86,6 +86,10 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .character-setup fieldset { padding: 12px; }
 .character-setup fieldset[hidden] { display: none; }
 .character-setup fieldset p { color: var(--muted); }
+.starting-item-draw { display: grid; justify-items: start; gap: 6px; margin-block: 12px; }
+.draw-preview, .starting-item-draw [data-starting-item] { grid-column: 1; grid-row: 2; min-height: 1.5em; font-weight: 600; }
+.draw-preview { color: var(--muted); }
+.character-setup .starting-item-draw [data-starting-item] { color: var(--accent); }
 .discipline-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 3px 9px; }
 .discipline-options label { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
 .discipline-options label:has(:checked) { background: var(--panel); border-color: var(--accent); }

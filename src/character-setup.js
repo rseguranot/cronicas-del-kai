@@ -107,11 +107,11 @@ export function startingEquipment(book, guide) {
     limit: equipmentLimits[index], optional: index === 3 || index >= 10, options, ...(book.mode === 'manual' && [6, 7, 8].includes(index) ? { quiverArrows: true } : {}) };
 }
 
-export function startingSheet(equipment, selected, roll = () => Math.floor(Math.random() * 10)) {
+export function startingSheet(equipment, selected, roll = () => Math.floor(Math.random() * 10), startingItemRoll = null) {
   const combatSkill = 10 + roll();
   const baseEndurance = 20 + roll();
   const baseGold = equipment.goldBase + roll();
-  const die = equipment.randomItem ? roll() : null;
+  const die = equipment.randomItem ? startingItemRoll ?? roll() : null;
   const gear = die == null ? selected : [equipment.options.find(item => item.die === die)];
   const inventory = [...equipment.included, ...gear.filter(item => !item.gold).map(item => item.label)];
   return { combatSkill, endurance: baseEndurance + gear.reduce((total, item) => total + item.endurance, 0),

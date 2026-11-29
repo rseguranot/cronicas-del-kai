@@ -64,6 +64,10 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
         weapons += Number(weapon);
         selected++;
       }
+      if (slot.number === 1) {
+        await button('Sortear objeto').click();
+        await page.locator('[data-starting-item]').filter({ hasText: /\S/u }).waitFor();
+      }
       await button('Comenzar aventura').click();
       await page.locator('[data-scene="1"]').waitFor();
       assert.ok(!(await page.locator('.choice').allTextContents()).some(text => /\b(?:página|sección)\s+\d+/iu.test(text)));
@@ -86,6 +90,8 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.getByText('5 de 5 seleccionadas', { exact: true }).waitFor();
     assert.equal(await page.getByRole('checkbox', { name: 'Sexto sentido' }).isDisabled(), true);
     await page.evaluate(() => { Math.random = () => .65; });
+    await button('Sortear objeto').click();
+    await page.locator('[data-starting-item]').filter({ hasText: 'Poción curativa' }).waitFor();
     await button('Comenzar aventura').click();
     await page.locator('[data-scene="1"]').waitFor();
     assert.deepEqual(await page.locator('.choice span:first-child').allTextContents(), ['Tomar el camino de la derecha', 'Seguir el camino de la izquierda']);
@@ -107,6 +113,8 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Preparar personaje').click();
     await page.getByText('0 de 5 seleccionadas', { exact: true }).waitFor();
     for (const index of [0, 1, 2, 3, 4]) await disciplines.nth(index).check();
+    await button('Sortear objeto').click();
+    await page.locator('[data-starting-item]').filter({ hasText: /\S/u }).waitFor();
     await button('Comenzar aventura').click();
     await page.locator('[data-scene="1"]').waitFor();
     await button('Usar Sexto sentido').click();

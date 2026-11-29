@@ -94,7 +94,17 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await heading('Prepara tu personaje').waitFor();
     const disciplines = page.locator('input[name="discipline"][type="checkbox"]');
     assert.equal(await disciplines.count(), 10);
+    assert.doesNotMatch(await page.locator('.setup-reference').textContent(), /\bcon los ojos cerrados\b|\b[0-9]\s*=/iu);
     const ordinary = page.locator('.discipline-options label').filter({ hasNotText: /Sexto sentido/i });
+    await button('Sortear objeto').click();
+    const startingItem = page.locator('[data-starting-item]').filter({ hasText: /\S/u });
+    await startingItem.waitFor();
+    const drawn = await startingItem.innerText();
+    await page.reload();
+    await button('Continuar').click();
+    await heading('Prepara tu personaje').waitFor();
+    assert.equal(await startingItem.innerText(), drawn);
+    assert.ok(await button('Sortear objeto').isDisabled());
     for (let index = 0; index < 5; index++) await ordinary.nth(index).getByRole('checkbox').check();
     await button('Comenzar aventura').click();
     await page.locator('[data-scene="1"]').waitFor();

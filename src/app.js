@@ -665,6 +665,56 @@ function showConversation(indices, lines, scene, step) {
     }, 'primary chat-continue') : null);
 }
 
+function startingItemDraw(equipment) {
+  const selected = equipment.options.find(item => item.die === run.startingItemRoll);
+  const display = element('span', { class: 'draw-preview', 'aria-hidden': 'true' });
+  const result = element('p', { 'aria-live': 'polite', 'data-starting-item': '' }, selected ? selected.label : '');
+  const draw = button('Sortear objeto', async () => {
+    if (changing || run.startingItemRoll != null) return;
+    const startingItemRoll = Math.floor(Math.random() * 10);
+    const item = equipment.options.find(option => option.die === startingItemRoll);
+    const next = { ...run, startingItemRoll };
+    const revision = viewRevision;
+    changing = true;
+    draw.disabled = true;
+    try {
+      await commit(next);
+      if (revision !== viewRevision) return;
+      run = next;
+      if (settings.diceAnimation && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        for (const [index, delay] of [45, 55, 65, 85, 110, 150, 200].entries()) {
+          if (revision !== viewRevision) return;
+          display.textContent = equipment.options[(startingItemRoll + index + 2) % equipment.options.length].label;
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+      }
+      display.textContent = '';
+      result.textContent = item.label;
+    } catch (error) {
+      draw.disabled = false;
+      report(error);
+    } finally { changing = false; }
+  }, 'secondary');
+  draw.disabled = Boolean(selected);
+  return element('div', { class: 'starting-item-draw' }, draw, display, result);
+}
+
+function preparationText(section, randomGear) {
+  if (!randomGear) return section.text;
+  if (section.key === 'equipmnt') return section.text.filter(text =>
+    !/^(?:\d\s*=|Tambi[eé]n encuentras uno de los siguientes objetos|Para descubrir cu[aá]l de ellos encuentras|Colgada del cintur[oó]n llevas una bolsa)/iu.test(text));
+  if (section.key !== 'gamerulz') return section.text;
+  return section.text.flatMap(text => {
+    if (/^Durante tu instrucci[oó]n.*con los ojos cerrados/iu.test(text)) {
+      return ['Al comenzar, la app calcula tu destreza de combate y tu resistencia y las registra en la ficha.'];
+    }
+    if (/^El primer n[uú]mero que obtengas de este modo/iu.test(text)) {
+      return ['En combate, tu destreza se compara con la de tu rival.'];
+    }
+    return /^El segundo n[uú]mero que elegir[aá]s/iu.test(text) ? [] : [text];
+  });
+}
+
 function renderPreparation(focus) {
   const { book } = active;
   const guide = characterGuide(book);
@@ -720,21 +770,24 @@ function renderPreparation(focus) {
     }
   }, onsubmit: event => {
     event.preventDefault();
+    if (changing) return;
     const values = new FormData(event.currentTarget);
     const disciplines = guide.names.length ? values.getAll('discipline') : String(values.get('discipline')).split(',');
     const continuing = campaign?.checked;
     const selected = [...new Set([...(continuing ? learned : []), ...disciplines.map(item => item.trim()).filter(Boolean)])];
     const limit = continuing ? campaignCount : guide.count;
-    if (limit && selected.length !== limit) return notify(`Completa la selección de ${limit} disciplinas.`);
+    if (limit && selected.length !== limit) return notify(continuing ? `Completa la selección de ${limit} disciplinas.` :
+      `Elige ${limit} disciplinas para iniciar la partida.`);
     const masteries = values.getAll('magnakaiWeapon');
     if (masteryField && hasMagnakaiMastery(selected) && masteries.length !== 3) return notify('Elige las tres armas que dominas.');
     const gear = equipment ? values.getAll('gear').map(index => equipment.options[Number(index)]) : [];
     if (equipment && !equipment.randomItem && (gear.length > equipment.limit || (!equipment.optional && gear.length !== equipment.limit))) {
       return notify(equipment.optional ? `Puedes elegir hasta ${equipment.limit} objetos.` : `Elige ${equipment.limit} objetos.`);
     }
+    if (equipment?.randomItem && run.startingItemRoll == null) return notify('Pulsa «Sortear objeto» para preparar el equipo.');
     const carrySword = previousSword && values.has('keepSunSword') ? previousSword : null;
     if (gear.filter(item => item.weapon).length + Number(Boolean(carrySword)) > 2) return notify('Puedes llevar hasta dos armas.');
-    const sheet = equipment ? startingSheet(equipment, gear) : {
+    const sheet = equipment ? startingSheet(equipment, gear, undefined, run.startingItemRoll) : {
       combatSkill: Number(values.get('combatSkill')), endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       inventory: [...new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))] };
     if (changing) return;
@@ -767,7 +820,7 @@ function renderPreparation(focus) {
       'Llevar la Estrella de Cristal que conseguiste en Huida de la Oscuridad') : null,
     previousSword ? element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'keepSunSword' }),
       'Llevar la Espada del Sol que conseguiste en Fuego sobre el Agua') : null,
-    equipment.randomItem ? element('p', {}, 'La tabla de azar determina el objeto adicional que encuentras.') : element('div', {},
+    equipment.randomItem ? startingItemDraw(equipment) : element('div', {},
       element('p', {}, `Elige ${equipment.optional ? 'hasta ' : ''}${equipment.limit} objetos. Puedes llevar hasta dos armas.`),
       element('div', { class: 'discipline-options' }, equipment.options.map((item, index) =>
         element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'gear', value: index }),
@@ -780,7 +833,7 @@ function renderPreparation(focus) {
     element('label', { class: 'field' }, 'Equipo separado por comas', element('input', { name: 'inventory', maxlength: 3000 }))),
   guide.reference.length ? element('div', { class: 'setup-reference' }, guide.reference.map(section =>
     element('details', { class: 'reference-section' }, element('summary', {}, section.title),
-      section.text.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text))))) : null,
+      preparationText(section, equipment?.randomItem).map(readingParagraph).filter(Boolean).map(text => element('p', {}, text))))) : null,
   element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Comenzar aventura')));
   main.replaceChildren(element('div', { class: 'reader-layout' },
     element('div', { class: 'reader-top' }, button('← Biblioteca', () => renderLibrary('library'), 'quiet'),

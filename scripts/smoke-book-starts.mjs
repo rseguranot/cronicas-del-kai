@@ -103,6 +103,12 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       const selected = [...supplies, ...items.filter(item => item.weapon).slice(0, 2)].slice(0, equipmentCounts[book.number - 1]);
       assert.equal(selected.length, equipmentCounts[book.number - 1], book.title);
       for (const item of selected) await gear.nth(item.index).check();
+      if (book.number === 1) {
+        await page.evaluate(() => { Math.random = () => .65; });
+        await button('Sortear objeto').click();
+        await page.locator('[data-starting-item]').filter({ hasText: 'Poción curativa' }).waitFor();
+        assert.ok(await button('Sortear objeto').isDisabled());
+      }
       await page.evaluate(() => { Math.random = () => 0; });
       await button('Comenzar aventura').click();
       await scene(1).waitFor();
@@ -113,6 +119,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(run.combatSkill, book.number <= 5 ? 10 : 11, book.title);
       assert.ok(run.endurance >= (book.number <= 5 ? 20 : 22), book.title);
       assert.ok(run.inventory.length, book.title);
+      if (book.number === 1) assert.ok(run.inventory.includes('Poción curativa'));
       if (book.number > 5) assert.deepEqual(new Set(run.magnakaiMasteries), new Set(['Lanza', 'Daga', 'Arco']));
       await assertNoPage();
       return run;
