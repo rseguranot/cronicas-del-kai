@@ -1,5 +1,6 @@
 import { advance } from './engine.js';
-import { castilloBowShot, castilloClimbCheck, castilloSphereCheck } from './castillo-rules.js';
+import { hasMagnakaiCircle } from './character-setup.js';
+import { castilloBowShot, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck } from './castillo-rules.js';
 import { junglaBrewCheck } from './jungla-rules.js';
 import { bowMasteryBonus, bowReady, spendArrow } from './magnakai-inventory.js';
 import { swampPhase } from './scene-rules.js';
@@ -143,7 +144,19 @@ export function scriptedChance(book, run) {
     const bonus = bowMasteryBonus(run);
     return { kind: 'castillo-bow', buttons: [{ bonus, label: bonus ? 'Disparar con Maestría en el Arco · +3' : 'Disparar una flecha' }] };
   }
-  const climb = castilloClimbCheck(book, run.scene);
+  const shot = castilloDhaxShot(book, run.scene);
+  if (shot && bowReady(run)) {
+    const mastery = bowMasteryBonus(run);
+    const bonus = shot === 'castillo-dhax' ? mastery + Number(hasMagnakaiCircle(run.disciplines, 'fuego')) :
+      mastery || knows(run, /^concentraci[oó]n$/iu) ? 0 : -3;
+    return { kind: shot, buttons: [{ bonus, label: bonus > 0 ? 'Disparar con las bonificaciones · +' + bonus :
+      bonus < 0 ? 'Disparar entre el humo · −3' : 'Disparar una flecha' }] };
+  }
+  const climb = castilloHazardCheck(book, run.scene);
+  if (climb === 'castillo-bolt') {
+    const bonus = knows(run, /^medicina$/iu) ? -1 : 0;
+    return { kind: climb, buttons: [{ bonus, label: bonus ? 'Resistir el impacto con Medicina · −1 al daño' : 'Resistir el impacto' }] };
+  }
   if (climb === 'castillo-tree') {
     const bonus = run.endurance >= 20 ? 2 : 0;
     return { kind: climb, buttons: [{ bonus, label: bonus ? 'Frenar el tronco con Concentración · +2' : 'Frenar el tronco con Concentración' }] };
@@ -228,20 +241,25 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return next === run ? null : { run: { ...next, last: { ...next.last, automatic: true, roll: result, success: outcome === 2,
       label: ['El tronco te golpea antes de caer', 'El tronco cae y arrastra las piedras', 'El tronco salva el boquete'][outcome] } }, raw };
   }
-  if (rule.kind === 'castillo-climb') {
-    const loss = raw + bonus;
+  if (['castillo-climb', 'castillo-bolt'].includes(rule.kind)) {
+    const loss = Math.max(0, raw + bonus);
+    const bolt = rule.kind === 'castillo-bolt';
     const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
     const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
     return { run: { ...next, last: { ...next.last, from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
-      label: loss ? 'La escalada te cuesta ' + loss + ' de resistencia' : 'Superas la escalada sin perder resistencia' } }, raw };
+      label: loss ? (bolt ? 'El rayo te cuesta ' : 'La escalada te cuesta ') + loss + ' de resistencia' :
+        bolt ? 'El rayo no reduce tu resistencia' : 'Superas la escalada sin perder resistencia' } }, raw };
   }
-  if (rule.kind === 'castillo-bow') {
+  if (['castillo-bow', 'castillo-dhax', 'castillo-smoke'].includes(rule.kind)) {
     const result = raw + bonus;
-    const success = result >= 7;
+    const sphere = rule.kind === 'castillo-bow';
+    const success = result >= (sphere ? 7 : rule.kind === 'castillo-dhax' ? 5 : 6);
     const next = advance(book, run, Number(success));
     if (next === run) return null;
     return { run: { ...spendArrow(next), last: { ...next.last, automatic: true, roll: result, success,
-      label: success ? 'La flecha alcanza la esfera' : 'La esfera esquiva la flecha' } }, raw };
+      label: sphere ? (success ? 'La flecha alcanza la esfera' : 'La esfera esquiva la flecha') :
+        rule.kind === 'castillo-dhax' ? (success ? 'La primera criatura cae en llamas' : 'La flecha hiere a la primera criatura') :
+          (success ? 'La flecha alcanza al Dhax entre el humo' : 'La flecha se pierde en el humo') } }, raw };
   }
   if (rule.kind === 'samor') {
     const result = raw + bonus;

@@ -1,4 +1,5 @@
 import { bowReady, emptyQuiver, isWeapon, loseBackpackPositions, petardCount, spendArrow, spendPetard } from './magnakai-inventory.js';
+import { hasMagnakaiCircle } from './character-setup.js';
 import { mealCount } from './scene-meals.js';
 
 const initialKey = 'Llave mágica';
@@ -48,24 +49,41 @@ export function castilloSphereCheck(book, id) {
     scene.text.some(line => /rango de primado del magnakai, puedes sumar 1/iu.test(line));
 }
 
-export function castilloClimbCheck(book, id) {
+export function castilloHazardCheck(book, id) {
   if (!isCastillo(book)) return null;
   const scene = book.scenes[id];
   const destinations = scene?.choices?.map(choice => choice.to).join(',');
   if (id === '85' && destinations === '27' && scene.text.some(line => /rango de primado, puedes restar 2/iu.test(line))) return 'castillo-climb';
   if (id === '255' && destinations === '154,208,52' && scene.text.some(line => /resistencia es 20 o m[aá]s, suma 2/iu.test(line))) return 'castillo-tree';
+  if (id === '241' && destinations === '277' && scene.text.some(line => /el resultado indica los puntos de resistencia que has perdido/iu.test(line))) return 'castillo-bolt';
+  return null;
+}
+
+export function castilloDhaxShot(book, id) {
+  if (!isCastillo(book)) return null;
+  const scene = book.scenes[id];
+  const destinations = scene?.choices?.map(choice => choice.to).join(',');
+  if (id === '328' && destinations === '232,67' && scene.text.some(line => /c[ií]rculo de la ciencia del fuego/iu.test(line))) return 'castillo-dhax';
+  if (id === '175' && destinations === '19,314' && scene.text.some(line => /restar[aá]s 3 del n[uú]mero/iu.test(line))) return 'castillo-smoke';
   return null;
 }
 
 export const castilloEncounters = {
+  19: { names: ['Dhax'], victories: ['141'], escape: '241', escapeAfter: 3, openingPenalty: 3, openingPenaltyRounds: 2 },
+  27: { names: ['Oudakon'], victories: ['5'], bypassDiscipline: 'Pantalla Psíquica', openingPenalty: 3, openingPenaltyRounds: 3 },
+  249: { names: ['Dhax'], victories: ['141'], escape: '241', escapeAfter: 3 },
+  253: { names: ['Dhax'], victories: ['141'], escape: '277' },
+  285: { names: ['Murciélagos vampiros'], victories: ['161'], medicinePoison: 'Saliva de los murciélagos' },
+  299: { names: ['Dhax'], victories: ['339'] },
+  314: { names: ['Dhax'], victories: ['141'], escape: '277' },
   45: { names: ['Ratas gigantes'], victories: ['283'], escape: '336', escapeAfter: 3,
     lightCircleBonus: 2 },
   93: { names: ['Telas de araña'], victories: ['131'], psychicImmune: true, skillPenalty: 4, penaltyLabel: 'Telarañas' },
   214: { names: ['Puerta del túnel'], victories: ['114'], freeEscape: '277', liftDoor: true },
   76: { names: ['Lekhor'], victories: ['296'], receivedMultiplier: 3, poisonLabel: 'Veneno del Lekhor', oneHanded: true },
   221: { names: ['Zagothal'], victories: ['271'], escape: '229', escapeAfter: 2, invisibleEscape: '70' },
-  219: { names: ['Hactaraton gigante'], victories: ['21'], disarmedRounds: 2, hactaratonPoison: true },
-  301: { names: ['Hactaraton gigante'], victories: ['21'], escape: '91', escapeAfter: 4, hactaratonPoison: true },
+  219: { names: ['Hactaraton gigante'], victories: ['21'], disarmedRounds: 2, medicinePoison: 'Veneno del Hactaraton' },
+  301: { names: ['Hactaraton gigante'], victories: ['21'], escape: '91', escapeAfter: 4, medicinePoison: 'Veneno del Hactaraton' },
   325: { names: ['Algas lacustres'], victories: ['158'], endurancePerRound: 2 }
 };
 
@@ -83,8 +101,35 @@ export function castilloScene(book, run, scene) {
       ...scene.choices.slice(2)
     ] };
   }
-  if (castilloSphereCheck(book, run.scene) || castilloClimbCheck(book, run.scene)) return { ...scene, text: scene.text.filter(line => !/^elige al azar/iu.test(line)) };
+  const shot = castilloDhaxShot(book, run.scene);
+  if (shot || castilloSphereCheck(book, run.scene) || castilloHazardCheck(book, run.scene)) {
+    return { ...scene, text: scene.text.map(line => line.replace(/Elige al azar un n[uú]mero de la Tabla de la Suerte.*$/iu, '').trim()).filter(Boolean),
+      choices: shot && !bowReady(run) ? [{ to: '241', label: 'Escapar por la arcada opuesta' }] : scene.choices };
+  }
   const destinations = scene.choices.map(choice => choice.to).join(',');
+  if (run.scene === '27' && destinations === '38,5') {
+    return { ...scene, choices: hasDiscipline(run, 'Pantalla Psíquica') ?
+      [{ to: '38', label: 'Atravesar la ilusión con Pantalla Psíquica' }] :
+      [{ to: '5', label: 'Si vences en la lucha' }] };
+  }
+  if (run.scene === '13' && destinations === '180,285') {
+    const control = hasDiscipline(run, 'Control Animal');
+    const surge = hasDiscipline(run, 'Acometida Psíquica');
+    return { ...scene, choices: [
+      ...(control ? [{ to: '180', label: 'Dispersar los murciélagos con Control Animal' }] : []),
+      ...(surge ? [{ to: '180', label: 'Dispersar los murciélagos con Acometida Psíquica' }] : []),
+      ...(!control && !surge ? [{ to: '285', label: 'Defenderte de los murciélagos' }] : [])
+    ] };
+  }
+  if (run.scene === '141' && destinations === '25,223,308') {
+    return { ...scene, choices: hasMagnakaiCircle(run.disciplines, 'espiritu') ?
+      [{ to: '25', label: 'Examinar el cetro con el Círculo del Espíritu' }] : scene.choices.slice(1) };
+  }
+  if (run.scene === '216' && destinations === '244,295,343') {
+    return { ...scene, choices: hasMagnakaiCircle(run.disciplines, 'solaris') ?
+      [{ to: '244', label: 'Reconocer a las criaturas con el Círculo de Solaris' }] : scene.choices.slice(1) };
+  }
+  if (['67', '232', '152'].includes(run.scene) && !bowReady(run)) return { ...scene, choices: scene.choices.slice(1) };
   if (run.scene === '342' && destinations === '217,35,143') {
     const defend = hasDiscipline(run, 'Pantalla Psíquica');
     const control = hasDiscipline(run, 'Control Animal');
@@ -121,7 +166,7 @@ export function castilloScene(book, run, scene) {
       ...(!concentration && !rope ? [{ to: '211', label: 'Intentar cruzar el hueco' }] : [])
     ] };
   }
-  if (run.scene === '333' && destinations === '139,187,101') {
+  if (['161', '236', '333'].includes(run.scene) && destinations === '139,187,101') {
     const oriented = hasDiscipline(run, 'Sentido de Orientación');
     scene = { ...scene, choices: oriented ? [{ to: '139', label: 'Leer los rastros con Sentido de Orientación' }] : scene.choices.slice(1) };
   }
@@ -198,7 +243,8 @@ export function applyCastilloEntry(book, run) {
   if (run.scene === '10' && text.some(line => /tacha un petardo/iu.test(line))) {
     return { ...run, inventory: spendPetard(run.inventory) };
   }
-  if (run.scene === '79' && text.some(line => /tu flecha silba cortando el aire/iu.test(line))) {
+  if ((run.scene === '79' && text.some(line => /tu flecha silba cortando el aire/iu.test(line))) ||
+      (run.scene === '152' && run.last?.from === '232') || (run.scene === '253' && run.last?.from === '152')) {
     return spendArrow(run);
   }
   if (run.scene === '131' && text.some(line => /el segundo objeto de la lista de art[ií]culos de la mochila/iu.test(line))) {
@@ -237,6 +283,7 @@ export function discardSoakedObject(book, run, index) {
 }
 
 export function castilloCombatSkill(run, encounter) {
+  if (encounter.bypassDiscipline && hasDiscipline(run, encounter.bypassDiscipline)) return null;
   if (encounter.liftDoor) {
     return { mastery: 0, skillBonus: 0, unarmed: true,
       skillPenalty: hasDiscipline(run, 'Concentración') ? 0 : 4, penaltyLabel: 'Peso de la puerta' };
@@ -247,11 +294,12 @@ export function castilloCombatSkill(run, encounter) {
   const mastered = knowsMastery && handWeapons.some(item => run.magnakaiMasteries?.some(weapon =>
     item.localeCompare(weapon, 'es', { sensitivity: 'base' }) === 0 ||
     /^sommerswerd$/iu.test(item.trim()) && /^espada$/iu.test(weapon)));
-  const lightCircle = ['Control Animal', 'Medicina'].every(discipline => hasDiscipline(run, discipline));
+  const lightCircle = hasMagnakaiCircle(run.disciplines, 'luz');
   const shield = carries(run.inventory, /^escudo$/iu) ? 2 : 0;
   return { mastery: mastered ? 3 : 0, skillBonus: shield + (lightCircle ? encounter.lightCircleBonus ?? 0 : 0),
-    ...(encounter.hactaratonPoison && !hasDiscipline(run, 'Medicina') ?
-      { receivedMultiplier: 2, poisonLabel: 'Veneno del Hactaraton' } : {}),
+    ...(encounter.medicinePoison && !hasDiscipline(run, 'Medicina') ?
+      { receivedMultiplier: 2, poisonLabel: encounter.medicinePoison } : {}),
+    ...(encounter.openingPenalty && hasDiscipline(run, 'Arte de Cazar') ? { openingPenalty: 0 } : {}),
     freeEscape: hasDiscipline(run, 'Invisibilidad') ? encounter.invisibleEscape : null,
     ...(handWeapons.length ? {} : { unarmed: true, skillPenalty: 4 + (encounter.skillPenalty ?? 0),
       ...(encounter.penaltyLabel ? { penaltyLabel: encounter.penaltyLabel + ' y combate sin arma' } : {}) }) };

@@ -986,3 +986,76 @@ test('Castillo descuenta la flecha de la pasarela y pierde una unidad de la segu
   assert.ok(sword.inventory.includes('Espada'));
   assert.equal(advance(book, sword, 0).scene, '27');
 });
+
+test('Castillo presenta la salida psíquica del Oudakon y reserva la penalización para los tres primeros asaltos', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '27', scenes: {
+    27: { text: ['Oudakon: DESTREZA EN EL COMBATE 20 RESISTENCIA 29'], choices: [
+      { to: '38', label: 'Pantalla Psíquica' }, { to: '5', label: 'Vencer' }
+    ] },
+    5: { text: ['Tienes hambre y debes comer o perderás 3 puntos de RESISTENCIA.'], choices: [] },
+    38: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), combatSkill: 20, endurance: 24, inventory: ['Espada', 'Ración'] };
+  const protectedRun = { ...run, disciplines: ['Pantalla Psíquica'] };
+  assert.equal(combatEncounter(book, protectedRun), null);
+  assert.equal(advance(book, protectedRun, 0).scene, '38');
+  assert.equal(sceneForRun(book, run).choices[0].to, '5');
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, 1]));
+  const fight = combatEncounter(book, run);
+  let ongoing = run;
+  for (const expected of [-3, -3, -3, 0]) {
+    ongoing = resolveBookCombat(ongoing, fight, table, { random: () => .4 });
+    assert.equal(ongoing.bookCombat.last.difference, expected);
+  }
+  assert.equal(combatEncounter(book, { ...run, disciplines: ['Arte de Cazar'] }).openingPenalty, 0);
+  const fed = takeMeal(book, { ...run, scene: '5' }, 'ration');
+  assert.deepEqual(fed.inventory, ['Espada']);
+  assert.deepEqual(mealOptions(book, fed), []);
+});
+
+test('Castillo consume una flecha por disparo y aplica Fuego, humo y Medicina al resultado adecuado', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '328', scenes: {
+    328: { text: ['Si has completado el Círculo de la Ciencia del Fuego, súmale 1.'], choices: [
+      { to: '232', label: 'Herir' }, { to: '67', label: 'Quemar' }
+    ] },
+    175: { text: ['Restarás 3 del número que hayas obtenido.'], choices: [
+      { to: '19', label: 'Fallo' }, { to: '314', label: 'Acierto' }
+    ] },
+    241: { text: ['El resultado indica los puntos de RESISTENCIA que has perdido.'], choices: [{ to: '277', label: 'Continuar' }] },
+    19: { text: [], choices: [] }, 232: { text: [], choices: [] }, 67: { text: [], choices: [] },
+    314: { text: [], choices: [] }, 277: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Arco', 'Carcaj', '2 Flechas'], endurance: 12,
+    disciplines: ['Arte de Cazar', 'Maestría en el Manejo de Armas'], magnakaiMasteries: ['Arco'] };
+  const shot = resolveScriptedRoll(book, run, 4, () => .19).run;
+  assert.equal(shot.scene, '67');
+  assert.ok(shot.inventory.includes('1 Flecha'));
+  const fog = resolveScriptedRoll(book, { ...shot, scene: '175', disciplines: [] }, -3, () => .89).run;
+  assert.equal(fog.scene, '19');
+  assert.ok(fog.inventory.includes('0 Flechas'));
+  const bolt = resolveScriptedRoll(book, { ...run, scene: '241', disciplines: ['Medicina'] }, -1, () => 0).run;
+  assert.equal(bolt.endurance, 12);
+  assert.equal(bolt.scene, '277');
+});
+
+test('el diálogo de Castillo conserva los avisos y separa las atribuciones', () => {
+  const { lines, parts } = readingContent({ text: [
+    '-¡Salta! -te vocea el guerrero-. ¡Ahora!',
+    '-Que la suerte te acompañe -te desea y se marcha.',
+    '-¿Por qué? -pregunta en un estertor.'
+  ] }, true);
+  assert.deepEqual(lines.map(line => line.text), ['¡Salta! ¡Ahora!', 'Que la suerte te acompañe', '¿Por qué?']);
+  assert.equal(parts.filter(part => part.text).length, 3);
+});
+
+test('la panoplia de Castillo conserva el mismo inventario en las dos llegadas', () => {
+  const choices = [{ to: '139', label: 'Rastros' }, { to: '187', label: 'Norte' }, { to: '101', label: 'Este' }];
+  const room = { text: ['La panoplia contiene una Lanza y un Espadón.'], choices };
+  const book = { id: 'ls-7', mode: 'manual', start: '161', scenes: { 161: room, 236: room } };
+  const run = { ...newRun(book), inventory: [] };
+  const hall = collectFind(book, run, 'castillo:panoplia:lanza');
+  assert.deepEqual(hall.inventory, ['Lanza']);
+  assert.deepEqual(availableFinds(book, { ...hall, scene: '236' }).map(find => find.item), ['Espadón']);
+  const oriented = { ...hall, scene: '236', disciplines: ['Sentido de Orientación'] };
+  assert.deepEqual(sceneForRun(book, oriented).choices.map(choice => choice.to), ['139']);
+});

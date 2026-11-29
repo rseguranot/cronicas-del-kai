@@ -10,7 +10,7 @@ const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.tx
 const archive = local ? await readFile('.private/books/07meec.zip') : null;
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const sections = [1, 7, 10, 11, 16, 21, 23, 30, 35, 41, 45, 49, 52, 54, 57, 61, 65, 70, 76, 79, 82, 85, 89, 91, 93, 95, 97, 101, 104, 108, 112, 117, 121, 123, 127, 131, 135, 137, 139, 143, 150, 154, 158, 164, 170, 173, 177, 183, 187, 190, 193, 196, 199, 203, 205, 208, 211, 214, 217, 219, 221, 225, 229, 234, 239, 243, 246, 251, 255, 258, 260, 262, 265, 271, 274, 277, 283, 288, 289, 296, 301, 303, 310, 317, 318, 325, 331, 333, 336, 342, 348];
+const sections = [1, 3, 5, 7, 9, 10, 11, 12, 13, 16, 19, 21, 23, 27, 30, 33, 35, 38, 41, 45, 47, 49, 52, 54, 57, 61, 65, 67, 70, 76, 79, 82, 85, 87, 89, 91, 93, 95, 97, 101, 102, 104, 108, 112, 114, 117, 121, 123, 127, 131, 135, 137, 139, 141, 143, 150, 152, 154, 158, 161, 164, 167, 170, 173, 175, 177, 180, 183, 187, 190, 193, 196, 199, 203, 205, 208, 211, 214, 216, 217, 219, 221, 225, 229, 232, 234, 236, 239, 241, 243, 246, 249, 251, 253, 255, 258, 260, 262, 265, 268, 271, 274, 277, 283, 285, 288, 289, 293, 296, 299, 301, 303, 306, 310, 314, 317, 318, 325, 328, 329, 331, 333, 336, 339, 342, 345, 348];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
   return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
@@ -411,6 +411,76 @@ try {
   await button('Descartar Daga').click();
   await choice(/continuar/iu).waitFor();
   assert.ok(!(await saved()).inventory.includes('Daga'));
+
+
+  await atJunction(27, { inventory: tunnelKit, disciplines: ['Pantalla Psíquica'], endurance: 23 });
+  await art(27);
+  await go(/atravesar la ilusi[oó]n/iu, 38);
+  await art(38);
+  await go(/continuar/iu, 293);
+
+  await atJunction(27, { inventory: tunnelKit, disciplines: ['Arte de Cazar'], endurance: 23 });
+  assert.equal(await page.getByText(/ataque sorpresa/iu).count(), 0);
+  await preference(.99);
+  for (let number = 1; number <= 8 && !await choice(/vences en la lucha/iu).count(); number++) {
+    await round.click();
+    await page.getByText(new RegExp('^Asalto ' + number + ' ', 'u')).waitFor();
+  }
+  await go(/vences en la lucha/iu, 5);
+  await art(5);
+  await button('Cazar para comer').click();
+  await go(/continuar/iu, 293);
+
+  await atJunction(328, { inventory: ['Espada', 'Arco', 'Carcaj', '2 Flechas'],
+    disciplines: ['Maestría en el Manejo de Armas', 'Arte de Cazar'], magnakaiMasteries: ['Espada', 'Daga', 'Arco'] });
+  await preference(.19);
+  await button('Disparar con las bonificaciones · +4').click();
+  await scene(67).waitFor();
+  assert.ok((await saved()).inventory.includes('1 Flecha'));
+  await go(/disparar otra flecha/iu, 175);
+  await preference(.69);
+  await button('Disparar una flecha').click();
+  await scene(314).waitFor();
+  assert.ok((await saved()).inventory.includes('0 Flechas'));
+  await preference(.99);
+  await go(/eludir el combate/iu, 277);
+
+  const checkConversation = async speakers => {
+    for (const [index, speaker] of speakers.entries()) {
+      const message = page.locator('.chat-message').nth(index);
+      await message.getByText(speaker, { exact: true }).waitFor();
+      await message.getByRole('button', { name: 'Escuchar dramatización' }).waitFor();
+      assert.equal(await page.locator('.choice').count(), 0);
+      await page.locator('.chat-continue').click();
+    }
+  };
+  await atJunction(87, { inventory: tunnelKit, disciplines: ['Invisibilidad'], endurance: 23 });
+  await art(87);
+  await checkConversation(['Mercenario', 'Mercenario', 'Mercenario']);
+  await go(/saltar por encima de la losa/iu, 268);
+  await go(/continuar/iu, 12);
+  await art(12);
+  await checkConversation(['Mercenario', 'Mercenario', 'Mercenario', 'Tavig', 'Tavig']);
+  await choice(/seguirle/iu).waitFor();
+
+  await atJunction(306, { inventory: tunnelKit, disciplines: ['Control Animal', 'Acometida Psíquica'], endurance: 23 });
+  await button('Resolver acertijo').click();
+  await page.getByLabel('Tu resultado').fill('13');
+  await button('Aplicar respuesta', page.getByRole('dialog')).click();
+  await scene(13).waitFor();
+  await art(13);
+  assert.equal(await choice(/control animal/iu).count(), 1);
+  await go(/acometida ps[ií]quica/iu, 180);
+  assert.equal((await saved()).endurance, 23);
+  await go(/continuar/iu, 236);
+  await art(236);
+  await button('Guardar el Espadón').click();
+  await button('Guardar el Espadón').waitFor({ state: 'detached' });
+  assert.ok((await saved()).inventory.includes('Espadón'));
+  await atJunction(13, { inventory: tunnelKit, disciplines: ['Medicina'], endurance: 23 });
+  await go(/defenderte de los murci[eé]lagos/iu, 285);
+  await art(285);
+  assert.equal(await page.getByText(/saliva de los murci[eé]lagos/iu).count(), 0);
 
   assert.deepEqual(errors, []);
   console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);

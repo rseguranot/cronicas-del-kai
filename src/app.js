@@ -824,6 +824,9 @@ function renderReader(focus = false) {
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
     encounter.skillPenalty ? element('p', {},
       `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
+    encounter.openingPenalty && battle.round < encounter.openingPenaltyRounds ?
+      element('p', {}, 'Ataque sorpresa · −' + encounter.openingPenalty + ' de destreza durante los primeros ' +
+        encounter.openingPenaltyRounds + ' asaltos') : null,
     encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
     encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos ${encounter.deadlineGoal}.`) : null,
     prepared !== run ? button('Beber Alether · +4 de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,

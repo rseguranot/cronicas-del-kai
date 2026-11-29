@@ -404,7 +404,15 @@ function shopFinds(prices, run) {
     label: `Comprar ${item} · ${price} coronas`, repeatable: true })), ...sales];
 }
 
+const castilloArmory = {
+  matches: /contiene una lanza y un espad[oó]n/iu,
+  items: [{ id: 'castillo:panoplia:lanza', label: 'Guardar la Lanza', item: 'Lanza', weapon: true },
+    { id: 'castillo:panoplia:espadon', label: 'Guardar el Espadón', item: 'Espadón', weapon: true }]
+};
+
 const castilloFinds = {
+  161: castilloArmory,
+  236: castilloArmory,
   199: {
     matches: /descubres 6 coronas de oro.*una cuerda y una t[uú]nica con capucha/iu,
     items: [{ id: 'castillo:199:coronas', gold: 6, goldLimit: 50 },

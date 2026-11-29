@@ -6,16 +6,20 @@ const hasWeaponMastery = disciplines => disciplines.some(name => /^dominio en el
 export const magnakaiWeapons = ['Lanza', 'Daga', 'Maza', 'Espada corta', 'Martillo de guerra', 'Arco', 'Hacha', 'Espada', 'Estaca', 'Espadón'];
 export const hasMagnakaiMastery = disciplines => disciplines.some(name => /^maestr[ií]a en el manejo de armas$/iu.test(name));
 
-const circles = [
-  { names: ['Maestría en el Manejo de Armas', 'Arte de Cazar'], combat: 1, endurance: 2 },
-  { names: ['Control Animal', 'Medicina'], combat: 0, endurance: 3 },
-  { names: ['Invisibilidad', 'Arte de Cazar', 'Sentido de Orientación'], combat: 1, endurance: 3 },
-  { names: ['Acometida Psíquica', 'Pantalla Psíquica', 'Concentración', 'Adivinación'], combat: 3, endurance: 3 }
-];
+const circles = {
+  fuego: { names: ['Maestría en el Manejo de Armas', 'Arte de Cazar'], combat: 1, endurance: 2 },
+  luz: { names: ['Control Animal', 'Medicina'], combat: 0, endurance: 3 },
+  solaris: { names: ['Invisibilidad', 'Arte de Cazar', 'Sentido de Orientación'], combat: 1, endurance: 3 },
+  espiritu: { names: ['Acometida Psíquica', 'Pantalla Psíquica', 'Concentración', 'Adivinación'], combat: 3, endurance: 3 }
+};
+
+export function hasMagnakaiCircle(disciplines, circle) {
+  return circles[circle].names.every(name => disciplines?.some(choice =>
+    choice.trim().localeCompare(name, 'es', { sensitivity: 'base' }) === 0));
+}
 
 export function magnakaiBonuses(disciplines) {
-  const chosen = new Set(disciplines.map(name => name.toLocaleLowerCase('es')));
-  const completed = circles.filter(circle => circle.names.every(name => chosen.has(name.toLocaleLowerCase('es'))));
+  const completed = Object.entries(circles).filter(([name]) => hasMagnakaiCircle(disciplines, name)).map(([, circle]) => circle);
   return {
     combatSkill: completed.reduce((total, circle) => total + circle.combat, 0),
     endurance: completed.reduce((total, circle) => total + circle.endurance, 0)

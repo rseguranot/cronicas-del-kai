@@ -1,4 +1,40 @@
 const captions = {
+  161: 'Una lanza y un espadón brillan mientras los últimos murciélagos se alejan',
+  167: 'La sombra de la palanca cruza el corredor mientras el viajero percibe la trampa',
+  236: 'La panoplia queda entre los dos túneles iluminados con antorchas',
+  306: 'El viajero estudia la placa triangular sujeta a los barrotes del rastrillo',
+  329: 'Una mano se detiene ante la aguja de cobre y la palanca',
+  3: 'El contrapeso oculto tira del primer rastrillo junto a la palanca',
+  5: 'La última niebla del Oudakon se dispersa mientras el viajero come',
+  9: 'La cadena se tensa y los barrotes se levantan entre sacudidas',
+  12: 'Dos viajeros toman aliento en una cámara oculta por rocas rojas',
+  13: 'Un batir de alas llena el tramo de escalera más allá del rastrillo',
+  19: 'Una flecha perdida se hunde en el humo mientras se acerca una sombra',
+  27: 'La silueta del Oudakon flota sobre la entrada del Gran Salón',
+  33: 'El rastrillo sube a tirones hacia una bóveda ennegrecida por el hollín',
+  38: 'El espectro se disuelve frente a la puerta a medida que cede la ilusión',
+  47: 'El viajero mira hacia la pasarela por última vez antes de cruzar la arcada',
+  67: 'Las llamas aún cubren la pasarela cuando avanzan las dos figuras del fondo',
+  87: 'El mercenario detiene al viajero ante la losa de la trampa',
+  102: 'El panel del sarcófago vuelve a su sitio y los botones se alzan',
+  114: 'El viajero recobra el aliento tras pasar bajo la puerta de hierro',
+  141: 'Un cetro de plata con un remate naranja yace sobre la pasarela',
+  152: 'Entre la niebla de la pasarela queda una criatura ilesa',
+  175: 'La humareda oculta a las criaturas cuando el viajero tensa el arco',
+  180: 'Los murciélagos se dispersan hacia la bóveda mientras el viajero baja',
+  216: 'Tres figuras de túnica púrpura hablan alrededor de un pergamino',
+  232: 'Las criaturas se amontonan en la pasarela tras el primer disparo',
+  241: 'Un rayo rojo rompe la bóveda y arrastra cascotes sobre la arcada',
+  249: 'Tres pares de ojos rojos avanzan por la estrecha pasarela',
+  253: 'El arco cae sobre las losas cuando el último Dhax alcanza al viajero',
+  268: 'La losa bascula y deja a la vista un pozo en mitad de la carrera',
+  285: 'Los murciélagos cubren la escalera y cierran el paso hacia abajo',
+  293: 'Las zarzas cubren el Gran Salón y la chimenea oculta un pasadizo',
+  299: 'El mercenario cruza la losa mientras el viajero se queda en la pasarela',
+  314: 'El último Dhax se perfila entre el humo junto al arco caído',
+  328: 'Tres figuras se apiñan en el cruce de las pasarelas',
+  339: 'El mercenario tiende la mano al viajero al otro lado de la trampa',
+  345: 'El mercenario mira al viajero junto al borde de la sima',
   11: 'El portón enrejado cierra un canal bajo una esfera con aguja de cobre',
   49: 'La luz recorre una losa de mármol entre los cascotes de la cueva',
   52: 'El tronco cae sobre el boquete y queda atravesado como un puente',
@@ -98,14 +134,15 @@ export function castilloProduction(section) {
   const directory = 'media/scenes/ls-7';
   const quiet = section === '331';
   const base = `${directory}/${section}`;
-  const speeches = section === '1' ? ['Rimoah', 'Paido', 'Paido', 'Paido', 'Ardan', 'Ardan'] : section === '95' ? ['Mercenario'] : [];
+  const speeches = section === '1' ? ['Rimoah', 'Paido', 'Paido', 'Paido', 'Ardan', 'Ardan'] : section === '12' ? ['Mercenario', 'Mercenario', 'Mercenario', 'Tavig', 'Tavig'] :
+    Array(({ 87: 3, 95: 1, 299: 1, 339: 1, 345: 1 })[section] ?? 0).fill('Mercenario');
   return {
     description, image: `${base}.jpg`, quiet,
     ambient: quiet ? null : `${base}-ambient.mp3`,
     music: quiet ? null : `${base}-music.mp3`,
     effect: quiet ? null : `${base}-effect.mp3`,
     dialogue: speeches.map((speaker, index) => ({
-      speaker, portrait: `${directory}/${speaker.toLowerCase()}-portrait.jpg`,
+      speaker, portrait: `${directory}/${speaker === 'Tavig' ? 'mercenario' : speaker.toLowerCase()}-portrait.jpg`,
       voice: `${base}-voz-${index + 1}.mp3`
     }))
   };

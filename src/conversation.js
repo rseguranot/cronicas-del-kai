@@ -1,4 +1,4 @@
-const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vocifera|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
+const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|vocea|voceó|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vocifera|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
 const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras|comentas|sugieres|interrumpes)\b/iu;
 
 export function mentionsSpeech(scene) {
@@ -24,7 +24,7 @@ function directSpeech(paragraph) {
   }
   const closing = hyphen[1].match(/^(.+?)\s+[-–—](.+)$/u);
   if (closing && (speechAbbreviation.test(closing[2]) || spokenByPlayer.test(closing[2]) ||
-      /^(?:al decir esto|te indica|sus palabras resuenan)\b/iu.test(closing[2]))) {
+      /^(?:al decir esto|te indica|te desea|sus palabras resuenan)\b/iu.test(closing[2]))) {
     const player = spokenByPlayer.test(closing[2]);
     return { text: closing[1].trim(), tail: closing[2].replace(/^\p{Ll}/u, char => char.toUpperCase()),
       ...(player ? { speaker: 'Tú', side: 'right' } : {}) };
