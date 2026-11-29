@@ -675,6 +675,15 @@ const calderoFinds = {
       ...sidaraItems.map((item, index) => ({ id: 'caldero:172:objeto:' + index, label: 'Guardar ' + item, item, slots: 1 }))
     ]
   },
+  177: {
+    matches: /puedes rearmarte con algunas de las siguientes/iu,
+    arrows: 6,
+    items: [
+      ...['Espada', 'Hacha', 'Arco', 'Espadón', 'Martillo de Guerra'].map((item, index) =>
+        ({ id: 'caldero:177:arma:' + index, label: 'Guardar ' + item, item, weapon: true })),
+      { id: 'caldero:177:carcaj', label: 'Guardar el Carcaj', item: 'Carcaj', special: true, duplicate: true, emptyQuiver: true }
+    ]
+  },
   190: shelterFinds(190),
   265: shelterFinds(265),
   331: {
@@ -777,7 +786,7 @@ function eligibleFinds(book, run) {
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
-  const special = volume === junglaFinds ? specialObjects(run.inventory) : [];
+  const special = volume === junglaFinds || volume === calderoFinds ? specialObjects(run.inventory) : [];
   const specialCount = special.reduce((count, item) => count + item.count, 0);
   const lunas = 4 * run.gold + (run.junglaMoons ?? 0);
   const quivers = run.inventory.filter(item => /^carcaj$/iu.test(item.trim())).length;
@@ -794,6 +803,10 @@ function eligibleFinds(book, run) {
     Math.max(0, Math.min(3, 6 * quivers - arrowsInQuiver(run.inventory))) : 0;
   const templeArrows = spareArrows ? [{ id: 'jungla:201:flechas', quiverArrows: spareArrows,
     label: spareArrows === 1 ? 'Guardar una Flecha' : 'Guardar ' + spareArrows + ' Flechas' }] : [];
+  const calderoArrows = volume === calderoFinds && scene.arrows && quivers > 0 ?
+    Math.max(0, Math.min(scene.arrows, 6 * quivers - arrowsInQuiver(run.inventory))) : 0;
+  const vaultArrows = calderoArrows ? [{ id: 'caldero:177:flechas', quiverArrows: calderoArrows,
+    label: calderoArrows === 1 ? 'Guardar una Flecha' : 'Guardar ' + calderoArrows + ' Flechas' }] : [];
   const scroll = volume === junglaFinds && run.scene === '312' && specialCount === 12 ? scene.items[0] : null;
   const scrollTrades = scroll ? special.map(({ item, index, count }) => ({
     ...scroll, id: scroll.id + ':' + index, tradeSpecial: index,
@@ -804,7 +817,7 @@ function eligibleFinds(book, run) {
       ...find, id: find.id + ':cambio:' + position, exclusive: find.id, slots: 0, tradeBackpack: position,
       label: 'Dejar ' + label + ' y elegir ' + find.item
     }))) : [];
-  return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades, ...templeArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!find.endurance || run.endurance > 0) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
     (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
@@ -812,7 +825,7 @@ function eligibleFinds(book, run) {
     (!find.afterRoll || run.tableRoll != null) &&
     (find.moons == null || find.moons <= lunas) &&
     (!find.moons || !find.quiverArrows || (quivers > 0 && arrowsInQuiver(run.inventory) < 6 * quivers)) &&
-    (volume !== junglaFinds || !find.special || find.tradeSpecial != null || specialCount < 12) &&
+    (!find.special || find.tradeSpecial != null || specialCount < 12 || volume !== junglaFinds && volume !== calderoFinds) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (find.slots == null || slots + find.slots <= 8) &&
     (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&
@@ -858,8 +871,14 @@ export function collectFind(book, run, id) {
   const carried = find.tradeSpecial != null ? removeSpecialObject(run.inventory, find.tradeSpecial) :
     find.tradeBackpack != null ? loseBackpackPositions(run.inventory, [find.tradeBackpack]) :
       exchanged < 0 ? run.inventory : run.inventory.filter((_, index) => index !== exchanged);
-  const inventory = find.id === 'jungla:168:carcaj' && !carried.some(item => /^carcaj$/iu.test(item.trim())) ?
-    [...carried, 'Carcaj', '0 Flechas'] : find.quiverArrows ? addQuiverArrows(carried, find.quiverArrows) :
+  const acquiredEmptyQuiver = find.emptyQuiver || find.id === 'jungla:168:carcaj' &&
+    !carried.some(item => /^carcaj$/iu.test(item.trim()));
+  const originalArrows = acquiredEmptyQuiver && carried.some(item => /^carcaj$/iu.test(item.trim())) ?
+    arrowsInQuiver(carried) : 0;
+  const inventory = acquiredEmptyQuiver ?
+    [...carried.filter(item => !/^(?:\d+\s+)?flechas?$/iu.test(item.trim())), 'Carcaj',
+      originalArrows === 1 ? '1 Flecha' : originalArrows + ' Flechas'] :
+    find.quiverArrows ? addQuiverArrows(carried, find.quiverArrows) :
     find.meals ? addMeals(carried, find.meals) : find.boza ? addBoza(carried) :
     find.item && (!hasItem || find.duplicate) ? [...carried, find.item] : carried;
   return { ...run, gold, inventory,

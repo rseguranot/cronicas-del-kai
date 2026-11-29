@@ -138,13 +138,13 @@ export function combatEncounter(book, run) {
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
   const original = volume[run.scene];
   const lacksControl = original.animalPenalty && !run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));
-  const encounter = lacksControl ? { ...original, skillPenalty: original.animalPenalty, penaltyLabel: 'Presión de los Vordaks' } : original;
+  const encounter = lacksControl ? { ...original, skillPenalty: original.animalPenalty, penaltyLabel: original.animalPenaltyLabel ?? 'Presión de los Vordaks' } : original;
   const scene = book.scenes[run.scene];
   if (encounter.contestLoss && (!scene.choices?.some(choice => choice.to === encounter.contestLoss) ||
       run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim())))) return null;
   const enemies = scene.text.flatMap(line => {
     const match = line.match(/^(.+?):{1,2}\s*destreza en el combate\s+(\d+)\s+resistencia\s+(\d+)$/iu);
-    return match ? [{ name: match[1], skill: Number(match[2]), endurance: Number(match[3]) }] : [];
+    return match ? [{ name: match[1].trim(), skill: Number(match[2]), endurance: Number(match[3]) }] : [];
   });
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
       !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||

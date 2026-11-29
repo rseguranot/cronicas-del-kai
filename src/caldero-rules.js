@@ -1,14 +1,29 @@
+import { hasMagnakaiCircle } from './character-setup.js';
 import { hasMeal, mealCount, removeMealUnits } from './scene-meals.js';
-import { addQuiverArrows, arrowsInQuiver, backpackPositions, bowMasteryBonus, bowReady, loseBackpackPositions, selectBackpackPositions, spendArrow, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
+import { addQuiverArrows, arrowsInQuiver, backpackPositions, bowMasteryBonus, bowReady, isWeapon, loseBackpackPositions, selectBackpackPositions, spendArrow, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 const invitation = /anota esta invitaci[oó]n.*objeto especial/iu;
 const specialLimit = 12;
 const knows = (run, discipline) => run.disciplines?.some(name => discipline.test(name.trim()));
 const primate = run => (run.disciplines?.length ?? 0) >= 4;
 const principalHunter = run => (run.disciplines?.length ?? 0) >= 6 && knows(run, /^arte de cazar$/iu);
+const drunkMercenary = { names: ['Mercenario borracho'], victories: ['170'], escape: '328' };
+const deldenMercenaries = { names: ['Mercenarios deldenianos'], victories: ['174'], escape: '223', escapeAfter: 1 };
+const anticipatesMercenary = run => knows(run, /^(?:adivinaci[oó]n|arte de cazar)$/iu);
 const detectHostility = run => primate(run) && knows(run, /^adivinaci[oó]n$/iu);
 
 export const calderoEncounters = {
+  3: { names: ['Guardián de la Cámara Acorazada'], victories: ['117', '276'], victoryDeadline: 3,
+    deadlineGoal: 'antes de que llegue la patrulla' },
+  36: drunkMercenary,
+  86: drunkMercenary,
+  119: { names: ['Mercenarios borrachos'], victories: ['170'], escape: '49' },
+  127: deldenMercenaries,
+  129: { names: ['Trasgo de las Cavernas'], victories: ['169'], mindBlastImmune: true,
+    animalPenalty: 2, animalPenaltyLabel: 'Ataques del trasgo' },
+  260: drunkMercenary,
+  308: deldenMercenaries,
+  316: { names: ['Guardias de la puerta'], victories: ['259'], forcedUnarmed: true },
   82: { names: ['Serpiente aérea anariana'], victories: ['247'], psychicImmune: true, withoutHuntingPenalty: 2,
     huntingPenaltyLabel: 'Rapidez de la serpiente', receivedMultiplier: 2, poisonLabel: 'Veneno de la serpiente aérea',
     limitDestination: '151', roundLimit: 4, limitText: /combate no se ha concluido tras cuatro asaltos/iu },
@@ -76,6 +91,20 @@ export function calderoWager(run, selected) {
 }
 
 const calderoShots = {
+  8: { targets: '36,119,260', edition: /entre 4 y 9/iu, threshold: 4, bonus: () => 0,
+    label: 'Esquivar la daga curva', outcomeChoices: ['119', '260'],
+    outcomes: ['La daga te alcanza', 'Apartas el filo a tiempo'] },
+  95: { targets: '125,309,238', edition: /entre 4 y 8/iu, threshold: 4, upperThreshold: 9,
+    bonus: run => (knows(run, /^arte de cazar$/iu) ? 2 : 0) + (hasMagnakaiCircle(run.disciplines, 'solaris') ? 3 : 0),
+    label: 'Esquivar las flechas de los guardias', outcomes: ['Las flechas te alcanzan', 'Te alcanzan al esquivar', 'Esquivas ambas flechas'] },
+  215: { targets: '287,117', edition: /7 o m[aá]s/iu, threshold: 7,
+    bonus: run => knows(run, /^maestr[ií]a en el manejo de armas$/iu) && run.magnakaiMasteries?.includes('Daga') ? 4 : 0,
+    label: 'Resolver el lanzamiento de la daga', outcomes: ['El grito alerta a la patrulla', 'Abates al guardián antes de que dé la alarma'] },
+  300: { targets: '58,137', edition: /entre 5 y 9/iu, threshold: 5,
+    bonus: () => 0, reverse: true, label: 'Esperar el voto del Presidente', outcomes: ['El Senado aprueba la apertura', 'El Senado vota en tu contra'] },
+  347: { targets: '36,260,119', edition: /entre 7 y 9/iu, threshold: 7, bonus: () => 0,
+    label: 'Reaccionar al ataque por sorpresa', outcomeChoices: ['260', '119'],
+    outcomes: ['Contraatacas al soldado', 'La hoja te hiere antes de que retrocedas'] },
   92: { targets: '293,257', edition: /entre 0 y 4/iu, bonus: () => 0, threshold: 5, reverse: true,
     label: 'Intentar escapar de la emboscada', outcomes: ['Dejáis atrás a los jinetes', 'Los lobos os alcanzan'] },
   314: { targets: '183,244,293,257', edition: /entre el 0 y 3/iu, bonus: () => 0, threshold: 4, reverse: true,
@@ -96,7 +125,8 @@ export function calderoShot(book, run) {
       source.text.some(line => /tabla de la suerte y a[ñn]ade 2/iu.test(line))) {
     return { kind: 'caldero-wound', buttons: [{ bonus: 2, label: 'Resolver la herida de la flecha · +2' }] };
   }
-  if (!Object.hasOwn(calderoShots, run.scene)) return null;
+  if (!Object.hasOwn(calderoShots, run.scene) || run.scene === '8' && knows(run, /^arte de cazar$/iu) ||
+      run.scene === '347' && anticipatesMercenary(run)) return null;
   const check = calderoShots[run.scene];
   if (source?.choices.map(({ to }) => to).join(',') !== check.targets) return null;
   if (!source.text.some(line => check.edition.test(line)) &&
@@ -148,6 +178,42 @@ export function calderoScene(run, scene) {
       ...(bowReady(run) ? [{ to: '183', label: 'Abrir paso con una flecha' }] : []),
       { to: '244', label: 'Enfrentarte a los jinetes con un arma de mano' }, ...scene.choices.slice(2)
     ] };
+  }
+  if (run.scene === '76') {
+    return { ...scene, text: scene.text.map(line => line.replace(/^Los ancianos magos me previnieron/iu, '-Los ancianos magos me previnieron')) };
+  }
+  if (run.scene === '208') {
+    return { ...scene, text: scene.text.map(line => line.replace(/Solitario- dice/iu, 'Solitario -dice')) };
+  }
+  if (run.scene === '259') {
+    return { ...scene, text: scene.text.map(line => line.replace(/soldado-dice/iu, 'soldado -dice')) };
+  }
+  if (run.scene === '8' && destinations === '36,119,260') {
+    return { ...scene, choices: knows(run, /^arte de cazar$/iu) ? [{ to: '36', label: 'Anticipar el ataque con Arte de Cazar' }] :
+      scene.choices.slice(1) };
+  }
+  if (run.scene === '248' && destinations === '84,3,215') {
+    return { ...scene, choices: [
+      ...((run.disciplines?.length ?? 0) >= 6 && knows(run, /^acometida ps[ií]quica$/iu) ?
+        [{ to: '84', label: 'Abatir al guardia con Acometida Psíquica' }] : []),
+      { to: '3', label: 'Enfrentar al guardia con la espada' },
+      { to: '215', label: 'Arrojar la daga al guardia' }
+    ] };
+  }
+  if (run.scene === '197' && destinations === '14,327' || run.scene === '282' && destinations === '219,341') {
+    const [lit, dark] = scene.choices;
+    const carries = pattern => run.inventory.some(item => pattern.test(item.trim()));
+    const torch = run.inventory.find(item => /^antorcha$/iu.test(item.trim()));
+    const lights = [
+      ...(carries(/^esfera de fuego(?: de kalte)?$/iu) ? [{ to: lit.to, label: 'Iluminar con la Esfera de Fuego' }] : []),
+      ...(carries(/^linterna$/iu) ? [{ to: lit.to, label: 'Alumbrar con la Linterna' }] : []),
+      ...(torch && carries(/^(?:yesca(?: y pedernal)?|yesquero|caja de yescas)$/iu) ?
+        [{ to: lit.to, label: 'Encender una Antorcha', drop: [torch] }] : [])
+    ];
+    return { ...scene, choices: lights.length ? lights : [{ to: dark.to, label: 'Avanzar a oscuras' }] };
+  }
+  if (run.scene === '347' && destinations === '36,260,119') {
+    return { ...scene, choices: anticipatesMercenary(run) ? [{ to: '36', label: 'Anticipar el ataque' }] : scene.choices.slice(1) };
   }
   if (run.scene === '312') {
     return { ...scene, text: scene.text.filter(line => !/^coloca una [«“]x[»”]/iu.test(line)) };
@@ -210,18 +276,46 @@ export function applyCalderoEntry(book, run) {
     const inventory = addQuiverArrows([...run.inventory, ...wager.lost, ...(hasQuiver ? [] : ['0 Flechas'])], wager.arrows);
     return { ...resolved, inventory };
   }
+  if (run.scene === '119' && ['8', '347'].includes(run.last?.from) && book.scenes['119']?.text.some(line =>
+      /pierdes 3 puntos de resistencia/iu.test(line))) {
+    return { ...run, endurance: Math.max(0, run.endurance - 3) };
+  }
   if (run.scene === '271' && run.last?.from === '206') {
     const meal = run.inventory.findIndex(item => mealCount(item) > 0);
     return { ...run, inventory: run.inventory.map((item, index) => index === meal ? removeMealUnits(item, 1) : item).filter(Boolean) };
+  }
+  if (run.scene === '259' && !run.collectedFinds?.includes('caldero:259:equipo') &&
+      book.scenes['259']?.text.some(line => /te quedas con los otros tres objetos/iu.test(line))) {
+    return { ...run, inventory: [...run.inventory, 'Espada', 'Daga', 'Llave de Hierro'],
+      collectedFinds: [...(run.collectedFinds ?? []), 'caldero:259:equipo'] };
+  }
+  if (run.scene === '215' && run.last?.from === '248') {
+    const dagger = run.inventory.findIndex(item => /^daga$/iu.test(item.trim()));
+    if (dagger >= 0) return { ...run, inventory: run.inventory.filter((_, index) => index !== dagger) };
   }
   if (run.scene === '183' && run.last?.from === '314') return spendArrow(run);
   if (['113', '321'].includes(run.scene) && book.scenes[run.scene]?.text.some(line =>
       /(?:guarda|guardas) tu recibo/iu.test(line)) && !run.inventory.some(item => /^recibo$/iu.test(item.trim()))) {
     return { ...run, inventory: [...run.inventory, 'Recibo'] };
   }
-  if (run.scene === '312' && run.inventory.length && book.scenes[run.scene]?.text.some(line =>
-      /te despojan de todas tus armas/iu.test(line))) {
-    return { ...run, inventory: [], calderoSeized: [...(run.calderoSeized ?? []), ...run.inventory] };
+  const text = book.scenes[run.scene]?.text ?? [];
+  const weapon = item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim());
+  const fullSeizure = run.scene === '312' && text.some(line => /te despojan de todas tus armas/iu.test(line)) ||
+    ['170', '174'].includes(run.scene) && text.some(line => /objetos especiales, art[ií]culos de la mochila y armas/iu.test(line));
+  const disarmed = run.scene === '267' && text.some(line => /ordena a sus hombres que te rodeen y desarmen/iu.test(line));
+  if (fullSeizure || disarmed) {
+    const seized = fullSeizure ? run.inventory : run.inventory.filter(weapon);
+    if (!seized.length) return run;
+    return { ...run, inventory: fullSeizure ? [] : run.inventory.filter(item => !weapon(item)),
+      calderoSeized: [...(run.calderoSeized ?? []), ...seized] };
+  }
+  if (run.calderoSeized?.length && run.scene === '54' && text.some(line => /te devuelven todo tu equipo/iu.test(line))) {
+    return { ...run, inventory: [...run.inventory, ...run.calderoSeized], calderoSeized: [] };
+  }
+  if (run.calderoSeized?.length && run.scene === '177' &&
+      text.some(line => /descubres todos tus objetos especiales y de la mochila pero no encuentras tus armas/iu.test(line))) {
+    return { ...run, inventory: [...run.inventory, ...run.calderoSeized.filter(item => !weapon(item))],
+      calderoSeized: run.calderoSeized.filter(weapon) };
   }
   if (run.scene === '34' && run.last?.from === '145') return { ...run, gold: Math.max(0, run.gold - 3) };
   if (run.scene === '111' && book.scenes[run.scene]?.text.some(line => /pierdes 3 puntos de resistencia/iu.test(line))) {

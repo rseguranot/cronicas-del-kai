@@ -1,5 +1,5 @@
 import { isJungla, junglaReward } from './jungla-rules.js';
-import { calderoInvitation } from './caldero-rules.js';
+import { calderoInvitation, isCaldero } from './caldero-rules.js';
 import { castilloWeaponChoices } from './castillo-labyrinth.js';
 import { isCastillo, soakedPackOptions } from './castillo-rules.js';
 import { combatEffects } from './combat-audio.js';
@@ -153,7 +153,7 @@ export function advance(book, run, index, random = Math.random) {
   const rewarded = collectSceneRewards(book, run);
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
-  const preserveDuplicates = ['ls-4', 'ls-5'].includes(book.id) || isCastillo(book) || isJungla(book);
+  const preserveDuplicates = ['ls-4', 'ls-5'].includes(book.id) || isCastillo(book) || isJungla(book) || isCaldero(book);
   const drops = outcome.drop ?? [];
   const inventory = preserveDuplicates ? [...existing, ...additions.filter(item => !existing.includes(item))] :
     [...new Set([...existing, ...additions])].filter(item => !drops.includes(item));

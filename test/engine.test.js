@@ -580,6 +580,30 @@ test('La guardia de Tahou confisca el equipo después de la herida y conserva el
   assert.equal(applySceneEntry(book, captured), captured);
 });
 
+test('El Caldero devuelve todo el equipo en el juicio y mantiene las armas confiscadas tras la fuga', () => {
+  const book = { id: 'ls-9', mode: 'manual', start: '174', scenes: {
+    54: { text: ['Te devuelven todo tu equipo.'], choices: [] },
+    174: { text: ['Coloca una x junto a los Objetos Especiales, artículos de la mochila y armas.'], choices: [] },
+    177: { text: ['Descubres todos tus Objetos Especiales y de la mochila pero no encuentras tus armas.'], choices: [] },
+    267: { text: ['El sargento ordena a sus hombres que te rodeen y desarmen.'], choices: [] }
+  } };
+  const hero = { ...newRun(book), inventory: ['Sommerswerd', 'Arco de Plata de Duadon',
+    'Carcaj', '3 Flechas', 'Daga de Tavig (mochila)', '2 Comidas'] };
+  const captured = applySceneEntry(book, hero);
+  assert.deepEqual(captured.inventory, []);
+  assert.deepEqual(captured.calderoSeized, hero.inventory);
+  const acquitted = applySceneEntry(book, { ...captured, scene: '54' });
+  assert.deepEqual(acquitted.inventory, hero.inventory);
+  assert.deepEqual(acquitted.calderoSeized, []);
+  const escaped = applySceneEntry(book, { ...captured, scene: '177' });
+  assert.deepEqual(escaped.inventory, ['Carcaj', '3 Flechas', 'Daga de Tavig (mochila)', '2 Comidas']);
+  assert.deepEqual(escaped.calderoSeized, ['Sommerswerd', 'Arco de Plata de Duadon']);
+  assert.deepEqual(applySceneEntry(book, escaped), escaped);
+  const surrendered = applySceneEntry(book, { ...escaped, scene: '267', inventory: [...escaped.inventory, 'Espada'] });
+  assert.deepEqual(surrendered.inventory, escaped.inventory);
+  assert.deepEqual(surrendered.calderoSeized, [...escaped.calderoSeized, 'Espada']);
+});
+
 test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {
   const book = { id: 'ls-9', mode: 'manual', start: '331', scenes: {
     331: { text: ['Podrás adquirir dos comidas o una Jarrita de Boza.'], choices: [] },
