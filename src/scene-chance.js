@@ -127,6 +127,18 @@ export function scriptedChance(book, run) {
     return { kind: 'abismo-door', buttons: [{ bonus, label: bonus ? 'Llegar a la puerta con Camuflaje · +3' : 'Arrastrarte hacia la puerta' }],
       check: { threshold: 6, outcomes: ['Un bandido bloquea la salida', 'Alcanzas la puerta entreabierta'] } };
   }
+  if (book.id === 'ls-4' && run.scene === '117' && choices.map(choice => choice.to).join(',') === '22,99,256' &&
+      !sceneForRun(book, run).skipTableRoll) {
+    const bonus = knows(run, /^(?:sexto sentido|rastreo)$/iu) ? 3 : 0;
+    return { kind: 'maaken-crossing', buttons: [{ bonus, label: 'Tantear la pasarela a oscuras' }],
+      check: { threshold: 7, outcomes: ['Pierdes pie en la pasarela', 'Alcanzas el otro extremo'] } };
+  }
+  if (book.id === 'ls-4' && run.scene === '309' && choices.map(choice => choice.to).join(',') === '138,244' &&
+      scene.text.some(text => /disciplina de camuflaje, a[ñn]ade 4/iu.test(text))) {
+    const bonus = knows(run, /^camuflaje$/iu) ? 4 : 0;
+    return { kind: 'maaken-ramp', buttons: [{ bonus, label: bonus ? 'Descender con Camuflaje · +4' : 'Bajar por la rampa' }],
+      check: { threshold: 8, outcomes: ['Los guardias te ven en la rampa', 'Pasas sin que te vean'] } };
+  }
   const shadowGate = { 'ls-11': '20', 'ls-12': '94' }[book.id];
   if (shadowGate && run.scene === book.start && choices.length === 1 && choices[0].to === shadowGate &&
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
@@ -285,7 +297,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (['kalte-check', 'abismo-disc', 'abismo-door', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'castillo-sphere'].includes(rule.kind)) {
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'castillo-sphere'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

@@ -73,7 +73,15 @@ const captions = {
   192: 'La puerta casi cerrada deja pasar una franja de luz',
   269: 'Las herramientas quedaron junto al fondo del túnel',
   315: 'Un arroyo teñido de óxido pasa entre las vigas',
-  322: 'La luz de la antorcha revela las herramientas de la cabaña'
+  322: 'La luz de la antorcha revela las herramientas de la cabaña',
+  4: 'Queda un paso despejado entre los hongos rosados',
+  54: 'Los hongos crecen al pie de las vetas brillantes',
+  65: 'Sombras aladas atraviesan la nube de esporas',
+  117: 'La pasarela desvencijada se pierde en la oscuridad',
+  129: 'La pasarela queda atrás, tendida sobre la grieta',
+  201: 'Los hongos rotos dejan polvo sobre la roca',
+  214: 'Una nube de esporas rosas ocupa el túnel',
+  309: 'Varias rampas de piedra comunican los niveles de la mina'
 };
 
 const speakers = {
@@ -112,7 +120,7 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '48', '95', '120', '162', '210', '239', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '4', '48', '54', '95', '120', '162', '210', '239', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(section === '324' ? { effectAfterMeal: true } : {}),
     ...(['192', '242'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({

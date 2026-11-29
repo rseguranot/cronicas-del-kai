@@ -101,6 +101,7 @@ const kalteEncounters = {
 };
 
 const abismoEncounters = {
+  65: { names: ['Monstruos del túnel'], victories: ['298'], unarmedPenalty: 4 },
   89: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
   114: { names: ['Guerrero Bandido'], victories: ['295'], unarmedPenalty: 4 },
   169: { names: ['Guerrero Bandido'], victories: ['123'], unarmedPenalty: 4 },

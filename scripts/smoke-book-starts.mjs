@@ -191,10 +191,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 126);
         const cachedResources = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const ids = [1, 7, 16, 19, 25, 30, 33, 37, 44, 48, 51, 58, 63, 67, 72, 75, 78, 84, 89, 92, 95, 102, 106, 114,
-            120, 123, 126, 132, 135, 141, 145, 154, 160, 162, 165, 169, 171, 176, 182, 192, 195, 196, 205, 210, 211,
-            217, 222, 227, 233, 236, 239, 242, 247, 253, 259, 263, 266, 269, 273, 278, 284, 287, 290, 292, 295, 301,
-            306, 312, 315, 322, 324, 328, 332, 339, 345];
+          const ids = [1, 4, 7, 16, 19, 25, 30, 33, 37, 44, 48, 51, 54, 58, 63, 65, 67, 72, 75, 78, 84, 89, 92, 95,
+            102, 106, 114, 117, 120, 123, 126, 129, 132, 135, 141, 145, 154, 160, 162, 165, 169, 171, 176, 182, 192,
+            195, 196, 201, 205, 210, 211, 214, 217, 222, 227, 233, 236, 239, 242, 247, 253, 259, 263, 266, 269, 273, 278,
+            284, 287, 290, 292, 295, 301, 306, 309, 312, 315, 322, 324, 328, 332, 339, 345];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -212,7 +212,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 296);
+        assert.equal(cachedResources.length, 326);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -338,9 +338,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await tinder.click();
         await torch.waitFor({ state: 'hidden' });
         assert.equal(await page.locator('.choice').count(), 1);
-        await page.locator('.choice').first().click();
+        await button('Encender una Antorcha y entrar').click();
         await scene(315).waitFor();
-        assert.deepEqual((await getRun(book.id)).inventory, ['5 Comidas', 'Antorcha', 'Antorcha', 'Caja de Yescas']);
+        assert.deepEqual((await getRun(book.id)).inventory, ['5 Comidas', 'Antorcha', 'Caja de Yescas']);
         await resumeAt(269, ['Comida']);
         await button('Comer una ración').click();
         await button('Guardar una Pala · 2 espacios').click();
@@ -355,6 +355,20 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Ficha').click();
         await page.getByText('Mochila · 7 de 8 espacios', { exact: true }).waitFor();
         await button('Cerrar', page.getByRole('dialog')).click();
+        const light = engine === webkit ? 'Esfera de Fuego de Kalte' : 'Caja de Yescas';
+        await resumeAt(117, ['Antorcha', light]);
+        await button(engine === webkit ? 'Usar la Esfera de Fuego' : 'Encender otra Antorcha').click();
+        await scene(22).waitFor();
+        assert.deepEqual((await getRun(book.id)).inventory, engine === webkit ? ['Antorcha', light] : [light]);
+        await resumeAt(117, ['Antorcha']);
+        assert.equal(await button('Encender otra Antorcha').count(), 0);
+        await page.evaluate(escaped => { Math.random = () => escaped ? .95 : 0; }, engine === webkit);
+        await button('Tantear la pasarela a oscuras').click();
+        await scene(engine === webkit ? 256 : 99).waitFor();
+        await resumeAt(54, []);
+        await button('Pasar entre los hongos').click();
+        await scene(65).waitFor();
+        await button('Tirar para el próximo asalto').waitFor();
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

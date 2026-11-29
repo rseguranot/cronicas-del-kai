@@ -25,6 +25,14 @@ const portBaxPassword = /responder[aá] con la palabra [«“‘]ocaso[»”’]
 const voyageRecovery = /s[oó]lo recuperas la mitad de los puntos perdidos en combate/iu;
 const altarDischarge = /unos rayos azules surgen de los pilares negros/iu;
 
+function maakenLight(inventory) {
+  return {
+    orb: inventory.some(item => fireOrb.test(item.trim())),
+    torch: inventory.some(item => /^(?:yesca|yesquero|caja de yescas)$/iu.test(item.trim())) ?
+      inventory.find(item => /^antorcha$/iu.test(item.trim())) : undefined
+  };
+}
+
 export function kalteDeflectsAltar(book, run) {
   return isKalte(book) && run.scene === '299' && sectionContains(book, '299', altarDischarge) &&
     run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim()));
@@ -131,6 +139,25 @@ export function sceneForRun(book, run) {
     return { ...scene, skipTableRoll: hasSword, choices: hasSword ?
       [{ ...scene.choices[0], label: 'Desenvainar la Espada del Sol' }] :
       scene.choices.slice(1).map(choice => ({ ...choice, label: 'Intentar esquivar el disco' })) };
+  }
+  if (book.id === 'ls-4' && book.mode === 'manual') {
+    const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if ((run.scene === '123' && destinations === '315') || (run.scene === '117' && destinations === '22,99,256')) {
+      const { orb, torch } = maakenLight(run.inventory);
+      const crossing = run.scene === '117';
+      const [lit, ...dark] = scene.choices;
+      const lights = [
+        ...(orb ? [{ ...lit, label: 'Usar la Esfera de Fuego' }] : []),
+        ...(torch ? [{ ...lit, label: crossing ? 'Encender otra Antorcha' : 'Encender una Antorcha y entrar', drop: [torch] }] : [])
+      ];
+      if (lights.length) return { ...scene, skipTableRoll: crossing, choices: lights };
+      if (crossing) return { ...scene, choices: dark.map(choice => ({ ...choice, label: 'Tantear la pasarela a oscuras' })) };
+    }
+    if (run.scene === '54' && destinations === '4,65,201') {
+      const trained = (run.disciplines?.length ?? 0) >= 8 && run.disciplines.some(name => /^curaci[oó]n$/iu.test(name.trim()));
+      return { ...scene, choices: trained ? [{ ...scene.choices[0], label: 'Reconocer los hongos y rodearlos' }] : scene.choices.slice(1).map((choice, index) =>
+        ({ ...choice, label: index === 0 ? 'Pasar entre los hongos' : 'Probar uno de los hongos' })) };
+    }
   }
   if (book.id === 'ls-4' && run.scene === '324' && mealOptions(book, run).length) {
     const meal = scene.text.find(text => /debes hacer una comida antes de dormir/iu.test(text));
