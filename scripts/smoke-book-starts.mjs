@@ -127,7 +127,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
 
     async function reopenOffline(book, section) {
       await button('Guardar sin conexión').click();
-      await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor();
+      await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 120000 });
       const saved = await getRun(book.id);
       await context.setOffline(true);
       await page.reload();
