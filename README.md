@@ -40,7 +40,7 @@ Se revisaron las sinopsis y la estructura completa de las ediciones de una sola 
 | 11. Prisioneros del Tiempo | Bosque en 63, señales de sonido en 92 y azar explícito en 30. | Bosque blanquecino, niebla en capas y una segunda paleta cálida y extraña. Ambiente distante, colas largas y cambios de presión puntuales. |
 | 12. Los Señores de la Oscuridad | Léxico marítimo en 107, viento o tormenta en 65 y combate en 160. | Costa negra y piedra recortada por luz cálida. Oleaje severo, viento y una textura grave que deje espacio a los impactos. |
 
-La biblioteca incluye **12 portadas, 12 fondos, 12 pistas de ambiente y 12 temas musicales** originales. El lector elige los recursos temáticos según el texto de la edición local y muestra el arte de cada sección cuando está disponible. Las secciones 1 a 5 de *Huida de la Oscuridad* tienen una ilustración de ambiente, una pista de fondo, un motivo musical y un efecto específicos. Las imágenes de origen se conservan en S3 privado. `node scripts/audio-kai-pilot.mjs` regenera sus pistas.
+La biblioteca incluye **12 portadas, 12 fondos, 12 pistas de ambiente y 12 temas musicales** originales. El lector elige los recursos temáticos según el texto de la edición local y muestra el arte de cada sección cuando está disponible. Las secciones 1 a 10 de *Huida de la Oscuridad* tienen una ilustración de ambiente, una pista de fondo y un motivo musical específicos. Ocho incorporan efectos propios. Las imágenes de origen se conservan en S3 privado. `node scripts/audio-kai-pilot.mjs` regenera sus pistas.
 
 ## Paquetes y reglas
 

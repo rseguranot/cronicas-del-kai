@@ -357,7 +357,7 @@ function updateAudio() {
   const layers = [[production?.ambient ?? profile.ambient, 'ambiente'], [production?.music ?? profile.music, 'musica']].flatMap(([src, category]) =>
     src && !authored.some(clip => clip.category === category) ? [{ src, category, loop: true }] : []);
   if ((active.book.mode === 'manual' || run.last?.combatEffect) && !authored.some(clip => clip.category === 'efectos')) {
-    const primary = run.last?.combatEffect ? profile.effect : production?.effect ?? profile.effect;
+    const primary = run.last?.combatEffect || !production ? profile.effect : production.effect;
     if (primary) layers.push({ src: primary, category: 'efectos', frequency: 'entrada' });
     if (!production && profile.secondary) layers.push({ src: profile.secondary, category: 'efectos', frequency: 'entrada', key: 'context-secondary', delay: 1550, strength: 0.5 });
   }

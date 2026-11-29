@@ -10,7 +10,12 @@ const scenes = [
   { id: 2, air: .72, ripple: .04, ticks: .025, base: 123.47, notes: [0, 3, 7, 2], times: [.29, .38, .62], effect: 'branch' },
   { id: 3, air: .17, ripple: .02, ticks: .04, base: 146.83, notes: [0, 5, 7, 12], times: [.22, .58, .95], effect: 'stone' },
   { id: 4, air: .23, ripple: .65, ticks: .08, base: 98, notes: [0, 2, 7, 10], times: [.25, .72, 1.29], effect: 'wood' },
-  { id: 5, air: .32, ripple: .85, ticks: .1, base: 130.81, notes: [0, 7, 9, 4], times: [.25, .73, 1.07], effect: 'ford' }
+  { id: 5, air: .32, ripple: .85, ticks: .1, base: 130.81, notes: [0, 7, 9, 4], times: [.25, .73, 1.07], effect: 'ford' },
+  { id: 6, air: .26, ripple: .025, ticks: .05, base: 103.83, notes: [0, 5, 8, 7], times: [.14, .25, .34, .7, .8, .89, 1.21, 1.29, 1.37, 1.68, 1.76, 1.84], effect: 'gallop' },
+  { id: 7, air: .32, ripple: .015, ticks: .055, base: 138.59, notes: [0, 1, 6, 4], times: [.1, .19, .41, .59, .69, .92, 1.03, 1.37, 1.51, 1.62], effect: 'crowd' },
+  { id: 8, air: .39, ripple: .013, ticks: .012, base: 116.54, notes: [0, 7, 8, 6] },
+  { id: 9, air: .19, ripple: .06, ticks: .045, base: 87.31, notes: [0, 1, 6, 5], effect: 'hum' },
+  { id: 10, air: .34, ripple: .035, ticks: .058, base: 155.56, notes: [0, 5, 9, 7] }
 ];
 
 function noise(seed) {
@@ -78,7 +83,15 @@ function score(scene) {
 
 function foley(scene) {
   const random = noise(4117 + scene.id * 513);
-  const colors = { embers: [620, 29, .45], branch: [193, 19, .32], stone: [102, 10, .22], wood: [172, 7, .18], ford: [412, 14, .6] };
+  if (scene.effect === 'hum') {
+    return t => {
+      const swell = Math.sin(Math.PI * t / 2.2) ** 1.4;
+      const buzz = Math.sin(tau * (80 * t + 14 * t * t)) + .28 * Math.sin(tau * 157.4 * t) + .23 * Math.sin(tau * 171.1 * t);
+      return (buzz * .21 + random() * .025) * swell * (.77 + .23 * Math.cos(tau * 4.8 * t));
+    };
+  }
+  const colors = { embers: [620, 29, .45], branch: [193, 19, .32], stone: [102, 10, .22], wood: [172, 7, .18],
+    ford: [412, 14, .6], gallop: [74, 15, .21], crowd: [88, 23, .28] };
   const [tone, decay, grain] = colors[scene.effect];
   let smooth = 0;
   return t => {
@@ -89,7 +102,8 @@ function foley(scene) {
       if (age < 0 || age > .8) return sum;
       const ring = Math.sin(tau * (tone * (1 + index * .08) * age - tone * .15 * age * age));
       const body = ring * .31 + (n * grain + smooth * .46) * Math.exp(-age * 4);
-      return sum + body * Math.min(1, age / .008) * Math.exp(-decay * age) / (1 + index * .19);
+      const distance = scene.effect === 'gallop' ? .21 + .07 * index : 1 / (1 + index * .19);
+      return sum + body * Math.min(1, age / .008) * Math.exp(-decay * age) * distance;
     }, 0);
   };
 }
@@ -97,5 +111,5 @@ function foley(scene) {
 for (const scene of scenes) {
   await wav(`${scene.id}-ambient`, 11, ambience(scene), .32);
   await wav(`${scene.id}-music`, 13, score(scene), .38);
-  await wav(`${scene.id}-effect`, 2.2, foley(scene), .05);
+  if (scene.effect) await wav(`${scene.id}-effect`, 2.2, foley(scene), .05);
 }
