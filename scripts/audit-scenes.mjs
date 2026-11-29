@@ -90,7 +90,7 @@ try {
         const targets = routeTargets(scene);
         const effectRequired = production ? Boolean(production.effect) : !profile.quiet && profile.signals.length > 0;
         const emptySheet = { scene: id, turn: 0, inventory: [], disciplines: [], gold: 0, endurance: 20 };
-        const scoredEncounter = scene.text.some(text => /^.+?:\s*destreza en el combate\s+\d+\s+resistencia\s+\d+$/iu.test(text));
+        const scoredEncounter = scene.text.some(text => /^.+?:{1,2}\s*destreza en el combate\s+\d+\s+resistencia\s+\d+$/iu.test(text));
         const automaticEncounter = Boolean(combatEncounter(book, emptySheet));
         const visible = sceneForRun(book, emptySheet);
         const puzzle = readerPuzzle(book, id, visible);

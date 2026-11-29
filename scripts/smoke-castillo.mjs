@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { chromium, devices } from 'playwright-core';
+import { chromium, devices, webkit } from 'playwright-core';
 import { sceneProduction } from '../src/scene-production.js';
 
 const site = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
-const key = 'x'.repeat(43);
-const archive = await readFile('.private/books/07meec.zip');
+const local = ['localhost', '127.0.0.1'].includes(site.hostname);
+const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
+const archive = local ? await readFile('.private/books/07meec.zip') : null;
+const safari = process.argv.includes('--webkit');
+const engine = safari ? webkit : chromium;
 const sections = [1, 45, 57, 117, 135, 288, 325];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
@@ -16,12 +19,12 @@ const expected = await Promise.all(assets.map(async path =>
   createHash('sha256').update(await readFile('dist/' + path)).digest('hex')));
 assert.equal(new Set(expected).size, assets.length);
 
-const browser = await chromium.launch({
+const browser = await engine.launch(safari ? {} : {
   channel: process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium')
 });
 try {
-  const context = await browser.newContext(devices['Pixel 7']);
-  await context.route('https://*.lambda-url.*.on.aws/**', async route => {
+  const context = await browser.newContext(devices[safari ? 'iPhone 15' : 'Pixel 7']);
+  if (local) await context.route('https://*.lambda-url.*.on.aws/**', async route => {
     const request = route.request();
     const headers = {
       'Access-Control-Allow-Origin': site.origin,
@@ -36,7 +39,7 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  page.setDefaultTimeout(12000);
+  page.setDefaultTimeout(30000);
   const button = (name, parent = page) => parent.getByRole('button', { name, exact: true });
   const scene = id => page.locator('[data-scene="' + id + '"]');
   const choice = name => page.locator('.choice').filter({ hasText: name });
@@ -168,7 +171,7 @@ try {
   await go(/usar medicina/iu, 234);
   await go(/continuar/iu, 158);
   assert.deepEqual(errors, []);
-  console.log(sections.length + ' escenas · ' + assets.length + ' recursos verificados sin conexión · chat, equipo y ramas');
+  console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);
 } finally {
   await browser.close();
 }
