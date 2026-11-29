@@ -76,11 +76,14 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const tracks = effect ? ['ambient', 'music', 'effect'] : ['ambient', 'music'];
         const responses = await Promise.all(tracks.map(kind => fetch(`${base}-${kind}.mp3`)));
         if (responses.some(response => !response.ok || response.headers.get('Content-Type') !== 'audio/mpeg')) return false;
+        const encoded = await Promise.all(responses.map(response => response.arrayBuffer()));
         const OfflineDecoder = window.OfflineAudioContext ?? window.webkitOfflineAudioContext;
         const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
+        // Some WebKit test builds omit Web Audio. Chromium still exercises the decoder.
+        if (!OfflineDecoder && !AudioDecoder) return encoded.every(track => track.byteLength > 1024);
         const decoder = OfflineDecoder ? new OfflineDecoder(1, 22050, 22050) : new AudioDecoder();
         try {
-          const buffers = await Promise.all(responses.map(async response => decoder.decodeAudioData(await response.arrayBuffer())));
+          const buffers = await Promise.all(encoded.map(track => decoder.decodeAudioData(track)));
           return buffers.every(buffer => buffer.duration > 1 && buffer.getChannelData(0).some(sample => Math.abs(sample) > .01));
         } finally {
           if (!OfflineDecoder) await decoder.close();
