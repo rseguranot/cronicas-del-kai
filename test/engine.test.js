@@ -692,3 +692,50 @@ test('una condición hipotética y un sonido negado conservan el ambiente sin di
   const continuation = scenePresentation('ls-2', { text: ['Te quedas inmóvil.'] }, 'Resbalas en la pendiente.');
   assert.equal(continuation.effect, 'media/event-fall.wav');
 });
+
+
+test('Castillo gasta la última flecha, conserva el carcaj vacío y aplica el resultado de la tirada', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '225', scenes: {
+    225: { text: ['Si tienes Maestría en el manejo del Arco, suma 3.'], choices: [
+      { to: '196', label: 'La esfera esquiva la flecha' }, { to: '112', label: 'La flecha alcanza la esfera' }
+    ] },
+    112: { text: ['Una oleada de calor te abrasa el rostro (pierdes 1 punto de RESISTENCIA).'], choices: [] },
+    196: { text: ['El proyectil cae en el lago.'], choices: [] },
+    16: { text: ['Te refugias en la fisura.'], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Arco', 'Carcaj', '1 Flecha'],
+    disciplines: ['Maestría en el Manejo de Armas'], magnakaiMasteries: ['Arco', 'Espada', 'Daga'] };
+  assert.equal(resolveScriptedRoll(book, run, 0, () => .49), null);
+  const hit = resolveScriptedRoll(book, run, 3, () => .49).run;
+  assert.equal(hit.scene, '112');
+  assert.equal(hit.endurance, 19);
+  assert.deepEqual(hit.inventory, ['Arco', 'Carcaj', '0 Flechas']);
+  const exhausted = { ...hit, scene: '225' };
+  assert.equal(resolveScriptedRoll(book, exhausted, 3, () => .99), null);
+  assert.equal(advance(book, exhausted, 0).scene, '16');
+
+  const legacy = { ...run, inventory: ['Arco', 'Carcaj'], magnakaiMasteries: ['Maza', 'Espada', 'Daga'] };
+  const miss = resolveScriptedRoll(book, legacy, 0, () => .69).run;
+  assert.equal(miss.scene, '196');
+  assert.deepEqual(miss.inventory, ['Arco', 'Carcaj', '5 Flechas']);
+});
+
+test('Castillo resuelve el ojo aun cuando la resistencia impide usar la Acometida Psíquica', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '158', scenes: {
+    158: { text: ['El ojo se abre.'], choices: [{ to: '265', label: 'Atacar al ojo' }] },
+    265: { text: ['El golpe te tira de espaldas al suelo (pierdes 2 puntos de RESISTENCIA).'], choices: [
+      { to: '190', label: 'Usar Acometida Psíquica' }, { to: '121', label: 'Tratar de soltarte' }
+    ] },
+    190: { text: ['La utilización de la Disciplina del Magnakai te cuesta 2 puntos de RESISTENCIA.'], choices: [] },
+    121: { text: ['Tu vida y tu misión encuentran aquí un fatídico final.'], choices: [] }
+  } };
+  const run = { ...newRun(book), disciplines: ['Acometida Psíquica'], endurance: 9 };
+  const trapped = advance(book, run, 0);
+  assert.equal(trapped.endurance, 7);
+  const escaped = advance(book, trapped, 0);
+  assert.equal(escaped.scene, '190');
+  assert.equal(escaped.endurance, 5);
+  const spent = advance(book, { ...run, endurance: 8 }, 0);
+  assert.deepEqual(sceneForRun(book, spent).choices.map(choice => choice.to), ['121']);
+  assert.equal(advance(book, spent, 0).scene, '121');
+});

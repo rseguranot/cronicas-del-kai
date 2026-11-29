@@ -10,7 +10,7 @@ const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.tx
 const archive = local ? await readFile('.private/books/07meec.zip') : null;
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const sections = [1, 45, 57, 70, 76, 117, 135, 158, 203, 221, 229, 234, 239, 271, 283, 288, 296, 325, 336];
+const sections = [1, 16, 30, 41, 45, 57, 61, 65, 70, 76, 82, 104, 108, 112, 117, 121, 135, 158, 173, 177, 190, 196, 203, 221, 225, 229, 234, 239, 251, 265, 271, 277, 283, 288, 296, 303, 325, 336];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
   return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])];
@@ -186,7 +186,7 @@ try {
 
   await restart();
   const extraSupplies = gear.map(label => label.source === '^Arco · arma$' ? /^Cuerda$/iu : label);
-  await setup(['Medicina', 'Control Animal', 'Invisibilidad'], extraSupplies);
+  await setup(['Medicina', 'Control Animal', 'Acometida Psíquica'], extraSupplies);
   await conversation();
   await go(/bahía/iu, 288);
   await go(/arrastrar de nuevo/iu, 117);
@@ -203,7 +203,15 @@ try {
   await choice(/escapar hacia la base rocosa/iu).waitFor();
   assert.ok((await saved()).inventory.includes('Llave mágica'));
   assert.ok((await saved()).inventory.includes('6 Flechas'));
-  await go(/escapar hacia la base rocosa/iu, 41);
+  const beforeAttack = await saved();
+  await go(/atacar al ojo/iu, 265);
+  await art(265);
+  assert.equal((await saved()).endurance, beforeAttack.endurance - 2);
+  await go(/usar acometida psíquica/iu, 190);
+  await art(190);
+  assert.equal((await saved()).endurance, beforeAttack.endurance - 4);
+  await go(/continuar/iu, 41);
+  await go(/saltar sobre la superficie/iu, 177);
 
   await restart();
   await setup(['Medicina', 'Control Animal', 'Invisibilidad'], gear);
@@ -236,6 +244,53 @@ try {
   await button('Guardar la Llave de Oro').click();
   await button('Guardar la Llave de Oro').waitFor({ state: 'detached' });
   assert.equal((await saved()).inventory.filter(item => item === 'Llave de Oro').length, 1);
+  const reachBeachFromWest = async () => {
+    await conversation();
+    await go(/malecón de piedra/iu, 135);
+    await go(/usar adivinación/iu, 57);
+    await go(/cerrar los ojos/iu, 239);
+    await go(/bajar a la playa/iu, 30);
+  };
+
+  await restart();
+  await setup(['Adivinación', 'Maestría en el Manejo de Armas', 'Invisibilidad'], gear);
+  await reachBeachFromWest();
+  const beforeHeat = await saved();
+  await go(/evitar las piedras/iu, 104);
+  await art(104);
+  assert.equal((await saved()).endurance, beforeHeat.endurance - 3);
+  await go(/usar arco|usar el arco/iu, 225);
+  await art(225);
+  await preference(.49);
+  await button('Disparar con Maestría en el Arco · +3').click();
+  await scene(112).waitFor();
+  await art(112);
+  const hit = await saved();
+  assert.equal(hit.last.roll, 7);
+  assert.equal(hit.endurance, beforeHeat.endurance - 4);
+  assert.ok(hit.inventory.includes('5 Flechas'));
+  await go(/continuar/iu, 16);
+  await go(/adentrarte en la oscuridad/iu, 277);
+  await art(277);
+
+  await restart();
+  const lanternGear = gear.map(label => label.source.startsWith('^Poción') ? /^Linterna$/iu : label);
+  await setup(['Adivinación', 'Concentración', 'Invisibilidad'], lanternGear);
+  await reachBeachFromWest();
+  const heatProtected = await saved();
+  await go(/evitar las piedras/iu, 104);
+  assert.equal((await saved()).endurance, heatProtected.endurance);
+  await go(/usar arco|usar el arco/iu, 225);
+  await preference(.69);
+  await button('Disparar una flecha').click();
+  await scene(196).waitFor();
+  await art(196);
+  const miss = await saved();
+  assert.equal(miss.last.roll, 6);
+  assert.ok(miss.inventory.includes('5 Flechas'));
+  await go(/introduciéndote en la fisura/iu, 16);
+  await go(/iluminar el pasadizo con la linterna/iu, 61);
+  await art(61);
   assert.deepEqual(errors, []);
   console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);
 } finally {

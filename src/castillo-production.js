@@ -17,7 +17,26 @@ const captions = {
   229: 'El viajero llega sin aliento a una fisura tras correr por la playa',
   271: 'Una llave dorada reposa sobre la arena unida a una cadena negra',
   296: 'El viajero cae al lago junto al Lekhor vencido',
-  325: 'Las algas se enrollan en las piernas del viajero bajo las aguas del lago'
+  325: 'Las algas se enrollan en las piernas del viajero bajo las aguas del lago',
+  16: 'El pasadizo de la fisura se pierde en la penumbra sobre un suelo de lodo',
+  30: 'Una hilera de piedras atraviesa la arena caliente al pie de la escalera',
+  41: 'El viajero corre por la playa abrasadora hacia las piedras junto a la pared',
+  61: 'La luz recorre las estalactitas antes de una puerta de piedra y una escalera',
+  65: 'El viajero examina la entrada de la cueva y se detiene ante indicios de una trampa',
+  82: 'Un relámpago ilumina la escalera mojada que sube a la boca de la cueva',
+  104: 'Una esfera oscura surge del lago cuando el viajero llega a la fisura por la arena',
+  108: 'La corriente arrastra al viajero desde la cascada hasta el lago',
+  112: 'La esfera estalla en una llamarada amarilla frente a la fisura',
+  121: 'Una espada caída queda en la arena húmeda entre los cantos rodados',
+  173: 'Un puente natural de piedra cruza el torrente que nace de la cascada',
+  177: 'El viajero alcanza la última piedra cuando una esfera oscura emerge del agua',
+  190: 'El tentáculo afloja su presa y el viajero logra escapar hacia la playa',
+  196: 'La flecha perdida flota entre ondas en la superficie del lago',
+  225: 'Una esfera negra pasa a ras de arena bajo la luz verde del escudo',
+  251: 'Desde el malecón se distingue un camino de piedras hasta la fisura',
+  265: 'El ojo brilla entre el vapor mientras un tentáculo atrapa al viajero',
+  277: 'El suelo cede y deja al descubierto un pozo entre salientes de roca',
+  303: 'El viajero se refugia en la fisura mientras la esfera se acerca desde el lago'
 };
 
 export function castilloProduction(section) {

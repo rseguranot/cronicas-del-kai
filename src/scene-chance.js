@@ -1,4 +1,5 @@
 import { advance } from './engine.js';
+import { castilloBowBonus, castilloBowReady, castilloBowShot, spendCastilloArrow } from './castillo-rules.js';
 import { swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
 
@@ -136,6 +137,10 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu.test(text))) {
     return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
   }
+  if (castilloBowShot(book, run.scene) && castilloBowReady(run)) {
+    const bonus = castilloBowBonus(run);
+    return { kind: 'castillo-bow', buttons: [{ bonus, label: bonus ? 'Disparar con Maestría en el Arco · +3' : 'Disparar una flecha' }] };
+  }
   const check = book.id === 'ls-3' ? kalteChecks[run.scene] : null;
   if (check && choices.map(choice => choice.to).join(',') === check.targets && scene.text.some(text => check.edition.test(text))) {
     return { kind: 'kalte-check', buttons: check.buttons(run), check };
@@ -189,6 +194,14 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const success = rule.check.reverse || ['94', '96', '142'].includes(run.scene) ? outcome === 0 : outcome === 1;
     return { run: { ...next, last: { ...next.last, automatic: true, roll: result, success,
       label: rule.check.outcomes[outcome] } }, raw };
+  }
+  if (rule.kind === 'castillo-bow') {
+    const result = raw + bonus;
+    const success = result >= 7;
+    const next = advance(book, run, Number(success));
+    if (next === run) return null;
+    return { run: { ...spendCastilloArrow(next), last: { ...next.last, automatic: true, roll: result, success,
+      label: success ? 'La flecha alcanza la esfera' : 'La esfera esquiva la flecha' } }, raw };
   }
   if (rule.kind === 'samor') {
     const result = raw + bonus;

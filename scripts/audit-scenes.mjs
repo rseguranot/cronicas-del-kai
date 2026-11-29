@@ -98,7 +98,9 @@ try {
         const navigation = completedVolume(book, id) ? 'ending' :
           puzzle ? (visible.choices?.length ? 'linked-special' : 'manual') : routeStatus(scene);
         const rule = tableRule(visible);
-        const scripted = scriptedChance(book, emptySheet) || wheelOffer(book, emptySheet) || portholesOffer(book, emptySheet);
+        const rollSheet = book.id === 'ls-7' && id === '225' ?
+          { ...emptySheet, inventory: ['Arco', 'Carcaj', '6 Flechas'] } : emptySheet;
+        const scripted = scriptedChance(book, rollSheet) || wheelOffer(book, emptySheet) || portholesOffer(book, emptySheet);
         const missingOutcomeMedia = rule?.routes || scripted ? targets.filter(target => !sceneProduction(book.id, target)) : null;
         const initial = readerChoices(visible.choices ?? [], emptySheet, guide.names);
         const spoken = readingContent(visible, true).lines.map(line => line.text);
