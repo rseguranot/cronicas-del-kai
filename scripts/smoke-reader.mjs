@@ -190,12 +190,12 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await chooser.setFiles({ name: 'partida.json', mimeType: 'application/json', buffer: await readFile(file) });
     await button('Restaurar').click();
     await page.locator('[data-scene="85"]').waitFor();
-    const resumeScene = async scene => {
-      await page.evaluate(async id => {
+    const resumeScene = async (scene, sheet = {}) => {
+      await page.evaluate(async ({ id, sheet }) => {
         const { load, save } = await import('./src/storage.js');
         const prior = await load('runs', 'ls-1');
-        await save('runs', 'ls-1', { ...prior, scene: id, turn: prior.turn + 1, heard: [], dialogueStep: 0, tableRoll: null });
-      }, String(scene));
+        await save('runs', 'ls-1', { ...prior, ...sheet, scene: id, turn: prior.turn + 1, heard: [], dialogueStep: 0, tableRoll: null });
+      }, { id: String(scene), sheet });
       await page.reload();
       await button('Continuar').click();
       await page.locator(`[data-scene="${scene}"]`).waitFor();
@@ -560,6 +560,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await setCombatStats(18, 'Hacha, Mapa de Sommerlund');
     await page.locator('.choice').filter({ hasText: /combatir contra el guardaespaldas/iu }).waitFor();
     assert.equal(await page.locator('.choice').count(), 1);
+    await resumeScene(247, { backpackLost: false });
     await setCombatStats(18, 'Hacha, Mapa de Sommerlund, Frasco');
     await page.locator('.choice').filter({ hasText: /ofrecerle algo de la mochila/iu }).click();
     await page.locator('[data-scene="159"]').waitFor();
