@@ -145,6 +145,12 @@ if ($Volume -eq 'ls-2') {
     @{ File = '225-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'La noche está de nuestra parte. Entraremos en el puerto sin que nos vean. <break time="250ms"/> Al amanecer romperemos el cerco.' }
     @{ File = '226-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Lachlan y sus mercenarios nos exprimen con impuestos. Y al que se atreve a protestar lo encuentran al día siguiente flotando en el puerto.' }
     @{ File = '276-voz-1'; Voice = 'Lupe'; Language = 'es-US'; Rate = '89%'; Body = 'No os fiéis de él, forastero. <break time="260ms"/> A los que pierden les rompe el brazo. A los que ganan, los espera a la salida.' }
+    @{ File = '233-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '105%'; Body = 'A mediodía estaremos en Ragadorn. <break time="170ms"/> Por tres coronas vais dentro. Si os quedáis arriba, con una basta.' }
+    @{ File = '241-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '103%'; Body = 'Tenéis la lengua muy suelta, forastero. <break time="260ms"/> A ver si sois tan valiente cuando saquéis la daga.' }
+    @{ File = '250-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '99%'; Body = '¿Mercader? No veo vuestras mercancías, ni caballo ni carro. <break time="190ms"/> Los mercaderes no llegan a Port Bax a pie. Volved por donde vinisteis.' }
+    @{ File = '263-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '103%'; Body = 'Dadle ahora mismo un salvoconducto rojo. <break time="190ms"/> Su misión tiene prioridad.' }
+    @{ File = '268-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '94%'; Body = 'Así que sois un Señor del Kai. <break time="340ms"/> Vaya sorpresa.' }
+    @{ File = '268-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '87%'; Body = 'Aunque quizá debería decir que lo erais.' }
     @{ File = '167-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '98%'; Body = 'Confieso que no esperaba esa maniobra. Aun así, creo que puedo cerraros el paso con esta pieza.' }
     @{ File = '167-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '101%'; Body = 'Entonces quedamos en empate.' }
     @{ File = '167-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = '¡Habéis encontrado una salida que yo no veía! Cada vez aprendo algo distinto de un caballero del Kai.' }

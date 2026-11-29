@@ -8,7 +8,7 @@ import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { availableFinds, collectFind, drinkHealingPotion } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
-import { resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
+import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatEncounter, combatStatus, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { spinWheel } from '../src/scene-wheel.js';
 
@@ -39,6 +39,39 @@ test('la rueda suma ganancias hasta el límite y no repone la ficha gastada', ()
   assert.equal(capped.gold, 40);
   assert.equal(capped.wheel.earnings, 40);
   assert.equal(spinWheel(book, capped, 0, 1, false, () => 0), capped);
+});
+
+test('el armero cobra por las armas, compra por una corona menos y respeta el espacio', () => {
+  const book = { id: 'ls-2', mode: 'manual', start: '266',
+    scenes: { 266: { text: ['El tablero indica los precios de las armas en venta.'] } } };
+  const run = { ...newRun(book), gold: 5, inventory: ['Hacha', 'Daga'] };
+  const options = availableFinds(book, run);
+  assert.equal(options.some(item => item.item === 'Espadón'), false);
+  const sale = options.find(item => item.trade === 'Hacha');
+  assert.equal(sale.gold, 2);
+  const sold = collectFind(book, run, sale.id);
+  assert.equal(sold.gold, 7);
+  const order = availableFinds(book, sold).find(item => item.item === 'Espadón');
+  const bought = collectFind(book, sold, order.id);
+  assert.equal(bought.gold, 0);
+  assert.deepEqual(bought.inventory, ['Daga', 'Espadón']);
+  assert.equal(availableFinds(book, { ...run, gold: 50 }).some(item => item.trade), false);
+});
+
+test('en Port Bax el capitán entrega el salvoconducto y el guardia comprueba su color', () => {
+  const book = { id: 'ls-2', mode: 'manual', start: '263', scenes: {
+    263: { text: ['Recoges el salvoconducto rojo y abandonas la atalaya.'] },
+    246: { text: ['El guardia te exige que le muestres tu salvoconducto.'],
+      choices: ['170', '202', '327'].map(to => ({ to })) }
+  } };
+  const run = newRun(book);
+  const pass = applySceneEntry(book, run);
+  const gate = inventory => sceneForRun(book, { ...run, scene: '246', inventory }).choices.map(choice => choice.to);
+  assert.deepEqual(pass.inventory, ['Salvoconducto Rojo']);
+  assert.equal(applySceneEntry(book, pass), pass);
+  assert.deepEqual(gate(pass.inventory), ['202']);
+  assert.deepEqual(gate(['Salvoconducto blanco']), ['170']);
+  assert.deepEqual(gate([]), ['327']);
 });
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {

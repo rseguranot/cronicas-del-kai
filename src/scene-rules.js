@@ -94,7 +94,8 @@ const fuegoChanceActions = {
     193: 'Una tormenta sorprende a la flota' } },
   175: { action: 'Seguir el rastro del barco', results: { 53: 'Kelman decide continuar hacia Port Bax', 209: 'Kelman reúne a la tripulación para cambiar de rumbo' } },
   197: { action: 'Apartarte del mástil', results: { 78: 'Esquivas el mástil antes de que ceda el casco', 141: 'Una viga te golpea y te arroja al mar',
-    247: 'El mástil cae sobre ti' } }
+    247: 'El mástil cae sobre ti' } },
+  278: { action: 'Hacer señales con la capa', results: { 41: 'Los pescadores te ven', 180: 'El pesquero se aleja hacia mar abierto' } }
 };
 
 export function sceneForRun(book, run) {
@@ -126,8 +127,8 @@ export function sceneForRun(book, run) {
       return { ...scene, text: [...scene.text.slice(0, 1), ...(rolled ? [`Ganas ${run.tableRoll + 5} coronas antes de que el tahúr dé por terminado el juego.`] : [])],
         choices: rolled ? [{ to: '314', label: 'Subir a la habitación' }] : [] };
     }
-    if (run.scene === '117' && scene.choices?.map(choice => choice.to).join(',') === '37,148,292' &&
-        sectionContains(book, '117', /billete para el viaje cuesta 3 coronas de oro/iu)) {
+    if (['117', '233'].includes(run.scene) && scene.choices?.map(choice => choice.to).join(',') === '37,148,292' &&
+        sectionContains(book, run.scene, /(?:billete para el viaje|el billete) cuesta 3 coronas/iu)) {
       return { ...scene, choices: [run.gold >= 3 && { to: '37', label: 'Viajar dentro · 3 coronas', gold: -3 },
         run.gold >= 1 && { to: '148', label: 'Viajar en el techo · 1 corona', gold: -1 },
         run.gold < 1 && { to: '292', label: 'Seguir a pie' }].filter(Boolean) };
@@ -223,6 +224,20 @@ export function sceneForRun(book, run) {
         sectionContains(book, '339', /impuesto de salida.*una corona por viajero/iu)) {
       return { ...scene, choices: [run.gold > 0 ? { to: '249', label: 'Pagar 1 corona de impuesto', gold: -1 } :
         { to: '50', label: 'Explicar que no tienes oro' }] };
+    }
+    if (run.scene === '246' && scene.choices?.map(choice => choice.to).join(',') === '170,202,327' &&
+        sectionContains(book, '246', /te exige que le muestres tu salvoconducto/iu)) {
+      const red = run.inventory.some(item => /^salvoconducto rojo$/iu.test(item.trim()));
+      const white = run.inventory.some(item => /^salvoconducto blanco$/iu.test(item.trim()));
+      return { ...scene, choices: [white && { to: '170', label: 'Mostrar el salvoconducto blanco' },
+        red && { to: '202', label: 'Mostrar el salvoconducto rojo' },
+        !red && !white && { to: '327', label: 'Buscar un salvoconducto rojo' }].filter(Boolean) };
+    }
+    if (run.scene === '267' && scene.choices?.map(choice => choice.to).join(',') === '128,309' &&
+        /espada del sol/iu.test(scene.choices[0].label)) {
+      const sword = run.inventory.find(item => /^(?:sommerswerd|espada del sol)$/iu.test(item.trim()));
+      return { ...scene, choices: [sword && { to: '128', label: 'Cargar contra los zombis con la Espada del Sol', requires: [sword] },
+        { to: '309', label: 'Saltar a la cubierta del barco enemigo' }].filter(Boolean) };
     }
     if (run.scene === '299' && scene.choices?.map(choice => choice.to).join(',') === '118,102' &&
         /darle tu lanza m[aá]gica/iu.test(scene.choices[0].label)) {
@@ -412,6 +427,7 @@ export function applySceneEntry(book, run) {
     if (scene === '10') return collectFind(book, run, 'fuego:10:billete');
     if (scene === '139') return collectFind(book, run, 'fuego:139:larnuma');
     if (scene === '305') return collectFind(book, run, 'fuego:305:premio');
+    if (scene === '263') return collectFind(book, run, 'fuego:263:salvoconducto');
     if (scene === '196' && sectionContains(book, scene, /lord axim retira el sello de hammerdal de tu dedo/iu)) {
       return { ...run, inventory: run.inventory.filter(item => !/^sello de hammerdal$/iu.test(item.trim())) };
     }

@@ -173,6 +173,68 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await choice(/mostrar los documentos/iu).click();
     await scene(126).waitFor();
 
+    await resume(62, { inventory: ['Sello de Hammerdal'] });
+    await skipChat(1);
+    await choice(/mostrar el sello/iu).click();
+    await scene(263).waitFor();
+    await page.getByText('Capitán de la guardia del puerto', { exact: true }).waitFor();
+    await skipChat(1);
+    await page.locator('.choice').click();
+    await scene(246).waitFor();
+    await choice(/mostrar el salvoconducto rojo/iu).click();
+    await scene(202).waitFor();
+    await button('Ficha').click();
+    assert.match(await inventory.inputValue(), /Salvoconducto Rojo/iu);
+    await button('Cerrar').click();
+    await resume(246, { inventory: ['Salvoconducto blanco'] });
+    await choice(/mostrar el salvoconducto blanco/iu).waitFor();
+    assert.equal(await page.locator('.choice').count(), 1);
+    await choice(/mostrar el salvoconducto blanco/iu).click();
+    await scene(170).waitFor();
+    await resume(246, { inventory: [] });
+    await choice(/buscar un salvoconducto rojo/iu).click();
+    await scene(327).waitFor();
+
+    await resume(266, { gold: 5, inventory: ['Hacha', 'Daga'] });
+    assert.equal(await button('Comprar Espadón · 7 coronas').count(), 0);
+    await button('Vender Hacha · +2 coronas').click();
+    await button('Comprar Espadón · 7 coronas').click();
+    await button('Ficha').click();
+    assert.equal(await inventory.inputValue(), 'Daga, Espadón');
+    assert.equal(await money.inputValue(), '0');
+    await button('Cerrar').click();
+
+    await resume(233, { gold: 1 });
+    await skipChat(1);
+    assert.equal(await choice(/viajar dentro/iu).count(), 0);
+    await choice(/viajar en el techo/iu).click();
+    await scene(148).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '0');
+    await button('Cerrar').click();
+
+    for (const [sample, target, text] of [[.59, 41, 'Los pescadores te ven'], [.77, 180, 'El pesquero se aleja hacia mar abierto']]) {
+      await resume(278);
+      await page.evaluate(value => { Math.random = () => value; }, sample);
+      await button('Hacer señales con la capa').click();
+      await scene(target).waitFor();
+      await page.getByText(text, { exact: true }).waitFor();
+    }
+
+    await resume(268, { endurance: 40, combatSkill: 16, disciplines: [], inventory: [] });
+    await skipChat(2);
+    const lateral = choice(/puerta lateral/iu);
+    const roundButton = button('Tirar para el próximo asalto');
+    assert.equal(await lateral.count(), 0);
+    await page.evaluate(() => { Math.random = () => .11; });
+    for (const round of [1, 2, 3]) {
+      await roundButton.click();
+      await page.getByRole('status').filter({ hasText: new RegExp(`Asalto ${round} ·`, 'u') }).waitFor();
+      assert.equal(await lateral.count(), Number(round >= 2));
+    }
+    await lateral.click();
+    await scene(125).waitFor();
+
     await resume(45);
     await page.evaluate(() => { Math.random = () => .79; });
     await button('Tirar y continuar').click();

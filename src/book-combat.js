@@ -52,6 +52,8 @@ const fuegoEncounters = {
   162: { names: ['Caballero de la Montaña Blanca'], victories: ['302'], escape: '244' },
   185: { names: ['Drakkar 1', 'Drakkar 2'], victories: ['120'], escape: '286' },
   237: { names: ['Helghast'], victories: ['309'], psychicImmune: true, undead: true },
+  241: { names: ['Tramposo'], victories: ['21'] },
+  268: { names: ['Maleantes del puerto'], victories: ['333'], escape: '125', escapeFrom: 2 },
   270: { names: ['Ganon y Dorier'], victories: ['33'], psychicImmune: true, surpriseBonus: 2 },
   276: { names: ['Marinero'], victories: ['305'], contestLoss: '192', psychicImmune: true, unarmed: true },
   282: { names: ['Guardia 1', 'Guardia 2'], victories: ['187'] },
@@ -96,7 +98,8 @@ export function combatStatus(run, encounter) {
     current, enemy, enemyEndurance: saved?.enemyEndurance ?? enemy?.endurance ?? 0,
     kaiEndurance: saved?.contestEndurance ?? run.endurance,
     round, last: saved?.last, won: !enemy,
-    canEscape: Boolean(run.endurance > 0 && enemy && encounter.escape && (encounter.escapeAfter == null || round === encounter.escapeAfter))
+    canEscape: Boolean(run.endurance > 0 && enemy && encounter.escape &&
+      (encounter.escapeAfter == null || round === encounter.escapeAfter) && round >= (encounter.escapeFrom ?? 0))
   };
 }
 

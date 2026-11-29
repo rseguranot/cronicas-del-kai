@@ -193,6 +193,10 @@ const fuegoFinds = {
       { id: 'fuego:231:daga', label: 'Recoger la daga', item: 'Daga', weapon: true },
       { id: 'fuego:231:sello', label: 'Recuperar el Sello de Hammerdal', item: 'Sello de Hammerdal', special: true }]
   },
+  235: {
+    matches: /junto a la chimenea de esa planta cuelga una espada corta/iu,
+    items: [{ id: 'fuego:235:espada', label: 'Agarrar la espada corta', item: 'Espada corta', weapon: true }]
+  },
   260: {
     matches: /uno de los pescadores te ofrece una magn[ií]fica espada/iu,
     items: [{ id: 'fuego:260:espada', label: 'Aceptar la espada de los pescadores', item: 'Espada', weapon: true }]
@@ -206,9 +210,25 @@ const fuegoFinds = {
       { id: 'fuego:262:coronas', gold: 6, goldLimit: 50 },
       { id: 'fuego:262:frasco', label: 'Guardar el frasco naranja', item: 'Frasco de líquido naranja' }]
   },
+  263: {
+    matches: /recoges el salvoconducto rojo/iu,
+    items: [{ id: 'fuego:263:salvoconducto', item: 'Salvoconducto Rojo', special: true, automatic: true }]
+  },
+  266: {
+    matches: /precios de las armas en venta/iu,
+    items: [],
+    shop: { Espada: 4, Daga: 2, 'Espadón': 7, 'Espada corta': 3,
+      'Martillo de guerra': 6, Lanza: 5, Maza: 4, Hacha: 3, Estaca: 3 }
+  },
   269: {
     matches: /retiras la lanza m[aá]gica/iu,
     items: [{ id: 'fuego:269:lanza', item: 'Lanza Mágica', special: true, automatic: true }]
+  },
+  274: {
+    matches: /encontrar una espada, 6 coronas de oro y una maza/iu,
+    items: [{ id: 'fuego:274:coronas', gold: 6, goldLimit: 50 },
+      { id: 'fuego:274:espada', label: 'Recoger la espada', item: 'Espada', weapon: true },
+      { id: 'fuego:274:maza', label: 'Recoger la maza', item: 'Maza', weapon: true }]
   },
   301: {
     matches: /3 coronas de oro, 3 dagas y una espada corta/iu,
@@ -268,6 +288,19 @@ export function discardBrokenWeapon(book, run, item) {
   return { ...run, inventory: run.inventory.filter((_, position) => position !== index), weaponLossTurn: run.turn };
 }
 
+function shopFinds(prices, run) {
+  if (!prices) return [];
+  const entries = Object.entries(prices);
+  const sales = run.inventory.flatMap((item, index) => {
+    const price = entries.find(([name]) => name.toLocaleLowerCase('es') === item.trim().toLocaleLowerCase('es'))?.[1];
+    const gold = Math.min((price ?? 0) - 1, 50 - run.gold);
+    return gold > 0 ? [{ id: `vender:${index}`, label: `Vender ${item} · +${gold} ${gold === 1 ? 'corona' : 'coronas'}`,
+      trade: item, gold, repeatable: true }] : [];
+  });
+  return [...entries.map(([item, price], index) => ({ id: `comprar:${index}`, item, weapon: true, gold: -price,
+    label: `Comprar ${item} · ${price} coronas`, repeatable: true })), ...sales];
+}
+
 function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
@@ -278,7 +311,7 @@ function eligibleFinds(book, run) {
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
-  return [...scene.items, ...trades].filter(find => !run.collectedFinds?.includes(find.id) &&
+  return [...scene.items, ...trades, ...shopFinds(scene.shop, run)].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
     (find.goldLimit == null || run.gold < find.goldLimit) &&
     (!find.afterRoll || run.tableRoll != null) &&
@@ -311,7 +344,7 @@ export function collectFind(book, run, id) {
   const inventory = find.meals ? addMeals(carried, find.meals) :
     find.item && !hasItem ? [...carried, find.item] : carried;
   return { ...run, gold, inventory, ...(find.backpack ? { backpackLost: false } : {}),
-    collectedFinds: [...(run.collectedFinds ?? []), id, ...(find.exclusive ? [find.exclusive] : [])] };
+    ...(find.repeatable ? {} : { collectedFinds: [...(run.collectedFinds ?? []), id, ...(find.exclusive ? [find.exclusive] : [])] }) };
 }
 
 export function collectSceneRewards(book, run) {

@@ -640,7 +640,38 @@ const fuegoBranches = {
   238: 'Una joven dirige la rueda y suelta la bolita de plata',
   270: 'Ganon y Dorier desenvainan sus espadas juntos',
   276: 'La camarera advierte al viajero antes del pulso',
-  305: 'La camarera aparta al atacante con un rodillo de madera'
+  305: 'La camarera aparta al atacante con un rodillo de madera',
+  232: 'Un guardia de malla roja sale al paso junto a la torre',
+  233: 'El cochero ofrece un asiento dentro de la diligencia o en el techo',
+  234: 'El Helghast derriba al viajero en el corredor',
+  235: 'El gentío irrumpe bajo el descansillo donde cuelga la espada corta',
+  239: 'Los Szalls tiran de la capa del viajero mientras intenta atender al herido',
+  241: 'El tramposo se vuelve y los clientes de la taberna les rodean',
+  242: 'El viajero entrena con la empuñadura dorada de la Sommerswerd',
+  244: 'Un sendero bordea el agua blanca y rápida del Rymerift',
+  245: 'Un rótulo cuelga sobre la puerta de una tienda en la vía Yunta de Bueyes',
+  246: 'El guardia de la Puerta Roja pide el salvoconducto',
+  248: 'El capitán zombi se abalanza sobre el viajero y la espada queda en cubierta',
+  250: 'El soldado de Durenor escucha con recelo al viajero',
+  251: 'Tres pescadores rodean al viajero en el barco al entrar en Ragadorn',
+  252: 'El viajero recuerda lo que Halcón Prudente le contó sobre Port Bax',
+  253: 'Los almacenes se alinean junto al dique y al río Dorn',
+  254: 'Rhygar advierte a su gente cuando los encapotados entran en el campamento',
+  255: 'Un plato de estaño sale despedido durante la demostración',
+  256: 'Un grito hace que el viajero se vuelva hacia la plataforma',
+  257: 'Una calle desvencijada se pierde entre las casas de Ragadorn',
+  259: 'Una patrulla cruza la cortina de lluvia en dirección al viajero',
+  261: 'Un jinete divisa a alguien que necesita ayuda junto al camino de la sierra',
+  263: 'El capitán de la guardia entrega un salvoconducto rojo',
+  265: 'Al anochecer se encienden las luces del puerto de Port Bax',
+  266: 'El armero levanta la vista de la armadura cuando suena la campanilla',
+  267: 'El viajero alcanza la borda mientras los zombis abordan la nave de Durenor',
+  268: 'El marinero se burla del viajero antes de que entren tres maleantes',
+  272: 'El viajero se aferra a una grieta de la cubierta desde la bodega',
+  274: 'Una espada, una maza y seis coronas quedan en el suelo de la tienda',
+  277: 'Una llamarada azul estalla junto al caballo de Rhygar',
+  278: 'El viajero agita la capa para llamar al barco pesquero',
+  279: 'Un Noodnic se interna por una grieta del Tarnalin'
 };
 const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 37: 'Viajera de Ragadorn',
   47: 'Guardia del puente', 49: 'Lord Axim', 50: 'Sacerdote', 53: 'Capitán Kelman', 55: 'Armero', 56: 'Mesonero', 57: 'Guardia del puente',
@@ -658,16 +689,17 @@ const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26
   196: 'Rey Alin IV', 199: 'Mesonero', 202: 'Oficial de Sommerlund', 203: 'Tú',
   211: 'Funcionario del ayuntamiento', 217: 'Mesonero', 223: 'Guardia de Durenor',
   224: 'Vigía', 225: 'Lord Axim', 226: 'Mesonero', 276: 'Camarera',
-  327: 'Muchacho del puerto', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
+  233: 'Cochero', 241: 'Tramposo', 250: 'Soldado de Durenor', 263: 'Capitán de la guardia del puerto',
+  268: 'Marinero de Ragadorn', 327: 'Muchacho del puerto', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
 const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 73: 2, 74: 2, 75: 2, 99: 2, 100: 3,
   101: 2, 119: 2, 120: 2, 130: 2, 144: 4, 160: 2, 163: 2, 167: 3, 168: 5, 196: 2, 209: 2,
-  211: 2, 222: 2, 224: 3, 284: 2, 314: 5, 327: 2 };
+  211: 2, 222: 2, 224: 3, 268: 2, 284: 2, 314: 5, 327: 2 };
 const fuegoPortraits = { 53: 12, 56: 342, 57: 47, 58: 12, 68: 47, 69: 311, 74: 119, 79: 49, 80: 15, 108: 136, 140: 47,
   81: 22, 99: 22, 100: 49, 115: 15, 117: 136, 120: 49, 123: 49, 126: 62, 130: 168, 135: 15,
   148: 136, 156: 136, 163: 12, 167: 12, 175: 12, 184: 12, 193: 49, 195: 136, 209: 12, 216: 49,
   222: 12, 236: 12, 243: 12,
   170: 62, 174: 15, 176: 311, 189: 15, 199: 342, 202: 62, 211: 75, 217: 342, 223: 47,
-  224: 22, 225: 49, 226: 342, 271: 15, 273: 160, 284: 49, 294: 12, 326: 12, 329: 12 };
+  224: 22, 225: 49, 226: 342, 233: 136, 250: 47, 271: 15, 273: 160, 284: 49, 294: 12, 326: 12, 329: 12 };
 const fuegoPlayerLine = { 58: 2, 101: 0, 167: 1, 203: 0 };
 const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 74: [null, ['Capitán Kelman', 12]], 99: [null, ['Capitán Kelman', 12]],
   100: [null, ['Tripulación', 29], ['Tripulación', 29]], 101: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
@@ -679,7 +711,8 @@ const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36
   '137', '138', '139', '142', '147', '149', '151', '155', '163', '178', '210', '216', '219', '228', '240',
   '264', '275', '294', '304', '330', '342', '346',
   '161', '164', '165', '171', '172', '179', '180', '181', '182', '186', '289', '319',
-  '203', '204', '207', '208', '212', '213', '217', '223', '225', '226', '229', '230']);
+  '203', '204', '207', '208', '212', '213', '217', '223', '225', '226', '229', '230',
+  '244', '245', '250', '252', '253', '257', '265']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
