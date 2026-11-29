@@ -52,7 +52,7 @@ try {
       const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
       const { reachableSections, routeStatus, routeTargets } = await import('./src/navigation.js');
       const { tableRule } = await import('./src/table-roll.js');
-      const { closesFirstVolume, sceneTrial } = await import('./src/scene-rules.js');
+      const { closesFirstVolume, sceneForRun, sceneTrial } = await import('./src/scene-rules.js');
       const { combatTable } = await import('./src/combat-table.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
       const data = await importBook(new File([bytes], filename), slot);
@@ -82,8 +82,10 @@ try {
         const rule = tableRule(scene);
         const missingOutcomeMedia = rule?.routes ? targets.filter(target => !sceneProduction(book.id, target)) : null;
         const effectRequired = production ? Boolean(production.effect) : !profile.quiet && profile.signals.length > 0;
-        const initial = readerChoices(scene.choices ?? [], { inventory: [], disciplines: [], gold: 0, endurance: 20 }, guide.names);
-        const visiblePageDirections = [...initial.map(choice => choice.label), ...scene.text.map(readingParagraph)]
+        const emptySheet = { scene: id, turn: 0, inventory: [], disciplines: [], gold: 0, endurance: 20 };
+        const visible = sceneForRun(book, emptySheet);
+        const initial = readerChoices(visible.choices ?? [], emptySheet, guide.names);
+        const visiblePageDirections = [...initial.map(choice => choice.label), ...visible.text.map(readingParagraph)]
           .filter(text => /\b(?:p[aá]gina|secci[oó]n|apartado)\b.{0,15}\d+|\b(?:vas|pasar|contin[uú][ae]|dir[ií]gete|pasa|ve|regresa|vuelve)\s+(?:a|al|por|en)\s+(?:(?:el|la)\s+)?\d+\b/iu.test(text)).length;
         if (!scene.image && !profile.image) throw new Error(`La sección ${id} carece de recursos visuales.`);
         if (!profile.quiet && (!profile.ambient || !profile.music)) throw new Error(`La sección ${id} carece de ambiente o música.`);

@@ -1,7 +1,7 @@
 import { asksForAnswer } from './reader-choices.js';
 import { applySceneEntry } from './scene-rules.js';
 
-const terminal = /(?:\baqu[ií] (?:acaba|termina|concluye|finaliza) (?:tu|la)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaba|termina|ha terminado|llega a su fin|finaliza)\b|\bfin de tu (?:misi[oó]n|aventura|vida|b[uú]squeda)\b|(?:^|[.!?]\s*)fin\s*[.!]?\s*$)/iu;
+const terminal = /(?:\baqu[ií] (?:acaba|termina|concluye|finaliza) (?:tu|la)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaba|termina|ha terminado|llega a su fin|finaliza)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) y tu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaban|terminan) aqu[ií]\b|\bhas fracasado en tu misi[oó]n\b|\bfin de tu (?:misi[oó]n|aventura|vida|b[uú]squeda)\b|(?:^|[.!?]\s*)fin\s*[.!]?\s*$)/iu;
 
 export function routeStatus(scene) {
   const text = scene.text.join(' ');

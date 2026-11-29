@@ -43,7 +43,7 @@ export function sceneTrial(book, id) {
 }
 
 export function trialValue(run) {
-  if (run.scene === '158' && run.lightning?.turn === run.turn) return run.lightning.value;
+  if (run.scene === '158' && run.lightning && run.lightning.turn === run.turn) return run.lightning.value;
   return run.tableRoll ?? null;
 }
 
@@ -61,6 +61,19 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
 
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
+  const puzzleArt = book.id === 'ls-11' && book.mode === 'manual' && run.scene === '315' && book.scenes['166']?.image;
+  if (puzzleArt && scene.choices?.some(choice => choice.to === '166' && /^secci[oó]n 166$/iu.test(choice.label)) &&
+      scene.text.some(text => /grupo correcto de s[ií]mbolos/iu.test(text))) {
+    return {
+      ...scene, referenceArt: puzzleArt,
+      text: scene.text.filter(text => !/^cuando creas haber hallado el grupo correcto/iu.test(text))
+        .map(text => text.replace(/en la ilustraci[oó]n de la secci[oó]n 166/iu, 'en la ilustración de referencia')),
+      choices: scene.choices.filter(choice => choice.to !== '166').map(choice => {
+        const symbol = choice.label.match(/\b([ABCD]) completa la secuencia\b/u)?.[1];
+        return symbol ? { ...choice, label: `Elegir el grupo ${symbol}` } : choice;
+      })
+    };
+  }
   if (isFirstVolume(book) && run.scene === '203' && sceneInjury(book, run.scene) &&
       scene.choices?.some(choice => choice.to === '80' && /10 o m[aá]s puntos/iu.test(choice.label)) &&
       scene.choices.some(choice => choice.to === '344' && /menos de 10 puntos/iu.test(choice.label))) {

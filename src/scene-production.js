@@ -213,13 +213,29 @@ const pilot = [
   'El médico del Rey prepara unas hierbas al lado del lecho',
   'Un saliente rocoso se abre sobre el valle y el bosque',
   'Un sendero termina en una maraña de ramas',
-  'Huesos enormes yacen entre la maleza de un claro'
+  'Huesos enormes yacen entre la maleza de un claro',
+  'El viajero atiende al soldado herido junto al camino',
+  'Una puerta verde al final de un callejón estrecho',
+  'Siluetas de jinetes y lobos al fondo del camino',
+  'Un bloque de granito sepulta un tramo de la escalera',
+  'El guardaespaldas levanta su cimitarra dentro del carruaje',
+  'Un guardia con ballesta observa desde la empalizada',
+  'Un camino forestal se abre en varios ramales',
+  'Un tronco a la deriva y unas figuras a caballo en la otra orilla',
+  'La ciudad se distingue más allá de la ladera',
+  'Dos animales tímidos asoman detrás del tronco',
+  'Grava suelta y flores en un descenso rocoso',
+  'Una víbora asoma junto a una bota en el pantano',
+  'La maleza cubre el sendero hacia el este',
+  'Una sombra de alas se alza entre el polvo del camino',
+  'Varias barcazas forman un puente vigilado en el río'
 ];
 const branches = {
   234: 'Un carruaje se pierde en la curva del camino visto desde el suelo',
   245: 'Ondas y salpicaduras frente a una orilla cubierta de raíces',
   253: 'Cuatro lobos acechan entre la niebla de un claro',
   258: 'Una cuerda abandonada en la espesura junto al camino',
+  271: 'Una mano alcanza una raíz en el agua fangosa del pantano',
   274: 'Una raíz al descubierto y un bastón roto en un camino polvoriento',
   277: 'Una mochila junto a un bastón partido al pie de la pendiente',
   285: 'Un fragmento de mármol entre polvo y escombros',
@@ -233,13 +249,15 @@ const branches = {
   339: 'Fragmentos de cristal sobre el mostrador frente a un biombo',
   344: 'La puerta del comercio se pierde entre el polvo visto desde el suelo',
   346: 'Una lanza descansa al pie de las costillas enormes',
+  348: 'Una víbora roja yace en el barro junto a terreno firme',
   350: 'El Rey recibe al viajero junto a un mapa de la región'
 };
 const speakers = { 82: 'Príncipe', 88: 'Soldado', 155: 'Refugiado', 212: 'Médico', 350: 'Rey' };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
-  '189', '190', '195', '198', '199', '201', '204', '206', '208', '211', '214', '215', '331', '346', '350']);
+  '189', '190', '195', '198', '199', '201', '204', '206', '208', '211', '214', '215',
+  '216', '217', '222', '224', '228', '331', '346', '348', '350']);
 
 const trialArt = {
   158: { esquiva: 'Un rayo se estrella contra la pared de la escalera', impacto: 'Un fogonazo azul envuelve al viajero en la escalera' },

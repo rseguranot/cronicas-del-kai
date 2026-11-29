@@ -6,6 +6,9 @@ const encounters = {
   180: { names: ['Jefe', 'Soldado 1', 'Soldado 2'], victories: ['62'], escape: '22' },
   191: { names: ['Guardaespaldas'], victories: ['24'], escape: '234' },
   208: { names: ['Giaks'], victories: ['148', '320'] },
+  220: { names: ['Guardaespaldas'], victories: ['24'], escape: '234' },
+  227: { names: ['Víbora de los pantanos'], victories: ['348'], damageDestination: '271' },
+  229: { names: ['Kraan'], victories: ['267', '125'], skillPenalty: 1 },
   253: { names: ['Lobo fatídico 1', 'Lobo fatídico 2', 'Lobo fatídico 3', 'Lobo fatídico 4'], victories: ['278'] }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
@@ -20,6 +23,7 @@ export function combatEncounter(book, run) {
   });
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
       !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||
+      (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination && /pierdes puntos de resistencia/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
   return { ...encounter, enemies };
 }
@@ -46,7 +50,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   if (!run.endurance || !status.enemy || (escape && !status.canEscape) || run.combatSkill == null) return run;
   const lit = torchLit(run);
   const mind = !encounter.psychicImmune && run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim()));
-  const skill = run.combatSkill + (weaponMasteryReady(run) ? 2 : 0) + (mind ? 2 : 0) - (encounter.dark && !lit ? 3 : 0);
+  const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0);
+  const skill = run.combatSkill + (weaponMasteryReady(run) ? 2 : 0) + (mind ? 2 : 0) - penalty;
   const difference = skill - status.enemy.skill;
   const value = Math.floor(random() * 10);
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];

@@ -361,6 +361,11 @@ function performCombatRound(encounter, escapeIndex = null) {
   if (escapeIndex != null && round.endurance > 0) {
     next = advance(active.book, round, escapeIndex);
     next.last = { ...next.last, roll: value, combatEffect: received ? 'damage' : 'dodge' };
+  } else if (received && encounter.damageDestination) {
+    const choices = sceneForRun(active.book, round).choices;
+    const destination = choices.findIndex(choice => choice.to === encounter.damageDestination);
+    next = advance(active.book, round, destination);
+    next.last = { ...next.last, roll: value, combatEffect: 'damage' };
   }
   return applyTurn(next, { dice: { value, sides: 10 } });
 }
@@ -460,6 +465,9 @@ function updateAudio() {
     if (primary) layers.push({ src: primary, category: 'efectos', frequency: 'entrada',
       ...(outcome ? { key: primary } : {}),
       fallback: primary !== profile.effect ? profile.effect : null });
+    if (run.last?.combatEffect && production?.effect && production.effect !== primary) {
+      layers.push({ src: production.effect, category: 'efectos', frequency: 'entrada', key: 'scene-after-combat', delay: 550, strength: .65 });
+    }
     if (!production && profile.secondary) layers.push({ src: profile.secondary, category: 'efectos', frequency: 'entrada', key: 'context-secondary', delay: 1550, strength: 0.5 });
     const fight = run.bookCombat?.turn === run.turn && run.bookCombat.scene === run.scene ? run.bookCombat : null;
     if (fight) {
@@ -650,11 +658,13 @@ function renderReader(focus = false) {
   const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = ['manual', 'linked-special'].includes(route) ? button('Resolver acertijo', showPuzzle, 'secondary') : null;
+  const referenceArt = resolveMedia(scene.referenceArt);
   const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': 'Combate' },
     element('p', {}, battle.enemy ? `${battle.enemy.name} · Resistencia ${battle.enemyEndurance}` : 'Has vencido.'),
     element('p', {}, `Tu resistencia: ${run.endurance}`),
     battle.last ? element('p', { role: 'status' }, `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
+    encounter.skillPenalty ? element('p', {}, `Visibilidad reducida · −${encounter.skillPenalty} de destreza en combate`) : null,
     !battle.won && run.endurance ? (run.combatSkill == null
       ? button('Completar destreza en la ficha', showSheet, 'primary')
       : button('Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
@@ -664,6 +674,9 @@ function renderReader(focus = false) {
     recoveryPending ? element('div', { class: 'actions end reader-next' }, button('Registrar resistencia inicial', showSheet, 'primary')) :
     sequel ? element('div', { class: 'actions end reader-next' },
       button(`Abrir ${sequel.title}`, () => prepare(sequel, 'read'), 'primary'),
+      button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
+    route === 'ending' ? element('div', { class: 'actions end reader-next' },
+      button('Reiniciar partida', confirmRestart, 'primary'),
       button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
     combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
     meal.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Comida' },
@@ -689,6 +702,8 @@ function renderReader(focus = false) {
         return text ? element('p', {}, text) : null;
       })),
       [ownArt && artwork, ...(scene.gallery ?? []).map(path => resolveMedia(path))].map(path => path ? cover(path, { class: 'reference-art', loading: 'lazy' }) : null),
+      step >= lines.length && referenceArt ? button('Ver los símbolos de la puerta', () =>
+        showDialog('Símbolos de la puerta', cover(referenceArt, { class: 'reference-art', alt: 'Secuencia de símbolos que falta completar' })), 'secondary') : null,
       step >= lines.length && finds.length ? element('div', { class: 'actions', role: 'group', 'aria-label': 'Hallazgos' },
         finds.map(find => button(find.label, () => claimFind(find.id), 'secondary'))) : null,
       step >= lines.length ? next : null)));

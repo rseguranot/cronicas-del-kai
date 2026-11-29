@@ -185,10 +185,23 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await target.page.evaluate(async () => {
       const { load, remove, save } = await import('./src/storage.js');
       const prior = await load('runs', 'ls-1');
+      const puzzles = await load('runs', 'ls-11');
       await save('runs', 'ls-1', { ...prior, phase: 'story', scene: '350', dialogueStep: 0, turn: prior.turn + 1 });
+      await save('runs', 'ls-11', { ...puzzles, scene: '315', dialogueStep: 0, turn: puzzles.turn + 1 });
       await remove('runs', 'ls-2');
     });
     await target.page.reload();
+    await target.button('Opciones de Prisioneros del Tiempo').click();
+    await target.page.getByRole('dialog').getByRole('button', { name: 'Continuar', exact: true }).click();
+    await target.page.locator('[data-scene="315"]').waitFor();
+    assert.deepEqual(await target.page.locator('.choice span:first-child').allTextContents(),
+      ['Elegir el grupo A', 'Elegir el grupo B', 'Elegir el grupo C', 'Elegir el grupo D']);
+    await target.button('Ver los símbolos de la puerta').click();
+    await target.page.getByRole('dialog').getByRole('img').evaluate(img => img.decode());
+    await target.button('Cerrar').click();
+    await target.page.locator('.choice').filter({ hasText: 'Elegir el grupo C' }).click();
+    await target.page.locator('[data-scene="125"]').waitFor();
+    await target.button('← Biblioteca').click();
     await target.button('Opciones de Huida de la Oscuridad').click();
     await target.page.getByRole('dialog').getByRole('button', { name: 'Continuar', exact: true }).click();
     await target.page.locator('[data-scene="350"]').waitFor();

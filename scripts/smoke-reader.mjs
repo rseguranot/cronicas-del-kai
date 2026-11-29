@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 201 + index), 82, 88, 155, 234, 253, 303, 331, 344, 346, 350];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 216 + index), 212, 234, 271, 277, 338, 348, 350];
 const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
   ...['mochila', 'herida'].map(outcome => sceneProduction('ls-1', '188', outcome)),
   sceneProduction('ls-1', '170', 'antorcha')];
@@ -493,6 +493,28 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.evaluate(() => { Math.random = () => .99; });
     await page.locator('.choice').filter({ hasText: /saltar del carruaje/i }).click();
     await page.locator('[data-scene="234"]').waitFor();
+
+    await resumeScene(227);
+    await setCombatStats(16);
+    await page.evaluate(() => { Math.random = () => .1; });
+    await nextRound.click();
+    await page.locator('[data-scene="271"] img[src$="/271.jpg"]').waitFor();
+    await button('Activar sonido').click();
+    await page.waitForFunction(() => ['/media/event-damage.wav', '/media/scenes/ls-1/271-effect.mp3']
+      .every(path => window.kaiPlayed.includes(path)));
+    await button('Silenciar').click();
+    await resumeScene(227);
+    await setCombatStats(32);
+    await page.evaluate(() => { Math.random = () => .99; });
+    await nextRound.click();
+    await combat.getByText('Has vencido.').waitFor();
+    assert.equal(await page.locator('.choice').count(), 1);
+    await page.locator('.choice').click();
+    await page.locator('[data-scene="348"] img[src$="/348.jpg"]').waitFor();
+    await resumeScene(229);
+    await setCombatStats(33);
+    await combat.getByText('Visibilidad reducida · −1 de destreza en combate').waitFor();
+    assert.equal(await page.locator('.choice').count(), 0);
 
     await resumeScene(208);
     await setCombatStats(32);

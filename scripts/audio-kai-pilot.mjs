@@ -222,6 +222,21 @@ const scenes = [
   { id: 213, air: .63, ripple: .013, ticks: .011, base: 103.83, motifGap: .203, notes: [0, 2, 6, 9], effect: 'caw' },
   { id: 214, air: .28, ripple: .009, ticks: .087, base: 123.47, motifGap: .204, notes: [0, 3, 5, 8] },
   { id: 215, air: .49, ripple: .02, ticks: .027, base: 110, motifGap: .205, notes: [0, 3, 6, 8] },
+  { id: 216, air: .25, ripple: .044, ticks: .043, base: 146.83, motifGap: .212, notes: [0, 4, 7, 9] },
+  { id: 217, air: .32, ripple: .012, ticks: .039, base: 110, motifGap: .213, notes: [0, 1, 6, 10] },
+  { id: 218, air: .44, ripple: .023, ticks: .035, base: 98, motifGap: .214, notes: [0, 1, 5, 8], effect: 'caw-pack' },
+  { id: 219, air: .14, ripple: .047, ticks: .005, base: 65.41, motifGap: .215, notes: [0, 1, 6, 0], effect: 'tumble', times: [.21, .29, .42, .62, .77, 1.15] },
+  { id: 220, air: .25, ripple: .008, ticks: .053, base: 123.47, motifGap: .216, notes: [0, 3, 5, 6], effect: 'blade-draw' },
+  { id: 221, air: .54, ripple: .011, ticks: .038, base: 103.83, motifGap: .217, notes: [0, 5, 6, 8], effect: 'wood', times: [.15, .38, .78, 1.19, 1.47] },
+  { id: 222, air: .29, ripple: .028, ticks: .09, base: 164.81, motifGap: .218, notes: [0, 2, 5, 11] },
+  { id: 223, air: .44, ripple: .67, ticks: .026, base: 116.54, motifGap: .219, notes: [0, 3, 8, 10], effect: 'river-riders' },
+  { id: 224, air: .67, ripple: .016, ticks: .013, base: 174.61, motifGap: .222, notes: [0, 4, 7, 14] },
+  { id: 225, air: .23, ripple: .027, ticks: .084, base: 196, motifGap: .223, notes: [0, 2, 7, 12], effect: 'forest-calls' },
+  { id: 226, air: .48, ripple: .005, ticks: .029, base: 82.41, motifGap: .224, notes: [0, 1, 4, 6], effect: 'scree' },
+  { id: 227, air: .25, ripple: .48, ticks: .044, base: 92.5, motifGap: .225, notes: [0, 1, 6, 11], effect: 'marsh-hiss' },
+  { id: 228, air: .29, ripple: .027, ticks: .072, base: 138.59, motifGap: .226, notes: [0, 2, 3, 8] },
+  { id: 229, air: .57, ripple: .006, ticks: .036, base: 87.31, motifGap: .227, notes: [0, 1, 7, 13], effect: 'wings' },
+  { id: 230, air: .51, ripple: .52, ticks: .013, base: 130.81, motifGap: .228, notes: [0, 5, 7, 10], effect: 'howl' },
   { id: 234, air: .4, ripple: .016, ticks: .018, base: 73.42, motifGap: .188, notes: [0, 1, 5, 6], effect: 'tumble', times: [.25, .54, .72, 1.06, 1.4] },
   { id: 245, air: .28, ripple: .73, ticks: .067, base: 123.47, motifGap: .151, notes: [0, 5, 7, 11], effect: 'bank-splash' },
   { id: 253, air: .5, ripple: .023, ticks: .032, base: 87.31, motifGap: .189, notes: [0, 1, 6, 7], effect: 'forest-calls' },
@@ -235,10 +250,12 @@ const scenes = [
   { id: 316, air: .36, ripple: .012, ticks: .027, base: 110, notes: [0, 5, 8, 9], effect: 'branch', times: [.19, .32, .81, 1.18, 1.31] },
   { id: 333, air: .56, ripple: .018, ticks: .051, base: 98, motifGap: .133, notes: [0, 1, 8, 7], effect: 'wings' },
   { id: 338, air: .61, ripple: .014, ticks: .034, base: 110, notes: [0, 5, 7, 2], effect: 'scree' },
+  { id: 271, air: .18, ripple: .61, ticks: .009, base: 69.3, motifGap: .229, notes: [0, 1, 5, 6], effect: 'ford', times: [.32, .53, .78, 1.04, 1.49] },
   { id: 331, air: .31, ripple: .094, ticks: .007, base: 87.31, motifGap: .206, notes: [0, 1, 7, 13] },
   { id: 339, air: .09, ripple: .016, ticks: .028, base: 123.47, motifGap: .36, notes: [0, 1, 7, 8], effect: 'glass' },
   { id: 344, air: .18, ripple: .006, ticks: .023, base: 73.42, motifGap: .207, notes: [0, 1, 3, 6], effect: 'scree' },
   { id: 346, air: .45, ripple: .014, ticks: .049, base: 130.81, motifGap: .208, notes: [0, 2, 5, 10] },
+  { id: 348, air: .3, ripple: .43, ticks: .053, base: 155.56, motifGap: .231, notes: [0, 4, 7, 11] },
   { id: 350, air: .14, ripple: .022, ticks: .009, base: 174.61, motifGap: .209, notes: [0, 4, 7, 16] }
 ];
 
@@ -307,6 +324,20 @@ function score(scene) {
 
 function foley(scene) {
   const random = noise(4117 + scene.id * 513);
+  if (scene.effect === 'blade-draw' || scene.effect === 'marsh-hiss') {
+    let low = 0;
+    return t => {
+      const sample = random();
+      low += (sample - low) * .18;
+      const peak = (at, spread) => Math.exp(-(((t - at) / spread) ** 2));
+      if (scene.effect === 'marsh-hiss') {
+        return (.31 * (sample - low) + .23 * low) * peak(.82, .36) * (.73 + .27 * Math.sin(tau * 9 * t)) +
+          .16 * low * peak(1.57, .12);
+      }
+      const edge = Math.sin(tau * (2310 * t - 930 * t * t)) + .21 * Math.sin(tau * 1514 * t);
+      return (.14 * edge + .29 * (sample - low)) * peak(.53, .16) + .1 * low * peak(.94, .12);
+    };
+  }
   if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath', 'growl', 'thunder', 'carriage-door',
     'gems', 'wagon-panic', 'unseated', 'farm-door', 'drawer', 'voices-fade', 'bolt-hit', 'bolt-miss',
     'bank-splash', 'bottles', 'crypt-wings', 'wagon-brakes', 'catch', 'stream-reveal', 'flee-critters',
