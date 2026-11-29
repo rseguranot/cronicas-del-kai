@@ -1,12 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fuegoAudioScenes } from './fuego-audio-scenes.mjs';
+import { castilloAudioScenes } from './castillo-audio-scenes.mjs';
 import { kalteAudioScenes } from './kalte-audio-scenes.mjs';
 
 const sampleRate = 22050;
 const tau = Math.PI * 2;
 const args = process.argv.slice(2);
 const volume = args[0]?.startsWith('ls-') ? args.shift() : 'ls-1';
-if (!['ls-1', 'ls-2', 'ls-3'].includes(volume)) throw new Error('Indica ls-1, ls-2 o ls-3.');
+if (!['ls-1', 'ls-2', 'ls-3', 'ls-7'].includes(volume)) throw new Error('Indica ls-1, ls-2, ls-3 o ls-7.');
 const draft = args[0] === '--draft';
 if (draft) args.shift();
 const stage = draft ? '.private/audio-drafts' : 'media/scenes';
@@ -432,6 +433,16 @@ function score(scene) {
 
 function foley(scene) {
   const random = noise(4117 + scene.id * 513);
+  if (scene.effect === 'rat-squeals') {
+    const squeaks = Array.from({ length: 18 }, (_, index) =>
+      [.12 + .09 * index + .07 * random(), 950 + 620 * Math.abs(random())]);
+    return t => squeaks.reduce((sum, [start, pitch]) => {
+      const age = t - start;
+      if (age < 0 || age > .16) return sum;
+      const phase = tau * (pitch * age + 550 * age * age + 3 * Math.sin(tau * 27 * age) / tau);
+      return sum + (Math.sin(phase) + .32 * Math.sin(phase * 2)) * Math.sin(Math.PI * age / .16) ** 2 * .13;
+    }, 0);
+  }
   if (scene.effect === 'blade-draw' || scene.effect === 'marsh-hiss') {
     let low = 0;
     return t => {
@@ -828,7 +839,7 @@ function foley(scene) {
   };
 }
 
-const roster = { 'ls-1': scenes, 'ls-2': fuegoAudioScenes, 'ls-3': kalteAudioScenes }[volume];
+const roster = { 'ls-1': scenes, 'ls-2': fuegoAudioScenes, 'ls-3': kalteAudioScenes, 'ls-7': castilloAudioScenes }[volume];
 const requested = new Set(args.map(Number));
 if ([...requested].some(id => !roster.some(scene => scene.id === id))) {
   throw new Error('Indica números de escena que tengan una mezcla definida.');
@@ -838,7 +849,7 @@ for (const scene of roster.filter(({ id }) => selected(id))) {
   await wav(`${scene.id}-ambient`, 11, ambience(scene), .32);
   await wav(`${scene.id}-music`, 13, score(scene), .38);
   if (scene.effect) {
-    const effect = volume === 'ls-3' ? { ...scene, id: scene.id + 3000 } : scene;
+    const effect = ['ls-3', 'ls-7'].includes(volume) ? { ...scene, id: scene.id + Number(volume.slice(3)) * 1000 } : scene;
     await wav(`${scene.id}-effect`, 2.2, foley(effect), .05);
   }
 }

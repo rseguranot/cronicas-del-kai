@@ -1,4 +1,5 @@
 import { weaponMasteryReady } from './character-setup.js';
+import { castilloCombatSkill, castilloEncounters } from './castillo-rules.js';
 import { isWeapon } from './scene-finds.js';
 
 const encounters = {
@@ -85,14 +86,14 @@ const kalteEncounters = {
 
 export function combatEncounter(book, run) {
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
-    book.id === 'ls-3' ? kalteEncounters : null;
+    book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-7' ? castilloEncounters : null;
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
   const encounter = volume[run.scene];
   const scene = book.scenes[run.scene];
   if (encounter.contestLoss && (!scene.choices?.some(choice => choice.to === encounter.contestLoss) ||
       run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim())))) return null;
   const enemies = scene.text.flatMap(line => {
-    const match = line.match(/^(.+?):\s*destreza en el combate\s+(\d+)\s+resistencia\s+(\d+)$/iu);
+    const match = line.match(/^(.+?):{1,2}\s*destreza en el combate\s+(\d+)\s+resistencia\s+(\d+)$/iu);
     return match ? [{ name: match[1], skill: Number(match[2]), endurance: Number(match[3]) }] : [];
   });
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
@@ -103,7 +104,8 @@ export function combatEncounter(book, run) {
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
-  return { ...encounter, enemies, sunSword: volume !== encounters && !encounter.contestLoss,
+  const magnakai = volume === castilloEncounters;
+  return { ...encounter, enemies, magnakai, ...(magnakai ? castilloCombatSkill(run, encounter) : {}), sunSword: volume !== encounters && !encounter.contestLoss,
     ...(silverHelm ? { skillBonus: (encounter.skillBonus ?? 0) + 2 } : {}),
     ...(unarmed ? { unarmed: true, skillPenalty: encounter.unarmedPenalty } : {}) };
 }
@@ -128,9 +130,10 @@ export function combatStatus(run, encounter) {
 }
 
 export function drinkCombatLaumspur(book, run, encounter) {
-  if (book.id !== 'ls-2' || !encounter || encounter.contestLoss || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
-  const potion = run.inventory.indexOf('Poción de Laumspur');
-  const restored = Math.min(5, (run.initialEndurance ?? Number.MAX_SAFE_INTEGER) - run.endurance);
+  if (!['ls-2', 'ls-7'].includes(book.id) || !encounter || encounter.contestLoss || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
+  const potion = book.id === 'ls-7' ? run.inventory.findIndex(item => /^poci[oó]n de laumspur$/iu.test(item.trim())) :
+    run.inventory.indexOf('Poción de Laumspur');
+  const restored = Math.min(book.id === 'ls-7' ? 4 : 5, (run.initialEndurance ?? Number.MAX_SAFE_INTEGER) - run.endurance);
   if (potion < 0 || restored <= 0) return run;
   return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored),
     inventory: run.inventory.filter((_, index) => index !== potion) };
@@ -144,11 +147,18 @@ export function combatDestination(round, encounter) {
   return null;
 }
 
-export function resolveBookCombat(run, encounter, table, { escape = false, random = Math.random } = {}) {
+export function canUsePsychicSurge(run, encounter) {
+  return encounter.magnakai && !encounter.psychicImmune && run.endurance > 6 &&
+    run.disciplines?.some(name => /^acometida ps[ií]quica$/iu.test(name.trim()));
+}
+
+export function resolveBookCombat(run, encounter, table, { escape = false, surge = false, random = Math.random } = {}) {
   const status = combatStatus(run, encounter);
   if (!status.kaiEndurance || !status.enemy || (escape && !status.canEscape) || run.combatSkill == null) return run;
   const lit = torchLit(run);
-  const mind = !encounter.psychicImmune && run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim()));
+  const empowered = surge && !escape && canUsePsychicSurge(run, encounter);
+  const mind = !encounter.psychicImmune && run.disciplines?.some(name =>
+    /^ataque ps[ií]quico$/iu.test(name.trim()) || (encounter.magnakai && /^acometida ps[ií]quica$/iu.test(name.trim())));
   const defense = run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()));
   const surprise = status.round === 0 ? encounter.surpriseBonus ?? 0 : 0;
   const influence = status.round >= (encounter.psychicPenaltyStart ?? 1) && !defense ? encounter.psychicPenalty ?? 0 : 0;
@@ -159,15 +169,18 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
     run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const lanceMastery = /^lanza$/iu.test(run.weaponMastery ?? '') && run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const masteredWeapon = encounter.forcedLance ? lanceMastery : weaponMasteryReady(run);
-  const mastery = sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
-  const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (mind ? encounter.psychicBonus ?? 2 : 0) + surprise - penalty;
+  const mastery = encounter.magnakai ? (sunSword ? 8 : 0) + encounter.mastery :
+    sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
+  const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) + surprise - penalty;
   const difference = skill - status.enemy.skill;
   const value = Math.floor(random() * 10);
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
   if (!result) return run;
   const [enemyLoss, kaiLoss] = result;
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
-  const hit = status.round < (encounter.freeRounds ?? 0) ? 0 : Math.min(status.kaiEndurance, (kaiLoss ?? status.kaiEndurance) + psychicDamage);
+  const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + (empowered ? 2 : 0);
+  const hit = status.round < (encounter.freeRounds ?? 0) ? 0 :
+    Math.min(status.kaiEndurance, (kaiLoss ?? status.kaiEndurance) + extraLoss);
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
   const received = venomRoll === null ? hit : venomRoll === 9 ? status.kaiEndurance : 0;
   const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) ? 2 : 1;

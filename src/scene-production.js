@@ -1,3 +1,4 @@
+import { castilloProduction } from './castillo-production.js';
 import { kalteProduction, kalteProductionVariants } from './kalte-production.js';
 
 const pilot = [
@@ -785,6 +786,7 @@ export function sceneProductionVariants(bookId, section) {
 export function sceneProduction(bookId, section, outcome = null) {
   if (!/^[1-9]\d*$/u.test(section)) return null;
   if (bookId === 'ls-3') return kalteProduction(section, outcome);
+  if (bookId === 'ls-7') return castilloProduction(section);
   if (!['ls-1', 'ls-2'].includes(bookId)) return null;
   const first = bookId === 'ls-1';
   const description = first ? pilot[Number(section) - 1] : fuegoCaptions[Number(section) - 1] ?? fuegoBranches[section];

@@ -8,7 +8,7 @@ import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
-import { combatDestination, combatEncounter, combatStatus, drinkCombatLaumspur, resolveBookCombat, torchLit } from './book-combat.js';
+import { canUsePsychicSurge, combatDestination, combatEncounter, combatStatus, drinkCombatLaumspur, resolveBookCombat, torchLit } from './book-combat.js';
 import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
@@ -353,11 +353,11 @@ function encounterTable(data) {
   return combatTables.get(data);
 }
 
-function performCombatRound(encounter, escapeIndex = null) {
+function performCombatRound(encounter, escapeIndex = null, surge = false) {
   if (changing || !active) return;
   const table = combatTables.get(active);
   if (!table) return;
-  const round = resolveBookCombat(run, encounter, table, { escape: escapeIndex != null });
+  const round = resolveBookCombat(run, encounter, table, { escape: escapeIndex != null, surge });
   if (round === run) return;
   const { value, received, venomRoll } = round.bookCombat.last;
   let next = round;
@@ -800,6 +800,9 @@ function renderReader(focus = false) {
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
     encounter.skillPenalty ? element('p', {},
       `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
+    encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
+    !battle.won && run.combatSkill != null && canUsePsychicSurge(run, encounter) ?
+      button('Usar Acometida Psíquica · −2 de resistencia', () => performCombatRound(encounter, null, true), 'secondary') : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
     !battle.won && run.endurance ? (run.combatSkill == null
       ? button('Completar destreza en la ficha', showSheet, 'primary')

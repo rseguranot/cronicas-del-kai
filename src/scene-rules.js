@@ -1,5 +1,6 @@
 import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
+import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.js';
 import { catalog } from './catalog.js';
 import { addMeals, hasMeal } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
@@ -111,6 +112,7 @@ const fuegoChanceActions = {
 
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
+  if (isCastillo(book)) return castilloScene(book, run, scene);
   if (isKalte(book) && run.scene === '3' && sectionContains(book, '3', /descubres una llave de plata/iu)) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '280' ?
       { ...choice, label: 'Guardar la Llave de Plata', take: ['Llave de Plata'] } : choice) };
@@ -574,6 +576,7 @@ function withoutEquipment(run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (isCastillo(book)) return applyCastilloEntry(book, run);
   const { scene } = run;
   if (book.id === 'ls-8' && book.mode === 'manual' && scene === '1' &&
       sectionContains(book, scene, /anota este pase.*como objeto especial/iu) &&

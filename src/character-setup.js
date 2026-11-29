@@ -1,3 +1,5 @@
+import { castilloStartingArrows, isCastillo } from './castillo-rules.js';
+
 const amounts = { una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
 const kaiWeapons = ['Daga', 'Lanza', 'Maza', 'Espada corta', 'Martillo de guerra', 'Espada', 'Hacha', 'Espada', 'Estaca', 'Espadón'];
 const hasWeaponMastery = disciplines => disciplines.some(name => /^dominio en el manejo de armas$/iu.test(name));
@@ -98,7 +100,7 @@ export function startingEquipment(book, guide) {
   });
   if (!options.length || (index === 0 && new Set(options.map(item => item.die)).size !== 10)) return null;
   return { randomItem: index === 0, goldBase: index === 0 ? 0 : 10, included: provisions[index],
-    limit: equipmentLimits[index], optional: index === 3 || index >= 10, options };
+    limit: equipmentLimits[index], optional: index === 3 || index >= 10, options, ...(isCastillo(book) ? { quiverArrows: true } : {}) };
 }
 
 export function startingSheet(equipment, selected, roll = () => Math.floor(Math.random() * 10)) {
@@ -107,9 +109,10 @@ export function startingSheet(equipment, selected, roll = () => Math.floor(Math.
   const baseGold = equipment.goldBase + roll();
   const die = equipment.randomItem ? roll() : null;
   const gear = die == null ? selected : [equipment.options.find(item => item.die === die)];
+  const inventory = [...equipment.included, ...gear.filter(item => !item.gold).map(item => item.label)];
   return { combatSkill, endurance: baseEndurance + gear.reduce((total, item) => total + item.endurance, 0),
     gold: baseGold + gear.reduce((total, item) => total + item.gold, 0),
-    inventory: [...equipment.included, ...gear.filter(item => !item.gold).map(item => item.label)] };
+    inventory: equipment.quiverArrows ? castilloStartingArrows(inventory) : inventory };
 }
 
 export function startingWeapon(book, disciplines, roll = () => Math.floor(Math.random() * 10)) {
