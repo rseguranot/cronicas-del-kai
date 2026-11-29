@@ -45,6 +45,8 @@ const fuegoEncounters = {
   110: { names: ['Guardia de la atalaya'], victories: ['331'], escape: '65' },
   128: { names: ['Marineros zombis'], victories: ['237'], undead: true },
   131: { names: ['Jefe de los ladrones callejeros', 'Ladrón 1', 'Ladrón 2'], victories: ['301'], escape: '121' },
+  146: { names: ['Giaks'], victories: ['345'] },
+  237: { names: ['Helghast'], victories: ['309'], psychicImmune: true, undead: true },
   282: { names: ['Guardia 1', 'Guardia 2'], victories: ['187'] },
   326: { names: ['Drakkar'], victories: ['184'] },
   332: { names: ['Helghast'], victories: ['92'], escape: '183', psychicImmune: true, undead: true, psychicDamage: 2 },

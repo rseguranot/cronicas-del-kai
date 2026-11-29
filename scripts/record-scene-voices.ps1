@@ -93,6 +93,18 @@ if ($Volume -eq 'ls-2') {
     @{ File = '222-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '91%'; Body = 'Mirad esa vasija y los trapos. Los encontré junto a las provisiones, empapados en aceite. <break time="240ms"/> Alguien ha prendido fuego a la bodega para que no lleguemos a Durenor.' }
     @{ File = '222-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '122%'; Body = '¡Barco a la vista! ¡Por la proa, a babor!' }
     @{ File = '294-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'Mirad esta cimitarra. La forjaron en Helgedad. Ningún hombre de Lakuri trabaja así el acero.' }
+    @{ File = '144-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '109%'; Body = 'Usted viene de fuera. <break time="240ms"/> Por favor, dígame de dónde.' }
+    @{ File = '144-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '99%'; Body = '¿No será usted uno de esos gritos negros?' }
+    @{ File = '144-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '104%'; Body = 'Venga conmigo. Conozco un paso por el que no podrán encontrarle.' }
+    @{ File = '144-voz-4'; Voice = 'Andres'; Language = 'es-MX'; Rate = '106%'; Body = 'A la izquierda, por aquí. <break time="170ms"/> El resto del túnel es seguro.' }
+    @{ File = '148-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '106%'; Body = 'Para Durenor, vaya a la puerta oriental. Allí sale una diligencia a la una. <break time="140ms"/> Si se da prisa, aún la alcanza.' }
+    @{ File = '175-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Ya se nos escapa. Mire hacia el horizonte. <break time="250ms"/> El barco al que va no enarbola bandera. Jamás vi un casco de esa forma.' }
+    @{ File = '193-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '87%'; Body = 'Ojalá amaine. <break time="250ms"/> Aunque consigamos atracar con todos los barcos, dudo que mis hombres tengan fuerzas para combatir.' }
+    @{ File = '209-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '99%'; Body = '¡Escuchadme todos! El fuego ha echado a perder las provisiones y el agua. Viramos a Ragadorn. Allí repararemos el barco y volveremos a cargar.' }
+    @{ File = '209-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'Ocho horas hasta Ragadorn, señor. <break time="230ms"/> Mi obligación sigue siendo entregaros sano y salvo.' }
+    @{ File = '216-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '85%'; Body = 'Los Señores de la Oscuridad saben doblegar la voluntad. <break time="330ms"/> ¿Cómo se lucha contra algo que no se ve? Si este embrujo nos sigue hasta tierra, mis hombres apenas podrán alzar un arma.' }
+    @{ File = '284-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Identifíquese. <break time="240ms"/> ¿Qué lo ha traído al Tarnalin?' }
+    @{ File = '284-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '113%'; Body = '¡Cochero! A Hammerdal. ¡Sin demora!' }
     @{ File = '108-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '92%'; Body = 'No fue un accidente... <break time="250ms"/> Vi a alguien...' }
     @{ File = '119-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '78%'; Body = 'Fueron... <break time="250ms"/> piratas.' }
     @{ File = '119-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '93%'; Body = 'Conozco ese modo de atacar. Son los piratas de Lakuri. <break time="270ms"/> Algo valioso debió traerlos tan lejos de sus islas.' }

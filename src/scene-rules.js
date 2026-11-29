@@ -85,9 +85,23 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
   return trialOutcome(rule, next).lostEquipment ? withoutEquipment(next) : next;
 }
 
+const fuegoChanceActions = {
+  151: { action: 'Engañar al guardia', results: { 262: 'El guardia cae en el engaño', 110: 'El guardia te corta el paso' } },
+  152: { action: 'Zarpar hacia Sommerlund', results: { 216: 'La flota zarpa con el viento a favor', 49: 'La flota sufre pérdidas',
+    193: 'Una tormenta sorprende a la flota' } },
+  175: { action: 'Seguir el rastro del barco', results: { 53: 'Kelman decide continuar hacia Port Bax', 209: 'Kelman reúne a la tripulación para cambiar de rumbo' } },
+  197: { action: 'Apartarte del mástil', results: { 78: 'Esquivas el mástil antes de que ceda el casco', 141: 'Una viga te golpea y te arroja al mar',
+    247: 'El mástil cae sobre ti' } }
+};
+
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
   if (isFuego(book)) {
+    const chance = fuegoChanceActions[run.scene];
+    if (chance && scene.choices?.length === Object.keys(chance.results).length &&
+        scene.choices.every(({ to, label }) => Object.hasOwn(chance.results, to) && /entre el \d y el \d|el n[uú]mero es el 0/iu.test(label))) {
+      return { ...scene, rollAction: chance.action, choices: scene.choices.map(choice => ({ ...choice, rollResult: chance.results[choice.to] })) };
+    }
     if (run.scene === '116' && scene.choices?.[0]?.to === '314' &&
         sectionContains(book, '116', /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu)) {
       const rolled = run.tableRoll != null;
@@ -108,6 +122,11 @@ export function sceneForRun(book, run) {
         sectionContains(book, '338', /la sacudida del impacto te arroja hacia atr[aá]s/iu)) {
       return { ...scene, choices: [scene.choices[0], { ...scene.choices[1],
         drop: run.inventory.filter(item => /^lanza m[aá]gica$/iu.test(item.trim())) }] };
+    }
+    if (run.scene === '337' && scene.choices?.some(choice => choice.to === '171' && /pierdes 3 puntos de resistencia/iu.test(choice.label))) {
+      return { ...scene, choices: scene.choices.map(choice => choice.to === '171' ? {
+        ...choice, label: 'Seguir sin comer', endurance: -3
+      } : choice) };
     }
     if (run.scene === '70' && scene.choices?.map(choice => choice.to).join(',') === '219,44' &&
         /medall[oó]n de la estrella de cristal/iu.test(scene.choices[0].label)) {
@@ -305,6 +324,8 @@ export function sceneInjury(book, id) {
     if (id === '29' && sectionContains(book, id, /cara quemada\. pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '78' && sectionContains(book, id, /pierdes 1 punto de resistencia/iu)) return 1;
     if (id === '108' && sectionContains(book, id, /aturdido y pierdes 2 puntos de resistencia/iu)) return 2;
+    if (id === '141' && sectionContains(book, id, /aturdido y pierdes 2 puntos de resistencia/iu)) return 2;
+    if (id === '154' && sectionContains(book, id, /tan pobre en realidad que pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '106' && sectionContains(book, id, /te desplomas en el suelo\. pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '145' && sectionContains(book, id, /sigues encontr[aá]ndote terriblemente mal\. pierdes 5 puntos de resistencia/iu)) return 5;
     if (id === '258' && sectionContains(book, id, /el hedor del barco te sofoca\. pierdes 1 punto de resistencia/iu)) return 1;
@@ -343,7 +364,11 @@ export function applySceneEntry(book, run) {
   if (isFuego(book)) {
     if (run.last?.from === '15' && scene === '244' && sectionContains(book, '15', portBaxPassword)) return { ...run, knowsPortBaxPassword: true };
     if (scene === '10') return collectFind(book, run, 'fuego:10:billete');
+    if (scene === '139') return collectFind(book, run, 'fuego:139:larnuma');
     if (scene === '58' || scene === '329') return collectFind(book, run, `fuego:${scene}:apuesta`);
+    if (scene === '337' && sectionContains(book, scene, /has perdido las armas que ten[ií]as antes/iu)) {
+      return { ...run, inventory: run.inventory.filter(item => !isWeapon(item) || /^(?:lanza m[aá]gica|espada del sol)$/iu.test(item.trim())) };
+    }
     if (scene === '194' && sectionContains(book, scene, /te han robado las coronas de oro, la mochila, las armas/iu)) return withoutEquipment(run);
     if (scene === '69' && sectionContains(book, scene, /a menos que poseas la disciplina de defensa ps[ií]quica, pierdes 2 puntos/iu) &&
         !run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()))) {
@@ -351,7 +376,8 @@ export function applySceneEntry(book, run) {
     }
     if (scene === '72' && sectionContains(book, scene, /a[ñn]ade 1 punto de resistencia/iu) &&
         run.endurance < (run.initialEndurance ?? Number.MAX_SAFE_INTEGER)) return { ...run, endurance: run.endurance + 1 };
-    if (scene === '78' && sectionContains(book, scene, /cota de mallas, desp[oó]jate de ella/iu)) {
+    if ((scene === '78' && sectionContains(book, scene, /cota de mallas, desp[oó]jate de ella/iu)) ||
+        (scene === '141' && sectionContains(book, scene, /cota de malla, debes despojarte de ella/iu))) {
       return { ...run, endurance: Math.max(0, run.endurance - sceneInjury(book, scene)),
         inventory: run.inventory.filter(item => !/^cota de mallas?$/iu.test(item.trim())) };
     }

@@ -34,12 +34,15 @@ export function tableRule(scene) {
       routes[value] = index;
     }
   }
-  return { routes: routes.includes(null) ? null : routes };
+  return routes.includes(null) ? { routes: null } :
+    { routes, ...(scene.rollAction ? { results: choices.map(choice => choice.rollResult) } : {}) };
 }
 
 export function rollTable(book, run, rule, random = Math.random) {
   const value = Math.floor(random() * 10);
   if (!rule.routes) return { ...run, tableRoll: value };
-  const next = advance(book, run, rule.routes[value]);
-  return { ...next, last: { ...next.last, roll: value, automatic: true } };
+  const index = rule.routes[value];
+  const next = advance(book, run, index);
+  if (next === run) return run;
+  return { ...next, last: { ...next.last, label: rule.results?.[index] ?? next.last.label, roll: value, automatic: true } };
 }

@@ -306,6 +306,51 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await page.getByText('Has vencido.', { exact: true }).waitFor();
     await page.locator('.choice').click();
     await scene(237).waitFor();
+    await page.getByText('Helghast · Resistencia 30', { exact: true }).waitFor();
+    for (let round = 1; round <= 4; round++) {
+      if (await page.getByText('Has vencido.', { exact: true }).isVisible()) break;
+      await button('Tirar para el próximo asalto').click();
+      await page.getByRole('status').filter({ hasText: new RegExp(`Asalto ${round} ·`, 'u') }).waitFor();
+    }
+    await page.getByText('Has vencido.', { exact: true }).waitFor();
+    await page.locator('.choice').click();
+    await scene(309).waitFor();
+
+    for (const [sample, target, feedback] of [[.11, 78, /esquivas el m[aá]stil/iu], [.55, 141, /una viga te golpea/iu], [0, 247, /cae sobre ti/iu]]) {
+      await resume(197, { endurance: 20, inventory: ['Cota de Malla', 'Espada corta', 'Sello de Hammerdal'] });
+      await page.evaluate(value => { Math.random = () => value; }, sample);
+      await button('Apartarte del mástil').click();
+      await scene(target).waitFor();
+      await page.locator('.route-result').filter({ hasText: feedback }).waitFor();
+      if (target !== 141) continue;
+      await button('Ficha').click();
+      assert.equal(await stamina.inputValue(), '18');
+      assert.doesNotMatch(await inventory.inputValue(), /cota de malla/iu);
+      await button('Cerrar').click();
+      await choice(/remar hacia la costa/iu).click();
+      await scene(337).waitFor();
+      await button('Ficha').click();
+      assert.equal(await inventory.inputValue(), 'Sello de Hammerdal');
+      await button('Cerrar').click();
+    }
+
+    await resume(151, { gold: 47, inventory: [], backpackLost: true });
+    await page.evaluate(() => { Math.random = () => .2; });
+    await button('Engañar al guardia').click();
+    await scene(262).waitFor();
+    await button('Recoger 3 coronas').click();
+    assert.equal(await button('Guardar la ración').count(), 0);
+    assert.equal(await button('Guardar el frasco naranja').count(), 0);
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '50');
+    await button('Cerrar').click();
+
+    await resume(144, { backpackLost: false });
+    await page.getByText('Gashgiss', { exact: true }).waitFor();
+    await skipChat(4);
+    assert.equal(await page.locator('.chat-message').count(), 4);
+    await page.locator('.choice').click();
+    await scene(349).waitFor();
 
     await resume(101);
     assert.equal(await page.locator('.choice').count(), 0);

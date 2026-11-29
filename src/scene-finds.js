@@ -158,6 +158,10 @@ const fuegoFinds = {
       { id: 'fuego:124:espada', label: 'Recoger la espada corta', item: 'Espada corta', weapon: true },
       { id: 'fuego:124:daga', label: 'Recoger la daga', item: 'Daga', weapon: true }]
   },
+  139: {
+    matches: /guardas en la mochila suficientes para 2 comidas/iu,
+    items: [{ id: 'fuego:139:larnuma', meals: 2, automatic: true }]
+  },
   196: {
     matches: /toma la espada del sol, lobo solitario/iu,
     items: [{ id: 'fuego:196:sommerswerd', item: 'Sommerswerd', special: true, automatic: true }]
@@ -176,9 +180,24 @@ const fuegoFinds = {
     matches: /uno de los pescadores te ofrece una magn[ií]fica espada/iu,
     items: [{ id: 'fuego:260:espada', label: 'Aceptar la espada de los pescadores', item: 'Espada', weapon: true }]
   },
+  262: {
+    matches: /poci[oó]n de naranjada/iu,
+    items: [{ id: 'fuego:262:espada', label: 'Recoger la espada', item: 'Espada', weapon: true },
+      { id: 'fuego:262:maza', label: 'Recoger la maza', item: 'Maza', weapon: true },
+      { id: 'fuego:262:estaca', label: 'Recoger la estaca', item: 'Estaca', weapon: true },
+      { id: 'fuego:262:comida', label: 'Guardar la ración', meals: 1 },
+      { id: 'fuego:262:coronas', gold: 6, goldLimit: 50 },
+      { id: 'fuego:262:frasco', label: 'Guardar el frasco naranja', item: 'Frasco de líquido naranja' }]
+  },
   269: {
     matches: /retiras la lanza m[aá]gica/iu,
     items: [{ id: 'fuego:269:lanza', item: 'Lanza Mágica', special: true, automatic: true }]
+  },
+  301: {
+    matches: /3 coronas de oro, 3 dagas y una espada corta/iu,
+    items: [{ id: 'fuego:301:coronas', gold: 3, goldLimit: 50 },
+      { id: 'fuego:301:daga', label: 'Recoger una daga', item: 'Daga', weapon: true },
+      { id: 'fuego:301:espada', label: 'Recoger la espada corta', item: 'Espada corta', weapon: true }]
   },
   327: {
     matches: /con estos papeles conseguir[aá] un salvoconducto rojo/iu,

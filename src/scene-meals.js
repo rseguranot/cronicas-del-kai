@@ -11,6 +11,8 @@ const stops = {
 const fuegoStops = {
   32: /debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu,
   37: /durante el viaje debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu,
+  148: /durante el viaje debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu,
+  284: /durante el viaje por el tarnalin debes tomar una comida o perder 3 puntos de resistencia/iu,
   346: /debes tomar aqu[ií] una comida que te cuesta 1 corona/iu
 };
 

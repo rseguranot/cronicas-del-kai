@@ -551,7 +551,36 @@ const fuegoBranches = {
   294: 'El viajero cubre al marinero herido mientras espera Kelman',
   320: 'El viajero descubre un pergamino extraño dentro de la mochila',
   331: 'Una espada, una daga y tres coronas quedan junto a la atalaya',
-  349: 'Guardias de Durenor vigilan una barricada de carromatos'
+  349: 'Guardias de Durenor vigilan una barricada de carromatos',
+  137: 'Las calles del Caballero Negro y del Ancla se separan entre las casas de Ragadorn',
+  138: 'Dos senderos bajan de la colina hacia el bosque de Durenor',
+  139: 'El viajero examina los frutos del larnuma',
+  141: 'El viajero se aferra a los restos del Cetro Verde en el oleaje',
+  143: 'El muelle dobla hacia las tiendas cerradas del puerto',
+  144: 'Gashgiss llama a sus compañeros desde la plataforma',
+  146: 'Los Zlans descienden sobre el Cetro Verde entre bandadas de Kraans',
+  147: 'El sendero termina junto al Rymerift y el puente se ve aguas arriba',
+  148: 'La diligencia avanza hacia Ragadorn con el viajero en el techo',
+  149: 'El soldado de Durenor aguarda la respuesta del viajero',
+  150: 'El camino de la aldea sube desde un puente de madera hacia la colina',
+  151: 'El viajero intenta distraer al guardia con noticias de una pelea',
+  152: 'Lord Axim y el viajero entran en Port Bax al amanecer',
+  153: 'Los jugadores se reúnen junto a la escalera de la taberna',
+  154: 'Una vela alumbra la cena en un camarote estrecho',
+  155: 'Un puente de piedra cruza el Rymerift crecido',
+  175: 'Kelman señala la lancha que huye hacia un barco sin bandera',
+  193: 'La tormenta sacude la nave capitana y sus soldados se agarran a la borda',
+  197: 'El mástil del Cetro Verde se parte mientras Kelman señala la escalerilla',
+  209: 'Kelman reúne a la tripulación para anunciar el cambio de rumbo',
+  216: 'Lord Axim observa a los soldados abatidos en la nave capitana',
+  237: 'Los soldados de Durenor se preparan para abordar el navío enemigo',
+  247: 'El mástil se estrella contra la cubierta ante la tripulación',
+  262: 'El viajero examina las armas y provisiones de la atalaya vacía',
+  284: 'Un caballero alza la visera mientras sus soldados rodean al viajero',
+  301: 'Tres coronas, dagas y una espada corta esperan entre las sombras',
+  304: 'Una capa y un farol quedan en el camino bajo la sombra de un Helghast',
+  315: 'El viajero registra el escritorio de las cartas náuticas',
+  337: 'El viajero alcanza las dunas tras nadar a tierra'
 };
 const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 37: 'Viajera de Ragadorn',
   47: 'Guardia del puente', 49: 'Lord Axim', 50: 'Sacerdote', 53: 'Capitán Kelman', 55: 'Armero', 56: 'Mesonero', 57: 'Guardia del puente',
@@ -561,20 +590,26 @@ const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26
   80: 'Caballero de la torre', 81: 'Vigía', 99: 'Vigía', 100: 'Lord Axim', 108: 'Cochero', 120: 'Lord Axim',
   101: 'Tú', 115: 'Caballero de la torre', 117: 'Cochero', 163: 'Capitán Kelman', 236: 'Capitán Kelman', 326: 'Capitán Kelman',
   123: 'Lord Axim', 126: 'Oficial naval', 130: 'Sacerdote', 131: 'Jefe de los ladrones', 135: 'Caballero de la torre',
-  184: 'Capitán Kelman', 222: 'Capitán Kelman', 294: 'Capitán Kelman', 311: 'Rhygar', 314: 'Posadero',
+  144: 'Gashgiss', 148: 'Cochero de Ragadorn', 175: 'Capitán Kelman', 184: 'Capitán Kelman',
+  193: 'Lord Axim', 209: 'Capitán Kelman', 216: 'Lord Axim', 222: 'Capitán Kelman', 284: 'Lord Axim',
+  294: 'Capitán Kelman', 311: 'Rhygar', 314: 'Posadero',
   327: 'Muchacho del puerto', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
 const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 73: 2, 74: 2, 75: 2, 99: 2, 100: 3,
-  101: 2, 119: 2, 120: 2, 130: 2, 160: 2, 163: 2, 167: 3, 168: 5, 222: 2, 314: 5, 327: 2 };
+  101: 2, 119: 2, 120: 2, 130: 2, 144: 4, 160: 2, 163: 2, 167: 3, 168: 5, 209: 2, 222: 2, 284: 2, 314: 5, 327: 2 };
 const fuegoPortraits = { 53: 12, 56: 342, 57: 47, 58: 12, 68: 47, 69: 311, 74: 119, 79: 49, 80: 15, 108: 136, 140: 47,
   81: 22, 99: 22, 100: 49, 115: 15, 117: 136, 120: 49, 123: 49, 126: 62, 130: 168, 135: 15,
-  156: 136, 163: 12, 167: 12, 184: 12, 195: 136, 222: 12, 236: 12, 243: 12, 273: 160, 294: 12, 326: 12, 329: 12 };
+  148: 136, 156: 136, 163: 12, 167: 12, 175: 12, 184: 12, 193: 49, 195: 136, 209: 12, 216: 49,
+  222: 12, 236: 12, 243: 12,
+  273: 160, 284: 49, 294: 12, 326: 12, 329: 12 };
 const fuegoPlayerLine = { 58: 2, 101: 0, 167: 1 };
 const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 74: [null, ['Capitán Kelman', 12]], 99: [null, ['Capitán Kelman', 12]],
   100: [null, ['Tripulación', 29], ['Tripulación', 29]], 101: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
   168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']],
   222: [null, ['Vigía', 22]], 314: [null, ['Dorier', '168-dorier'], ['Dorier', '168-dorier'], ['Capitán Kelman', 12]] };
 const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36', '40', '46', '53', '60', '62', '64', '136', '145', '160',
-  '68', '75', '77', '81', '83', '84', '93', '96', '99', '103', '112', '113', '114', '122', '127', '142', '163', '178', '210', '219', '228', '240', '264', '275', '294', '330', '342', '346']);
+  '68', '75', '77', '81', '83', '84', '93', '96', '99', '103', '112', '113', '114', '122', '127',
+  '137', '138', '139', '142', '147', '149', '151', '155', '163', '178', '210', '216', '219', '228', '240',
+  '264', '275', '294', '304', '330', '342', '346']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',

@@ -388,6 +388,7 @@ function chance(rule) {
   const trial = sceneTrial(active.book, run.scene);
   if (trial) return rollSceneTrial(trial);
   const next = rollTable(active.book, run, rule);
+  if (next === run) return;
   return applyTurn(next, { dice: { value: next.tableRoll ?? next.last.roll, sides: 10 } });
 }
 
@@ -668,7 +669,7 @@ function renderReader(focus = false) {
   const rule = book.mode === 'manual' && !trial && !scripted ? tableRule(scene) : null;
   const roll = scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
     trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
-    rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
+    rule ? button(rule.routes ? scene.rollAction ?? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
   const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => {
     if (!choice.available || table === undefined || scripted) return false;
     if (puzzleSpec?.hideMiss && scene.choices[choice.index].to === puzzleSpec.miss) return false;
