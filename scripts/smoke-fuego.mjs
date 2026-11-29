@@ -122,6 +122,47 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await choice(/responder con el santo/iu).click();
     await scene(111).waitFor();
 
+    await resume(55, { gold: 11, inventory: ['Hacha'] });
+    await skipChat(1);
+    await choice(/puerta delantera/iu).waitFor();
+    assert.equal(await button('Comprar el espadón · 12 coronas').count(), 0);
+    await resume(55, { gold: 12 });
+    await skipChat(1);
+    await button('Comprar el espadón · 12 coronas').click();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '0');
+    assert.match(await inventory.inputValue(), /Espadón/iu);
+    await button('Cerrar').click();
+
+    await resume(57, { gold: 14 });
+    await skipChat(1);
+    await page.evaluate(() => { Math.random = () => 0; });
+    await button('Tirar por las coronas perdidas').click();
+    await choice(/enfrentarte/iu).waitFor();
+    await page.reload();
+    await button('Continuar').click();
+    await scene(57).waitFor();
+    assert.equal(await button('Tirar por las coronas perdidas').count(), 0);
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '4');
+    await button('Cerrar').click();
+
+    await resume(62, { inventory: [] });
+    await skipChat(1);
+    await choice(/volver al vestíbulo/iu).waitFor();
+    assert.equal(await page.locator('.choice').count(), 1);
+    await resume(327, { gold: 3 });
+    await skipChat(2);
+    await button('Conseguir los documentos de acceso · 3 coronas').click();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '0');
+    assert.match(await inventory.inputValue(), /Documentos de acceso/iu);
+    await button('Cerrar').click();
+    await resume(62);
+    await skipChat(1);
+    await choice(/mostrar los documentos/iu).click();
+    await scene(126).waitFor();
+
     await resume(45);
     await page.evaluate(() => { Math.random = () => .79; });
     await button('Tirar y continuar').click();

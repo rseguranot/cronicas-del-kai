@@ -121,6 +121,10 @@ const fuegoFinds = {
     matches: /te da una poderosa poci[oó]n de laumspur/iu,
     items: [{ id: 'fuego:40:laumspur', item: 'Poción de Laumspur', automatic: true }]
   },
+  55: {
+    matches: /es suya por s[oó]lo 12 coronas de oro/iu,
+    items: [{ id: 'fuego:55:espadon', label: 'Comprar el espadón · 12 coronas', item: 'Espadón', weapon: true, gold: -12 }]
+  },
   58: {
     matches: /dominio que tiene del samor y le das 10 coronas de oro/iu,
     items: [{ id: 'fuego:58:apuesta', gold: -10, automatic: true }]
@@ -134,6 +138,11 @@ const fuegoFinds = {
     items: [{ id: 'fuego:231:coronas', label: 'Recoger 5 coronas', gold: 5 },
       { id: 'fuego:231:daga', label: 'Recoger la daga', item: 'Daga', weapon: true },
       { id: 'fuego:231:sello', label: 'Recuperar el Sello de Hammerdal', item: 'Sello de Hammerdal', special: true }]
+  },
+  327: {
+    matches: /con estos papeles conseguir[aá] un salvoconducto rojo/iu,
+    items: [{ id: 'fuego:327:documentos', label: 'Conseguir los documentos de acceso', item: 'Documentos de acceso',
+      special: true, gold: -6, reducedPrice: true }]
   },
   329: {
     matches: /te entrega una bolsita con 10 coronas de oro/iu,
@@ -172,6 +181,7 @@ function eligibleFinds(book, run) {
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
   return [...scene.items, ...trades].filter(find => !run.collectedFinds?.includes(find.id) &&
+    (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
     (!find.afterRoll || run.tableRoll != null) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (!find.backpack || run.backpackLost) &&
@@ -180,7 +190,11 @@ function eligibleFinds(book, run) {
 }
 
 export function availableFinds(book, run) {
-  return eligibleFinds(book, run).filter(find => !find.automatic);
+  return eligibleFinds(book, run).filter(find => !find.automatic).map(find => {
+    if (!find.reducedPrice) return find;
+    const price = Math.min(run.gold, -find.gold);
+    return { ...find, label: price ? `${find.label} · ${price} ${price === 1 ? 'corona' : 'coronas'}` : `${find.label} gratis` };
+  });
 }
 
 export function collectFind(book, run, id) {

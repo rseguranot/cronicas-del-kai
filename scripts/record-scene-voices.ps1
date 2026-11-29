@@ -53,6 +53,12 @@ if ($Volume -eq 'ls-2') {
     @{ File = '37-voz-2'; Voice = 'Lupe'; Language = 'es-US'; Rate = '91%'; Body = 'Desde que murió Killean, su hijo Lachlan manda allí como un pirata. Sus mercenarios nos cobran hasta por respirar. <break time="290ms"/> Cuando lleguéis, buscad la próxima diligencia.' }
     @{ File = '47-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '118%'; Body = '¡Deteneos! Antes de dar un paso más, decid la contraseña.' }
     @{ File = '49-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'No hemos visto al enemigo, y ya hemos perdido dos barcos. Hay enfermos y heridos en cada cubierta. <break time="270ms"/> Si la suerte no cambia, llegaremos a Holmgard sin fuerzas para romper el cerco.' }
+    @{ File = '50-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '90%'; Body = 'Ya está pagado. Quizás algún día tengáis ocasión de hacer lo mismo por mí.' }
+    @{ File = '53-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'Escuchad, hombres. El fuego se llevó gran parte de las provisiones. <break time="280ms"/> Habrá una ración al día y guardia junto al agua. Con buen viento estaremos en Port Bax en dos días. A bordo, todos debemos respetar el reparto.' }
+    @{ File = '55-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '101%'; Body = 'Mirad cómo toma el filo este acero. Forjado en Durenor. Por doce coronas podéis llevaros la espada.' }
+    @{ File = '56-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'La llave del cuatro. Subid la escalera del fondo y tomad la segunda puerta a la izquierda. Dejadla libre una hora después del alba.' }
+    @{ File = '57-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '105%'; Body = 'Guardad vuestras monedas... si podéis. <break time="150ms"/> Un soldado de Durenor no vende su puesto.' }
+    @{ File = '62-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '89%'; Body = 'A estas horas, un salvoconducto rojo se concede por un asunto urgente. Mostradme vuestra documentación y la autorización de la comandancia.' }
     @{ File = '119-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '78%'; Body = 'Fueron... <break time="250ms"/> piratas.' }
     @{ File = '119-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '93%'; Body = 'Conozco ese modo de atacar. Son los piratas de Lakuri. <break time="270ms"/> Algo valioso debió traerlos tan lejos de sus islas.' }
     @{ File = '311-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '95%'; Body = 'Retiraos conmigo, caballero. <break time="180ms"/> Contra esos seres una espada corriente apenas sirve. Quedaos entre los helechos.' }
@@ -65,11 +71,14 @@ if ($Volume -eq 'ls-2') {
     @{ File = '58-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '95%'; Body = 'Si mañana os queda ánimo, podemos probar otra partida. Os daré ocasión de recuperar la apuesta.' }
     @{ File = '58-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '92%'; Body = 'Puede ser, capitán.' }
     @{ File = '136-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '101%'; Body = 'Si vais a Port Bax, son veinte coronas por el asiento. El carruaje sale de esta misma puerta.' }
+    @{ File = '140-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '93%'; Body = 'Ya habéis cruzado. Debo volver al puente antes de que llegue la guerra a esta frontera. <break time="220ms"/> Que os vaya bien, caballero del Kai.' }
     @{ File = '156-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '116%'; Body = 'Pues tendremos que dejaros aquí, forastero. El resto del viaje os toca hacerlo a pie.' }
     @{ File = '167-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '98%'; Body = 'Confieso que no esperaba esa maniobra. Aun así, creo que puedo cerraros el paso con esta pieza.' }
     @{ File = '167-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '101%'; Body = 'Entonces quedamos en empate.' }
     @{ File = '167-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = '¡Habéis encontrado una salida que yo no veía! Cada vez aprendo algo distinto de un caballero del Kai.' }
     @{ File = '195-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '110%'; Body = '¡Preparad las monedas! El paso del puente cuesta una corona por persona.' }
+    @{ File = '205-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '98%'; Body = 'Si os falta para la habitación, remediaos en el establo de al lado. Allí podéis acostaros.' }
+    @{ File = '243-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Gracias por luchar a nuestro lado. Hoy todos los que seguimos en pie os debemos algo.' }
     @{ File = '329-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Habéis ganado limpiamente. La bolsa es vuestra. <break time="230ms"/> Pocas veces me dejan sin respuesta ante este tablero.' }
     @{ File = '160-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '100%'; Body = 'Perdonadme. <break time="170ms"/> No era mi intención alarmaros.' }
     @{ File = '160-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '94%'; Body = 'Kelman me ha mandado a buscar al caballero del Kai para llevarlo al Cetro Verde. Antes de acompañaros al barco, debo saber si sois ese caballero.' }

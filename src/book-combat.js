@@ -37,6 +37,7 @@ const fuegoEncounters = {
   17: { names: ['Helghast'], victories: ['166'], psychicImmune: true, undead: true },
   30: { names: ['Marineros zombis'], victories: ['258'], psychicImmune: true, undead: true },
   34: { names: ['Giaks'], victories: ['345'] },
+  60: { names: ['Halvorc'], victories: ['76'], freeRounds: 2 },
   345: { names: ['Drakkar'], victories: ['243'] }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
@@ -109,7 +110,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
   if (!result) return run;
   const [enemyLoss, kaiLoss] = result;
-  const received = Math.min(run.endurance, kaiLoss ?? run.endurance);
+  const received = status.round < (encounter.freeRounds ?? 0) ? 0 : Math.min(run.endurance, kaiLoss ?? run.endurance);
   const dealt = escape ? 0 : Math.min(status.enemyEndurance, (enemyLoss ?? status.enemyEndurance) * (sunSword && encounter.undead ? 2 : 1));
   const remaining = status.enemyEndurance - dealt;
   const current = status.current + Number(remaining === 0);

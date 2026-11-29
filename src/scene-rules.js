@@ -86,6 +86,19 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
   if (isFuego(book)) {
+    if (run.scene === '62' && scene.choices?.map(choice => choice.to).join(',') === '126,263,318' &&
+        sectionContains(book, '62', /solicitar un salvoconducto rojo/iu)) {
+      const papers = run.inventory.includes('Documentos de acceso');
+      const seal = run.inventory.includes('Sello de Hammerdal');
+      return { ...scene, choices: [papers && { to: '126', label: 'Mostrar los documentos de acceso' },
+        seal && { to: '263', label: 'Mostrar el Sello de Hammerdal' },
+        !papers && !seal && { to: '318', label: 'Volver al vestíbulo' }].filter(Boolean) };
+    }
+    if (run.scene === '57' && scene.choices?.[0]?.to === '282' &&
+        sectionContains(book, '57', /determinar cu[aá]nto dinero has perdido \(0\s*=\s*10 coronas/iu)) {
+      return { ...scene, text: scene.text.map(text => text.replace(/\s*Elige al azar un n[uú]mero.*$/iu, '')),
+        choices: run.tableRoll == null ? [] : [{ to: '282', label: 'Enfrentarte a los guardias' }] };
+    }
     if (run.scene === '47' && scene.choices?.map(choice => choice.to).join(',') === '111,307' &&
         sectionContains(book, '47', /santo y seña, extranjero/iu)) {
       return { ...scene, text: scene.text.map(text => text.replace(/(santo y seña, extranjero!)3$/iu, '$1')),

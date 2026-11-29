@@ -406,10 +406,32 @@ const fuegoBranches = {
   47: 'Un guardia levanta la lanza a la entrada del puente',
   48: 'La jarra se eleva por encima de la barra',
   49: 'Lord Axim observa la flota bajo la luna del amanecer',
+  50: 'El sacerdote deposita otra moneda en la bandeja del pontazgo',
+  52: 'Los ojos del Helghast aparecen en lo alto de la escalera',
+  53: 'El capitán reúne a la tripulación para ordenar el racionamiento',
+  54: 'Las siluetas de los aldeanos se cierran en torno al umbral',
+  55: 'Saltan chispas de la muela al afilar el espadón',
+  56: 'El mesonero deja la llave sobre el mostrador',
+  57: 'Las monedas caen entre los tablones del puente',
+  59: 'El caballo se lanza hacia el jinete encapuchado',
+  60: 'Halvorc se echa atrás, sorprendido, dentro de la diligencia',
+  61: 'Una patrulla cruza la calle entre cortinas de lluvia',
+  62: 'Un oficial naval espera al otro lado de su libro de registro',
+  63: 'Una serpiente del desierto asoma bajo el borde de la capa',
+  64: 'Una diligencia abandonada interrumpe el camino por el túnel',
+  65: 'El viajero entra en la cuadra antes de que lo alcancen los guardias',
   111: 'El viajero se aleja del puente mientras los guardias hablan en voz baja',
   119: 'La tripulación iza a un náufrago aferrado a la escotilla rota',
+  140: 'Los guardias bajan las lanzas ante el anillo con el sello real',
+  145: 'El viajero busca hierbas secas para combatir el veneno',
   156: 'El cochero cierra la puerta y solo queda el establo para pasar la noche',
   159: 'El viajero se desploma al pie de un abeto',
+  178: 'La bandeja queda junto a la puerta y dos ratas yacen a su lado',
+  194: 'El viajero despierta en el agua debajo del embarcadero',
+  205: 'El posadero señala la cuadra junto a la posada',
+  210: 'El viajero reúne sus fuerzas para intentar curarse',
+  231: 'El Sello de Hammerdal reaparece junto a una daga y unas coronas',
+  243: 'El capitán estrecha la mano del viajero tras el combate',
   307: 'Los guardias cierran el paso en el puente del Rymerift',
   311: 'Lobo Solitario y Rhygar se ocultan entre los helechos',
   314: 'El posadero entrega la llave de la habitación',
@@ -433,16 +455,18 @@ const fuegoBranches = {
   350: 'Un haz dorado atraviesa la llanura desde la atalaya de Holmgard'
 };
 const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 37: 'Viajera de Ragadorn',
-  47: 'Guardia del puente', 49: 'Lord Axim', 58: 'Capitán Kelman', 119: 'Náufrago', 136: 'Cochero de Ragadorn', 156: 'Cochero de Ragadorn',
-  160: 'Ronan', 167: 'Capitán Kelman', 168: 'Sacerdote', 195: 'Cochero de Ragadorn', 273: 'Ronan', 329: 'Capitán Kelman',
+  47: 'Guardia del puente', 49: 'Lord Axim', 50: 'Sacerdote', 53: 'Capitán Kelman', 55: 'Armero', 56: 'Mesonero', 57: 'Guardia del puente',
+  58: 'Capitán Kelman', 62: 'Oficial naval', 119: 'Náufrago', 136: 'Cochero de Ragadorn', 140: 'Guardia del puente', 156: 'Cochero de Ragadorn',
+  160: 'Ronan', 167: 'Capitán Kelman', 168: 'Sacerdote', 195: 'Cochero de Ragadorn', 205: 'Posadero', 243: 'Capitán Kelman', 273: 'Ronan', 329: 'Capitán Kelman',
   311: 'Rhygar', 314: 'Posadero', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
 const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 119: 2, 160: 2, 167: 3, 168: 5, 314: 5 };
-const fuegoPortraits = { 58: 12, 156: 136, 167: 12, 195: 136, 273: 160, 329: 12 };
+const fuegoPortraits = { 53: 12, 56: 342, 57: 47, 58: 12, 140: 47, 156: 136, 167: 12, 195: 136, 243: 12, 273: 160, 329: 12 };
 const fuegoPlayerLine = { 58: 2, 167: 1 };
 const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
   168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']],
   314: [null, ['Dorier', '168-dorier'], ['Dorier', '168-dorier'], ['Capitán Kelman', 12]] };
-const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36', '40', '46', '136', '160', '342', '346']);
+const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36', '40', '46', '53', '60', '62', '64', '136', '145', '160',
+  '178', '210', '342', '346']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
