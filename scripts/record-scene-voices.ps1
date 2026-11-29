@@ -229,6 +229,12 @@ if ($Volume -eq 'ls-3') {
     @{ File = '128-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '91%'; Body = '¡Un señor del Kai! Soy Tyan, comerciante de Ragadorn. Me prendieron en Ljuk y ahora me quieren llevar ante su brujo, Vonotar. <break time="330ms"/> Si me ayudáis a salir de este círculo, os ayudaré en lo que pueda.' }
     @{ File = '141-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '84%'; Body = 'Killean. <break time="310ms"/> El señor de Ragadorn es Killean.' }
     @{ File = '146-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '135%'; Body = '¡Al hielo, ahora! ¡Salta!' }
+    @{ File = '151-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '121%'; Body = '¡Muévete, rápido! Los Kalkoths nunca van solos.' }
+    @{ File = '157-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '89%'; Body = 'Reconozco las etiquetas. Estas hierbas vienen de Ljuk.' }
+    @{ File = '157-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '82%'; Body = 'Come un poco de esta mezcla. Te devolverá las fuerzas.' }
+    @{ File = '159-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '80%'; Body = 'Se llama Ragad.' }
+    @{ File = '170-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '83%'; Body = 'Os agradezco que me hayáis sacado. Si salimos de aquí, pagaré mi deuda. <break time="260ms"/> Id delante, por favor. La ceguera de la nieve todavía me hace doler los ojos.' }
+    @{ File = '173-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = '¿Quién entra en mi salón sin permiso? ¡Mostraos!' }
   )
 }
 

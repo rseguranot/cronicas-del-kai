@@ -887,3 +887,6 @@ if (volume === 'ls-3' && selected(88)) {
 if (volume === 'ls-3' && selected(94)) {
   await wav('94-fatal-effect', 2.2, foley({ id: 9409, effect: 'river-escape' }), .05);
 }
+if (volume === 'ls-3' && selected(170)) {
+  await wav('170-reveal-effect', 2.2, foley({ id: 17001, effect: 'marsh-hiss' }), .05);
+}

@@ -297,11 +297,11 @@ const kalteFinds = {
     items: [{ id: 'kalte:38:mochila', label: 'Recoger la mochila', backpack: true },
       { id: 'kalte:38:cuerda', label: 'Guardar la Cuerda', item: 'Cuerda', unique: true, slots: 2 }]
   },
-    102: {
-      matches: /una efigie de piedra que representa a un extra[ñn]o ser dotado de tent[aá]culos/iu,
-      items: [{ id: 'kalte:102:efigie', label: 'Guardar la Efigie de Piedra', item: 'Efigie de Piedra', special: true }]
-    },
-    119: {
+  102: {
+    matches: /una efigie de piedra que representa a un extra[ñn]o ser dotado de tent[aá]culos/iu,
+    items: [{ id: 'kalte:102:efigie', label: 'Guardar la Efigie de Piedra', item: 'Efigie de Piedra', special: true }]
+  },
+  119: {
     matches: /llevar en [eé]sta un m[aá]ximo de 8 objetos/iu,
     items: [
       ...Array.from({ length: 5 }, (_, index) => {
@@ -314,10 +314,20 @@ const kalteFinds = {
       { id: 'kalte:119:cuerda', label: 'Guardar la Cuerda · 2 espacios', item: 'Cuerda', slots: 2, unique: true }
     ]
   },
+  156: {
+    matches: /reconoces el olor del arbusto de la horca/iu,
+    items: [{ id: 'kalte:156:pocion', label: 'Guardar la Poción Verde de Arbusto de la Horca',
+      item: 'Poción Verde de Arbusto de la Horca', slots: 1, unique: true }]
+  },
   177: {
     matches: /si deseas quedarte con esta poci[oó]n concentrada de hierbas de las tumbas/iu,
     items: [{ id: 'kalte:177:pocion', label: 'Guardar la Poción Concentrada de Hierbas de las Tumbas',
       item: 'Poción Concentrada de Hierbas de las Tumbas', slots: 1, unique: true }]
+  },
+  311: {
+    matches: /se trata de un brebaje de alether/iu,
+    items: [{ id: 'kalte:311:alether', label: 'Guardar la Poción de Alether',
+      item: 'Poción de Alether', slots: 1, unique: true }]
   },
   334: {
     matches: /un compartimento secreto que guarda una centelleante piedra/iu,
@@ -328,7 +338,7 @@ const kalteFinds = {
 function kalteBackpackSlots(inventory) {
   return inventory.reduce((slots, item) => {
     const name = item.trim();
-    if (isWeapon(name) || /^(?:sommerswerd|mapa(?: de kalte)?|disco azul de piedra|tri[aá]ngulo azul de piedra|llave de plata|brazalete de oro|piedra centelleante|esfera de fuego(?: de kalte)?|cota de mallas?|casco|yelmo de plata|mochila)$/iu.test(name)) return slots;
+    if (isWeapon(name) || /^(?:sommerswerd|mapa(?: de kalte)?|disco azul de piedra|tri[aá]ngulo azul de piedra|llave de plata|brazalete de oro|piedra centelleante|efigie de piedra|esfinge|esfera de fuego(?: de kalte)?|cota de mallas?|casco|yelmo de plata|mochila)$/iu.test(name)) return slots;
     const size = /^tienda de campa[ñn]a$/iu.test(name) ? 3 : /^(?:cuerda|mantas? de piel)$/iu.test(name) ? 2 : mealCount(name) || 1;
     return slots + size;
   }, 0);

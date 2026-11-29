@@ -9,7 +9,7 @@ import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { availableFinds, collectFind, drinkHealingPotion } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
-import { combatDestination, combatEncounter, combatStatus, resolveBookCombat, torchLit } from '../src/book-combat.js';
+import { combatDestination, combatEncounter, combatStatus, drinkCombatAlether, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll } from '../src/scene-chance.js';
@@ -494,6 +494,42 @@ test('el tránsito por Ragadorn queda registrado al entrar en la ciudad', () => 
   assert.equal(city.visitedRagadorn, true);
   assert.ok(validRun(book, city));
   assert.equal(advance(book, start, 1).visitedRagadorn, undefined);
+});
+
+test('Kalte elige los tres desenlaces del explorador al terminar su único asalto', () => {
+  const book = { id: 'ls-3', mode: 'manual', start: '158', scenes: {
+    158: { text: ['Explorador Bárbaro: DESTREZA EN EL COMBATE 20 RESISTENCIA 28'],
+      choices: ['165', '271', '337'].map(to => ({ to, label: 'Continuar' })) }
+  } };
+  const run = { ...newRun(book), combatSkill: 20, inventory: ['Poción de Alether'] };
+  const encounter = combatEncounter(book, run);
+  const prepared = drinkCombatAlether(book, run, encounter);
+  assert.deepEqual(prepared.inventory, []);
+  assert.equal(drinkCombatAlether(book, prepared, encounter), prepared);
+  for (const [dealt, received, target] of [[1, 2, '165'], [2, 1, '271'], [2, 2, '337']]) {
+    const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [dealt, received]));
+    const round = resolveBookCombat(prepared, encounter, table, { random: () => .1 });
+    assert.equal(round.bookCombat.last.difference, 4);
+    assert.equal(combatDestination(round, encounter), target);
+  }
+});
+
+test('Kalte distingue vencer a tiempo de vencer después de que Loi-Kymar sucumba', () => {
+  const book = { id: 'ls-3', mode: 'manual', start: '164', scenes: {
+    164: { text: ['Akraa’Neonor: DESTREZA EN EL COMBATE 23 RESISTENCIA 50'],
+      choices: ['272', '324'].map(to => ({ to, label: 'Continuar' })) }
+  } };
+  const run = { ...newRun(book), combatSkill: 16, inventory: ['Sommerswerd'] };
+  const encounter = combatEncounter(book, run);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [5, 1]));
+  let round = run;
+  for (let n = 1; n <= 5; n++) {
+    round = resolveBookCombat(round, encounter, table, { random: () => .1 });
+    assert.equal(round.bookCombat.last.dealt, 10);
+    assert.equal(combatDestination(round, encounter), n === 5 ? '272' : null);
+  }
+  const late = { ...round, bookCombat: { ...round.bookCombat, round: 6 } };
+  assert.equal(combatDestination(late, encounter), '324');
 });
 
 test('la recompensa se entrega una vez y la caída quita solo las armas', () => {

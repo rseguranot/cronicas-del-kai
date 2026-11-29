@@ -81,7 +81,12 @@ const kalteEncounters = {
   123: { names: ['Kalkoth'], victories: ['174'], damageDestination: '66' },
   137: { names: ['Bárbaro de los Hielos + Lobo Maligno'], victories: ['28'], psychicBonus: 1 },
   138: { names: ['Kalkoth 1', 'Kalkoth 2'], victories: ['25'], escape: '277', damageDestination: '66' },
-  147: { names: ['Kalkoth'], victories: ['84'], damageDestination: '66' }
+  147: { names: ['Kalkoth'], victories: ['84'], damageDestination: '66' },
+  158: { names: ['Explorador Bárbaro'], victories: ['165', '271', '337'], compareFirstRound: ['165', '271', '337'] },
+  161: { names: ['Bárbaro de los Hielos'], victories: ['210'], psychicImmune: true },
+  164: { names: ['Akraa’Neonor'], victories: ['272', '324'], undead: true, victoryDeadline: 5 },
+  200: { names: ['Akraa’Neonor'], victories: ['272', '324'], undead: true, victoryDeadline: 7 },
+  304: { names: ['Helghast'], victories: ['20'], psychicImmune: true, undead: true, psychicDamage: 2 }
 };
 
 export function combatEncounter(book, run) {
@@ -139,11 +144,26 @@ export function drinkCombatLaumspur(book, run, encounter) {
     inventory: run.inventory.filter((_, index) => index !== potion) };
 }
 
+export function drinkCombatAlether(book, run, encounter) {
+  if (book.id !== 'ls-3' || run.scene === '304' || !encounter || run.endurance <= 0 ||
+      run.aletherTurn === run.turn || combatStatus(run, encounter).round > 0) return run;
+  const potion = run.inventory.findIndex(item => /^poci[oó]n de alether$/iu.test(item.trim()));
+  if (potion < 0) return run;
+  return { ...run, aletherTurn: run.turn, inventory: run.inventory.filter((_, index) => index !== potion) };
+}
+
 export function combatDestination(round, encounter) {
   const state = combatStatus(round, encounter);
   if (encounter.contestLoss && state.kaiEndurance === 0) return encounter.contestLoss;
   if (encounter.damageDestination && state.last?.received) return encounter.damageDestination;
   if (encounter.limitDestination && round.endurance > 0 && !state.won && state.round >= encounter.roundLimit) return encounter.limitDestination;
+  if (round.endurance > 0 && state.round === 1 && encounter.compareFirstRound) {
+    const { received, dealt } = state.last;
+    return encounter.compareFirstRound[received > dealt ? 0 : dealt > received ? 1 : 2];
+  }
+  if (round.endurance > 0 && state.won && encounter.victoryDeadline) {
+    return encounter.victories[Number(state.round > encounter.victoryDeadline)];
+  }
   return null;
 }
 
@@ -171,7 +191,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const masteredWeapon = encounter.forcedLance ? lanceMastery : weaponMasteryReady(run);
   const mastery = encounter.magnakai ? (sunSword ? 8 : 0) + encounter.mastery :
     sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
-  const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) + surprise - penalty;
+  const alether = run.aletherTurn === run.turn ? 4 : 0;
+  const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) + surprise + alether - penalty;
   const difference = skill - status.enemy.skill;
   const value = Math.floor(random() * 10);
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];

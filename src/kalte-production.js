@@ -196,13 +196,40 @@ const captions = {
   286: 'El roce de la lanza derriba al viajero en la nieve',
   297: 'El corredor gira hacia una puerta de piedra cerrada',
   333: 'El viajero se mantiene en pie mientras la lanza le desgarra la manga',
+  151: 'El viajero se aferra a la roca en el sendero azotado por el viento',
+  153: 'La pierna del viajero queda atrapada y el monstruo rompe el hielo del lago',
+  154: 'El viajero se venda la pierna junto al monolito fracturado',
+  156: 'El viajero reconoce el aroma de la poción verde',
+  157: 'Loi-Kymar examina las hierbas en la cocina de Ikaya',
+  158: 'El explorador cruza su arma con la del viajero al pasar sobre los esquís',
+  159: 'Tyan responde al viajero desde el interior del pentáculo',
+  161: 'Un bárbaro de ojos blancos avanza con una cimitarra de hueso',
+  163: 'La palanca abre una habitación llena de objetos abandonados',
+  164: 'El viajero alza la Espada del Sol ante el Akraa’Neonor',
+  165: 'El viajero se levanta mientras el explorador se quita los esquís',
+  166: 'Una palanca revela una puerta secreta al pie de la escalera',
+  168: 'La baldosa de cuarzo resplandece bajo el pie del viajero',
+  169: 'El viajero descubre el hueco triangular junto a la puerta',
+  170: 'Tyan sale del pentáculo después de que el viajero borra parte del círculo',
+  171: 'El tapón cede y deja al descubierto el líquido naranja',
+  173: 'Vonotar se levanta sobresaltado en la sala del trono',
+  174: 'La hembra del Kalkoth irrumpe por el túnel que conduce al lago',
+  175: 'El Helghast atraviesa la guardia del viajero sin inmutarse',
+  200: 'El Akraa’Neonor emerge del foso mientras Vonotar ataca al mago',
+  271: 'El explorador pierde el equilibrio y sus esquís se rompen',
+  272: 'Vonotar congela el puente de enredaderas mientras ambos lo cruzan',
+  304: 'El Helghast retrocede ante la luz dorada de la espada',
+  311: 'La luz revela la poción naranja de Alether',
+  324: 'El viajero descubre a Loi-Kymar inmóvil junto al foso',
+  337: 'El explorador se detiene y desenvaina una espada de hueso',
 };
 
 const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '104', '117',
-  '124', '126', '127', '131', '133', '141', '145', '155', '167', '176', '209', '269', '297', '327']);
+  '124', '126', '127', '131', '133', '141', '145', '155', '156', '159', '166', '167', '170', '176', '209', '269', '297', '311', '327']);
 const variants = {
   88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
-  94: { fatal: 'El agua helada se cierra sobre el viajero' }
+  94: { fatal: 'El agua helada se cierra sobre el viajero' },
+  170: { reveal: 'Tyan revela que es un Helghast y se abalanza sobre el viajero' }
 };
 const fenor = ['Fenor', '8-fenor'];
 const dyce = ['Dyce', '12-dyce'];
@@ -210,11 +237,13 @@ const irian = ['Irian', '19-irian'];
 const loi = ['Loi-Kymar', '44-loi'];
 const tygon = ['Tygon', '67-tygon'];
 const tyan = ['Tyan', '128-tyan'];
+const vonotar = ['Vonotar', '173-vonotar'];
 const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 34: [loi, loi, loi, loi, loi],
   44: [loi, loi], 56: [loi, loi, loi, loi], 67: [tygon, tygon], 70: [fenor, fenor], 91: [irian],
   119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian], 257: [irian, fenor, irian],
   273: [irian], 291: [irian, fenor, fenor], 307: [irian, irian], 79: [loi, loi],
-  117: [dyce], 128: [tyan, tyan], 141: [tyan], 146: [fenor], 301: [loi, loi, loi, loi] };
+  117: [dyce], 128: [tyan, tyan], 141: [tyan], 146: [fenor], 151: [dyce],
+  157: [loi, loi], 159: [tyan], 170: [tyan], 173: [vonotar], 301: [loi, loi, loi, loi] };
 
 export function kalteProductionVariants(section) {
   return Object.keys(variants[section] ?? {});
@@ -228,7 +257,7 @@ export function kalteProduction(section, outcome) {
   const frame = variant ? `${base}-${variant}` : base;
   return {
     description, image: `${frame}.jpg`, ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: withoutEffect.has(section) ? null : `${frame}-effect.mp3`,
+    effect: !variant && withoutEffect.has(section) ? null : `${frame}-effect.mp3`,
     dialogue: (dialogues[section] ?? []).map(([speaker, portrait], index) => ({
       speaker, portrait: `media/scenes/ls-3/${portrait}-portrait.jpg`, voice: `${base}-voz-${index + 1}.mp3`
     }))

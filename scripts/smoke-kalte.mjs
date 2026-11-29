@@ -9,7 +9,7 @@ const local = ['127.0.0.1', 'localhost'].includes(site.hostname);
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
 const archive = local ? await readFile('.private/books/03lcdk.zip') : null;
 const scenes = Array.from({ length: 350 }, (_, index) => sceneProduction('ls-3', String(index + 1))).filter(Boolean);
-const variants = [88, 94].flatMap(id => sceneProductionVariants('ls-3', id).map(outcome => sceneProduction('ls-3', id, outcome)));
+const variants = [88, 94, 170].flatMap(id => sceneProductionVariants('ls-3', id).map(outcome => sceneProduction('ls-3', id, outcome)));
 const assets = [...new Set([...scenes, ...variants].flatMap(scene => [scene.image, scene.ambient, scene.music, scene.effect,
   ...scene.dialogue.flatMap(line => [line.portrait, line.voice])]).filter(Boolean))];
 const expected = await Promise.all(assets.map(async asset =>
@@ -285,6 +285,42 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     await page.evaluate(() => { Math.random = () => .15; });
     await choice(/eludir el combate/iu).click();
     await art(66);
+
+    await resume(158, { inventory: ['Poción de Alether'], combatSkill: 19, endurance: 20 });
+    await button('Beber Alether · +4 de destreza').click();
+    await page.getByText('Alether · +4 de destreza durante el combate', { exact: true }).waitFor();
+    assert.equal(await button('Beber Alether · +4 de destreza').count(), 0);
+    await page.evaluate(() => { Math.random = () => .99; });
+    await button('Tirar para el próximo asalto').click();
+    await art(271);
+    await button('Ficha').click();
+    assert.doesNotMatch(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Alether/iu);
+    await button('Cerrar').click();
+
+    for (const [inventory, label, target] of [
+      [[], 'Enfrentarte al Akraa’Neonor', 200],
+      [['Sommerswerd'], 'Combatir con la Espada del Sol', 164],
+      [['Sommerswerd', 'Efigie de Piedra'], 'Usar la Efigie de Piedra', 34]
+    ]) {
+      await resume(173, { inventory, endurance: 20 });
+      await page.locator('.chat-continue').click();
+      await button(label).click();
+      await art(target);
+    }
+
+    await resume(159, { inventory: ['Sommerswerd', 'Poción de Alether'], endurance: 20 });
+    await page.locator('.chat-continue').click();
+    await choice(/borrar (?:ahora )?el pent[aá]culo/iu).click();
+    await art(170);
+    await page.locator('.chat-continue').click();
+    await scene(170).locator('img[src$="/170-reveal.jpg"]').evaluate(image => image.decode());
+    await button('Desenvainar la Espada del Sol').click();
+    await art(304);
+    await button('Tirar para el próximo asalto').waitFor();
+    assert.equal(await button('Beber Alether · +4 de destreza').count(), 0);
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '14');
+    await button('Cerrar').click();
 
     assert.deepEqual(errors, []);
     console.log(`${engine.name()}: ${scenes.length} escenas y ${variants.length} variantes guardadas. Se verificaron los desenlaces sin conexión.`);

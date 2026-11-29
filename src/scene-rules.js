@@ -14,6 +14,7 @@ const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
 const isFuego = book => book.id === 'ls-2' && book.mode === 'manual';
 const isKalte = book => book.id === 'ls-3' && book.mode === 'manual';
 const kalteRedPotion = /^poci[oó]n (?:roja )?de laumspur$/iu;
+const kalteSleepPotion = /^poci[oó]n (?:verde )?de (?:arbusto de la horca|diente de sue[ñn]o)$/iu;
 const kalteRope = /^(?:rollo de )?cuerda$/iu;
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
@@ -178,10 +179,50 @@ export function sceneForRun(book, run) {
     return { ...scene, choices: [run.visitedCemetery ? { to: recollect, label: 'Recordar el olor del cementerio' } :
       { to: '10', label: 'Dejar la poción y examinar otro frasco' }] };
   }
-  if (isKalte(book) && run.scene === '70' && scene.choices?.map(choice => choice.to).join(',') === '209,339' &&
-      scene.choices[0].label.includes('aceite de Baknar')) {
+  if (isKalte(book) && ['70', '151'].includes(run.scene) && scene.choices?.map(choice => choice.to).join(',') === '209,339' &&
+      /(?:aceite|grasa) de baknar/iu.test(scene.choices[0].label)) {
     return { ...scene, choices: [run.baknarOil ? { to: '209', label: 'Seguir con la protección del aceite de Baknar' } :
       { to: '339', label: 'Adentrarte en la ventisca' }] };
+  }
+  if (isKalte(book) && run.scene === '157' && scene.choices?.[0]?.to === '301' &&
+      sectionContains(book, '157', /se queden dormidos tras su comida/iu)) {
+    return { ...scene, choices: [{ to: '301', label: 'Seguir a Loi-Kymar' }] };
+  }
+  if (isKalte(book) && run.scene === '170' && scene.choices?.map(choice => choice.to).join(',') === '304,175' &&
+      sectionContains(book, '170', /la verdadera identidad del mercader/iu)) {
+    const sword = run.inventory.some(item => sunSword.test(item.trim()));
+    return { ...scene, choices: [sword ? { to: '304', label: 'Desenvainar la Espada del Sol' } :
+      { to: '175', label: 'Defenderte del Helghast' }] };
+  }
+  if (isKalte(book) && run.scene === '169' && scene.choices?.map(choice => choice.to).join(',') === '41,265' &&
+      sectionContains(book, '169', /peque[ñn]o hueco triangular/iu)) {
+    const key = run.inventory.some(item => /^tri[aá]ngulo azul de piedra$/iu.test(item.trim()));
+    return { ...scene, choices: [key ? { to: '41', label: 'Encajar el Triángulo Azul de Piedra' } :
+      { to: '265', label: 'Apartarte de la puerta' }] };
+  }
+  if (isKalte(book) && run.scene === '171' && scene.choices?.map(choice => choice.to).join(',') === '311,10' &&
+      sectionContains(book, '171', /hueles el l[ií]quido naranja/iu)) {
+    const knows = run.disciplines?.some(name => /^(?:sexto sentido|dominio en el manejo de (?:las )?armas)$/iu.test(name.trim()));
+    return { ...scene, choices: [knows ? { to: '311', label: 'Reconocer el líquido naranja' } :
+      { to: '10', label: 'Dejar la poción y escoger otra' }] };
+  }
+  if (isKalte(book) && run.scene === '173' && scene.choices?.map(choice => choice.to).join(',') === '34,164,200' &&
+      sectionContains(book, '173', /la sala del trono de brumalmarc/iu)) {
+    const effigy = run.inventory.some(item => /^(?:efigie de piedra|esfinge(?: de piedra)?)$/iu.test(item.trim()));
+    const sword = run.inventory.some(item => sunSword.test(item.trim()));
+    return { ...scene, choices: [effigy ? { to: '34', label: 'Usar la Efigie de Piedra' } :
+      sword ? { to: '164', label: 'Combatir con la Espada del Sol' } : { to: '200', label: 'Enfrentarte al Akraa’Neonor' }] };
+  }
+  if (isKalte(book) && run.scene === '272' && scene.choices?.map(choice => choice.to).join(',') === '213,143,58' &&
+      sectionContains(book, '272', /brota un cono de escarcha/iu)) {
+    const text = scene.text.map(line => line.replace(/\s*si no la posees, elige al azar[^.]*[.]?/iu, '')).filter(Boolean);
+    if (run.inventory.some(item => sunSword.test(item.trim()))) {
+      return { ...scene, text, choices: [{ to: '213', label: 'Enfrentar la escarcha con la Espada del Sol' }] };
+    }
+    return { ...scene, text: [...text, 'Elige al azar un número en la Tabla de la Suerte.'],
+      rollAction: 'Intentar cruzar antes de que ceda el puente',
+      choices: [{ to: '143', label: 'Si sale entre el 0 y el 3, salta.', rollResult: 'La escarcha derrumba el puente' },
+        { to: '58', label: 'Si sale entre el 4 y el 9, corre.', rollResult: 'Llegas al otro lado' }] };
   }
   if (isKalte(book) && run.scene === '128' && scene.choices?.map(choice => choice.to).join(',') === '170,11,254' &&
       sectionContains(book, '128', /mi nombre es tyan/iu)) {
@@ -610,10 +651,15 @@ export function applySceneEntry(book, run) {
     if (scene === '77' && sectionContains(book, scene, /vapores venenosos te hacen perder 1 punto de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 1) };
     }
-    if (scene === '79' && sectionContains(book, scene, /suma 6 puntos a tu puntuaci[oó]n actual de resistencia/iu)) {
-      const potion = run.inventory.findIndex(item => /^poci[oó]n (?:concentrada de hierbas de las tumbas|de moras de cementerio)$/iu.test(item.trim()));
+    if ((scene === '79' && sectionContains(book, scene, /suma 6 puntos a tu puntuaci[oó]n actual de resistencia/iu)) ||
+        (scene === '157' && sectionContains(book, scene, /se queden dormidos tras su comida/iu))) {
+      const used = scene === '157' ? kalteSleepPotion : /^poci[oó]n (?:concentrada de hierbas de las tumbas|de moras de cementerio)$/iu;
+      const potion = run.inventory.findIndex(item => used.test(item.trim()));
       const endurance = Math.max(run.endurance, Math.min(run.initialEndurance ?? Infinity, run.endurance + 6));
       return { ...run, endurance, inventory: run.inventory.filter((_, index) => index !== potion) };
+    }
+    if (scene === '170' && sectionContains(book, scene, /pierdes 6 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 6) };
     }
     if (scene === '83' && sectionContains(book, scene, /defensa ps[ií]quica, su ataque te hace perder 2 puntos/iu) &&
         !run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()))) {

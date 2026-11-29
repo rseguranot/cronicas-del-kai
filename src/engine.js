@@ -58,6 +58,7 @@ export function validRun(book, run) {
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
     (run.combatLoss == null || nonnegative(run.combatLoss)) &&
+    (run.aletherTurn == null || (nonnegative(run.aletherTurn) && run.aletherTurn <= run.turn)) &&
     validPortholes(run.portholes, run.turn) &&
     (run.wheel == null || (typeof run.wheel.tokenUsed === 'boolean' && nonnegative(run.wheel.earnings) && run.wheel.earnings <= 40 &&
       (run.wheel.spins == null || nonnegative(run.wheel.spins)) &&

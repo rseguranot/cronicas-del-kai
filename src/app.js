@@ -8,7 +8,7 @@ import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
-import { canUsePsychicSurge, combatDestination, combatEncounter, combatStatus, drinkCombatLaumspur, resolveBookCombat, torchLit } from './book-combat.js';
+import { canUsePsychicSurge, combatDestination, combatEncounter, combatStatus, drinkCombatAlether, drinkCombatLaumspur, resolveBookCombat, torchLit } from './book-combat.js';
 import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
@@ -465,6 +465,7 @@ const swampArt = [null, 'lodazal', 'hundimiento', 'fin'];
 
 function readerVariant(book, run, outcome) {
   if (book.id === 'ls-3' && run.scene === '94' && !run.endurance) return 'fatal';
+  if (book.id === 'ls-3' && run.scene === '170' && run.dialogueStep > 0) return 'reveal';
   if (book.id === 'ls-3' && run.scene === '88' && run.bookCombat?.turn === run.turn &&
       run.bookCombat.scene === run.scene && run.bookCombat.last.venomRoll != null) {
     return run.bookCombat.last.venomRoll === 9 ? 'fatal' : 'protected';
@@ -790,6 +791,7 @@ function renderReader(focus = false) {
   const puzzle = puzzleSpec ? button('Resolver acertijo', () => showPuzzle(puzzleSpec), 'secondary') : null;
   const referenceArt = resolveMedia(scene.referenceArt ?? book.scenes[puzzleSpec?.imageScene]?.image);
   const recovered = battle?.won ? drinkCombatLaumspur(book, run, encounter) : run;
+  const prepared = battle ? drinkCombatAlether(book, run, encounter) : run;
   const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': encounter.contestLoss ? 'Pulso' : 'Combate' },
     element('p', {}, battle.enemy ? `${battle.enemy.name} · Resistencia ${battle.enemyEndurance}` : 'Has vencido.'),
     element('p', {}, encounter.contestLoss ? `Tu resistencia en el pulso: ${battle.kaiEndurance}` : `Tu resistencia: ${run.endurance}`),
@@ -801,6 +803,9 @@ function renderReader(focus = false) {
     encounter.skillPenalty ? element('p', {},
       `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
     encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
+    encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos para salvar a Loi-Kymar.`) : null,
+    prepared !== run ? button('Beber Alether · +4 de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
+    run.aletherTurn === run.turn ? element('p', {}, 'Alether · +4 de destreza durante el combate') : null,
     !battle.won && run.combatSkill != null && canUsePsychicSurge(run, encounter) ?
       button('Usar Acometida Psíquica · −2 de resistencia', () => performCombatRound(encounter, null, true), 'secondary') : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
