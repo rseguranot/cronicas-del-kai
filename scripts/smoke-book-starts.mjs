@@ -256,7 +256,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           const ids = [1, 4, 7, 16, 19, 22, 25, 30, 33, 37, 44, 48, 51, 54, 58, 63, 65, 67, 72, 75, 78, 84, 89, 92,
             95, 99, 102, 106, 114, 117, 120, 123, 126, 129, 132, 135, 138, 141, 145, 154, 157, 160, 162, 165, 169, 171,
             176, 182, 192, 195, 196, 201, 205, 210, 211, 214, 217, 222, 227, 233, 236, 239, 242, 244, 247, 250, 253, 256,
-            259, 263, 266, 269, 273, 278, 284, 287, 290, 292, 295, 298, 301, 306, 309, 312, 315, 322, 324, 328, 332, 339, 345];
+            259, 263, 266, 269, 273, 278, 284, 287, 290, 292, 295, 298, 301, 306, 309, 312, 315, 322, 324, 328, 332, 339, 345,
+            6, 15, 18, 21, 55, 82, 113, 134, 150, 161, 164, 226, 252, 264, 281, 288, 291, 297, 337, 349];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -274,7 +275,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 356);
+        assert.equal(cachedResources.length, 436);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -437,6 +438,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Pasar entre los hongos').click();
         await scene(65).waitFor();
         await button('Tirar para el próximo asalto').waitFor();
+        await resumeAt(55, ['Antorcha']);
+        await scene(55).locator('.choice').filter({ hasText: /vagoneta/iu }).click();
+        await assertOriginalSceneMedia('ls-4', 161);
+        await readDialogue();
+        await scene(161).locator('.choice').first().waitFor();
         await context.setOffline(false);
       } else if (book.number === 5) {
         await page.locator('.choice').filter({ hasText: /rendir/iu }).click();
