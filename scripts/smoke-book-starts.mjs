@@ -43,7 +43,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
     const activate = new URL(url);
     activate.hash = `acceso=${key}`;
     await page.goto(activate.href);
-    await button('Iniciar lectura').waitFor();
+    await page.getByText('Biblioteca personal activada.', { exact: true }).waitFor();
 
     async function enterStory(book, sixthSense = false) {
       await heading('Introducción').waitFor();
