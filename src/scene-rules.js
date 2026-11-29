@@ -810,6 +810,16 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '14' && run.desiertoConfiscation &&
+      sectionContains(book, '14', /equipo que te ha sido confiscado/iu)) {
+    const { desiertoConfiscation: saved, ...restored } = run;
+    return { ...restored, inventory: [...saved.inventory, ...run.inventory], gold: Math.min(50, saved.gold + run.gold),
+      backpackLost: Boolean(run.backpackLost && saved.backpackLost) };
+  }
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '161' && run.last?.from === '20' && !run.endurance &&
+      run.bookCombat?.scene === '20' && sectionContains(book, '161', /restablece la mitad de los puntos de resistencia/iu)) {
+    return { ...run, endurance: Math.ceil((run.bookCombat.openingEndurance ?? run.combatLoss ?? 0) / 2) };
+  }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '176' && !run.desiertoConfiscation &&
       sectionContains(book, '176', /te despojan de la mochila, de las armas, del dinero/iu)) {
     return { ...run, inventory: [], gold: 0, backpackLost: true,

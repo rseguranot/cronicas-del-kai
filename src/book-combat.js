@@ -114,9 +114,21 @@ const abismoEncounters = {
   287: { names: ['Guerrero Bandido'], victories: ['75'], unarmedPenalty: 4 }
 };
 
+const desiertoEncounters = {
+  12: { names: ['Garrapata gigante'], victories: ['95'], psychicImmune: true, skillPenalty: 2,
+    penaltyLabel: 'Ataque veloz', unarmedPenalty: 6 },
+  20: { names: ['Jinete'], victories: ['125', '82'], victoryDeadline: 3, deadlineGoal: 'para despejar el muelle',
+    escape: ['142', '176'], limitDestination: '82', roundLimit: 3, limitText: /m[aá]s de tres asaltos/iu,
+    defeatDestination: '161', unarmedPenalty: 4 }
+};
+
+export function combatEscapeDestinations(encounter) {
+  return encounter.escape == null ? [] : [encounter.escape].flat();
+}
+
 export function combatEncounter(book, run) {
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
-    book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-4' ? abismoEncounters :
+    book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-4' ? abismoEncounters : book.id === 'ls-5' ? desiertoEncounters :
       book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : book.id === 'ls-9' ? calderoEncounters : null;
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
   const original = volume[run.scene];
@@ -136,7 +148,8 @@ export function combatEncounter(book, run) {
       (encounter.allyDamage && !scene.text.some(line => /resta 3 puntos adicionales.*fenor/iu.test(line))) ||
       (encounter.collapseAfter && !scene.text.some(line => /al final del tercero, los guardianes se desplomar[aá]n/iu.test(line))) ||
       (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && (encounter.limitText ?? /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu).test(choice.label))) ||
-      (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape)) ||
+      [...combatEscapeDestinations(encounter), encounter.defeatDestination].some(destination => destination &&
+        !scene.choices.some(choice => choice.to === destination)) ||
       ([encounter.invisibleEscape, encounter.freeEscape].some(destination => destination &&
         !scene.choices.some(choice => choice.to === destination)))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
@@ -185,7 +198,7 @@ export function combatStatus(run, encounter) {
     kaiEndurance: saved?.contestEndurance ?? run.endurance,
     round, last: saved?.last, won: !enemy,
     canEscapeFreely: Boolean(run.endurance > 0 && enemy && encounter.freeEscape),
-    canEscape: Boolean(run.endurance > 0 && enemy && encounter.escape &&
+    canEscape: Boolean(run.endurance > 0 && enemy && combatEscapeDestinations(encounter).length &&
       (encounter.escapeAfter == null || round === encounter.escapeAfter) && round >= (encounter.escapeFrom ?? 0))
   };
 }
@@ -224,11 +237,12 @@ export function finishCombatAdgana(run, random = Math.random) {
     endurance: Math.max(0, run.endurance - loss) };
 }
 
-export function combatDestination(round, encounter) {
+export function combatDestination(round, encounter, escaping = false) {
   const state = combatStatus(round, encounter);
+  if (encounter.defeatDestination && !state.kaiEndurance) return encounter.defeatDestination;
   if (encounter.contestLoss && state.kaiEndurance === 0) return encounter.contestLoss;
   if (encounter.damageDestination && state.last?.received) return encounter.damageDestination;
-  if (encounter.limitDestination && round.endurance > 0 && !state.won && state.round >= encounter.roundLimit) return encounter.limitDestination;
+  if (!escaping && encounter.limitDestination && round.endurance > 0 && !state.won && state.round >= encounter.roundLimit) return encounter.limitDestination;
   if (round.endurance > 0 && state.round === 1 && encounter.compareFirstRound) {
     const { received, dealt } = state.last;
     return encounter.compareFirstRound[received > dealt ? 0 : dealt > received ? 1 : 2];
@@ -299,6 +313,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
       scene: run.scene, turn: run.turn, current,
       enemyEndurance: collapsed ? 0 : remaining || encounter.enemies[current]?.endurance || 0,
       round: status.round + 1, last: { value, received, dealt, difference, ...(venomRoll != null ? { venomRoll } : {}) },
+      ...(encounter.defeatDestination ? { openingEndurance: status.round ? run.bookCombat.openingEndurance ?? run.endurance : run.endurance } : {}),
       ...(encounter.contestLoss ? { contestEndurance: endurance } : {})
     }
   };

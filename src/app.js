@@ -13,7 +13,7 @@ import { castilloWeaponChoices, leaveCastilloWeapon } from './castillo-labyrinth
 import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
-import { canUsePsychicSurge, combatDestination, combatEncounter, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from './book-combat.js';
+import { canUsePsychicSurge, combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from './book-combat.js';
 import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
@@ -411,7 +411,7 @@ async function choose(index) {
   if (encounter && combatTables.get(active)) {
     const state = combatStatus(run, encounter);
     const destination = choices[index]?.to;
-    if (destination === encounter.escape && state.canEscape) return performCombatRound(encounter, index);
+    if (state.canEscape && combatEscapeDestinations(encounter).includes(destination)) return performCombatRound(encounter, index);
     const escaped = state.canEscapeFreely && destination === encounter.freeEscape;
     if (!escaped && (!state.won || !encounter.victories.includes(destination))) return;
     if (escaped) departing = finishCombatAdgana(run);
@@ -443,7 +443,7 @@ function performCombatRound(encounter, escapeIndex = null, surge = false) {
   if (!round.endurance && encounter.initialRoundCost >= run.endurance) return applyTurn(round);
   const { value, received, venomRoll } = round.bookCombat.last;
   let next = round;
-  const forced = combatDestination(round, encounter);
+  const forced = combatDestination(round, encounter, escapeIndex != null);
   if (escapeIndex != null && round.endurance > 0 && !forced) {
     next = advance(active.book, round, escapeIndex);
     next.last = { ...next.last, roll: value, combatEffect: received ? 'damage' : 'dodge' };
@@ -1001,7 +1001,7 @@ function renderReader(focus = false) {
     if (encounter.afterRoll && rule?.routes) return false;
     const destination = scene.choices[choice.index].to;
     return battle.won ? encounter.victories.includes(destination) :
-      (battle.canEscape && destination === encounter.escape) ||
+      (battle.canEscape && combatEscapeDestinations(encounter).includes(destination)) ||
       (battle.canEscapeFreely && destination === encounter.freeEscape);
   }).map(({ index, label }) => button([
     element('span', {}, label), element('span', { 'aria-hidden': 'true' }, '›')
@@ -1242,7 +1242,7 @@ function showSheet() {
     const initial = values.get('initialEndurance');
     const updated = { ...run, endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       initialEndurance: initial ? Number(initial) : run.initialEndurance,
-      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: ['ls-4', 'ls-7', 'ls-8', 'ls-9'].includes(book.id) ? listTerms('inventory') : terms('inventory') };
+      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: ['ls-4', 'ls-5', 'ls-7', 'ls-8', 'ls-9'].includes(book.id) ? listTerms('inventory') : terms('inventory') };
     const next = run.initialEndurance == null && updated.initialEndurance != null && sceneRestoresEndurance(book, run.scene) ? applySceneEntry(book, updated) : updated;
     if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }

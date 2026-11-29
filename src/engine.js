@@ -129,6 +129,7 @@ export function validRun(book, run) {
       run.bookCombat.turn <= run.turn && run.bookCombat.current <= 6 && run.bookCombat.last.value <= 9 &&
       (run.bookCombat.last.venomRoll == null || (nonnegative(run.bookCombat.last.venomRoll) && run.bookCombat.last.venomRoll <= 9)) &&
       (run.bookCombat.contestEndurance == null || nonnegative(run.bookCombat.contestEndurance)) &&
+      (run.bookCombat.openingEndurance == null || nonnegative(run.bookCombat.openingEndurance)) &&
       Number.isSafeInteger(run.bookCombat.last.difference))) &&
     Array.isArray(run.heard) && run.heard.every(item => typeof item === 'string') &&
     (run.tableRoll == null || (Number.isInteger(run.tableRoll) && run.tableRoll >= 0 && run.tableRoll <= 9)) &&
@@ -150,7 +151,7 @@ export function advance(book, run, index, random = Math.random) {
   const rewarded = collectSceneRewards(book, run);
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
-  const preserveDuplicates = book.id === 'ls-4' || isCastillo(book) || isJungla(book);
+  const preserveDuplicates = ['ls-4', 'ls-5'].includes(book.id) || isCastillo(book) || isJungla(book);
   const drops = outcome.drop ?? [];
   const inventory = preserveDuplicates ? [...existing, ...additions.filter(item => !existing.includes(item))] :
     [...new Set([...existing, ...additions])].filter(item => !drops.includes(item));

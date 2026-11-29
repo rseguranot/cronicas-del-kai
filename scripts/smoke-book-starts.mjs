@@ -387,14 +387,28 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 176);
         const checked = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const assets = [1, 36, 104, 176].flatMap(id => {
+          const assets = [1, 12, 14, 20, 36, 69, 85, 95, 104, 134, 138, 142, 176].flatMap(id => {
             const { image, ambient, music, effect } = sceneProduction('ls-5', String(id));
-            return [image, ambient, music, effect];
+            return [image, ambient, music, effect].filter(Boolean);
           });
           const responses = await Promise.all(assets.map(path => fetch(path)));
           return responses.filter(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type'))).length;
         });
-        assert.equal(checked, 16);
+        assert.equal(checked, 51);
+        await page.evaluate(async ({ id, captive }) => {
+          const { save } = await import('./src/storage.js');
+          await save('runs', id, { ...captive, scene: '148', turn: captive.turn + 1, inventory: ['Llave de cobre'], gold: 2, dialogueStep: 0 });
+        }, { id: book.id, captive });
+        await page.reload();
+        await button(`Opciones de ${book.title}`).click();
+        await button('Continuar', page.getByRole('dialog')).click();
+        await scene(148).locator('.choice').click();
+        await scene(14).waitFor();
+        const restored = await getRun(book.id);
+        assert.deepEqual(restored.inventory, [...run.inventory, 'Llave de cobre']);
+        assert.equal(restored.gold, Math.min(50, run.gold + 2));
+        assert.equal(restored.backpackLost, false);
+        assert.equal(restored.desiertoConfiscation, undefined);
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

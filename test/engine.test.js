@@ -12,12 +12,28 @@ import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-se
 import { availableFinds, collectFind, discardBrokenWeapon, drinkHealingPotion, useJunglaRemedy } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
-import { combatDestination, combatEncounter, combatStatus, drinkCombatAlether, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
+import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { acceptJunglaLodestone } from '../src/jungla-rules.js';
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
+
+test('el jinete de Barrakeesh mantiene las dos retiradas y los tres desenlaces del combate', () => {
+  const choices = ['142', '176', '125', '82', '161'].map(to => ({ to, label: to === '82' ? 'Si dura más de tres asaltos' : 'Continuar' }));
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 20: { choices, text: ['Jinete: Destreza en el Combate 21 Resistencia 28'] },
+    161: { text: ['Restablece la mitad de los puntos de resistencia.'] } } };
+  const run = { scene: '20', turn: 2, endurance: 19, inventory: ['Espada'], disciplines: [] };
+  const encounter = combatEncounter(book, run);
+  assert.deepEqual(combatEscapeDestinations(encounter), ['142', '176']);
+  assert.equal(combatStatus(run, encounter).canEscape, true);
+  const round = { scene: '20', turn: 2, current: 0, round: 3, enemyEndurance: 8, openingEndurance: 19 };
+  assert.equal(combatDestination({ ...run, bookCombat: round }, encounter), '82');
+  assert.equal(combatDestination({ ...run, bookCombat: round }, encounter, true), null);
+  assert.equal(combatDestination({ ...run, bookCombat: { ...round, current: 1, enemyEndurance: 0 } }, encounter), '125');
+  assert.equal(combatDestination({ ...run, endurance: 0, bookCombat: round }, encounter), '161');
+  assert.equal(applySceneEntry(book, { ...run, scene: '161', last: { from: '20' }, endurance: 0, bookCombat: round }).endurance, 10);
+});
 
 test('el chat conserva el nombre compuesto cuando el narrador se intercala en el diálogo', () => {
   const scene = { text: ['-Sígueme -dice Loi-Kymar-. Conozco la salida.',
