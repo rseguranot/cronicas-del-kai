@@ -473,6 +473,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await choices.first().click();
         await assertTorgarMedia(232);
         await assertTorgarMedia(75, { visible: false });
+        await readDialogue();
+        await choices.first().click();
+        await assertTorgarMedia(129);
+        await assertTorgarMedia(102, { effect: false, visible: false });
         await button('← Biblioteca').click();
         await button(`Opciones de ${book.title}`).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
@@ -485,6 +489,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await choices.first().click();
         await assertTorgarMedia(244, { effect: false });
         await assertTorgarMedia(90, { effect: false, visible: false });
+        await readDialogue();
+        await choices.first().click();
+        await assertTorgarMedia(53, { effect: false });
+        await assertTorgarMedia(218, { visible: false });
         await context.setOffline(false);
       } else if (book.number >= 11) {
         const destination = book.number === 11 ? 20 : 94;
