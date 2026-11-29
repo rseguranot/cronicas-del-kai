@@ -19,6 +19,29 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('La daga de Torgar separa los dos combates con Halgar y la herida solo se aplica una vez', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const halgar = 'Halgar: DESTREZA EN EL COMBATE 24 RESISTENCIA 30';
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    267: { text: ['Si posees Arte de Cazar, suma 3 al número.'], choices: ['208', '33'].map(choice) },
+    208: { text: ['Pierdes 2 puntos de RESISTENCIA.', halgar], choices: [choice('145')] },
+    33: { text: [halgar], choices: [choice('145')] }
+  } };
+  const run = { scene: '267', turn: 12, inventory: ['Arco'], disciplines: ['Arte de Cazar'], endurance: 20 };
+  assert.equal(scriptedChance(book, run).buttons[0].bonus, 3);
+  assert.equal(resolveScriptedRoll(book, run, 3, () => .11).run.scene, '208');
+  assert.equal(resolveScriptedRoll(book, run, 3, () => .21).run.scene, '33');
+  const injured = applySceneEntry(book, { ...run, scene: '208' });
+  assert.equal(injured.endurance, 18);
+  assert.equal(applySceneEntry(book, injured), injured);
+  for (const scene of ['208', '33']) {
+    const encounter = combatEncounter(book, { ...run, scene });
+    assert.deepEqual(encounter.enemies, [{ name: 'Halgar', skill: 24, endurance: 30 }]);
+    assert.deepEqual(encounter.victories, ['145']);
+    assert.deepEqual(combatEscapeDestinations(encounter), []);
+  }
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

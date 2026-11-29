@@ -142,5 +142,15 @@ export const abismoAudioScenes = [
   { id: 6, air: .52, ripple: .07, ticks: .038, base: 106.87, motifGap: .75, notes: [0, 3, 7, 9], effect: 'wood', times: [.38, .76, 1.17] },
   { id: 337, air: .34, ripple: .04, ticks: .061, base: 93.56, motifGap: .57, notes: [0, 2, 5, 8], effect: 'gallop', times: [.65, .77, .89, 1.25, 1.38] },
   { id: 21, air: .45, ripple: .11, ticks: .066, base: 117.62, motifGap: .82, notes: [0, 4, 7, 10], effect: 'branch', times: [.28, .68, 1.29] },
-  { id: 161, air: .17, ripple: .04, ticks: .088, base: 67.32, motifGap: .36, notes: [0, 1, 6, 7], effect: 'wagon', times: [.23, .49, .75, 1.10] }
+  { id: 161, air: .17, ripple: .04, ticks: .088, base: 67.32, motifGap: .36, notes: [0, 1, 6, 7], effect: 'wagon', times: [.23, .49, .75, 1.10] },
+  { id: 27, air: .58, ripple: .06, ticks: .075, base: 93.11, motifGap: .31, notes: [0, 3, 5, 10], effect: 'wagon', times: [.19, .36, .64, 1.11] },
+  { id: 52, air: .23, ripple: .08, ticks: .044, base: 108.94, motifGap: .49, notes: [0, 1, 6, 10], effect: 'bolt-miss', times: [.18, .44, .91] },
+  { id: 68, air: .21, ripple: .53, ticks: .049, base: 85.31, motifGap: .84, notes: [0, 2, 7, 9], effect: 'farm-door', times: [.39, .83, 1.38] },
+  { id: 80, air: .67, ripple: .02, ticks: .032, base: 71.94, motifGap: .81, notes: [0, 2, 5, 9], effect: 'gallop', times: [.52, .65, .78, 1.19, 1.31] },
+  { id: 91, air: .16, ripple: .15, ticks: .054, base: 57.28, motifGap: .63, notes: [0, 1, 4, 8], effect: 'hall-steps', times: [.31, .67, 1.19, 1.52] },
+  { id: 130, air: .46, ripple: .94, ticks: .061, base: 102.62, motifGap: .57, notes: [0, 3, 7, 11], effect: 'ford', times: [.28, .56, .94, 1.44] },
+  { id: 187, air: .53, ripple: .07, ticks: .041, base: 116.75, motifGap: .78, notes: [0, 4, 7, 9], effect: 'embers', times: [.42, .99, 1.33] },
+  { id: 191, air: .51, ripple: .12, ticks: .068, base: 81.19, motifGap: .73, notes: [0, 3, 6, 8], effect: 'branch', times: [.27, .61, 1.20] },
+  { id: 254, air: .12, ripple: .42, ticks: .087, base: 65.62, motifGap: .66, notes: [0, 2, 6, 11], effect: 'wood', times: [.49, .92, 1.46] },
+  { id: 299, air: .52, ripple: .03, ticks: .097, base: 74.81, motifGap: .38, notes: [0, 1, 5, 10], effect: 'curved-blade', times: [.34, .66, 1.11] }
 ];

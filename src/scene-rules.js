@@ -861,6 +861,10 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-10' && book.mode === 'manual' && run.scene === '208' && run.torgarInjuryTurn !== run.turn &&
+      sectionContains(book, '208', /pierdes 2 puntos de resistencia/iu)) {
+    return { ...run, endurance: Math.max(0, run.endurance - 2), torgarInjuryTurn: run.turn };
+  }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.quarlenBillTurn !== run.turn) {
     const fee = quarlenInnFees[run.scene];
     if (fee && fee.from === run.last?.from && run.gold >= fee.cost && sectionContains(book, run.scene, fee.match)) {
@@ -938,7 +942,7 @@ export function applySceneEntry(book, run) {
         sectionContains(book, run.scene, new RegExp(`recobras ${recovery} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(run.endurance, Math.min(run.endurance + recovery, run.initialEndurance ?? Infinity)), abismoRestTurn: run.turn };
     }
-    const injury = { 67: 1, 75: 2, 176: 3, 236: 4, 263: 4, 284: 3 }[run.scene];
+    const injury = { 52: 1, 67: 1, 75: 2, 176: 3, 236: 4, 263: 4, 284: 3 }[run.scene];
     const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&
       sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'));
     const next = injuredOnEntry ? { ...run, endurance: Math.max(0, run.endurance - injury), abismoInjuryTurn: run.turn } : run;

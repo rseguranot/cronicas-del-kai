@@ -112,7 +112,13 @@ const abismoEncounters = {
   196: { names: ['Guerrero Bandido'], victories: ['217'], unarmedPenalty: 4 },
   233: { names: ['Guerrero Bandido'], victories: ['312'], unarmedPenalty: 4 },
   284: { names: ['Guerrero Bandido'], victories: ['7'], escape: '89', unarmedPenalty: 4 },
-  287: { names: ['Guerrero Bandido'], victories: ['75'], unarmedPenalty: 4 }
+  287: { names: ['Guerrero Bandido'], victories: ['75'], unarmedPenalty: 4 },
+  299: { names: ['Jefe de los bandidos'], victories: ['121'], unarmedPenalty: 4 }
+};
+
+const torgarEncounters = {
+  33: { names: ['Halgar'], victories: ['145'] },
+  208: { names: ['Halgar'], victories: ['145'] }
 };
 
 const desiertoEncounters = {
@@ -136,7 +142,8 @@ export function combatEscapeDestinations(encounter) {
 export function combatEncounter(book, run) {
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
     book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-4' ? abismoEncounters : book.id === 'ls-5' ? desiertoEncounters :
-      book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : book.id === 'ls-9' ? calderoEncounters : null;
+      book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : book.id === 'ls-9' ? calderoEncounters :
+        book.id === 'ls-10' ? torgarEncounters : null;
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
   const original = volume[run.scene];
   const lacksControl = original.animalPenalty && !run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));
@@ -165,7 +172,7 @@ export function combatEncounter(book, run) {
         !scene.choices.some(choice => choice.to === destination)))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
-  const magnakai = volume === castilloEncounters || volume === junglaEncounters || volume === calderoEncounters;
+  const magnakai = [castilloEncounters, junglaEncounters, calderoEncounters, torgarEncounters].includes(volume);
   const context = magnakai ? castilloCombatSkill(run, encounter) : {};
   if (!context) return null;
   const shielded = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
