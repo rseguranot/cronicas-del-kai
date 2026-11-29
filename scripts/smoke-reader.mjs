@@ -112,7 +112,9 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Tomar el camino de la derecha').click();
     await page.locator('[data-scene="85"]').waitFor();
     await button(saveName).click();
-    await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor();
+    const downloadStatus = page.getByText(/^(?:Libro disponible sin conexión\.|No se pudieron guardar todos los recursos|No hay espacio suficiente)/u);
+    await downloadStatus.waitFor({ timeout: 120000 });
+    assert.equal(await downloadStatus.textContent(), 'Libro disponible sin conexión.');
     assert.equal(await main.getByRole('button', { name: saveName }).count(), 0);
 
     await context.setOffline(true);
