@@ -50,10 +50,6 @@ const files = (await readdir(target, { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile())
   .map(entry => join(entry.parentPath.slice(target.length), entry.name).replaceAll('\\', '/').replace(/^\//, ''))
   .sort();
-const castilloVoices = files.filter(path => /^media\/scenes\/ls-7\/\d+-voz-\d+\.mp3$/u.test(path));
-const castilloProduction = join(target, 'src', 'castillo-production.js');
-const production = await readFile(castilloProduction, 'utf8');
-await writeFile(castilloProduction, production.replace("'__KAI_CASTILLO_VOICE_MANIFEST__'", JSON.stringify(castilloVoices)));
 const hash = createHash('sha256');
 const sceneMedia = {};
 const assets = [];

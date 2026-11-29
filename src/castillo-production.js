@@ -178,9 +178,6 @@ const dialogueSpeakers = {
   345: ['Mercenario']
 };
 
-const voiceManifest = '__KAI_CASTILLO_VOICE_MANIFEST__';
-const availableVoices = Array.isArray(voiceManifest) ? new Set(voiceManifest) : null;
-
 const dialoguePortraits = {
   Tavig: 'mercenario',
   'Voz aguda': 'voz-aguda',
@@ -202,10 +199,9 @@ export function castilloProduction(section) {
     effect: quiet ? null : `${base}-effect.mp3`,
     dialogue: (dialogueSpeakers[section] ?? []).map((speaker, index) => {
       const voice = base + '-voz-' + (index + 1) + '.mp3';
-      const hasVoice = availableVoices?.has(voice) ?? ['1', '95'].includes(section);
       return {
         speaker, portrait: directory + '/' + (dialoguePortraits[speaker] ?? speaker.toLowerCase()) + '-portrait.jpg',
-        voice: hasVoice ? voice : null
+        voice: ['1', '95'].includes(section) ? voice : null
       };
     })
   };
