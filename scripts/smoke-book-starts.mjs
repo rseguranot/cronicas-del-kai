@@ -76,9 +76,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const tracks = effect ? ['ambient', 'music', 'effect'] : ['ambient', 'music'];
         const responses = await Promise.all(tracks.map(kind => fetch(`${base}-${kind}.mp3`)));
         if (responses.some(response => !response.ok || response.headers.get('Content-Type') !== 'audio/mpeg')) return false;
-        const decoder = new OfflineAudioContext(1, 22050, 22050);
-        const buffers = await Promise.all(responses.map(async response => decoder.decodeAudioData(await response.arrayBuffer())));
-        return buffers.every(buffer => buffer.duration > 1 && buffer.getChannelData(0).some(sample => Math.abs(sample) > .01));
+        const OfflineDecoder = window.OfflineAudioContext ?? window.webkitOfflineAudioContext;
+        const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
+        const decoder = OfflineDecoder ? new OfflineDecoder(1, 22050, 22050) : new AudioDecoder();
+        try {
+          const buffers = await Promise.all(responses.map(async response => decoder.decodeAudioData(await response.arrayBuffer())));
+          return buffers.every(buffer => buffer.duration > 1 && buffer.getChannelData(0).some(sample => Math.abs(sample) > .01));
+        } finally {
+          if (!OfflineDecoder) await decoder.close();
+        }
       }, { base, effect });
       assert.ok(readable, `Faltan recursos del volumen ${volume} en la sección ${section}.`);
     }
