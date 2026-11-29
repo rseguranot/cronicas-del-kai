@@ -1,5 +1,5 @@
 import { addMeals, mealCount, removeMealUnits } from './scene-meals.js';
-import { addBoza, backpackSlots, isWeapon } from './magnakai-inventory.js';
+import { addBoza, addQuiverArrows, backpackSlots, isWeapon } from './magnakai-inventory.js';
 
 export { isWeapon };
 
@@ -446,6 +446,22 @@ const castilloArmory = {
 };
 
 const castilloFinds = {
+  56: {
+    matches: /registras los cuerpos de las bestias muertas/iu,
+    items: [
+      { id: 'castillo:56:hacha', label: 'Guardar un Hacha', item: 'Hacha', weapon: true },
+      { id: 'castillo:56:arco', label: 'Guardar el Arco', item: 'Arco', weapon: true },
+      { id: 'castillo:56:lanza', label: 'Guardar una Lanza', item: 'Lanza', weapon: true },
+      { id: 'castillo:56:carcaj', label: 'Guardar las cuatro flechas del carcaj', quiverArrows: 4, special: true },
+      ...Array.from({ length: 4 }, (_, index) => {
+        const quantity = index + 1;
+        return { id: 'castillo:56:comidas:' + quantity, label: quantity === 1 ? 'Guardar una comida' : 'Guardar ' + quantity + ' comidas',
+          meals: quantity, slots: quantity, exclusive: 'castillo:56:comidas' };
+      }),
+      { id: 'castillo:56:hierbas', label: 'Guardar la Bolsa con Hierbas', item: 'Bolsa con Hierbas', slots: 1, unique: true },
+      { id: 'castillo:56:vino', label: 'Guardar el Frasco de Vino', item: 'Frasco de Vino', slots: 1, unique: true }
+    ]
+  },
   15: {
     matches: /un amuleto de platino/iu,
     items: [{ id: 'castillo:15:amuleto', label: 'Guardar el Amuleto de platino', item: 'Amuleto de platino', special: true, unique: true }]
@@ -557,7 +573,8 @@ export function collectFind(book, run, id) {
   const hasItem = find.item && run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'));
   const exchanged = find.trade ? run.inventory.indexOf(find.trade) : -1;
   const carried = exchanged < 0 ? run.inventory : run.inventory.filter((_, index) => index !== exchanged);
-  const inventory = find.meals ? addMeals(carried, find.meals) : find.boza ? addBoza(carried) :
+  const inventory = find.quiverArrows ? addQuiverArrows(carried, find.quiverArrows) :
+    find.meals ? addMeals(carried, find.meals) : find.boza ? addBoza(carried) :
     find.item && !hasItem ? [...carried, find.item] : carried;
   return { ...run, gold, inventory, ...(find.backpack ? { backpackLost: false } : {}),
     ...(find.repeatable ? {} : { collectedFinds: [...(run.collectedFinds ?? []), id, ...(find.exclusive ? [find.exclusive] : [])] }) };

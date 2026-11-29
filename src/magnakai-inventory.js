@@ -4,7 +4,7 @@ const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|
 const arrows = /^(?:(\d+)\s+)?flechas?$/iu;
 const petards = /^(?:(\d+)\s+)?petardos?$/iu;
 const bottles = /^(?:(\d+)\s+)?jarritas? de boza$/iu;
-const special = /^(?:carcaj|pase|invitaci[oó]n|llave m[aá]gica|llave de oro|llave de hueso|llave de energ[ií]a|amuleto de platino|diamante|pergamino|sello de hammerdal|sommerswerd|espada del sol|espada de sommer|escudo|cota de mallas?|casco|yelmo(?: de plata)?|colgante de la estrella de cristal|esfera de fuego(?: de kalte)?|piedra centelleante|disco azul de piedra|tri[aá]ngulo azul de piedra|brazalete de oro|efigie de piedra)$/iu;
+const special = /^(?:carcaj|pase|invitaci[oó]n|llave m[aá]gica|llave de oro|llave de hueso|llave de energ[ií]a|amuleto de platino|piedra de la ciencia de herdos|diamante|pergamino|sello de hammerdal|sommerswerd|espada del sol|espada de sommer|escudo|cota de mallas?|casco|yelmo(?: de plata)?|colgante de la estrella de cristal|esfera de fuego(?: de kalte)?|piedra centelleante|disco azul de piedra|tri[aá]ngulo azul de piedra|brazalete de oro|efigie de piedra)$/iu;
 
 export function isWeapon(item) {
   return weapon.test(item.trim()) && !/^daga de tavig \(mochila\)$/iu.test(item.trim());
@@ -40,6 +40,13 @@ export function spendPetard(inventory) {
     return stack && quantity(stack) > 0;
   });
   return index < 0 ? inventory : removeSpecialObject(inventory, index);
+}
+
+export function addQuiverArrows(inventory, arrowsFound) {
+  const existing = carries(inventory, /^carcaj$/iu);
+  const total = (existing ? arrowsInQuiver(inventory) : 0) + arrowsFound;
+  if (!Number.isSafeInteger(total)) return inventory;
+  return [...inventory.filter(item => !arrows.test(item.trim())), ...(existing ? [] : ['Carcaj']), total + ' Flechas'];
 }
 
 export function startingArrows(inventory) {

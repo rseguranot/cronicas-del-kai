@@ -10,7 +10,7 @@ const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.tx
 const archive = local ? await readFile('.private/books/07meec.zip') : null;
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const sections = [1, 3, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 23, 24, 25, 27, 29, 30, 31, 33, 35, 37, 38, 40, 41, 43, 45, 47, 49, 50, 52, 54, 57, 59, 61, 65, 67, 68, 69, 70, 71, 74, 75, 76, 79, 82, 85, 87, 88, 89, 90, 91, 93, 95, 96, 97, 99, 101, 102, 104, 106, 107, 108, 111, 112, 114, 117, 119, 121, 123, 124, 125, 127, 131, 133, 135, 137, 139, 141, 143, 144, 146, 150, 151, 152, 154, 156, 158, 160, 161, 162, 164, 165, 167, 169, 170, 171, 173, 175, 177, 180, 181, 182, 183, 185, 187, 188, 190, 193, 195, 196, 197, 199, 201, 203, 205, 206, 208, 211, 214, 216, 217, 219, 221, 223, 224, 225, 227, 229, 232, 234, 236, 237, 239, 240, 241, 243, 244, 246, 248, 249, 251, 253, 255, 256, 258, 260, 262, 264, 265, 266, 268, 269, 271, 272, 274, 276, 277, 279, 280, 283, 285, 286, 288, 289, 291, 293, 295, 296, 298, 299, 301, 303, 305, 306, 308, 310, 314, 316, 317, 318, 322, 323, 324, 325, 326, 328, 329, 331, 332, 333, 335, 336, 337, 339, 342, 343, 345, 348];
+const sections = [1, 3, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 23, 24, 25, 26, 27, 29, 30, 31, 33, 35, 37, 38, 39, 40, 41, 42, 43, 45, 47, 49, 50, 51, 52, 53, 54, 56, 57, 58, 59, 61, 65, 67, 68, 69, 70, 71, 72, 74, 75, 76, 79, 82, 83, 85, 87, 88, 89, 90, 91, 93, 95, 96, 97, 98, 99, 101, 102, 103, 104, 106, 107, 108, 110, 111, 112, 114, 115, 116, 117, 118, 119, 121, 123, 124, 125, 126, 127, 128, 131, 133, 134, 135, 136, 137, 138, 139, 141, 143, 144, 145, 146, 147, 149, 150, 151, 152, 154, 156, 157, 158, 160, 161, 162, 164, 165, 167, 169, 170, 171, 173, 174, 175, 177, 179, 180, 181, 182, 183, 185, 187, 188, 190, 193, 195, 196, 197, 199, 200, 201, 202, 203, 204, 205, 206, 208, 211, 214, 216, 217, 219, 221, 223, 224, 225, 226, 227, 229, 232, 234, 236, 237, 239, 240, 241, 243, 244, 246, 248, 249, 250, 251, 253, 255, 256, 258, 260, 261, 262, 264, 265, 266, 267, 268, 269, 271, 272, 274, 276, 277, 279, 280, 283, 284, 285, 286, 288, 289, 291, 292, 293, 295, 296, 297, 298, 299, 301, 302, 303, 304, 305, 306, 308, 310, 314, 316, 317, 318, 319, 320, 322, 323, 324, 325, 326, 328, 329, 331, 332, 333, 334, 335, 336, 337, 339, 342, 343, 344, 345, 348];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
   return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
@@ -636,6 +636,99 @@ try {
   await checkConversation(['Calavera']);
   await go(/a[uú]n deseas llevarte la espada|llevarte la espada/iu, 96);
   assert.ok((await saved()).inventory.includes('Espada del laberinto'));
+
+
+  await atJunction(107, { inventory: ['Espada del laberinto', 'Botella de agua', 'Frasco de Vino'], disciplines: ['Maestría en el Manejo de Armas'],
+    magnakaiMasteries: ['Espada', 'Daga', 'Arco'], endurance: 20 });
+  await go(/cortar la burbuja con la espada/iu, 26);
+  await art(26);
+  await preference(.29);
+  await button('Cortar la burbuja con Maestría en la Espada · +1 al desgaste').click();
+  await scene(151).waitFor();
+  assert.equal((await saved()).endurance, 17);
+  await checkConversation(['Calavera']);
+  await go(/buscar otra salida/iu, 261);
+  await go(/buscar el puente con botella de agua/iu, 18);
+  await art(18);
+  assert.equal((await saved()).endurance, 15);
+  assert.ok((await saved()).inventory.includes('Frasco de Vino'));
+  assert.ok(!(await saved()).inventory.includes('Botella de agua'));
+
+  await atJunction(107, { inventory: ['Esfera de Fuego de Kalte'], disciplines: ['Pantalla Psíquica'], endurance: 20 });
+  await go(/usar la esfera de fuego/iu, 145);
+  await checkConversation(['Calavera']);
+  await go(/buscar el puente invisible/iu, 39);
+  await preference(.49);
+  await button('Tantear el borde del foso').click();
+  await scene(344).waitFor();
+  await art(344);
+  assert.equal((await saved()).endurance, 18);
+
+  await atJunction(240, { inventory: ['3 Petardos'], disciplines: ['Concentración'], endurance: 20 });
+  await go(/examinar la mano/iu, 226);
+  await go(/arrojar un petardo contra el pedestal/iu, 157);
+  assert.ok((await saved()).inventory.includes('2 Petardos'));
+  await go(/atravesar el fuego/iu, 284);
+  await art(284);
+  assert.equal((await saved()).endurance, 14);
+  await go(/continuar|sigues con vida/iu, 128);
+  await preference(.29);
+  await button('Apartarte de la mano').click();
+  await scene(198).waitFor();
+
+  await atJunction(302, { inventory: ['Espada del laberinto'],
+    disciplines: ['Concentración', 'Pantalla Psíquica', 'Acometida Psíquica', 'Arte de Cazar'], endurance: 20 });
+  await go(/bloquear el ataque con pantalla ps[ií]quica/iu, 179);
+  await go(/responder con acometida ps[ií]quica de primado/iu, 134);
+  await art(134);
+  assert.equal((await saved()).endurance, 16);
+  await go(/continuar/iu, 334);
+  await checkConversation(['Lord Zahda']);
+
+  await atJunction(88, { inventory: ['Espada del laberinto'], disciplines: ['Concentración', 'Acometida Psíquica'], endurance: 20 });
+  await go(/resistir las llamas con concentraci[oó]n/iu, 72);
+  await go(/combatir con el hombre en llamas/iu, 126);
+  await art(126);
+  await page.getByText('Hombre en llamas · Resistencia 40', { exact: true }).waitFor();
+  assert.equal(await page.getByText(/quemaduras.*daño/iu).count(), 0);
+  await surge.waitFor();
+
+  await atJunction(24, { inventory: ['Sommerswerd'], disciplines: ['Acometida Psíquica'],
+    combatSkill: 35, endurance: 17, initialEndurance: 24, castilloLoreRestored: false });
+  await go(/agarrar la piedra de la ciencia/iu, 42);
+  assert.equal((await saved()).endurance, 14);
+  await go(/parar la descarga con la espada del sol/iu, 174);
+  await art(174);
+  await checkConversation(['Lord Zahda']);
+  assert.equal(await surge.count(), 0);
+  await page.getByText('Lord Zahda (con la vara de platino) · Resistencia 45', { exact: true }).waitFor();
+  await preference(.99);
+  for (let number = 1; number <= 8 && !await choice(/vences en la pelea/iu).count(); number++) {
+    await round.click();
+    await page.getByText(new RegExp('^Asalto ' + number + ' ', 'u')).waitFor();
+  }
+  await go(/vences en la pelea/iu, 149);
+  await go(/escapar por el t[uú]nel de acero/iu, 250);
+  await art(250);
+  const lore = await saved();
+  assert.equal(lore.endurance, 24);
+  assert.ok(lore.inventory.includes('Piedra de la Ciencia de Herdos'));
+
+  await atJunction(98, { inventory: ['Espada'], disciplines: ['Acometida Psíquica'], endurance: 20 });
+  await go(/esquivar la descarga de zahda/iu, 202);
+  await art(202);
+  await surge.waitFor();
+
+  await atJunction(56, { inventory: ['Carcaj', '1 Flecha', '6 Comidas'], disciplines: [], endurance: 20 });
+  await button('Guardar las cuatro flechas del carcaj').click();
+  await button('Guardar las cuatro flechas del carcaj').waitFor({ state: 'detached' });
+  assert.ok((await saved()).inventory.includes('5 Flechas'));
+  await button('Guardar 2 comidas').waitFor();
+  assert.equal(await button('Guardar 3 comidas').count(), 0);
+  await go(/examinar el sarc[oó]fago/iu, 83);
+  await go(/abrir la puerta/iu, 115);
+  await art(115);
+  await go(/primer bot[oó]n, despu[eé]s el segundo/iu, 123);
 
   assert.deepEqual(errors, []);
   console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);

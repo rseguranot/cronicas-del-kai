@@ -1,6 +1,6 @@
 import { advance } from './engine.js';
 import { hasMagnakaiCircle } from './character-setup.js';
-import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck } from './castillo-rules.js';
+import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery } from './castillo-rules.js';
 import { junglaBrewCheck } from './jungla-rules.js';
 import { bowMasteryBonus, bowReady, spendArrow } from './magnakai-inventory.js';
 import { swampPhase } from './scene-rules.js';
@@ -171,6 +171,11 @@ export function scriptedChance(book, run) {
       bonus < 0 ? 'Disparar entre el humo · −3' : 'Disparar una flecha' }] };
   }
   const climb = castilloHazardCheck(book, run.scene);
+  if (climb === 'castillo-bubble') {
+    const mastery = castilloSwordMastery(run);
+    return { kind: climb, buttons: [{ bonus: mastery ? 1 : 3, label: mastery ?
+      'Cortar la burbuja con Maestría en la Espada · +1 al desgaste' : 'Cortar la burbuja · +3 al desgaste' }] };
+  }
   if (climb === 'castillo-bolt') {
     const bonus = knows(run, /^medicina$/iu) ? -1 : 0;
     return { kind: climb, buttons: [{ bonus, label: bonus ? 'Resistir el impacto con Medicina · −1 al daño' : 'Resistir el impacto' }] };
@@ -243,11 +248,12 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (rule.kind === 'castillo-corridor') {
     const result = raw + bonus;
-    const outcome = Number(result >= rule.check.threshold);
+    const thresholds = rule.check.thresholds ?? [rule.check.threshold];
+    const outcome = thresholds.filter(threshold => result >= threshold).length;
     const next = advance(book, run, outcome);
     if (next === run) return null;
     const shot = rule.check.arrow ? spendArrow(next) : next;
-    return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: Boolean(outcome) !== Boolean(rule.check.reverse),
+    return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome === thresholds.length,
       label: rule.check.outcomes[outcome] } }, raw };
   }
   if (rule.kind === 'kalte-check' || rule.kind === 'jungla-brew' || rule.kind === 'castillo-sphere') {
@@ -269,13 +275,14 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return next === run ? null : { run: { ...next, last: { ...next.last, automatic: true, roll: result, success: outcome === 2,
       label: ['El tronco te golpea antes de caer', 'El tronco cae y arrastra las piedras', 'El tronco salva el boquete'][outcome] } }, raw };
   }
-  if (['castillo-climb', 'castillo-bolt'].includes(rule.kind)) {
+  if (['castillo-climb', 'castillo-bolt', 'castillo-bubble'].includes(rule.kind)) {
     const loss = Math.max(0, raw + bonus);
     const bolt = rule.kind === 'castillo-bolt';
     const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
     const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
     return { run: { ...next, last: { ...next.last, from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
-      label: loss ? (bolt ? 'El rayo te cuesta ' : 'La escalada te cuesta ') + loss + ' de resistencia' :
+      label: rule.kind === 'castillo-bubble' ? 'La falta de aire te cuesta ' + loss + ' de resistencia' :
+        loss ? (bolt ? 'El rayo te cuesta ' : 'La escalada te cuesta ') + loss + ' de resistencia' :
         bolt ? 'El rayo no reduce tu resistencia' : 'Superas la escalada sin perder resistencia' } }, raw };
   }
   if (['castillo-bow', 'castillo-dhax', 'castillo-smoke'].includes(rule.kind)) {

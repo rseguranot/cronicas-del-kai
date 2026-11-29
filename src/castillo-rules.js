@@ -6,7 +6,7 @@ import { mealCount } from './scene-meals.js';
 const initialKey = 'Llave mágica';
 const carries = (inventory, pattern) => inventory.some(item => pattern.test(item.trim()));
 const soakedPackText = /has perdido dos objetos de la mochila y toda la comida se ha estropeado/iu;
-const wornOrSpecial = /^(?:mapa\b|carcaj\b|(?:\d+\s+)?(?:flechas?|petardos?)\b|llave (?:m[aá]gica|de oro|de hueso|de energ[ií]a)\b|amuleto de platino\b|diamante\b|pergamino\b|sommerswerd\b|escudo\b|cota de mallas?\b|casco\b|yelmo\b|colgante de la estrella de cristal\b)/iu;
+const wornOrSpecial = /^(?:mapa\b|carcaj\b|(?:\d+\s+)?(?:flechas?|petardos?)\b|llave (?:m[aá]gica|de oro|de hueso|de energ[ií]a)\b|amuleto de platino\b|piedra de la ciencia de herdos\b|diamante\b|pergamino\b|sommerswerd\b|escudo\b|cota de mallas?\b|casco\b|yelmo\b|colgante de la estrella de cristal\b)/iu;
 const twoHanded = /^(?:espad[oó]n|lanza|estaca)\b/iu;
 const hasDiscipline = (run, discipline) => run.disciplines?.some(name => name.trim().localeCompare(discipline, 'es', { sensitivity: 'base' }) === 0);
 const backpackObjects = inventory => inventory.flatMap((item, index) =>
@@ -15,6 +15,7 @@ const backpackObjects = inventory => inventory.flatMap((item, index) =>
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const anySword = /^(?:sommerswerd|espada\b|espad[oó]n\b)/iu;
 const platinumAmulet = /^amuleto de platino$/iu;
+const bridgeLiquid = /^(?:frasco de vino|botella de agua)$/iu;
 const goldKey = /^llave de oro$/iu;
 const serpentClue = /n[uú]mero 123\b.*anota este n[uú]mero/iu;
 const lightDestinations = { 16: '61', 258: '289', 348: '49' };
@@ -29,7 +30,18 @@ function lightFor(inventory) {
   return carries(inventory, /^antorcha$/iu) && carries(inventory, /^yesca$/iu) ? 'una antorcha' : null;
 }
 
+const barrierInjury = { loss: 8, text: /pierdes 8 puntos de resistencia.*6 s[oó]lo/iu, protects: 'Concentración', protectedLoss: 6 };
 const injuries = {
+  103: barrierInjury,
+  134: { loss: 4, text: /fatiga.*pierdes 4 puntos de resistencia/iu },
+  284: barrierInjury,
+  297: { loss: 2, text: /ataque empieza a surtir efecto.*pierdes 2 puntos de resistencia/iu },
+  18: { loss: 2, text: /alrededor de tu mu[ñn]eca.*pierdes 2 puntos de resistencia/iu },
+  42: { loss: 3, text: /del cristal negro ha brotado.*pierdes 3 puntos de resistencia/iu },
+  53: { loss: 5, text: /el dolor pronto te resulta insoportable.*pierdes 5 puntos de resistencia/iu },
+  58: { loss: 2, text: /en el dorso de tu mano.*pierdes 2 puntos de resistencia/iu },
+  304: { loss: 3, text: /en tu rostro aparece un verdug[oó]n rojo.*pierdes 3 puntos de resistencia/iu },
+  344: { loss: 2, text: /en el dorso de tu mano.*pierdes 2 puntos de resistencia/iu },
   88: { loss: 2, text: /chamusc[aá]ndote el pelo.*pierdes 2 puntos de resistencia/iu },
   107: { loss: 6, text: /falta de aire en esta transparente prisi[oó]n.*pierdes 6 puntos/iu },
   324: { loss: 4, text: /el calor es insoportable.*pierdes 4 puntos/iu },
@@ -50,6 +62,11 @@ export function castilloBowShot(book, id) {
     scene.text.some(line => /maestr[ií]a en el manejo del arco, suma 3/iu.test(line));
 }
 
+export function castilloSwordMastery(run) {
+  return hasDiscipline(run, 'Maestría en el Manejo de Armas') && run.magnakaiMasteries?.includes('Espada') &&
+    run.inventory.some(item => /^(?:espada|espada de acero)$/iu.test(item.trim()) || sunSword.test(item.trim()) || item === labyrinthSword);
+}
+
 export function castilloSphereCheck(book, id) {
   const scene = book.scenes[id];
   return isCastillo(book) && id === '35' && scene?.choices?.map(choice => choice.to).join(',') === '97,246' &&
@@ -60,6 +77,7 @@ export function castilloHazardCheck(book, id) {
   if (!isCastillo(book)) return null;
   const scene = book.scenes[id];
   const destinations = scene?.choices?.map(choice => choice.to).join(',');
+  if (id === '26' && destinations === '151' && scene.text.some(line => /resultado equivale al n[uú]mero de puntos de resistencia.*falta de ox[ií]geno/iu.test(line))) return 'castillo-bubble';
   if (id === '85' && destinations === '27' && scene.text.some(line => /rango de primado, puedes restar 2/iu.test(line))) return 'castillo-climb';
   if (id === '255' && destinations === '154,208,52' && scene.text.some(line => /resistencia es 20 o m[aá]s, suma 2/iu.test(line))) return 'castillo-tree';
   if (id === '241' && destinations === '277' && scene.text.some(line => /el resultado indica los puntos de resistencia que has perdido/iu.test(line))) return 'castillo-bolt';
@@ -77,7 +95,13 @@ export function castilloDhaxShot(book, id) {
 
 const fallingWall = { source: /arte de cazar.*suma/iu, threshold: 5, discipline: /^arte de cazar$/iu, disciplineLabel: 'Arte de Cazar',
   label: 'Pasar por debajo del muro', outcomes: ['El muro cierra la abertura', 'Escapas por debajo del muro'] };
+const lungingHand = { destinations: '77,198,235', source: /arte de cazar.*suma 3/iu, discipline: /^arte de cazar$/iu,
+  disciplineLabel: 'Arte de Cazar', label: 'Apartarte de la mano', outcomes: ['La mano te alcanza', 'Esquivas parte del ataque', 'Eludes el ataque de la mano'] };
 const corridorChecks = {
+  39: { destinations: '344,58', source: /entre el 0 y el 4/iu, threshold: 5, reverse: true,
+    label: 'Tantear el borde del foso', outcomes: ['Encuentras el puente invisible', 'El látigo te alcanza antes de hallar el puente'] },
+  116: { ...lungingHand, thresholds: [3, 7] },
+  128: { ...lungingHand, thresholds: [2, 7] },
   169: { ...fallingWall, destinations: '237,326' },
   337: { ...fallingWall, destinations: '237,188' },
   185: { destinations: '241,106', source: /el n[uú]mero est[aá] entre el 0 y el 8/iu, threshold: 9,
@@ -99,6 +123,11 @@ export function castilloCorridorCheck(book, id) {
 const beastmenDeadline = { names: ['Bestias de Zahda'], victories: ['248', '160'], victoryDeadline: 3, deadlineGoal: 'para escapar antes de la emboscada' };
 
 export const castilloEncounters = {
+  118: { names: ['Lord Zahda'], victories: ['200'], mindBlastImmune: true, huntingBonus: 2 },
+  126: { names: ['Hombre en llamas'], victories: ['147'], mindBlastImmune: true, concentrationBurns: true },
+  174: { names: ['Lord Zahda (con la vara de platino)'], victories: ['149'], psychicImmune: true },
+  202: { names: ['Lord Zahda'], victories: ['149'], mindBlastImmune: true },
+  319: { names: ['Bestias de Zahda'], victories: ['56'] },
   40: beastmenDeadline,
   50: { ...beastmenDeadline, names: ['Bestias de Zahda Beastmen'] },
   75: beastmenDeadline,
@@ -162,7 +191,7 @@ export function castilloScene(book, run, scene) {
       ...(!amulet && !concentration ? [{ to: '324', label: 'Correr por el tubo ardiente' }] : [])
     ] };
   }
-  if (['111', '151'].includes(run.scene) && ['68,224,298,322', '39,261'].includes(destinations)) {
+  if (['111', '145', '151'].includes(run.scene) && ['68,224,298,322', '39,261'].includes(destinations)) {
     const senses = ['Adivinación', 'Pantalla Psíquica'].some(name => hasDiscipline(run, name));
     return { ...scene, choices: senses ? [{ to: scene.choices[0].to, label: run.scene === '111' ?
       'Examinar el aura de la espada' : 'Buscar el puente invisible' }] :
@@ -174,6 +203,37 @@ export function castilloScene(book, run, scene) {
       ...(carries(run.inventory, /^cuerda$/iu) ? [{ to: '182', label: 'Recuperar la espada con la cuerda' }] : []),
       ...scene.choices.slice(2)
     ] };
+  }
+  if (['42', '98'].includes(run.scene) && destinations === '174,202') {
+    return { ...scene, choices: [carries(run.inventory, sunSword) ?
+      { to: '174', label: 'Parar la descarga con la Espada del Sol' } : { to: '202', label: 'Esquivar la descarga de Zahda' }] };
+  }
+  if (run.scene === '88' && destinations === '72,126,204,320') {
+    return { ...scene, choices: hasDiscipline(run, 'Concentración') ?
+      [{ to: '72', label: 'Resistir las llamas con Concentración' }] : scene.choices.slice(1) };
+  }
+  if (run.scene === '261' && destinations === '18,304') {
+    const liquids = run.inventory.filter(item => bridgeLiquid.test(item.trim()));
+    return { ...scene, choices: liquids.length ?
+      liquids.map(item => ({ to: '18', label: 'Buscar el puente con ' + item, drop: [item] })) :
+      [{ to: '304', label: 'Escuchar las pisadas' }] };
+  }
+  if (['53', '226', '297'].includes(run.scene) && scene.choices.some(choice => choice.to === '157')) {
+    return { ...scene, choices: scene.choices.flatMap(choice =>
+      choice.to !== '157' ? [choice] : petardCount(run.inventory) ? [{ to: '157', label: 'Arrojar un Petardo contra el pedestal' }] : []) };
+  }
+  if (run.scene === '302' && destinations === '179,53') {
+    return { ...scene, choices: [hasDiscipline(run, 'Pantalla Psíquica') ?
+      { to: '179', label: 'Bloquear el ataque con Pantalla Psíquica' } : { to: '53', label: 'Resistir el ataque de la mano' }] };
+  }
+  if (run.scene === '179' && destinations === '134,297') {
+    const primado = hasDiscipline(run, 'Acometida Psíquica') && run.disciplines.length >= 4;
+    return { ...scene, choices: [primado ? { to: '134', label: 'Responder con Acometida Psíquica de Primado' } :
+      { to: '297', label: 'Sostener la Pantalla Psíquica' }] };
+  }
+  if (run.scene === '250' && destinations === '338,300,315') {
+    const knowsWay = ['Adivinación', 'Sentido de Orientación'].some(name => hasDiscipline(run, name));
+    return { ...scene, choices: knowsWay ? [{ to: '338', label: 'Orientarte entre los corredores' }] : scene.choices.slice(1) };
   }
   if (run.scene === '24' && !run.inventory.some(handWeapon)) return { ...scene, choices: scene.choices.filter(choice => choice.to !== '138') };
   if (run.scene === '298' && !carries(run.inventory, anySword)) return { ...scene, choices: scene.choices.filter(choice => choice.to !== '151') };
@@ -362,7 +422,8 @@ export function applyCastilloEntry(book, run) {
     return { ...run, inventory, soakedPackTurn: run.turn, soakedPackLosses: Math.min(2, backpackObjects(inventory).length) };
   }
   const text = book.scenes[run.scene]?.text ?? [];
-  if (run.scene === '10' && text.some(line => /tacha un petardo/iu.test(line))) {
+  if ((run.scene === '10' && text.some(line => /tacha un petardo/iu.test(line))) ||
+      (run.scene === '157' && text.some(line => /al estallar el petardo/iu.test(line)))) {
     return { ...run, inventory: spendPetard(run.inventory) };
   }
   if ((run.scene === '79' && text.some(line => /tu flecha silba cortando el aire/iu.test(line))) ||
@@ -387,9 +448,11 @@ export function applyCastilloEntry(book, run) {
     return { ...run, inventory, castilloSerpentClue: true };
   }
   const injury = injuries[run.scene];
-  if (injury && book.scenes[run.scene]?.text.some(line => injury.text.test(line)) &&
-      (!injury.protects || !hasDiscipline(run, injury.protects) || (run.disciplines?.length ?? 0) < (injury.minimumRank ?? 0))) {
-    return { ...run, endurance: Math.max(0, run.endurance - injury.loss) };
+  if (injury && text.some(line => injury.text.test(line))) {
+    const protectedByDiscipline = injury.protects && hasDiscipline(run, injury.protects) &&
+      (run.disciplines?.length ?? 0) >= (injury.minimumRank ?? 0);
+    const loss = protectedByDiscipline ? (injury.protectedLoss ?? 0) : injury.loss;
+    return loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
   }
   if (run.scene !== '1' || !book.scenes['1']?.text.some(line => /anota la llave m[aá]gica en tu carta/i.test(line))) return run;
   return carries(run.inventory, /^llave m[aá]gica$/iu) ? run : { ...run, inventory: [...run.inventory, initialKey] };
@@ -419,7 +482,9 @@ export function castilloCombatSkill(run, encounter) {
     /^sommerswerd$/iu.test(item.trim()) && /^espada$/iu.test(weapon)));
   const lightCircle = hasMagnakaiCircle(run.disciplines, 'luz');
   const shield = carries(run.inventory, /^escudo$/iu) ? 2 : 0;
-  return { mastery: mastered ? 3 : 0, skillBonus: shield + (lightCircle ? encounter.lightCircleBonus ?? 0 : 0),
+  const huntBonus = hasDiscipline(run, 'Arte de Cazar') ? encounter.huntingBonus ?? 0 : 0;
+  return { mastery: mastered ? 3 : 0, skillBonus: shield + huntBonus + (lightCircle ? encounter.lightCircleBonus ?? 0 : 0),
+    ...(encounter.concentrationBurns && !hasDiscipline(run, 'Concentración') ? { receivedMultiplier: 2, poisonLabel: 'Quemaduras' } : {}),
     ...(encounter.medicinePoison && !hasDiscipline(run, 'Medicina') ?
       { receivedMultiplier: 2, poisonLabel: encounter.medicinePoison } : {}),
     ...(encounter.openingPenalty && hasDiscipline(run, 'Arte de Cazar') ? { openingPenalty: 0 } : {}),

@@ -87,6 +87,7 @@ export function validRun(book, run) {
     (run.castilloConfiscated == null || (Array.isArray(run.castilloConfiscated) && run.castilloConfiscated.every(item => typeof item === 'string'))) &&
     (run.castilloConfiscatedTurn == null || (nonnegative(run.castilloConfiscatedTurn) && run.castilloConfiscatedTurn <= run.turn)) &&
     (run.castilloLabLaumspur == null || typeof run.castilloLabLaumspur === 'boolean') &&
+    (run.castilloLoreRestored == null || typeof run.castilloLoreRestored === 'boolean') &&
     (run.castilloLabSword == null || typeof run.castilloLabSword === 'boolean') &&
     (run.castilloGreenClue == null || typeof run.castilloGreenClue === 'boolean') &&
     (run.castilloSerpentClue == null || typeof run.castilloSerpentClue === 'boolean') &&

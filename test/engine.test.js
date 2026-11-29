@@ -1188,3 +1188,81 @@ test('el chat conserva los versos de la calavera entre los párrafos del laberin
   assert.deepEqual(lines.map(line => line.text), ['Encuentra el puente.']);
   assert.equal(parts[2].text, 'El corredor está vacío.');
 });
+
+test('Castillo distingue las inmunidades de Zahda y las quemaduras del Hombre en llamas', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '126', scenes: {
+    126: { text: ['Hombre en llamas: DESTREZA EN EL COMBATE 14 RESISTENCIA 40'], choices: [{ to: '147' }] },
+    174: { text: ['Lord Zahda (con la vara de platino): DESTREZA EN EL COMBATE 33 RESISTENCIA 45'], choices: [{ to: '149' }] },
+    202: { text: ['Lord Zahda: DESTREZA EN EL COMBATE 25 RESISTENCIA 45'], choices: [{ to: '149' }] },
+    118: { text: ['Lord Zahda: DESTREZA EN EL COMBATE 23 RESISTENCIA 45'], choices: [{ to: '200' }] }
+  } };
+  const run = { ...newRun(book), combatSkill: 24, endurance: 20, inventory: ['Espada'], disciplines: ['Acometida Psíquica'] };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [2, 3]));
+  const fire = combatEncounter(book, run);
+  const ordinary = resolveBookCombat(run, fire, table, { random: () => .3 });
+  assert.equal(ordinary.bookCombat.last.difference, 10);
+  assert.equal(ordinary.bookCombat.last.received, 6);
+  const prepared = { ...run, disciplines: ['Concentración', 'Acometida Psíquica'] };
+  const surge = resolveBookCombat(prepared, combatEncounter(book, prepared), table, { random: () => .3, surge: true });
+  assert.equal(surge.bookCombat.last.difference, 14);
+  assert.equal(surge.bookCombat.last.received, 5);
+  for (const [scene, diff] of [['174', -9], ['202', 3], ['118', 7]]) {
+    const state = { ...run, scene, disciplines: [...run.disciplines, 'Arte de Cazar'] };
+    const result = resolveBookCombat(state, combatEncounter(book, state), table, { random: () => .3, surge: true });
+    assert.equal(result.bookCombat.last.difference, diff);
+  }
+});
+
+test('Castillo conserva la Piedra y aplica su recuperación sin repetirla', () => {
+  const scene = { text: ['Al tomar la Piedra, tu RESISTENCIA recupera la puntuación original.'], choices: [] };
+  const book = { id: 'ls-7', mode: 'manual', start: '118', scenes: { 118: scene, 250: scene, 267: scene } };
+  const run = { ...newRun(book), inventory: ['Escudo'], endurance: 4, initialEndurance: 25, combatLoss: 12 };
+  for (const id of ['118', '250', '267']) {
+    const withStone = applySceneEntry(book, { ...run, scene: id });
+    assert.deepEqual(withStone.inventory, ['Escudo', 'Piedra de la Ciencia de Herdos']);
+    assert.equal(withStone.endurance, 25);
+    assert.equal(withStone.combatLoss, 0);
+    assert.equal(applySceneEntry(book, { ...withStone, endurance: 4 }).endurance, 4);
+  }
+  const legacy = applySceneEntry(book, { ...run, initialEndurance: undefined });
+  assert.equal(legacy.endurance, 4);
+  assert.equal(applySceneEntry(book, { ...legacy, initialEndurance: 20 }).endurance, 20);
+});
+
+test('Castillo distingue el puente, el desgaste de la burbuja y el único gasto de Petardo', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '26', scenes: {
+    26: { text: ['El resultado equivale al número de puntos de RESISTENCIA por la falta de oxígeno.'], choices: [{ to: '151', label: 'Continuar' }] },
+    151: { text: [], choices: [] },
+    39: { text: [], choices: [{ to: '344', label: 'Entre el 0 y el 4' }, { to: '58', label: '5 a 9' }] },
+    344: { text: [], choices: [] }, 58: { text: [], choices: [] },
+    261: { text: [], choices: [{ to: '18', label: 'Líquido' }, { to: '304', label: 'Sin líquido' }] },
+    18: { text: ['Alrededor de tu muñeca aparece un verdugón (pierdes 2 puntos de resistencia).'], choices: [] },
+    226: { text: [], choices: [{ to: '116', label: 'Atacar' }, { to: '157', label: 'Usar Petardo' }, { to: '302', label: 'Cruzar' }] },
+    157: { text: ['Al estallar el Petardo, resuena la cámara.'], choices: [] },
+    116: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Espada del laberinto', '3 Petardos', 'Frasco de Vino', 'Botella de agua'], endurance: 18,
+    disciplines: ['Maestría en el Manejo de Armas'], magnakaiMasteries: ['Espada'] };
+  assert.equal(resolveScriptedRoll(book, run, 1, () => .29).run.endurance, 15);
+  assert.equal(resolveScriptedRoll(book, { ...run, endurance: 2 }, 1, () => .29).run.scene, '26');
+  assert.equal(resolveScriptedRoll(book, { ...run, scene: '39' }, 0, () => .49).run.scene, '344');
+  assert.equal(resolveScriptedRoll(book, { ...run, scene: '39' }, 0, () => .59).run.scene, '58');
+  const bridge = advance(book, { ...run, scene: '261' }, 1);
+  assert.ok(bridge.inventory.includes('Frasco de Vino') && !bridge.inventory.includes('Botella de agua'));
+  assert.equal(bridge.endurance, 16);
+  const pedestal = advance(book, { ...run, scene: '226' }, 1);
+  assert.ok(pedestal.inventory.includes('2 Petardos'));
+  assert.ok(!sceneForRun(book, { ...run, scene: '226', inventory: [] }).choices.some(choice => choice.to === '157'));
+});
+
+test('Castillo añade las cuatro flechas del hallazgo y ofrece solo las comidas que caben', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '56', scenes: {
+    56: { text: ['Rápidamente, registras los cuerpos de las bestias muertas.'], choices: [] },
+  } };
+  const run = { ...newRun(book), inventory: ['Carcaj', '1 Flecha', '6 Comidas'] };
+  const arrow = collectFind(book, run, 'castillo:56:carcaj');
+  assert.ok(arrow.inventory.includes('5 Flechas') && !arrow.inventory.includes('1 Flecha'));
+  assert.equal(collectFind(book, arrow, 'castillo:56:carcaj'), arrow);
+  const meals = availableFinds(book, run).filter(find => find.meals).map(find => find.meals);
+  assert.deepEqual(meals, [1, 2]);
+});

@@ -195,7 +195,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const lit = torchLit(run);
   const empowered = surge && !escape && canUsePsychicSurge(run, encounter);
   const mind = !encounter.psychicImmune && run.disciplines?.some(name =>
-    /^ataque ps[ií]quico$/iu.test(name.trim()) || (encounter.magnakai && /^acometida ps[ií]quica$/iu.test(name.trim())));
+    !encounter.mindBlastImmune && (/^ataque ps[ií]quico$/iu.test(name.trim()) ||
+      (encounter.magnakai && /^acometida ps[ií]quica$/iu.test(name.trim()))));
   const defense = run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()));
   const surprise = status.round === 0 ? encounter.surpriseBonus ?? 0 : 0;
   const influence = status.round >= (encounter.psychicPenaltyStart ?? 1) && !defense ? encounter.psychicPenalty ?? 0 : 0;
