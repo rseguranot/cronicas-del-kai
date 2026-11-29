@@ -702,5 +702,116 @@ export const calderoScenes = {
   317: { description: "El salto pasa de largo por el reborde" },
   324: { description: "Dos reptiloides sostienen una barra de vidrio en el corredor" },
   332: { description: "El Kai vuelve a aferrarse a la roca tras el impacto" },
-  349: { description: "Los reptiloides protegen un huevo correoso al huir" }
+  349: { description: "Los reptiloides protegen un huevo correoso al huir" },
+  2: { description: "Tahou se extiende desde la torre del templo de Thalis" },
+  6: { description: "El botón superior activa un clic sin abrir la puerta" },
+  10: { description: "El Kai enfrenta al Zakhan de Vassagonia" },
+  16: { description: "Un petardo estalla entre las fauces del monstruo" },
+  20: { description: "La llamarada escarlata borra el contorno del Zakhan" },
+  30: { description: "El Kai corre hacia la brecha de la puerta de poniente" },
+  35: { description: "Desde la muralla se distingue la torre lejana" },
+  48: { description: "El rayo escarlata del Zakhan encuentra resistencia" },
+  59: { description: "Una ráfaga empuja el fuego hacia el primer piso" },
+  67: { description: "El Zadragón abre las fauces ante la puerta de platino" },
+  70: {
+    description: "La flecha se pierde junto a la plancha del ingeniero",
+    deviceVoice: true,
+    speakers: [
+      ["Drakkarims","drakkarims-tahou"]
+    ]
+  },
+  79: { description: "La Sommerswerd inquieta al Zakhan al ser desenvainada" },
+  83: {
+    description: "La jefa reptiloide exige que guardes el arma",
+    deviceVoice: true,
+    speakers: [
+      ["Jefa reptiloide","jefa-reptiloide"], ["Jefa reptiloide","jefa-reptiloide"]
+    ]
+  },
+  89: { description: "La caída acaba entre cascotes de la muralla" },
+  93: { description: "Tras la caída del Zadragón, el Kai regresa a la cerradura" },
+  99: { description: "Los escudos oblongos se agrupan ante Tahou" },
+  108: {
+    description: "El carro corre hacia una torre de la muralla",
+    deviceVoice: true,
+    speakers: [
+      ["Capitán de Tahou","capitan"]
+    ]
+  },
+  112: { description: "El pedrusco llena el último campo de visión" },
+  128: { description: "El Zakhan se adelanta al ver al Kai herido" },
+  131: {
+    description: "La puerta de hierro da acceso a los peldaños de la torre",
+    deviceVoice: true,
+    speakers: [
+      ["Banedon","banedon"], ["Banedon","banedon"]
+    ]
+  },
+  159: {
+    description: "El Kai busca un paso entre las llamas de la escalera",
+    deviceVoice: true,
+    speakers: [
+      ["Capitán de Tahou","capitan"]
+    ]
+  },
+  168: { description: "Un carro descubierto aparece junto a la muralla" },
+  179: { description: "La escalera de poniente conduce a unas almenas disputadas" },
+  188: { description: "El Anillo Psíquico refuerza la acometida contra el Zakhan" },
+  191: { description: "La niebla empieza a enroscarse en Zaaryx" },
+  194: { description: "Una luz descubre la sombra que huye por la callejuela" },
+  198: { description: "El ingeniero cae al foso y suelta la plancha" },
+  203: { description: "La nube psíquica envuelve al viajero en la avenida subterránea" },
+  207: { description: "Un enorme hocico emerge de una arcada oscura" },
+  210: { description: "El rayo escarlata obliga al Kai a retroceder" },
+  214: { description: "La gema ámbar del anillo brilla frente al Zadragón" },
+  220: { description: "La puerta de poniente se abre ante los Drakkarims" },
+  230: { description: "El Kai busca un lugar donde saltar del carro" },
+  239: { description: "El Kai prepara un último lanzamiento ante el Zakhan" },
+  249: { description: "Los Giaks alcanzan las almenas por una escala" },
+  256: {
+    description: "La jefa reptiloide acepta llevar al Kai a la Piedra",
+    deviceVoice: true,
+    speakers: [
+      ["Tú","kai"], ["Jefa reptiloide","jefa-reptiloide"]
+    ]
+  },
+  258: {
+    description: "El Zakhan de coraza dorada cruza el puente bajo las flechas",
+    deviceVoice: true,
+    speakers: [
+      ["Zakhan Kimah","zakhan-kimah"]
+    ]
+  },
+  270: { description: "El pedrusco golpea la fortificación detrás del Kai" },
+  272: { description: "Una corazonada detiene al Kai en el carro" },
+  277: { description: "El Zadragón se prepara para acometer" },
+  286: { description: "Las primeras piedras llegan a la muralla desde las catapultas" },
+  297: { description: "El Kai rueda y vuelve a ponerse en pie" },
+  303: { description: "Los Giaks se retiran por la escala de sitio" },
+  311: { description: "La callejuela desemboca en una avenida de farolas" },
+  320: { description: "El código inferior no abre las hojas de platino" },
+  326: {
+    description: "La jefa reptiloide ofrece la varita de Korlinium",
+    deviceVoice: true,
+    speakers: [
+      ["Jefa reptiloide","jefa-reptiloide"], ["Jefa reptiloide","jefa-reptiloide"]
+    ]
+  },
+  336: { description: "La Sommerswerd ilumina las escamas negras del Zadragón" },
+  340: { description: "El carro baja por una pendiente junto a la muralla" },
+  342: {
+    description: "Las llamas alcanzan el primer piso de la torre",
+    deviceVoice: true,
+    speakers: [
+      ["Soldado de Tahou","guardia-porton"]
+    ]
+  },
+  350: {
+    description: "Los aliados llegan a Tahou mientras una nube oscura se reúne",
+    deviceVoice: true,
+    speakers: [
+      ["Chiban","chiban-tahou"], ["Gnaag","gnaag"],
+      ["Gnaag","gnaag"]
+    ]
+  }
 };

@@ -15,7 +15,22 @@ const detectHostility = run => primate(run) && knows(run, /^adivinaci[oó]n$/iu)
 
 const crocaryxOfTheCorridor = { names: ['Crocaryx'], victories: ['241'], mindBlastImmune: true, freeRounds: 2 };
 
+const zakhanKimah = { names: ['Zakhan Kimah'], victories: ['350'] };
+const armouredZakhan = { ...zakhanKimah, psychicImmune: true };
+const zadragon = { names: ['Zadragon'], victories: ['93'], mindBlastImmune: true };
+
 export const calderoEncounters = {
+  10: armouredZakhan,
+  98: deldenMercenaries,
+  128: armouredZakhan,
+  188: zakhanKimah,
+  191: { names: ['Vampiro psíquico'], combatFootnote: 20, victories: ['87'], undead: true,
+    skillPenalty: 4, penaltyLabel: 'Ataque del vampiro psíquico' },
+  214: { ...zadragon, names: ['Zadragón'], skillBonus: 8 },
+  220: { names: ['Fuerzas de Asalto de Drakkar'], victories: ['30'], mindBlastImmune: true },
+  249: { names: ['Gourgaz'], victories: ['303'], mindBlastImmune: true },
+  277: zadragon,
+  336: zadragon,
   46: crocaryxOfTheCorridor,
   116: crocaryxOfTheCorridor,
   166: { names: ['Vampiro psíquico'], victories: ['87'], combatFootnote: 16, undead: true, skillBonus: 2 },
@@ -177,6 +192,21 @@ export function calderoDepthLoss(book, run, payment) {
 }
 
 const calderoShots = {
+  99: { targets: '70,198', edition: /7 o m[aá]s/iu, threshold: 7, bonus: bowMasteryBonus,
+    label: 'Disparar al ingeniero del puente', outcomes: ['La saeta se incrusta en el blindaje', 'La saeta alcanza al ingeniero'] },
+  141: { targets: '4,289,114', edition: /entre 4 y 7/iu, threshold: 4, upperThreshold: 8,
+    bonus: run => knows(run, /^concentraci[oó]n$/iu) ? 4 : 0,
+    label: 'Nadar hacia la superficie', outcomes: ['Te ahogas en el lago', 'Te falta el aire bajo el agua', 'Alcanzas la ribera'] },
+  230: { targets: '89,297', edition: /7 o m[aá]s/iu, threshold: 7,
+    bonus: run => knows(run, /^arte de cazar$/iu) ? 3 : 0,
+    label: 'Saltar del carro a la calle', outcomes: ['Caes entre los cascotes', 'Ruedas y vuelves a ponerte en pie'] },
+  239: { targets: '20,350', edition: /5 o m[aá]s/iu, threshold: 5,
+    bonus: run => (knows(run, /^maestr[ií]a en el manejo de armas$/iu) && run.magnakaiMasteries?.includes('Daga') ? 3 : 0) +
+      Number(hasMagnakaiCircle(run.disciplines, 'fuego')),
+    label: 'Lanzar la Daga de Vashna', outcomes: ['La daga falla', 'La daga alcanza al Zakhan'] },
+  286: { targets: '112,270', edition: /6 o m[aá]s/iu, threshold: 6,
+    bonus: run => hasMagnakaiCircle(run.disciplines, 'solaris') ? 4 : 0,
+    label: 'Esquivar el proyectil de la catapulta', outcomes: ['El impacto te alcanza', 'Te pones a cubierto'] },
   38: { targets: '317,138', edition: /5 o m[aá]s/iu, threshold: 5,
     bonus: run => knows(run, /^(?:adivinaci[oó]n|arte de cazar)$/iu) ? 3 : 0,
     label: 'Saltar desde la escala al reborde',
@@ -241,7 +271,10 @@ export function calderoShot(book, run) {
 }
 
 const knowsHexPlate = run => Boolean(run.calderoPlateNumber || run.calderoExaminedPlate);
-const carriesSommerswerd = run => run.inventory.some(item => /^(?:sommerswerd|espada del sol|espada de sommer)$/iu.test(item.trim()));
+const sommerswerd = /^(?:sommerswerd|espada del sol|espada de sommer)$/iu;
+const psychicRing = /^anillo ps[ií]quico$/iu;
+const vashnaDagger = /^daga de vashna$/iu;
+const carriesSommerswerd = run => run.inventory.some(item => sommerswerd.test(item.trim()));
 
 function calderoLights(run, destination) {
   const carries = pattern => run.inventory.some(item => pattern.test(item.trim()));
@@ -460,6 +493,44 @@ export function calderoScene(run, scene) {
     const [shot, ...others] = scene.choices;
     return { ...scene, choices: [...(bowReady(run) ? [{ ...shot, label: 'Preparar una flecha' }] : []), ...others] };
   }
+  if (run.scene === '179' && destinations === '99,249') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '99', label: 'Apuntar al ingeniero con el arco' }] : []),
+      { to: '249', label: 'Defender las almenas' }
+    ] };
+  }
+  if (run.scene === '342' && destinations === '159,59') {
+    const principal = (run.disciplines?.length ?? 0) >= 6 && knows(run, /^concentraci[oó]n$/iu);
+    return { ...scene, choices: principal ? [{ to: '159', label: 'Subir con Concentración' }] :
+      [{ to: '59', label: 'Subir por la escalera' }] };
+  }
+  if (run.scene === '108' && destinations === '272,230,340') {
+    return { ...scene, choices: knows(run, /^adivinaci[oó]n$/iu) ?
+      [{ to: '272', label: 'Atender la premonición' }] : scene.choices.slice(1) };
+  }
+  if ((run.scene === '207' && destinations === '336,67') || (run.scene === '258' && destinations === '48,210')) {
+    const useSword = carriesSommerswerd(run);
+    const { to } = scene.choices[useSword ? 0 : 1];
+    return { ...scene, choices: [{ to, label: useSword ? 'Alzar la Sommerswerd' :
+      run.scene === '207' ? 'Buscar cómo repeler a la criatura' : 'Intentar esquivar el rayo' }] };
+  }
+  if (run.scene === '67' && destinations === '16,214,277') {
+    const choices = [
+      ...(petardCount(run.inventory) ? [{ to: '16', label: 'Lanzar un petardo' }] : []),
+      ...(run.inventory.some(item => psychicRing.test(item.trim())) ? [{ to: '214', label: 'Usar el Anillo Psíquico' }] : [])
+    ];
+    return { ...scene, choices: choices.length ? choices : [{ to: '277', label: 'Combatir al Zadragon' }] };
+  }
+  if (run.scene === '210' && destinations === '188,79,20') {
+    const choices = [
+      ...(run.inventory.some(item => psychicRing.test(item.trim())) ? [{ to: '188', label: 'Usar el Anillo Psíquico' }] : []),
+      ...(run.inventory.some(item => vashnaDagger.test(item.trim())) ? [{ to: '79', label: 'Desenvainar la Daga de Vashna' }] : [])
+    ];
+    return { ...scene, choices: choices.length ? choices : [{ to: '20', label: 'Hacer frente a la Esfera de la Muerte' }] };
+  }
+  if (run.scene === '79' && destinations === '239,10' && !run.inventory.some(item => vashnaDagger.test(item.trim()))) {
+    return { ...scene, choices: scene.choices.slice(1) };
+  }
   if (run.scene === '145' && destinations === '34,132') {
     return { ...scene, choices: run.gold >= 3 ? [{ to: '34', label: 'Pagar la habitación · 3 coronas' }] :
       [{ to: '132', label: 'Explicar que no te alcanza el dinero' }] };
@@ -483,7 +554,20 @@ export function calderoScene(run, scene) {
   return scene;
 }
 
+const siegeEntryLosses = { 16: 2, 48: 5, 59: 2, 89: 4, 93: 2, 191: 6, 203: 3, 210: 5, 297: 1 };
+
 export function applyCalderoEntry(book, run) {
+  const entryLoss = siegeEntryLosses[run.scene];
+  if (entryLoss && book.scenes[run.scene]?.text.some(line =>
+      new RegExp('(?:pierdes|te priva de) ' + entryLoss + ' puntos? de\\s*resistencia', 'iu').test(line))) {
+    return { ...run, endurance: Math.max(0, run.endurance - entryLoss),
+      inventory: run.scene === '16' && run.last?.from === '67' ? spendPetard(run.inventory) : run.inventory };
+  }
+  if (['70', '198'].includes(run.scene) && run.last?.from === '99') return spendArrow(run);
+  if (run.scene === '239' && run.last?.from === '79') {
+    const index = run.inventory.findIndex(item => vashnaDagger.test(item.trim()));
+    if (index >= 0) return { ...run, inventory: removeSpecialObject(run.inventory, index) };
+  }
   if (run.khmarWager && ['50', '302'].includes(run.scene) && run.last?.from === '204') {
     const { khmarWager: wager, ...resolved } = run;
     if (run.scene === '302') return resolved;
@@ -574,7 +658,12 @@ export function applyCalderoEntry(book, run) {
     return { ...run, inventory: [...run.inventory, 'Recibo'] };
   }
   const text = book.scenes[run.scene]?.text ?? [];
-  const weapon = item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim());
+  const weapon = item => isWeapon(item) || sommerswerd.test(item.trim());
+  if (run.scene === '350' && run.endurance > 0 && run.calderoSeized?.length &&
+      text.some(line => /^has triunfado en tu b[uú]squeda/iu.test(line))) {
+    return { ...run, inventory: [...run.inventory, ...run.calderoSeized.filter(weapon)],
+      calderoSeized: run.calderoSeized.filter(item => !weapon(item)) };
+  }
   const fullSeizure = run.scene === '312' && text.some(line => /te despojan de todas tus armas/iu.test(line)) ||
     ['170', '174'].includes(run.scene) && text.some(line => /objetos especiales, art[ií]culos de la mochila y armas/iu.test(line));
   const disarmed = run.scene === '267' && text.some(line => /ordena a sus hombres que te rodeen y desarmen/iu.test(line));

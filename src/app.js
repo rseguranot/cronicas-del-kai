@@ -393,7 +393,7 @@ function commit(next) {
   const { book } = active;
   const id = book.id;
   const edition = next.edition ?? run.edition;
-  const sequel = ['ls-7', 'ls-8'].includes(id) && next.endurance > 0 ? completedVolume(book, next.scene) : null;
+  const sequel = ['ls-7', 'ls-8', 'ls-9'].includes(id) && next.endurance > 0 ? completedVolume(book, next.scene) : null;
   const stored = { ...next, edition, ...(sequel ? { magnakaiSequel: sequel } : {}) };
   const write = saveQueue.then(() => save('runs', id, stored)).then(() => { progress.set(id, stored); });
   saveQueue = write.catch(() => {});
