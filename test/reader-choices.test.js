@@ -7,6 +7,22 @@ test('oculta el destino interno sin borrar números que sirven de pista', () => 
   assert.equal(readingParagraph('El número 65 está grabado. Pasa al número 90.'), 'El número 65 está grabado.');
   assert.equal(actionLabel('Si quieres entrar, pasa entonces a la página 275.'), 'Entrar');
   assert.equal(actionLabel('Ve a la página 512.'), 'Continuar');
+  assert.equal(actionLabel('Si deseas abrir la puerta y pasar al 210.'), 'Abrir la puerta');
+  assert.equal(readingParagraph('Anota los cambios antes de pasar al 167.'), 'Anota los cambios.');
+});
+
+test('las alternativas excluyentes toman en cuenta la disciplina o el objeto', () => {
+  const choices = [
+    { label: 'Si tienes hierbas de Laumspur, pasa al 145.' },
+    { label: 'Si posees la disciplina de Curación, pasa al 210.' },
+    { label: 'Si no posees ni una cosa ni otra, pasa al 275.' }
+  ];
+  const available = (inventory, disciplines) => readerChoices(choices, { inventory, disciplines }, ['Curación'])
+    .filter(choice => choice.available).map(choice => choice.index);
+  assert.deepEqual(available([], []), [2]);
+  assert.deepEqual(available(['2 Comidas de Laumspur'], []), [0]);
+  assert.deepEqual(available([], ['Curación']), [1]);
+  assert.deepEqual(available(['2 Comidas de Laumspur'], ['Curación']), [0, 1]);
 });
 
 test('distingue un acertijo calculado de una escena que solo menciona uno', () => {

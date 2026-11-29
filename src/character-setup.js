@@ -1,4 +1,6 @@
 const amounts = { una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
+const kaiWeapons = ['Daga', 'Lanza', 'Maza', 'Espada corta', 'Martillo de guerra', 'Espada', 'Hacha', 'Espada', 'Estaca', 'Espadón'];
+const hasWeaponMastery = disciplines => disciplines.some(name => /^dominio en el manejo de armas$/iu.test(name));
 
 export function characterGuide(book) {
   const reference = book.reference ?? [];
@@ -62,4 +64,15 @@ export function startingSheet(equipment, selected, roll = () => Math.floor(Math.
   return { combatSkill, endurance: baseEndurance + gear.reduce((total, item) => total + item.endurance, 0),
     gold: baseGold + gear.reduce((total, item) => total + item.gold, 0),
     inventory: [...equipment.included, ...gear.filter(item => !item.gold).map(item => item.label)] };
+}
+
+export function startingWeapon(book, disciplines, roll = () => Math.floor(Math.random() * 10)) {
+  if (!/^ls-[1-5]$/u.test(book.id) || !hasWeaponMastery(disciplines)) return null;
+  const value = roll();
+  return { value, weapon: kaiWeapons[value] };
+}
+
+export function weaponMasteryReady(run) {
+  return Boolean(run.weaponMastery && hasWeaponMastery(run.disciplines ?? []) &&
+    run.inventory.some(item => item.trim().toLowerCase() === run.weaponMastery.toLowerCase()));
 }

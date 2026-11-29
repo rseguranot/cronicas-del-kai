@@ -123,7 +123,22 @@ const pilot = [
   'Un caballo tranquilo en un sendero a la sombra',
   'Una gema junto a musgo marchito y un velo de niebla verdosa',
   'Una caja de plata abierta con monedas y una llave',
-  'Huellas de garras en un claro con dos salidas'
+  'Huellas de garras en un claro con dos salidas',
+  'Un caballo blanco en un sendero arbolado al anochecer',
+  'Una sombra escamosa sobre el sendero de piedra',
+  'Maleza que arde en un claro visto entre las ramas',
+  'Una puerta bajo la muralla de la ciudad',
+  'Un banco tallado en un tronco junto a un cruce en el bosque',
+  'Columnas en ruinas bajo un destello azul entre las copas',
+  'Sedas y especias en el interior de un carruaje',
+  'Una escultura de piedra agrietada que proyecta una sombra alada',
+  'Huellas en el barro frente a un claro con cabañas',
+  'Una barca y un tronco en la orilla de un río agitado',
+  'Sombras sobre la repisa de un paso rocoso',
+  'Gemas verdes entre las losas de una cripta',
+  'Un camino angosto y dos sombras sobre la tierra',
+  'Un patio adoquinado con caballos junto al portón',
+  'Una atalaya de madera entre varios senderos'
 ];
 const branches = {
   171: 'El lindero del bosque y una manta de montar abandonada',
@@ -137,7 +152,7 @@ const branches = {
 };
 const speakers = { 82: 'Príncipe', 88: 'Soldado' };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
-  '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125']);
+  '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140']);
 
 export function sceneProduction(bookId, section) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;

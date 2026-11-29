@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 111 + index), 171, 173];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 126 + index), 171, 173];
 const newestBatch = batchSections.map(section => sceneProduction('ls-1', String(section)))
   .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.map(line => line.portrait)].filter(Boolean));
 const assetHashes = await Promise.all(newestBatch.map(async path =>
@@ -177,6 +177,21 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       await button('Continuar').click();
       await page.locator(`[data-scene="${scene}"]`).waitFor();
     };
+    await resumeScene(12);
+    await button('Ficha').click();
+    const fareGold = page.getByLabel('Oro', { exact: true });
+    await fareGold.fill('9');
+    await button('Guardar ficha').click();
+    await button('Rechazar el precio del viaje').waitFor();
+    assert.equal(await button('Pagar 10 coronas').count(), 0);
+    await button('Ficha').click();
+    await fareGold.fill('14');
+    await button('Guardar ficha').click();
+    await button('Pagar 10 coronas').click();
+    await page.locator('[data-scene="262"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await fareGold.inputValue(), '4');
+    await button('Cerrar').click();
     for (const [origin, random, destination] of [[44, 0, 277], [44, .99, 338], [49, 0, 339], [49, .99, 60], [89, .1, 53], [89, .3, 274], [89, .9, 316]]) {
       await resumeScene(origin);
       await page.evaluate(value => { Math.random = () => value; }, random);
@@ -246,12 +261,25 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await resumeScene(173);
     await page.locator('.choice').filter({ hasText: /intentar abrir la puerta/i }).click();
     await page.locator('[data-scene="158"]').waitFor();
-    await resumeScene(120);
-    const originalImage = page.locator('[data-scene="120"] .scene-art img');
+    await resumeScene(113);
+    await button('Guardar dos comidas de Laumspur').click();
+    await button('Guardar dos comidas de Laumspur').waitFor({ state: 'hidden' });
+    await resumeScene(130);
+    await button('Comer Laumspur').click();
+    await page.locator('.choice').first().waitFor();
+    await page.reload();
+    await button('Continuar').click();
+    await page.locator('[data-scene="130"] .choice').first().waitFor();
+    assert.equal(await button('Comer Laumspur').count(), 0);
+    await button('Ficha').click();
+    assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /, Comida de Laumspur/u);
+    await button('Cerrar').click();
+    await resumeScene(133);
+    const originalImage = page.locator('[data-scene="133"] .scene-art img');
     await originalImage.evaluate(image => image.decode());
-    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/120\.jpg$/);
+    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/133\.jpg$/);
     const range = await page.evaluate(async () => {
-      const response = await fetch('./media/scenes/ls-1/120-effect.wav', { headers: { Range: 'bytes=0-31' } });
+      const response = await fetch('./media/scenes/ls-1/133-effect.wav', { headers: { Range: 'bytes=0-31' } });
       return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength, response.headers.get('Content-Type')];
     });
     assert.equal(range[0], 206);
@@ -259,7 +287,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.equal(range[2], 32);
     assert.match(range[3], /^audio\/mpeg\b/u);
     await button('Activar sonido').click();
-    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/120-${track}.mp3`)));
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/133-${track}.mp3`)));
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

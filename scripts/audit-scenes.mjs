@@ -75,7 +75,7 @@ try {
         const effectRequired = production ? Boolean(production.effect) : !profile.quiet && profile.signals.length > 0;
         const initial = readerChoices(scene.choices ?? [], { inventory: [], disciplines: [], gold: 0, endurance: 20 }, guide.names);
         const visiblePageDirections = [...initial.map(choice => choice.label), ...scene.text.map(readingParagraph)]
-          .filter(text => /\b(?:pasa|ve|dirígete)\b.{0,35}\b(?:página|sección|número)\b.{0,8}\d{2,3}/iu.test(text)).length;
+          .filter(text => /\b(?:p[aá]gina|secci[oó]n|apartado)\b.{0,15}\d+|\b(?:vas|pasar|contin[uú][ae]|dir[ií]gete|pasa|ve|regresa|vuelve)\s+(?:a|al|por|en)\s+(?:(?:el|la)\s+)?\d+\b/iu.test(text)).length;
         if (!scene.image && !profile.image) throw new Error(`La sección ${id} carece de recursos visuales.`);
         if (!profile.quiet && (!profile.ambient || !profile.music)) throw new Error(`La sección ${id} carece de ambiente o música.`);
         return {

@@ -15,8 +15,9 @@ import { jumpToSection, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
 import { availableFinds, collectFind } from './scene-finds.js';
+import { mealOptions, takeMeal } from './scene-meals.js';
 import { saveSceneMedia } from './offline-media.js';
-import { characterGuide, startingEquipment, startingSheet } from './character-setup.js';
+import { characterGuide, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
 
 const main = document.querySelector('#main');
@@ -172,8 +173,8 @@ async function prepare(slot, action) {
       return;
     }
     if (action === 'rules') return showReference(data);
+    if (action === 'restart' && progress.has(slot.id)) return confirmRestart(() => openBook(slot.id, true));
     await openBook(slot.id);
-    if (action === 'restart' && active?.book.id === slot.id && progress.has(slot.id)) confirmRestart();
   } catch (error) { report(error); } finally { fetching = false; }
 }
 
@@ -273,7 +274,7 @@ function resolveMedia(path, data = active) {
   return objectUrls.get(key);
 }
 
-async function openBook(id) {
+async function openBook(id, restart = false) {
   if (changing) return;
   const revision = ++viewRevision;
   try {
@@ -287,19 +288,19 @@ async function openBook(id) {
     objectUrls.clear();
     active = packageData;
     const compatible = validRun(active.book, saved) && (!saved.edition || saved.edition === edition);
-    run = { ...(compatible ? saved : newRun(active.book)), edition };
+    run = { ...(!restart && compatible ? saved : newRun(active.book)), edition };
     updateMode('reader');
     if (catalog.some(item => item.id === id)) {
       lastBook = id;
       save('settings', 'last-book', id).catch(report);
-      if (!saved) await commit(run);
+      if (!saved || restart) await commit(run);
       if (revision !== viewRevision) return;
     }
     if (dialog.open) dialog.close();
     renderReader(true);
     updateAudio();
     if (installed.has(id) && navigator.onLine) saveSceneMedia(id).catch(() => {});
-    if (saved?.edition && saved.edition !== edition) notify('Hay una partida guardada para otra edición de este libro.');
+    if (!restart && saved?.edition && saved.edition !== edition) notify('Hay una partida guardada para otra edición de este libro.');
   } catch (error) { report(error); }
 }
 
@@ -315,10 +316,13 @@ function commit(next) {
 async function choose(index) {
   if (changing || !active) return;
   const { book } = active;
+  if (mealOptions(book, run).length || (run.mealTurn === run.turn && run.endurance === 0)) return;
   const choices = book.scenes[run.scene].choices ?? [];
-  if (!readerChoices(choices, run, characterGuide(book).names)[index]?.available) return;
+  const decision = readerChoices(choices, run, characterGuide(book).names)[index];
+  if (!decision?.available) return;
   const check = choices[index]?.check;
   const next = advance(book, run, index);
+  if (next !== run && decision.payment && choices[index].gold == null && !check) next.gold -= decision.payment;
   await applyTurn(next, { dice: check && next !== run ? { value: next.last.roll, sides: check.sides } : null });
 }
 
@@ -334,6 +338,15 @@ async function claimFind(id) {
   if (next === run) return;
   await applyTurn(next);
   if (run === next) notify('Hallazgo añadido a la ficha.');
+}
+
+async function resolveMeal(id) {
+  if (changing || !active) return;
+  const next = takeMeal(active.book, run, id);
+  if (next === run) return;
+  const lost = run.endurance - next.endurance;
+  await applyTurn(next);
+  if (run === next) notify(id === 'skip' ? `Resistencia perdida al seguir sin comer: ${lost}.` : 'Comida registrada.');
 }
 
 async function showDice({ value, sides }) {
@@ -451,9 +464,14 @@ function renderPreparation(focus) {
   const intro = run.phase === 'intro';
   const title = element('h1', { tabindex: '-1' }, intro ? 'Introducción' : 'Prepara tu personaje');
   const story = element('div', { class: 'story-text' }, guide.intro.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text)));
+  const disciplineCount = guide.count ? element('p', { 'aria-live': 'polite' }, `0 de ${guide.count} seleccionadas`) : null;
   const number = (name, label, initial) => element('label', { class: 'field' }, label,
     element('input', { type: 'number', name, min: 0, required: true, value: initial, inputmode: 'numeric' }));
-  const form = element('form', { class: 'character-setup', onsubmit: event => {
+  const form = element('form', { class: 'character-setup', onchange: event => {
+    if (event.target.name !== 'discipline' || !disciplineCount) return;
+    const selected = new FormData(event.currentTarget).getAll('discipline').length;
+    disciplineCount.textContent = `${selected} de ${guide.count} seleccionadas`;
+  }, onsubmit: event => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const disciplines = guide.names.length ? values.getAll('discipline') : String(values.get('discipline')).split(',');
@@ -467,11 +485,14 @@ function renderPreparation(focus) {
     const sheet = equipment ? startingSheet(equipment, gear) : {
       combatSkill: Number(values.get('combatSkill')), endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       inventory: [...new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))] };
-    const next = { ...run, ...sheet, phase: 'story', disciplines: selected };
-    if (validRun(book, next) && !changing) applyTurn(next);
+    if (changing) return;
+    const mastery = startingWeapon(book, selected);
+    const next = { ...run, ...sheet, phase: 'story', disciplines: selected, weaponMastery: mastery?.weapon ?? null };
+    if (validRun(book, next)) applyTurn(next, { dice: mastery ? { value: mastery.value, sides: 10 } : null })
+      .then(() => { if (mastery && run === next) notify(`Arma que dominas: ${mastery.weapon}.`); });
   } },
   element('fieldset', {}, element('legend', {}, 'Disciplinas'),
-    guide.count ? element('p', {}, `Elige ${guide.count} disciplinas.`) : null,
+    guide.count ? element('p', {}, `Elige ${guide.count} disciplinas.`) : null, disciplineCount,
     guide.names.length ? element('div', { class: 'discipline-options' }, guide.names.map(name =>
       element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'discipline', value: name }), name))) :
       element('label', { class: 'field' }, 'Disciplinas separadas por comas', element('input', { name: 'discipline', maxlength: 2000 }))),
@@ -542,9 +563,15 @@ function renderReader(focus = false) {
   const visibleParts = visibleReadingParts(parts, step);
   const prose = visibleParts.flatMap(part => part.text == null ? [] : [readingParagraph(part.text)]).filter(Boolean);
   const finds = availableFinds(book, run);
+  const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = ['manual', 'linked-special'].includes(route) ? button('Resolver acertijo', showPuzzle, 'secondary') : null;
-  const next = rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
+  const hungerEndedRun = run.mealTurn === run.turn && run.endurance === 0;
+  const next = hungerEndedRun ? element('div', { class: 'actions end reader-next' },
+    element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', confirmRestart, 'primary')) :
+    meal.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Comida' },
+      meal.map(option => button(option.label, () => resolveMeal(option.id), 'secondary'))) :
+    rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
     element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList, puzzle) :
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
       element('div', { class: 'actions end reader-next' }, button('Volver a la biblioteca', () => renderLibrary('library'), 'primary'), button('Reiniciar partida', confirmRestart, 'quiet')));
@@ -625,6 +652,8 @@ function showSheet() {
     element('label', { class: 'field' }, 'Notas', element('textarea', { name: 'notes', rows: 4, maxlength: 8000 }, run.notes)),
     element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Guardar ficha'), button('Exportar partida', exportRun, 'secondary'), button('Restaurar partida', () => pickRun(), 'secondary')));
   showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
+    run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,
+      weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
     form,
     book.mode === 'manual' ? button('Número al azar (0 a 9)', () => {
       if (changing) return;
@@ -756,17 +785,16 @@ function pickRun(slot) {
   picker.click();
 }
 
-function confirmRestart() {
+function confirmRestart(restart = null) {
   showDialog('¿Reiniciar esta partida?', element('p', {}, 'Volverás al comienzo y se borrará el progreso de esta partida.'), button('Reiniciar', async () => {
-    try {
-      const next = { ...newRun(active.book), edition: run.edition };
-      await commit(next);
-      stopAudio();
-      run = next;
+    if (changing) return;
+    if (restart) return restart();
+    const next = { ...newRun(active.book), edition: run.edition };
+    await applyTurn(next);
+    if (run === next) {
       dialog.close();
-      renderReader(true);
-      updateAudio();
-    } catch (error) { report(error); }
+      main.querySelector('h1')?.focus();
+    }
   }, 'primary'));
 }
 

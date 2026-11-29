@@ -76,6 +76,25 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Opciones de Huida de la Oscuridad').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
     await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
+    assert.ok((await page.locator('.story-text').innerText()).length > 200);
+    await button('Preparar personaje').click();
+    await button('Comenzar aventura').click();
+    await page.getByText('Elige 5 disciplinas para iniciar la partida.', { exact: true }).waitFor();
+    const disciplines = page.locator('input[name="discipline"]');
+    for (let index = 0; index < 4; index++) await disciplines.nth(index).check();
+    await page.getByRole('checkbox', { name: 'Dominio en el manejo de armas' }).check();
+    await page.getByText('5 de 5 seleccionadas', { exact: true }).waitFor();
+    await page.evaluate(() => { Math.random = () => .65; });
+    await button('Comenzar aventura').click();
+    await page.locator('[data-scene="1"]').waitFor();
+    await button('Ficha').click();
+    await page.getByText(/Arma que dominas: Hacha.*\+2/iu).waitFor();
+    await button('Cerrar').click();
+    await button('← Biblioteca').click();
+    await button('Opciones de Huida de la Oscuridad').click();
+    await button('Nueva partida').click();
+    await button('Reiniciar').click();
+    await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
     await page.evaluate(async () => {
       const { load, save } = await import('./src/storage.js');
       const prior = await load('runs', 'ls-1');

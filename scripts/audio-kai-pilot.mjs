@@ -132,6 +132,21 @@ const scenes = [
   { id: 123, air: .22, ripple: .051, ticks: .034, base: 82.41, notes: [0, 1, 5, 6], effect: 'hot-stone' },
   { id: 124, air: .08, ripple: .062, ticks: .062, base: 146.83, notes: [0, 4, 9, 11], effect: 'coins', times: [.37, .42, .54, .66, .97, 1.41] },
   { id: 125, air: .47, ripple: .009, ticks: .023, base: 116.54, notes: [0, 3, 9, 6] },
+  { id: 126, air: .34, ripple: .011, ticks: .02, base: 110, motifGap: .101, notes: [0, 5, 8, 12], effect: 'gallop', times: [.23, .32, .41, .7, .79, .9, 1.17, 1.27, 1.37] },
+  { id: 127, air: .53, ripple: .025, ticks: .018, base: 82.41, motifGap: .102, notes: [0, 1, 7, 3], effect: 'growl' },
+  { id: 128, air: .44, ripple: .015, ticks: .034, base: 98, motifGap: .103, notes: [0, 3, 8, 7], effect: 'embers', times: [.22, .31, .39, .57, .81, .95, 1.23, 1.5, 1.69] },
+  { id: 129, air: .19, ripple: .019, ticks: .063, base: 146.83, motifGap: .104, notes: [0, 7, 12, 4], effect: 'gate-cheers' },
+  { id: 130, air: .24, ripple: .034, ticks: .036, base: 164.81, motifGap: .105, notes: [0, 4, 7, 9], musicLevel: .59 },
+  { id: 131, air: .56, ripple: .074, ticks: .029, base: 87.31, motifGap: .106, notes: [0, 2, 6, 8], effect: 'thunder' },
+  { id: 132, air: .11, ripple: .006, ticks: .019, base: 155.56, motifGap: .107, notes: [0, 4, 11, 9], effect: 'carriage-door' },
+  { id: 133, air: .15, ripple: .034, ticks: .036, base: 92.5, motifGap: .108, notes: [0, 1, 8, 6], effect: 'collapse' },
+  { id: 134, air: .43, ripple: .012, ticks: .027, base: 130.81, motifGap: .109, notes: [0, 2, 7, 5] },
+  { id: 135, air: .46, ripple: .69, ticks: .033, base: 103.83, motifGap: .110, notes: [0, 2, 9, 7], musicLevel: .67 },
+  { id: 136, air: .66, ripple: .007, ticks: .041, base: 110, motifGap: .111, notes: [0, 3, 6, 8], effect: 'rough-shout' },
+  { id: 137, air: .11, ripple: .097, ticks: .045, base: 123.47, motifGap: .112, notes: [0, 4, 9, 7], effect: 'gems' },
+  { id: 138, air: .43, ripple: .016, ticks: .022, base: 116.54, motifGap: .113, notes: [0, 1, 5, 7] },
+  { id: 139, air: .16, ripple: .023, ticks: .069, base: 146.83, motifGap: .114, notes: [0, 5, 9, 7], effect: 'murmur' },
+  { id: 140, air: .58, ripple: .012, ticks: .032, base: 155.56, motifGap: .115, notes: [0, 5, 7, 12], musicLevel: .72 },
   { id: 171, air: .57, ripple: .012, ticks: .025, base: 98, motifGap: .33, notes: [0, 1, 6, 4], effect: 'wing-landing' },
   { id: 173, air: .13, ripple: .064, ticks: .057, base: 87.31, notes: [0, 3, 6, 1], effect: 'collapse' },
   { id: 274, air: .42, ripple: .018, ticks: .031, base: 98, notes: [0, 2, 7, 3], effect: 'tumble', times: [.27, .4, .81, 1.31, 1.56] },
@@ -207,7 +222,7 @@ function score(scene) {
 
 function foley(scene) {
   const random = noise(4117 + scene.id * 513);
-  if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath'].includes(scene.effect)) {
+  if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath', 'growl', 'thunder', 'carriage-door', 'gems'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
     return t => {
@@ -231,6 +246,19 @@ function foley(scene) {
         case 'wagon-and-wings':
           return .27 * knock(.26, 83, 12) + .23 * knock(.39, 108, 13) + .16 * knock(.62, 71, 15) +
             (.65 * low + .25 * grit) * (puff(1.03, .13) + puff(1.4, .13) + .94 * puff(1.79, .19));
+        case 'growl': {
+          const throat = tau * (71 * t - 9 * t * t + .065 * Math.sin(tau * 16 * t));
+          return puff(.82, .39) * (.09 * Math.sin(throat) + .04 * Math.sin(throat * 2) + .46 * low + .11 * grit);
+        }
+        case 'thunder':
+          return .21 * knock(.27, 61, 6) + .23 * grit * puff(.36, .12) +
+            .89 * low * (puff(.65, .42) + .35 * puff(1.49, .47));
+        case 'carriage-door':
+          return .63 * knock(.54, 99, 14) + .29 * knock(.62, 151, 18) +
+            puff(1.27, .39) * (.21 * low + .049 * Math.sin(tau * (146 * t + 3 * t * t)));
+        case 'gems':
+          return .35 * knock(.33, 871, 27) + .21 * knock(.39, 1051, 28) +
+            .26 * knock(.91, 663, 22) + .18 * knock(1.04, 1193, 29);
         default:
           return (.61 * low + .37 * grit) * (puff(.42, .17) + .72 * puff(1.27, .26)) +
             .08 * puff(.49, .18) * Math.sin(tau * (121 * t - 32 * t * t));

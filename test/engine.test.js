@@ -7,6 +7,7 @@ import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { availableFinds, collectFind } from '../src/scene-finds.js';
+import { mealOptions, takeMeal } from '../src/scene-meals.js';
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
   validateBook(demo);
@@ -90,6 +91,18 @@ test('guarda cada hallazgo una vez y respeta las partidas anteriores', () => {
   assert.deepEqual(foundKey.inventory, ['Llave de plata']);
   assert.deepEqual(availableFinds(book, JSON.parse(JSON.stringify(foundKey))), []);
   assert.equal(collectFind({ ...book, id: 'ls-2' }, olderRun, coins.id), olderRun);
+});
+
+test('una comida se aplica una vez por visita y respeta la Caza y el inventario', () => {
+  const book = { id: 'ls-1', mode: 'manual', scenes: { 130: { text: ['Tienes que tomar ahora una comida.'] } } };
+  const run = { scene: '130', turn: 7, endurance: 2, inventory: ['2 Comidas de Laumspur'] };
+  const eaten = takeMeal(book, run, 'laumspur');
+  assert.deepEqual(eaten.inventory, ['Comida de Laumspur']);
+  assert.deepEqual(mealOptions(book, eaten), []);
+  assert.equal(takeMeal(book, eaten, 'laumspur'), eaten);
+  assert.equal(takeMeal(book, { ...run, inventory: [] }, 'skip').endurance, 0);
+  const hunter = { ...run, disciplines: ['Caza'] };
+  assert.deepEqual(takeMeal(book, hunter, 'hunt').inventory, run.inventory);
 });
 
 test('un grito audible gana al ambiente y el silencio suprime la mezcla automática', () => {
