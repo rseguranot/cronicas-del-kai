@@ -578,6 +578,11 @@ const junglaShop = [
   { id: 'jungla:168:cuerda', label: 'Comprar una Cuerda de Arco · 4 lunas', item: 'Cuerda de Arco', moons: 4, slots: 1, duplicate: true }
 ].map(item => ({ ...item, repeatable: true }));
 
+const silverSacks = {
+  matches: /cada saco de plata cuenta como un objeto de la mochila/iu,
+  items: [{ id: 'jungla:saco', label: 'Guardar un Saco de plata', item: 'Saco de plata', slots: 1, duplicate: true, repeatable: true }]
+};
+
 const junglaFinds = {
   42: {
     matches: /la profetisa te ofrece una serie de pociones y armas/iu,
@@ -606,10 +611,8 @@ const junglaFinds = {
     matches: /te entrega la bonita caja de plata/iu,
     items: [{ id: 'jungla:7:caja', label: 'Guardar la Caja de plata', item: 'Caja de plata', slots: 1, unique: true }]
   },
-  321: {
-    matches: /cada saco de plata cuenta como un objeto de la mochila/iu,
-    items: [{ id: 'jungla:321:saco', label: 'Guardar un Saco de plata', item: 'Saco de plata', slots: 1, duplicate: true, repeatable: true }]
-  },
+  64: silverSacks,
+  321: silverSacks,
   306: {
     matches: /el cofre contiene un mapa de tharro/iu,
     items: [{ id: 'jungla:306:mapa', label: 'Guardar el Mapa de Tharro', item: 'Mapa de Tharro', slots: 1, unique: true },

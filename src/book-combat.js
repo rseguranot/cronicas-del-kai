@@ -251,8 +251,9 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const [enemyLoss, kaiLoss] = result;
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
   const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + (empowered ? 2 : 0);
+  const tableLoss = encounter.allySharesDamage && kaiLoss != null ? Math.ceil(kaiLoss / 2) : kaiLoss;
   const hit = status.round < (encounter.freeRounds ?? 0) ? 0 :
-    Math.min(status.kaiEndurance, (kaiLoss ?? status.kaiEndurance) * (encounter.receivedMultiplier ?? 1) + extraLoss);
+    Math.min(status.kaiEndurance, (tableLoss ?? status.kaiEndurance) * (encounter.receivedMultiplier ?? 1) + extraLoss);
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
   const received = venomRoll === null ? hit : venomRoll === 9 ? status.kaiEndurance : 0;
   const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) || (encounter.psychicVulnerable && (mind || empowered)) ? 2 : 1;

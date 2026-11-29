@@ -11,13 +11,21 @@ const orientation = /^sentido de (?:la )?orientaci[oó]n$/iu;
 const tutor = run => (run.disciplines?.length ?? 0) >= 5;
 const gatePass = /^pase$/iu;
 const tharroMap = /^mapa de tharro$/iu;
+const silverBow = /^arco de plata(?: de duadon)?$/iu;
 const greyRing = 'Anillo de Cristal Gris';
 const primate = run => (run.disciplines?.length ?? 0) >= 4;
 
 const vordaks = { names: ['Vordaks'], victories: ['202'], undead: true, mindBlastImmune: true, animalPenalty: 3 };
+const bourn = { names: ['Bourn el Arquero'], victories: ['87'] };
+const kezoor = { names: ['Kezoor'], victories: ['46'], psychicImmune: true, allySharesDamage: true };
 export const junglaEncounters = {
   8: vordaks,
+  40: bourn,
   101: vordaks,
+  159: kezoor,
+  199: kezoor,
+  233: { names: ['Minero'], victories: ['321'] },
+  251: { ...bourn, freeRounds: 1 },
   257: { names: ['Boran'], victories: ['12'], mindBlastImmune: true, limitDestination: '163', roundLimit: 2,
     limitText: /a[uú]n vivos despu[eé]s de dos asaltos/iu },
   298: { names: ['Minero'], victories: ['321'], openingPenalty: 3, openingPenaltyRounds: 2 }
@@ -84,7 +92,10 @@ const junglaChecks = {
     label: 'Esquivar la flecha de Bourn', outcomes: ['La flecha te alcanza de lleno', 'La flecha te roza el brazo', 'Te apartas antes del impacto'] },
   246: { targets: '184,4,213', edition: /maestr[ií]a en el manejo del arco, suma 3/iu, threshold: 5, upperThreshold: 8,
     bonus: bowMasteryBonus, label: 'Buscar un hueco para disparar',
-    outcomes: ['Un pasajero se cruza', 'Kezoor golpea la flecha con la empuñadura', 'La flecha alcanza el brazo de Kezoor'] }
+    outcomes: ['Un pasajero se cruza', 'Kezoor golpea la flecha con la empuñadura', 'La flecha alcanza el brazo de Kezoor'] },
+  310: { targets: '184,213', edition: /maestr[ií]a en el manejo del arco, suma 3/iu, threshold: 9,
+    bonus: bowMasteryBonus, label: 'Disparar de nuevo',
+    outcomes: ['Un pasajero se cruza', 'La flecha alcanza el brazo de Kezoor'] }
 };
 
 export function junglaTrial(book, run) {
@@ -98,6 +109,41 @@ export function junglaTrial(book, run) {
 
 export function junglaScene(book, run, scene) {
   const destinations = scene.choices.map(choice => choice.to).join(',');
+  if (run.scene === '4' && destinations === '310,291') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '310', label: 'Preparar otra flecha' }] : []),
+      { to: '291', label: 'Guardar el arco y hacer frente a Kezoor' }
+    ] };
+  }
+  if (run.scene === '127' && destinations === '209,88,185') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '209', label: 'Preparar el arco a caballo' }] : []),
+      { to: '88', label: 'Enfrentarte a los jinetes' },
+      { to: '185', label: 'Huir por el cauce' }
+    ] };
+  }
+  if (run.scene === '136' && destinations === '256,342') {
+    return { ...scene, choices: [knows(run, orientation) ?
+      { to: '256', label: 'Interpretar las huellas con Sentido de Orientación' } : { to: '342', label: 'Seguir las huellas' }] };
+  }
+  if (run.scene === '138' && destinations === '203,36,300') {
+    return { ...scene, choices: [
+      ...(tutor(run) && knows(run, orientation) ? [{ to: '203', label: 'Examinar la poza con Sentido de Orientación como Tutor' }] : []),
+      { to: '36', label: 'Rodear la poza por la orilla norte' },
+      { to: '300', label: 'Rodear la poza por la orilla sur' }
+    ] };
+  }
+  if (run.scene === '161' && destinations === '208,277,99') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '208', label: 'Disparar contra el monje que queda' }] : []),
+      { to: '277', label: 'Guardar el arco y atacar al deán' },
+      { to: '99', label: 'Pedir que os deje marchar' }
+    ] };
+  }
+  if (run.scene === '238' && destinations === '186,230') {
+    return { ...scene, choices: [knows(run, /^pantalla ps[ií]quica$/iu) ?
+      { to: '186', label: 'Alzar la Pantalla Psíquica' } : { to: '230', label: 'Resistir el ataque mental' }] };
+  }
   if (run.scene === '143' && destinations === '18,286,204') {
     return { ...scene, choices: [
       ...(has(run, gatePass) ? [{ to: '18', label: 'Mostrar el Pase al guardia de la cárcel' }] : []),
@@ -144,7 +190,7 @@ export function junglaScene(book, run, scene) {
     return { ...scene, choices: [tutor(run) && knows(run, orientation) ?
       { to: '227', label: 'Buscar una ruta con Sentido de Orientación como Tutor' } : { to: '127', label: 'Seguir hacia el arroyo' }] };
   }
-  if (run.scene === '291' && destinations === '345,159') {
+  if (['184', '291'].includes(run.scene) && destinations === '345,159') {
     return { ...scene, choices: [knows(run, /^concentraci[oó]n$/iu) ?
       { to: '345', label: 'Resistir el hechizo con Concentración' } : { to: '159', label: 'Luchar contra la escarcha' }] };
   }
@@ -269,6 +315,9 @@ export function junglaScene(book, run, scene) {
   if (run.scene === '202') {
     return { ...scene, text: scene.text.map(line => line.replace(/\s*\(anota esta piedra im[aá]n[^)]+\)/iu, '')) };
   }
+  if (run.scene === '87') {
+    return { ...scene, text: scene.text.map(line => line.replace(/\s*\(tacha este objeto especial en tu carta de acci[oó]n\)\.?/iu, '')) };
+  }
   if (run.scene === '269') {
     const text = scene.text.map(line => line.replace(/\s*Entr[eé]gale, y por tanto tacha,[^]*$/iu, ''));
     const receipt = run.junglaToll?.turn === run.turn ? run.junglaToll : null;
@@ -283,11 +332,15 @@ export function junglaScene(book, run, scene) {
 
 const injuries = {
   18: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
+  40: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
   66: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
   104: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
   115: { loss: 8, confirm: /pierdes 8 puntos de resistencia/iu },
+  146: { loss: 5, confirm: /pierdes 5 puntos de resistencia/iu },
   156: { loss: 6, confirm: /reducir tu resistencia en otros 6 puntos/iu },
+  159: { loss: 5, confirm: /pierdes 5 puntos de resistencia/iu },
   226: { loss: 3, confirm: /pierdes 3 puntos de resistencia/iu },
+  230: { loss: 8, confirm: /pierdes 8 puntos de resistencia/iu },
   325: { loss: 3, confirm: /pierdes 3 puntos de resistencia/iu }
 };
 const prizes = {
@@ -300,8 +353,15 @@ export function applyJunglaEntry(book, run) {
   if (run.scene === '1' && text.some(line => /anota este pase.*como objeto especial/iu.test(line)) && !has(run, /^pase$/iu)) {
     return { ...run, inventory: [...run.inventory, 'Pase'] };
   }
-  if (run.last?.from === '246' && ['184', '4', '213'].includes(run.scene) &&
+  if (['246', '310'].includes(run.last?.from) && ['184', '4', '213'].includes(run.scene) &&
       text.some(line => /(?:aprovechas la ocasi[oó]n para disparar|disparas tan pronto como|disparas y la flecha atraviesa)/iu.test(line))) {
+    return spendArrow(run);
+  }
+  if (run.scene === '87' && text.some(line => /el arco, pero est[aá] destrozado/iu.test(line))) {
+    return { ...run, inventory: run.inventory.filter(item => !silverBow.test(item.trim())) };
+  }
+  if ((run.scene === '161' && run.last?.from === '93' || run.scene === '208' && run.last?.from === '161') &&
+      text.some(line => /(?:colocas una flecha en el arco y disparas|cargas el arco y disparas una flecha)/iu.test(line))) {
     return spendArrow(run);
   }
   if (run.scene === '274' && text.some(line => /suma 3 puntos a tu resistencia/iu.test(line))) {

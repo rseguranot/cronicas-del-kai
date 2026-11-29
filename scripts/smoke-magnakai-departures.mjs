@@ -13,7 +13,7 @@ const routes = [
   {
     id: 'ls-8', title: 'La Jungla de los Horrores', archive: '08ljdlh.zip',
     opening: ['Adamas', 'Adamas'], item: 'Pase',
-    added: [3, 7, 8, 12, 14, 16, 18, 20, 22, 23, 24, 26, 29, 31, 33, 35, 37, 42, 49, 53, 55, 59, 61, 65, 66, 68, 70, 73, 76, 78, 82, 84, 85, 89, 91, 92, 93, 94, 95, 98, 101, 104, 107, 112, 115, 117, 118, 119, 120, 122, 126, 128, 130, 133, 135, 137, 139, 141, 143, 145, 147, 149, 151, 152, 156, 163, 166, 168, 170, 173, 174, 176, 180, 181, 188, 190, 193, 194, 196, 202, 204, 206, 210, 215, 217, 218, 221, 224, 226, 228, 232, 236, 237, 240, 242, 244, 246, 249, 253, 257, 262, 264, 266, 269, 274, 275, 276, 280, 282, 283, 284, 286, 288, 291, 294, 297, 298, 299, 302, 304, 306, 311, 314, 316, 318, 321, 322, 325, 327, 329, 332, 334, 336, 338, 341, 343, 348],
+    added: [3, 4, 7, 8, 11, 12, 14, 16, 18, 20, 22, 23, 24, 26, 29, 31, 33, 35, 37, 40, 42, 44, 46, 49, 53, 55, 57, 59, 61, 64, 65, 66, 68, 70, 73, 76, 78, 82, 84, 85, 87, 89, 91, 92, 93, 94, 95, 98, 101, 104, 107, 112, 115, 117, 118, 119, 120, 122, 124, 126, 127, 128, 130, 133, 135, 136, 137, 138, 139, 141, 143, 145, 146, 147, 149, 151, 152, 154, 156, 159, 161, 163, 165, 166, 168, 170, 171, 173, 174, 176, 180, 181, 184, 186, 188, 190, 193, 194, 196, 199, 202, 204, 206, 210, 213, 215, 217, 218, 221, 222, 224, 226, 227, 228, 230, 232, 233, 234, 236, 237, 238, 240, 242, 244, 246, 249, 251, 253, 257, 262, 264, 266, 269, 273, 274, 275, 276, 280, 282, 283, 284, 286, 288, 291, 294, 297, 298, 299, 302, 304, 306, 310, 311, 314, 316, 318, 321, 322, 325, 327, 329, 332, 334, 336, 338, 341, 343, 345, 348],
     branches: [
       { id: 109, label: /gran ruta del norte/iu, speakers: ['Tú', 'Paido'] },
       { id: 271, label: /viaje a tharro en barcaza/iu, speakers: Array(3).fill('Capitán de la barcaza') }
@@ -210,6 +210,18 @@ try {
           await scene(id).waitFor();
         };
         const luck = value => page.evaluate(value => { Math.random = () => value; }, value);
+        const winJunglaCombat = async () => {
+          await luck(.99);
+          for (let rounds = 0; rounds < 3 && !(await page.getByText('Has vencido.').count()); rounds++) {
+            await button('Tirar para el próximo asalto').click();
+            await page.waitForFunction(async previous => {
+              const { load } = await import('./src/storage.js');
+              return (await load('runs', 'ls-8'))?.bookCombat?.round > previous;
+            }, rounds);
+            await page.locator('main:not([inert])').waitFor();
+          }
+          await page.getByText('Has vencido.').waitFor();
+        };
         const answer = async (value, id) => {
           await button('Resolver acertijo').click();
           await page.getByLabel('Tu resultado').fill(String(value));
@@ -438,16 +450,7 @@ try {
         await page.getByText(/sorpresa.*−3/iu).waitFor();
         await restoreJungla(298, { inventory: ['Espada'], disciplines: ['Arte de Cazar'], endurance: 27, combatSkill: 45 });
         assert.equal(await page.getByText(/sorpresa.*−3/iu).count(), 0);
-        await luck(.99);
-        for (let rounds = 0; rounds < 3 && !(await page.getByText('Has vencido.').count()); rounds++) {
-          await button('Tirar para el próximo asalto').click();
-          await page.waitForFunction(async previous => {
-            const { load } = await import('./src/storage.js');
-            return (await load('runs', 'ls-8'))?.bookCombat?.round > previous;
-          }, rounds);
-          await page.locator('main:not([inert])').waitFor();
-        }
-        await page.getByText('Has vencido.').waitFor();
+        await winJunglaCombat();
         await go(/vences|continuar/iu, 321);
         await readDialogue(['Tú', 'Tú']);
         await button('Guardar un Saco de plata').click();
@@ -464,6 +467,61 @@ try {
         await readDialogue(['Paido']);
         await go(/elegir cara/iu, 274);
         assert.equal((await saved()).endurance, 23);
+
+        await restoreJungla(251, { inventory: ['Espada', 'Arco de Plata de Duadon', 'Carcaj', '3 Flechas'],
+          disciplines: [], endurance: 24, combatSkill: 48 });
+        await page.getByText(/ataque inicial.*primer asalto/iu).waitFor();
+        await winJunglaCombat();
+        await go(/vences|continuar/iu, 87);
+        assert.deepEqual((await saved()).inventory, ['Espada', 'Carcaj', '3 Flechas']);
+        await readDialogue(['Tú', 'Paido', 'Voz del almacén']);
+        await go(/registrar/iu, 124);
+        await go(/continuar/iu, 273);
+
+        await restoreJungla(206, { inventory: ['Arco', 'Espada', 'Carcaj', '2 Flechas'],
+          disciplines: [mastery], magnakaiMasteries: ['Arco', 'Espada', 'Daga'], endurance: 25, combatSkill: 50 });
+        await go(/preparar el arco/iu, 246);
+        await luck(.29);
+        await button('Buscar un hueco para disparar · +3').click();
+        await scene(4).waitFor();
+        assert.ok((await saved()).inventory.includes('1 Flecha'));
+        await go(/preparar otra flecha/iu, 310);
+        await luck(.69);
+        await button('Disparar de nuevo · +3').click();
+        await scene(213).waitFor();
+        assert.ok((await saved()).inventory.includes('0 Flechas'));
+        await go(/continuar/iu, 199);
+        await readDialogue(['Paido']);
+        await page.getByText(/Paido comparte el daño/iu).waitFor();
+        await winJunglaCombat();
+        await go(/vences|continuar/iu, 46);
+        await readDialogue(['Paido', 'Paido', 'Paido', 'Tú']);
+
+        await restoreJungla(291, { inventory: ['Espada'], disciplines: ['Acometida Psíquica'], endurance: 25, combatSkill: 24 });
+        await go(/luchar contra la escarcha/iu, 159);
+        assert.equal((await saved()).endurance, 20);
+        await page.getByText(/Paido comparte el daño/iu).waitFor();
+        assert.equal(await button('Usar Acometida Psíquica · −2 de resistencia').count(), 0);
+
+        await restoreJungla(93, { inventory: ['Espada', 'Arco', 'Carcaj', '2 Flechas'], disciplines: [], endurance: 25 });
+        await go(/preparar el arco/iu, 161);
+        await readDialogue(['Deán del Templo']);
+        assert.ok((await saved()).inventory.includes('1 Flecha'));
+        await choice(/disparar contra el monje/iu).click();
+        await scene(208).waitFor();
+        assert.ok((await saved()).inventory.includes('0 Flechas'));
+
+        await restoreJungla(238, { disciplines: ['Pantalla Psíquica'], endurance: 25 });
+        await go(/alzar la pantalla/iu, 186);
+        assert.equal((await saved()).endurance, 25);
+        await restoreJungla(238, { disciplines: [], endurance: 25 });
+        await go(/resistir el ataque/iu, 230);
+        assert.equal((await saved()).endurance, 17);
+
+        await restoreJungla(64, { inventory: ['Espada'], disciplines: [], endurance: 25 });
+        await readDialogue(['Paido', 'Paido', 'Tú']);
+        await button('Guardar un Saco de plata').click();
+        await page.waitForFunction(async () => (await (await import('./src/storage.js')).load('runs', 'ls-8')).inventory.includes('Saco de plata'));
 
       } else {
         await go(/examinar esos artículos/iu, 331);

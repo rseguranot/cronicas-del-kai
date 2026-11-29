@@ -1039,6 +1039,8 @@ function renderReader(focus = false) {
       (adganaResult.loss ? 'Pierdes ' + adganaResult.loss + ' de resistencia básica' : 'Conservas tu resistencia básica')) :
       adganaResult ? element('p', {}, 'Adgana · +' + adganaBonus + ' de destreza durante el combate') : null,
     run.aletherTurn === run.turn ? element('p', {}, (book.id === 'ls-8' ? 'Aleter · +2' : 'Alether · +4') + ' de destreza durante el combate') : null,
+    encounter.allySharesDamage ? element('p', {}, 'Paido comparte el daño. Tu mitad se redondea hacia arriba.') : null,
+    book.id === 'ls-8' && battle.round === 0 && encounter.freeRounds ? element('p', {}, 'Tu ataque inicial impide que pierdas resistencia en el primer asalto.') : null,
     encounter.poisonLabel ? element('p', {}, encounter.poisonLabel + ' · Daño recibido en combate ×' + encounter.receivedMultiplier) : null,
     battle.round < (encounter.disarmedRounds ?? 0) && !encounter.unarmed ?
       element('p', {}, 'Arma caída · −4 de destreza durante los dos primeros asaltos') : null,

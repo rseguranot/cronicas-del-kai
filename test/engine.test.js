@@ -173,6 +173,59 @@ test('Las tiradas de Tharro combinan los modificadores de rango y gastan la flec
   }
 });
 
+test('Los asaltos de Bourn y Kezoor preservan sus reglas de resistencia e inmunidad', () => {
+  const passage = (enemy, skill, endurance, next) => ({
+    text: [enemy + ': DESTREZA EN EL COMBATE ' + skill + ' RESISTENCIA ' + endurance],
+    choices: [{ to: next, label: 'Si vences en la lucha' }]
+  });
+  const book = { id: 'ls-8', mode: 'manual', start: '251', scenes: {
+    40: passage('Bourn el Arquero', 19, 24, '87'),
+    251: passage('Bourn el Arquero', 19, 24, '87'),
+    159: passage('Kezoor', 28, 45, '46'),
+    199: passage('Kezoor', 26, 43, '46'),
+    87: { text: ['Encuentras el arco, pero está destrozado.'], choices: [] }
+  } };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [2, 3]));
+  const run = { ...newRun(book), combatSkill: 26, endurance: 24, inventory: ['Espada', 'Arco de Plata de Duadon', 'Carcaj', '3 Flechas'] };
+  const bourn = combatEncounter(book, run);
+  const first = resolveBookCombat(run, bourn, table);
+  assert.equal(first.endurance, 24);
+  assert.equal(resolveBookCombat(first, bourn, table).endurance, 21);
+  const archer = { ...run, scene: '40' };
+  assert.equal(resolveBookCombat(archer, combatEncounter(book, archer), table).endurance, 21);
+  assert.deepEqual(applySceneEntry(book, { ...run, scene: '87' }).inventory, ['Espada', 'Carcaj', '3 Flechas']);
+  for (const [scene, difference] of [['159', -2], ['199', 0]]) {
+    const hero = { ...run, scene, disciplines: ['Acometida Psíquica'] };
+    const duel = combatEncounter(book, hero);
+    const resolved = resolveBookCombat(hero, duel, table, { surge: true });
+    assert.equal(resolved.endurance, 22);
+    assert.equal(resolved.bookCombat.last.difference, difference);
+  }
+});
+
+test('El segundo disparo de Kezoor y los dos disparos del templo gastan las flechas disponibles', () => {
+  const choices = (...ids) => ids.map(to => ({ to, label: to }));
+  const book = { id: 'ls-8', mode: 'manual', start: '4', scenes: {
+    4: { text: [], choices: choices('310', '291') },
+    310: { text: ['Maestría en el manejo del arco, suma 3.'], choices: choices('184', '213') },
+    184: { text: ['Disparas tan pronto como atisbas tu blanco.'], choices: choices('345', '159') },
+    213: { text: ['Disparas y la flecha atraviesa el brazo.'], choices: [] },
+    291: { text: [], choices: [] },
+    93: { text: [], choices: choices('161', '171') },
+    161: { text: ['Colocas una Flecha en el Arco y disparas.'], choices: choices('208', '277', '99') },
+    208: { text: ['Cargas el arco y disparas una flecha.'], choices: [] }
+  } };
+  const archer = { ...newRun(book), inventory: ['Arco', 'Carcaj', '2 Flechas'] };
+  const next = advance(book, archer, 0);
+  assert.equal(resolveScriptedRoll(book, next, 0, () => .99).run.scene, '213');
+  const blocked = resolveScriptedRoll(book, next, 0, () => .3).run;
+  assert.ok(blocked.inventory.includes('1 Flecha'));
+  assert.equal(advance(book, { ...archer, inventory: ['Arco', 'Carcaj', '0 Flechas'] }, 0).scene, '291');
+  const temple = advance(book, { ...archer, scene: '93' }, 0);
+  assert.ok(temple.inventory.includes('1 Flecha'));
+  assert.ok(advance(book, temple, 0).inventory.includes('0 Flechas'));
+});
+
 test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {
   const book = { id: 'ls-9', mode: 'manual', start: '331', scenes: {
     331: { text: ['Podrás adquirir dos comidas o una Jarrita de Boza.'], choices: [] },
