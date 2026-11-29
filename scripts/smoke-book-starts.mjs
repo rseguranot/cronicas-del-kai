@@ -191,9 +191,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 126);
         const cachedResources = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const ids = [1, 7, 19, 25, 30, 33, 37, 44, 51, 58, 63, 67, 72, 78, 84, 89, 92, 95, 102, 106, 114, 120, 126,
-            132, 135, 141, 154, 160, 165, 171, 176, 182, 195, 196, 205, 210, 211, 217, 222, 227, 233, 236, 239, 247,
-            253, 259, 266, 273, 284, 287, 290, 295, 301, 306, 312, 324, 328, 332, 339, 345];
+          const ids = [1, 7, 19, 25, 30, 33, 37, 44, 51, 58, 63, 67, 72, 75, 78, 84, 89, 92, 95, 102, 106, 114, 120,
+            123, 126, 132, 135, 141, 154, 160, 165, 169, 171, 176, 182, 195, 196, 205, 210, 211, 217, 222, 227, 233,
+            236, 239, 242, 247, 253, 259, 263, 266, 273, 278, 284, 287, 290, 292, 295, 301, 306, 312, 324, 328, 332, 339, 345];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -211,7 +211,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 239);
+        assert.equal(cachedResources.length, 267);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -300,11 +300,24 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button(/^Esquivar el disco/u).click();
         await scene(263).waitFor();
         assert.equal((await getRun(book.id)).endurance, 15);
+        await scene(263).locator('.scene-art img[src$="/263.jpg"]').waitFor();
         await resumeAt(132, ['Espada del Sol']);
         await page.locator('.choice').first().click();
         await scene(67).waitFor();
         await button('Desenvainar la Espada del Sol').click();
         await scene(292).waitFor();
+        await scene(292).locator('.scene-art img[src$="/292.jpg"]').waitFor();
+        await resumeAt(67, []);
+        const escaped = engine === webkit;
+        await page.evaluate(escaped => { Math.random = () => escaped ? .95 : 0; }, escaped);
+        await button(/^Esquivar el disco/u).click();
+        const ending = escaped ? 278 : 242;
+        await scene(ending).locator(`.scene-art img[src$="/${ending}.jpg"]`).waitFor();
+        if (!escaped) await button('Reiniciar partida').waitFor();
+        await resumeAt(75, []);
+        await page.evaluate(() => { Math.random = () => .65; });
+        await button(/^(?:Arrastrarte hacia|Llegar a) la puerta/u).click();
+        await scene(16).waitFor();
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

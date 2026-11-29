@@ -588,7 +588,11 @@ function updateAudio() {
   const layers = production?.quiet ? [] : [[production?.ambient, profile.ambient, 'ambiente'], [production?.music, profile.music, 'musica']]
     .flatMap(([preferred, fallback, category]) => {
       const src = preferred ?? fallback;
-      return src && !authored.some(clip => clip.category === category) ? [{ src, category, loop: true, fallback: preferred ? fallback : null }] : [];
+      if (!src || authored.some(clip => clip.category === category)) return [];
+      const fallbackSource = preferred ? fallback : null;
+      return [category === 'musica' && production?.musicOnce ?
+        { src, category, frequency: 'entrada', key: 'fin-musica', fallback: fallbackSource } :
+        { src, category, loop: true, fallback: fallbackSource }];
     });
   if (!production?.quiet && (active.book.mode === 'manual' || run.last?.combatEffect) &&
       !authored.some(clip => clip.category === 'efectos')) {

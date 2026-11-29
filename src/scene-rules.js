@@ -789,7 +789,7 @@ export function applySceneEntry(book, run) {
   }
   if (isCaldero(book)) return applyCalderoEntry(book, run);
   if (book.id === 'ls-4' && book.mode === 'manual') {
-    const injury = { 67: 1, 176: 3, 236: 4, 263: 4, 284: 3 }[run.scene];
+    const injury = { 67: 1, 75: 2, 176: 3, 236: 4, 263: 4, 284: 3 }[run.scene];
     const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&
       sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'));
     const next = injuredOnEntry ? { ...run, endurance: Math.max(0, run.endurance - injury), abismoInjuryTurn: run.turn } : run;

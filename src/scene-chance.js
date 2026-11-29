@@ -121,6 +121,12 @@ export function scriptedChance(book, run) {
     return { kind: 'abismo-disc', buttons: [{ bonus, label: bonus ? 'Esquivar el disco con disciplina · +2' : 'Esquivar el disco' }],
       check: { threshold: 5, upperThreshold: 9, outcomes: ['El disco te derriba', 'El disco te hiere en el hombro', 'El disco se clava en la rueda'] } };
   }
+  if (book.id === 'ls-4' && run.scene === '75' && choices.map(choice => choice.to).join(',') === '192,16' &&
+      scene.text.some(text => /disciplina de camuflaje, a[ñn]ade 3/iu.test(text))) {
+    const bonus = knows(run, /^camuflaje$/iu) ? 3 : 0;
+    return { kind: 'abismo-door', buttons: [{ bonus, label: bonus ? 'Llegar a la puerta con Camuflaje · +3' : 'Arrastrarte hacia la puerta' }],
+      check: { threshold: 6, outcomes: ['Un bandido bloquea la salida', 'Alcanzas la puerta entreabierta'] } };
+  }
   const shadowGate = { 'ls-11': '20', 'ls-12': '94' }[book.id];
   if (shadowGate && run.scene === book.start && choices.length === 1 && choices[0].to === shadowGate &&
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
@@ -279,7 +285,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (['kalte-check', 'abismo-disc', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'castillo-sphere'].includes(rule.kind)) {
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'castillo-sphere'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

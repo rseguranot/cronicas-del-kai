@@ -58,7 +58,14 @@ const captions = {
   210: 'Las ventanas permanecen cerradas en la calle principal',
   236: 'El edificio contiguo al establo queda en penumbra',
   287: 'Una ventana abierta deja entrar la última luz en la taberna',
-  301: 'Varios caballos ensillados esperan en el corral'
+  301: 'Varios caballos ensillados esperan en el corral',
+  75: 'Una puerta entreabierta deja una franja de luz sobre el suelo',
+  123: 'Un dintel de madera sostiene la entrada de la mina',
+  169: 'Una pendiente cubierta de hojas desemboca en el camino del bosque',
+  242: 'Un farol caído queda al pie de la carreta',
+  263: 'Un callejón oscuro sale del pueblo hacia la arboleda',
+  278: 'Un corte reciente marca la rueda del carromato',
+  292: 'El reflejo dorado alcanza el suelo junto a la carreta'
 };
 
 const speakers = {
@@ -99,6 +106,7 @@ export function abismoProduction(section) {
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
     effect: ['1', '95', '120', '210', '239', '266'].includes(section) ? null : `${base}-effect.mp3`,
     ...(section === '324' ? { effectAfterMeal: true } : {}),
+    ...(section === '242' ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null
