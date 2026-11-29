@@ -5,7 +5,7 @@ import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.
 import { applyJunglaEntry, isJungla, junglaScene } from './jungla-rules.js';
 import { applyCalderoEntry, calderoScene, isCaldero } from './caldero-rules.js';
 import { catalog } from './catalog.js';
-import { addMeals, hasMeal } from './scene-meals.js';
+import { addMeals, hasMeal, mealOptions } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
@@ -126,6 +126,16 @@ export function sceneForRun(book, run) {
   if (isCastillo(book)) return castilloScene(book, run, scene);
   if (isJungla(book)) return junglaScene(book, run, scene);
   if (isCaldero(book)) return calderoScene(run, scene);
+  if (book.id === 'ls-4' && run.scene === '324' && mealOptions(book, run).length) {
+    const meal = scene.text.find(text => /debes hacer una comida antes de dormir/iu.test(text));
+    return { ...scene, text: [meal.split(/\s+Llevas un par de horas/iu)[0]], choices: [] };
+  }
+  if (book.id === 'ls-4' && book.mode === 'manual' && ['211', '312'].includes(run.scene) &&
+      sectionContains(book, run.scene, /tabla de la suerte/iu)) {
+    return { ...scene, rollAction: 'Tirar y continuar', choices: scene.choices.map(choice => ({
+      ...choice, rollResult: choice.to === '51' ? 'Divisas una bandada sobre la colina' : 'Llegas al cruce de caminos'
+    })) };
+  }
   if (book.id === 'ls-4' && book.mode === 'manual' && run.scene === '253' &&
       sectionContains(book, '253', /rango de Guerrero del Kai/iu)) {
     const destination = (run.disciplines?.length ?? 0) >= 8 ? '72' : '135';
@@ -768,7 +778,12 @@ export function applySceneEntry(book, run) {
   if (isCastillo(book)) return collectSceneRewards(book, applyCastilloEntry(book, run));
   if (isJungla(book)) return applyJunglaEntry(book, run);
   if (isCaldero(book)) return applyCalderoEntry(book, run);
-  if (book.id === 'ls-4' && book.mode === 'manual') return collectSceneRewards(book, run);
+  if (book.id === 'ls-4' && book.mode === 'manual') {
+    const injuredOnEntry = ['176', '284'].includes(run.scene) && run.abismoInjuryTurn !== run.turn &&
+      sectionContains(book, run.scene, /pierdes 3 puntos de resistencia/iu);
+    const next = injuredOnEntry ? { ...run, endurance: Math.max(0, run.endurance - 3), abismoInjuryTurn: run.turn } : run;
+    return collectSceneRewards(book, next);
+  }
   const { scene } = run;
   if (isKalte(book)) {
     if (scene === '16' && sectionContains(book, scene, /la puerta habr[aá] aplastado dos de tus objetos/iu)) {

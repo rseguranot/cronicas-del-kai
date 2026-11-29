@@ -45,5 +45,13 @@ export const abismoAudioScenes = [
   { id: 266, air: .08, ripple: .14, ticks: .026, base: 92.6, motifGap: .89, notes: [0, 2, 5, 10] },
   { id: 284, air: .87, ripple: .012, ticks: .10, base: 54.4, motifGap: .31, notes: [0, 1, 6, 8], effect: 'gallop', times: [.15, .24, .29, .45, .54, .6, .76, .83, .9, 1.12, 1.19, 1.25, 1.53, 1.62, 1.68] },
   { id: 312, air: .57, ripple: .43, ticks: .064, base: 80.2, motifGap: .43, notes: [0, 2, 7, 8], effect: 'curved-blade' },
-  { id: 324, air: .37, ripple: .21, ticks: .037, base: 68.9, motifGap: .49, notes: [0, 3, 6, 7], effect: 'inn-bell' }
+  { id: 324, air: .37, ripple: .21, ticks: .037, base: 68.9, motifGap: .49, notes: [0, 3, 6, 7], effect: 'inn-bell' },
+  { id: 7, air: .52, ripple: .023, ticks: .081, base: 68.6, motifGap: .43, notes: [0, 3, 5, 7],
+    effect: 'fanfare', hornPhrase: [[.18, 196, .36], [.66, 185, .3], [1.11, 146.83, .79]] },
+  { id: 51, air: .54, ripple: .026, ticks: .031, base: 108.4, motifGap: .71, notes: [0, 2, 5, 8], effect: 'flee-critters' },
+  { id: 89, air: .72, ripple: .28, ticks: .07, base: 63.7, motifGap: .41, notes: [0, 1, 6, 9], effect: 'bank-splash' },
+  { id: 114, air: .29, ripple: .44, ticks: .09, base: 70.6, motifGap: .36, notes: [0, 1, 5, 8], effect: 'farm-door' },
+  { id: 120, air: .44, ripple: .026, ticks: .023, base: 120.4, motifGap: .83, notes: [0, 4, 7, 9] },
+  { id: 176, air: .64, ripple: .021, ticks: .072, base: 57.3, motifGap: .37, notes: [0, 1, 6, 10], effect: 'marble-impact' },
+  { id: 196, air: .49, ripple: .59, ticks: .063, base: 76.8, motifGap: .42, notes: [0, 2, 6, 8], effect: 'roof-collapse' }
 ];

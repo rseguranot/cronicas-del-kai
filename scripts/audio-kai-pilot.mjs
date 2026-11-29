@@ -479,7 +479,7 @@ function foley(scene) {
     }, 0);
   }
   if (scene.effect === 'fanfare') {
-    const phrase = [[.15, 392.00, .27], [.47, 493.88, .24], [.77, 587.33, .3], [1.15, 783.99, .83]];
+    const phrase = scene.hornPhrase ?? [[.15, 392.00, .27], [.47, 493.88, .24], [.77, 587.33, .3], [1.15, 783.99, .83]];
     let crowd = 0;
     return t => {
       crowd += (random() - crowd) * .09;

@@ -586,16 +586,17 @@ function updateAudio() {
   if (!production?.quiet && (active.book.mode === 'manual' || run.last?.combatEffect) &&
       !authored.some(clip => clip.category === 'efectos')) {
     const previousCombat = run.last?.combatEffect;
-    const primary = previousCombat || !production ? profile.effect : production.effect;
+    const effect = production?.effectAfterMeal && mealOptions(active.book, run).length ? null : production?.effect;
+    const primary = previousCombat || !production ? profile.effect : effect;
     const portholesRound = portholesOffer(active.book, run)?.last?.round;
     if (primary) layers.push({ src: primary, category: 'efectos', frequency: 'entrada',
       ...(previousCombat ? { key: `transition-combat-${previousCombat}` } :
         variant ? { key: portholesRound ? `portholes-${portholesRound}` :
         active.book.id === 'ls-3' && run.scene === '88' ? `${primary}-${run.bookCombat.round}` : primary } : {}),
       fallback: primary !== profile.effect ? profile.effect : null });
-    if (previousCombat && production?.effect && production.effect !== primary) {
-      layers.push({ src: production.effect, category: 'efectos', frequency: 'entrada',
-        key: `scene-after-combat-${production.effect}`, delay: 550, strength: .65 });
+    if (previousCombat && effect && effect !== primary) {
+      layers.push({ src: effect, category: 'efectos', frequency: 'entrada',
+        key: `scene-after-combat-${effect}`, delay: 550, strength: .65 });
     }
     if (wheelOffer(active.book, run)?.last && production?.effect) {
       layers.push({ src: production.effect, category: 'efectos', frequency: 'entrada', key: `rueda-${run.wheel.spins ?? 1}` });

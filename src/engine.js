@@ -62,6 +62,7 @@ export function validRun(book, run) {
     (run.phase == null || (['intro', 'setup', 'story'].includes(run.phase) && (run.phase === 'story' || (run.scene === book.start && run.turn === 0)))) &&
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
+    (run.abismoInjuryTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoInjuryTurn) && run.abismoInjuryTurn <= run.turn)) &&
     (run.startingItemRoll == null || (book.id === 'ls-1' && nonnegative(run.startingItemRoll) && run.startingItemRoll <= 9)) &&
     (run.adgana == null || ([1, 2].includes(run.adgana.doses) && nonnegative(run.adgana.turn) && run.adgana.turn <= run.turn &&
       (run.adgana.roll == null || (nonnegative(run.adgana.roll) && run.adgana.roll <= 9 && nonnegative(run.adgana.loss) && run.adgana.loss <= 4)))) &&

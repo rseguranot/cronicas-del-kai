@@ -629,6 +629,10 @@ const calderoFinds = {
 };
 
 const abismoFinds = {
+  7: {
+    matches: /recuperas un cuerno de combate/iu,
+    items: [{ id: 'abismo:7:cuerno', item: 'Cuerno de combate', automatic: true }]
+  },
   44: {
     matches: /se descubren 12 coronas de oro y alimento suficiente para 2 comidas/iu,
     items: [{ id: 'abismo:44:oro', label: 'Recoger 12 coronas', gold: 12 },
