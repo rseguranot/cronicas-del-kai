@@ -62,6 +62,12 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await page.goto(activate.href);
     await button('Iniciar lectura').waitFor();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 60000 });
+    await page.evaluate(async () => {
+      const { save } = await import('./src/storage.js');
+      await save('runs', 'ls-1', { scene: '350', turn: 23, phase: 'story', endurance: 20, gold: 4,
+        inventory: ['Colgante de la Estrella de Cristal'], heard: [], notes: '' });
+    });
+    await page.reload();
     await button('Opciones de Fuego sobre el Agua').click();
     await modal.getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
     await button('Preparar personaje').click();
@@ -69,10 +75,14 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     for (let index = 0; index < 5; index++) await disciplines.nth(index).check();
     const gear = page.locator('input[name="gear"]');
     for (let index = 0; index < 2; index++) await gear.nth(index).check();
+    const keepStar = page.getByRole('checkbox', { name: /llevar la estrella de cristal/iu });
+    assert.equal(await keepStar.isChecked(), false);
+    await keepStar.check();
     await button('Comenzar aventura').click();
     await scene(1).waitFor();
     await button('Ficha').click();
     assert.match(await inventory.inputValue(), /Sello de Hammerdal/iu);
+    assert.match(await inventory.inputValue(), /Colgante de la Estrella de Cristal/iu);
     await button('Cerrar').click();
     assert.equal(await page.locator('.choice').count(), 0);
     await page.getByText('Cochero', { exact: true }).waitFor();
@@ -204,6 +214,51 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await button('Ficha').click();
     assert.equal(await stamina.inputValue(), '15');
     await button('Cerrar').click();
+
+    await resume(218, { endurance: 20 });
+    await choice(/agarrando una cuerda/iu).click();
+    await scene(105).waitFor();
+    await page.evaluate(() => { Math.random = () => .49; });
+    await button('Tirar y continuar').click();
+    await scene(286).waitFor();
+    await page.locator('.scene-art img[src$="/286.jpg"]').waitFor();
+
+    await resume(105);
+    await page.evaluate(() => { Math.random = () => .5; });
+    await button('Tirar y continuar').click();
+    await scene(120).waitFor();
+    await page.locator('.scene-art img[src$="/120.jpg"]').waitFor();
+    await page.getByText('Lord Axim', { exact: true }).waitFor();
+
+    await resume(91, { inventory: [], backpackLost: false });
+    await button('Recoger la manta').click();
+    await button('Recoger los 10 metros de cuerda').click();
+    await button('Recoger 2 comidas').waitFor({ state: 'hidden' });
+    await button('Ficha').click();
+    assert.match(await inventory.inputValue(), /Manta/iu);
+    assert.match(await inventory.inputValue(), /10 metros de Cuerda/iu);
+    await button('Cerrar').click();
+
+    await resume(93, { gold: 10 });
+    await page.getByLabel('Coronas para donar', { exact: true }).fill('3');
+    await button('Continuar').click();
+    await scene(137).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '7');
+    await button('Cerrar').click();
+
+    await resume(90, { endurance: 20, combatSkill: 50, inventory: ['Sommerswerd'] });
+    await page.evaluate(() => { Math.random = () => .99; });
+    for (let round = 1; round <= 5; round++) {
+      await button('Tirar para el próximo asalto').click();
+      await page.getByRole('status').filter({ hasText: new RegExp(`Asalto ${round} ·`, 'u') }).waitFor();
+    }
+    await page.reload();
+    await button('Continuar').click();
+    await scene(90).waitFor();
+    await page.getByText('Has vencido.', { exact: true }).waitFor();
+    await page.locator('.choice').click();
+    await scene(274).waitFor();
 
     await resume(75, { gold: 10, inventory: [] });
     await skipChat(2);

@@ -39,6 +39,10 @@ const fuegoEncounters = {
   34: { names: ['Giaks'], victories: ['345'] },
   60: { names: ['Halvorc'], victories: ['76'], freeRounds: 2 },
   66: { names: ['Capitán Zombi'], victories: ['218'], psychicImmune: true, undead: true },
+  85: { names: ['Viveka'], victories: ['124'] },
+  90: { names: ['Aldeano 1', 'Szall 1', 'Aldeano 2', 'Szall 2', 'Aldeano 3'], victories: ['274'], escape: '132' },
+  282: { names: ['Guardia 1', 'Guardia 2'], victories: ['187'] },
+  332: { names: ['Helghast'], victories: ['92'], escape: '183', psychicImmune: true, undead: true, psychicDamage: 2 },
   345: { names: ['Drakkar'], victories: ['243'] }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
@@ -111,7 +115,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
   if (!result) return run;
   const [enemyLoss, kaiLoss] = result;
-  const received = status.round < (encounter.freeRounds ?? 0) ? 0 : Math.min(run.endurance, kaiLoss ?? run.endurance);
+  const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
+  const received = status.round < (encounter.freeRounds ?? 0) ? 0 : Math.min(run.endurance, (kaiLoss ?? run.endurance) + psychicDamage);
   const dealt = escape ? 0 : Math.min(status.enemyEndurance, (enemyLoss ?? status.enemyEndurance) * (sunSword && encounter.undead ? 2 : 1));
   const remaining = status.enemyEndurance - dealt;
   const current = status.current + Number(remaining === 0);

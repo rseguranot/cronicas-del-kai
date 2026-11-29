@@ -86,6 +86,15 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
   if (isFuego(book)) {
+    if (run.scene === '93' && scene.choices?.[0]?.to === '137' &&
+        sectionContains(book, '93', /quita de tu carta de acci[oó]n las coronas que desees dar/iu)) {
+      return { ...scene, donation: true, text: ['Un grupo de mendigos te pide limosna. Otros se acercan por la calle.'] };
+    }
+    if (run.scene === '338' && scene.choices?.map(choice => choice.to).join(',') === '269,349' &&
+        sectionContains(book, '338', /la sacudida del impacto te arroja hacia atr[aá]s/iu)) {
+      return { ...scene, choices: [scene.choices[0], { ...scene.choices[1],
+        drop: run.inventory.filter(item => /^lanza m[aá]gica$/iu.test(item.trim())) }] };
+    }
     if (run.scene === '70' && scene.choices?.map(choice => choice.to).join(',') === '219,44' &&
         /medall[oó]n de la estrella de cristal/iu.test(scene.choices[0].label)) {
       const carriesStar = run.inventory.some(item => /^(?:el\s+)?(?:medall[oó]n|colgante) de la estrella de cristal$/iu.test(item.trim()));
@@ -268,6 +277,7 @@ export function sceneInjury(book, id) {
     if (id === '258' && sectionContains(book, id, /el hedor del barco te sofoca\. pierdes 1 punto de resistencia/iu)) return 1;
     if (id === '219' && sectionContains(book, id, /pierdes 3 puntos de resistencia/iu)) return 3;
     if (id === '330' && sectionContains(book, id, /has sobrevivido al veneno\. pierdes 5 puntos de resistencia/iu)) return 5;
+    if (id === '338' && sectionContains(book, id, /perdiendo 2 puntos de resistencia/iu)) return 2;
     return 0;
   }
   if (!isFirstVolume(book) || !Object.hasOwn(injuries, id)) return 0;

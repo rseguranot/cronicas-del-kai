@@ -69,15 +69,25 @@ if ($Volume -eq 'ls-2') {
     @{ File = '75-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '95%'; Body = 'La firma va aquí y los derechos son diez coronas. Con eso puedo entregaros el permiso ahora mismo.' }
     @{ File = '79-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'Venid, Lobo Solitario. <break time="180ms"/> Aún debemos preparar vuestro regreso a Sommerlund.' }
     @{ File = '80-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'Si venís de parte del rey, lleváis su sello. Ponedlo a la vista, por favor.' }
+    @{ File = '81-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '124%'; Body = '¡Lancha a babor! ¡Está a la deriva, junto a la popa!' }
+    @{ File = '99-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '118%'; Body = '¡Velas a la vista, por la proa! ¡Babor!' }
+    @{ File = '99-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '100%'; Body = 'Acercaos a la borda. Vuestros ojos ven más lejos que los míos. ¿Qué lleva en el mástil?' }
+    @{ File = '100-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '118%'; Body = '¡Cada uno a su puesto de combate!' }
+    @{ File = '100-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '121%'; Body = '¡A cubierta, todos! ¡Ahora!' }
+    @{ File = '100-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '124%'; Body = '¡Salid del barco! ¡Se va a pique!' }
     @{ File = '108-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '92%'; Body = 'No fue un accidente... <break time="250ms"/> Vi a alguien...' }
     @{ File = '119-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '78%'; Body = 'Fueron... <break time="250ms"/> piratas.' }
     @{ File = '119-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '93%'; Body = 'Conozco ese modo de atacar. Son los piratas de Lakuri. <break time="270ms"/> Algo valioso debió traerlos tan lejos de sus islas.' }
+    @{ File = '120-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '98%'; Body = '¡Al fin a bordo, caballero! Temí que se os llevara el mar. <break time="220ms"/> Volveos hacia la borda. Su nave capitana está ardiendo.' }
+    @{ File = '120-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '115%'; Body = '¡Mirad cómo desaparecen! ¡El hechizo se ha roto! ¡La victoria es nuestra!' }
     @{ File = '311-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '95%'; Body = 'Retiraos conmigo, caballero. <break time="180ms"/> Contra esos seres una espada corriente apenas sirve. Quedaos entre los helechos.' }
     @{ File = '314-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '88%'; Body = 'Al fondo de la galería. Vuestra puerta es la roja, con el dos.' }
     @{ File = '314-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '98%'; Body = 'Conviene que hablemos del camino de mañana.' }
     @{ File = '314-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '100%'; Body = '¿Os parece bien volver a la barra dentro de una hora? Decidiremos entonces.' }
     @{ File = '314-voz-4'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '88%'; Body = 'Nos han traicionado. <break time="320ms"/> El enemigo ya está haciendo lo que puede para que no lleguéis a Durenor.' }
     @{ File = '314-voz-5'; Voice = 'Pedro'; Language = 'es-US'; Rate = '90%'; Body = 'La cena corre por cuenta de un amigo vuestro.' }
+    @{ File = '327-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '111%'; Body = 'Si buscáis el puerto, conozco el camino. Por unas monedas os puedo ayudar.' }
+    @{ File = '327-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '108%'; Body = 'Llevad estos papeles a la atalaya. Allí os darán el salvoconducto rojo. Por seis coronas el sobre es vuestro.' }
     @{ File = '58-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Habéis jugado con valor, viajero. <break time="220ms"/> Mirad dónde queda vuestra pieza si muevo la mía aquí.' }
     @{ File = '58-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '95%'; Body = 'Si mañana os queda ánimo, podemos probar otra partida. Os daré ocasión de recuperar la apuesta.' }
     @{ File = '58-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '92%'; Body = 'Puede ser, capitán.' }

@@ -551,6 +551,9 @@ function renderPreparation(focus) {
   const { book } = active;
   const guide = characterGuide(book);
   const equipment = startingEquipment(book, guide);
+  const previousRun = book.id === 'ls-2' ? progress.get('ls-1') : null;
+  const previousStar = previousRun?.scene === '350' && previousRun.endurance > 0 ? previousRun.inventory?.find(item =>
+    /^(?:colgante|medall[oó]n) de la estrella de cristal$/iu.test(item.trim())) : null;
   const intro = run.phase === 'intro';
   const title = element('h1', { tabindex: '-1' }, intro ? 'Introducción' : 'Prepara tu personaje');
   const story = element('div', { class: 'story-text' }, guide.intro.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text)));
@@ -579,7 +582,8 @@ function renderPreparation(focus) {
       inventory: [...new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))] };
     if (changing) return;
     const mastery = startingWeapon(book, selected);
-    const next = { ...run, ...sheet, initialEndurance: sheet.endurance, phase: 'story', disciplines: selected, weaponMastery: mastery?.weapon ?? null };
+    const inventory = previousStar && values.has('keepStar') ? [...new Set([...sheet.inventory, previousStar])] : sheet.inventory;
+    const next = { ...run, ...sheet, inventory, initialEndurance: sheet.endurance, phase: 'story', disciplines: selected, weaponMastery: mastery?.weapon ?? null };
     if (validRun(book, next)) applyTurn(next, { dice: mastery ? { value: mastery.value, sides: 10 } : null })
       .then(() => { if (mastery && run === next) notify(`Arma que dominas: ${mastery.weapon}.`); });
   } },
@@ -592,6 +596,8 @@ function renderPreparation(focus) {
       element('label', { class: 'field' }, 'Disciplinas separadas por comas', element('input', { name: 'discipline', maxlength: 2000 }))),
   equipment ? element('fieldset', {}, element('legend', {}, 'Equipo inicial'),
     equipment.included.length ? element('p', {}, `Recibes ${equipment.included.join(', ')}.`) : null,
+    previousStar ? element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'keepStar' }),
+      'Llevar la Estrella de Cristal que conseguiste en Huida de la Oscuridad') : null,
     equipment.randomItem ? element('p', {}, 'La tabla de azar determina el objeto adicional que encuentras.') : element('div', {},
       element('p', {}, `Elige ${equipment.optional ? 'hasta ' : ''}${equipment.limit} objetos. Puedes llevar hasta dos armas.`),
       element('div', { class: 'discipline-options' }, equipment.options.map((item, index) =>
@@ -711,6 +717,15 @@ function renderReader(focus = false) {
       }, 'secondary'))) :
     meal.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Comida' },
       meal.map(option => button(option.label, () => resolveMeal(option.id), 'secondary'))) :
+    scene.donation ? element('form', { class: 'actions reader-next', onsubmit: event => {
+      event.preventDefault();
+      if (changing) return;
+      const amount = Number(new FormData(event.currentTarget).get('donation'));
+      if (!Number.isSafeInteger(amount) || amount < 0 || amount > run.gold) return;
+      applyTurn(advance(book, { ...run, gold: run.gold - amount }, 0));
+    } }, element('label', { class: 'field' }, 'Coronas para donar',
+      element('input', { name: 'donation', type: 'number', inputmode: 'numeric', min: 0, max: run.gold, value: 0, required: true })),
+    element('button', { type: 'submit', class: 'primary' }, 'Continuar')) :
     rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
     element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList, puzzle) :
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
@@ -794,7 +809,7 @@ function showSheet() {
     if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }
   } }, element('div', { class: 'stats' }, field('Resistencia', 'endurance', 'number'), field('Oro', 'gold', 'number'), field('Destreza de combate', 'combatSkill', 'number'),
-    book.id === 'ls-1' ? field('Resistencia inicial', 'initialEndurance', 'number') : null),
+    ['ls-1', 'ls-2'].includes(book.id) ? field('Resistencia inicial', 'initialEndurance', 'number') : null),
     element('label', { class: 'field' }, 'Disciplinas (separadas por comas)', element('input', { name: 'disciplines', value: (run.disciplines ?? []).join(', '), maxlength: 2000 })),
     element('label', { class: 'field' }, 'Inventario (separado por comas)', element('input', { name: 'inventory', value: run.inventory.join(', '), maxlength: 3000 })),
     element('label', { class: 'field' }, 'Notas', element('textarea', { name: 'notes', rows: 4, maxlength: 8000 }, run.notes)),

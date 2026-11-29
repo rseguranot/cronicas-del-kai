@@ -134,6 +134,16 @@ const fuegoFinds = {
     items: [{ id: 'fuego:76:coronas', label: 'Recoger 2 coronas', gold: 2 },
       { id: 'fuego:76:daga', label: 'Recoger la daga', item: 'Daga', weapon: true }]
   },
+  91: {
+    matches: /te ofrece dos art[ií]culos de su cargamento/iu,
+    maxItems: 2,
+    items: [{ id: 'fuego:91:estaca', label: 'Recoger la estaca', item: 'Estaca', weapon: true },
+      { id: 'fuego:91:manta', label: 'Recoger la manta', item: 'Manta' },
+      { id: 'fuego:91:comidas', label: 'Recoger 2 comidas', meals: 2 },
+      { id: 'fuego:91:mochila', label: 'Recoger la mochila', backpack: true },
+      { id: 'fuego:91:daga', label: 'Recoger la daga', item: 'Daga', weapon: true },
+      { id: 'fuego:91:cuerda', label: 'Recoger los 10 metros de cuerda', item: '10 metros de Cuerda' }]
+  },
   196: {
     matches: /toma la espada del sol, lobo solitario/iu,
     items: [{ id: 'fuego:196:sommerswerd', item: 'Sommerswerd', special: true, automatic: true }]
@@ -143,6 +153,10 @@ const fuegoFinds = {
     items: [{ id: 'fuego:231:coronas', label: 'Recoger 5 coronas', gold: 5 },
       { id: 'fuego:231:daga', label: 'Recoger la daga', item: 'Daga', weapon: true },
       { id: 'fuego:231:sello', label: 'Recuperar el Sello de Hammerdal', item: 'Sello de Hammerdal', special: true }]
+  },
+  260: {
+    matches: /uno de los pescadores te ofrece una magn[ií]fica espada/iu,
+    items: [{ id: 'fuego:260:espada', label: 'Aceptar la espada de los pescadores', item: 'Espada', weapon: true }]
   },
   327: {
     matches: /con estos papeles conseguir[aá] un salvoconducto rojo/iu,
@@ -181,6 +195,7 @@ function eligibleFinds(book, run) {
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
+  if (scene.maxItems && scene.items.filter(item => run.collectedFinds?.includes(item.id)).length >= scene.maxItems) return [];
   const weapons = run.inventory.filter(isWeapon);
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,

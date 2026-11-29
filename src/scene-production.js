@@ -475,23 +475,59 @@ const fuegoBranches = {
   264: 'El viajero permanece inmóvil mientras la serpiente se aleja',
   275: 'La lámpara se apaga junto a la cama de la posada',
   285: 'Los colmillos quedan enganchados en la tela de la manga',
-  330: 'Llega el amanecer y el viajero abre los ojos en la posada'
+  330: 'Llega el amanecer y el viajero abre los ojos en la posada',
+  81: 'El vigía señala una lancha a la deriva junto a la popa',
+  82: 'Una enseña de espada marca el taller al otro lado de la calle',
+  83: 'La calle de la Anguila termina en un cruce oscuro',
+  84: 'Un anciano lee junto a la entrada del ayuntamiento',
+  85: 'Viveka vuelca la mesa y desenvaina su espada corta',
+  86: 'Barcos y barcazas ocupan las dos orillas del Dorn',
+  87: 'Los soldados del Tarnalin cercan al viajero en el paso de piedra',
+  88: 'Dos caballos esperan enganchados a un carro cargado de paja',
+  89: 'El cochero detiene la diligencia al descubrir el salto',
+  90: 'Los aldeanos y los Szalls suben hacia el rellano',
+  91: 'El mercader ofrece dos artículos entre los bultos de su cargamento',
+  92: 'Más Helghasts aparecen entre los pinos del camino',
+  93: 'Varios mendigos se acercan en la calle portuaria',
+  94: 'El capitán deja atrás al mercante y la tripulación vuelve a su tarea',
+  95: 'Los Szalls rodean al herido en un claro del bosque',
+  96: 'Una señal grabada destaca en la puerta anaranjada',
+  97: 'La Espada del Sol resplandece en el patio de entrenamiento',
+  98: 'La espesura oculta el rumbo hacia Port Bax',
+  99: 'El vigía descubre unas velas a babor, entre la bruma',
+  100: 'La flota fantasmal se acerca entre las islas y la niebla',
+  105: 'Una cuerda cortada a medias sostiene al viajero entre los barcos',
+  120: 'El viajero aterriza en la cubierta del Kalkarm',
+  142: 'El funcionario entrega el salvoconducto blanco',
+  218: 'Los marineros zombis rodean al viajero en la cubierta',
+  260: 'Tres pescadores suben desde la lancha a la carabela',
+  280: 'Los pasajeros toman la diligencia al amanecer',
+  281: 'La carabela se aleja de la lancha ocupada',
+  282: 'Dos soldados cierran el paso sobre el río Rymerift',
+  286: 'El viajero se sumerge mientras caen restos de los barcos',
+  312: 'Una diligencia aparece bajo la lluvia al otro lado del árbol',
+  327: 'Un muchacho ofrece un sobre ante la entrada del puerto',
+  332: 'El Helghast ataca desde el claro del bosque',
+  338: 'El viajero cae al suelo del túnel tras el choque con el Helghast'
 };
 const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 37: 'Viajera de Ragadorn',
   47: 'Guardia del puente', 49: 'Lord Axim', 50: 'Sacerdote', 53: 'Capitán Kelman', 55: 'Armero', 56: 'Mesonero', 57: 'Guardia del puente',
   58: 'Capitán Kelman', 62: 'Oficial naval', 119: 'Náufrago', 136: 'Cochero de Ragadorn', 140: 'Guardia del puente', 156: 'Cochero de Ragadorn',
   160: 'Ronan', 167: 'Capitán Kelman', 168: 'Sacerdote', 195: 'Cochero de Ragadorn', 205: 'Posadero', 243: 'Capitán Kelman', 273: 'Ronan', 329: 'Capitán Kelman',
   68: 'Soldado de Durenor', 69: 'Rhygar', 73: 'Brujo', 74: 'Náufrago', 75: 'Funcionario del puerto', 79: 'Lord Axim',
-  80: 'Caballero de la torre', 108: 'Cochero', 311: 'Rhygar', 314: 'Posadero', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
-const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 73: 2, 74: 2, 75: 2, 119: 2, 160: 2, 167: 3, 168: 5, 314: 5 };
+  80: 'Caballero de la torre', 81: 'Vigía', 99: 'Vigía', 100: 'Lord Axim', 108: 'Cochero', 120: 'Lord Axim',
+  311: 'Rhygar', 314: 'Posadero', 327: 'Muchacho del puerto', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
+const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 73: 2, 74: 2, 75: 2, 99: 2, 100: 3,
+  119: 2, 120: 2, 160: 2, 167: 3, 168: 5, 314: 5, 327: 2 };
 const fuegoPortraits = { 53: 12, 56: 342, 57: 47, 58: 12, 68: 47, 69: 311, 74: 119, 79: 49, 80: 15, 108: 136, 140: 47,
-  156: 136, 167: 12, 195: 136, 243: 12, 273: 160, 329: 12 };
+  81: 22, 99: 22, 100: 49, 120: 49, 156: 136, 167: 12, 195: 136, 243: 12, 273: 160, 329: 12 };
 const fuegoPlayerLine = { 58: 2, 167: 1 };
-const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 74: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
+const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 74: [null, ['Capitán Kelman', 12]], 99: [null, ['Capitán Kelman', 12]],
+  100: [null, ['Tripulación', 29], ['Tripulación', 29]], 119: [null, ['Capitán Kelman', 12]],
   168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']],
   314: [null, ['Dorier', '168-dorier'], ['Dorier', '168-dorier'], ['Capitán Kelman', 12]] };
 const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36', '40', '46', '53', '60', '62', '64', '136', '145', '160',
-  '68', '75', '77', '178', '210', '219', '264', '275', '330', '342', '346']);
+  '68', '75', '77', '81', '83', '84', '93', '96', '99', '142', '178', '210', '219', '264', '275', '330', '342', '346']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',

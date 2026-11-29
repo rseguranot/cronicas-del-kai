@@ -72,7 +72,7 @@ export function validRun(book, run) {
     (run.bookCombat == null || (Object.hasOwn(book.scenes, run.bookCombat.scene) &&
       [run.bookCombat.turn, run.bookCombat.current, run.bookCombat.enemyEndurance, run.bookCombat.round,
         run.bookCombat.last?.value, run.bookCombat.last?.received, run.bookCombat.last?.dealt].every(nonnegative) &&
-      run.bookCombat.turn <= run.turn && run.bookCombat.current <= 4 && run.bookCombat.last.value <= 9 &&
+      run.bookCombat.turn <= run.turn && run.bookCombat.current <= 5 && run.bookCombat.last.value <= 9 &&
       Number.isSafeInteger(run.bookCombat.last.difference))) &&
     Array.isArray(run.heard) && run.heard.every(item => typeof item === 'string') &&
     (run.tableRoll == null || (Number.isInteger(run.tableRoll) && run.tableRoll >= 0 && run.tableRoll <= 9)) &&
