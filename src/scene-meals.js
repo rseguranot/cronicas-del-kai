@@ -21,8 +21,13 @@ const kalteStops = {
   237: /debes hacer inmediatamente una comida/iu,
   294: /necesitar[aá]s hacer dos comidas despu[eé]s de trabajar/iu
 };
+const abismoStops = { 126: /debes hacer una comida o perder 3 puntos de resistencia/iu };
 const castilloStops = { 5: /debes comer o perder[aá]s 3 puntos de resistencia/iu };
 const calderoStops = { 252: /has de tomar una comida o perder 3 puntos de resistencia/iu };
+const mealStops = {
+  'ls-1': stops, 'ls-2': fuegoStops, 'ls-3': kalteStops, 'ls-4': abismoStops,
+  'ls-7': castilloStops, 'ls-9': calderoStops
+};
 
 function foodItem(item, index) {
   const match = item.trim().match(foodName);
@@ -60,7 +65,7 @@ export function addMeals(inventory, quantity) {
 }
 
 export function mealOptions(book, run) {
-  const volume = book.id === 'ls-1' ? stops : book.id === 'ls-2' ? fuegoStops : book.id === 'ls-3' ? kalteStops : book.id === 'ls-7' ? castilloStops : book.id === 'ls-9' ? calderoStops : null;
+  const volume = mealStops[book.id];
   const meal = volume?.[run.scene];
   if (!meal || book.mode !== 'manual' || run.mealTurn === run.turn ||
       !book.scenes[run.scene]?.text.some(text => meal.test(text))) return [];

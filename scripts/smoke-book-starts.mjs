@@ -4,7 +4,8 @@ import { chromium, devices, webkit } from 'playwright-core';
 import { catalog } from '../src/catalog.js';
 
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
-const numbers = process.argv.slice(3).map(Number);
+const args = process.argv.slice(3);
+const numbers = args.filter(arg => arg !== '--webkit').map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
@@ -13,7 +14,7 @@ const archives = local ? new Map(await Promise.all(books.map(async book =>
   [`/${book.id}`, await readFile(`.private/books/${book.download.split('/').at(-1)}`)]))) : null;
 const profiles = [[chromium, devices['Pixel 7'], { channel:
   process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }]];
-if (!local) profiles.push([webkit, devices['iPhone 15'], {}]);
+if (!local || args.includes('--webkit')) profiles.push([webkit, devices['iPhone 15'], {}]);
 
 const pageDirection = /\b(?:p[aá]gina|secci[oó]n|apartado)\s+\d+|\b(?:pasa|ve|dir[ií]gete|contin[uú]a)\s+(?:al|a la)\s+(?:n[uú]mero\s+)?\d+\b/iu;
 const equipmentCounts = [0, 2, 2, 6, 4, 5, 5, 5, 5, 5, 6, 6];
@@ -22,7 +23,18 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
   const browser = await engine.launch(launch);
   try {
     const context = await browser.newContext(device);
-    if (local) await context.route('https://*.lambda-url.*.on.aws/**', route => {
+    if (local && engine === webkit) await context.addInitScript(({ entries, key }) => {
+      const fetchFromBrowser = window.fetch.bind(window);
+      const archives = new Map(entries);
+      window.fetch = (resource, options) => {
+        if (!(resource instanceof URL) || !resource.hostname.endsWith('.on.aws')) return fetchFromBrowser(resource, options);
+        if (options?.headers?.['x-kai-key'] !== key) return Promise.resolve(new Response(null, { status: 401 }));
+        const encoded = archives.get(resource.pathname);
+        const body = encoded ? Uint8Array.from(atob(encoded), char => char.charCodeAt(0)) : 'OK';
+        return Promise.resolve(new Response(body));
+      };
+    }, { entries: [...archives].map(([path, buffer]) => [path, buffer.toString('base64')]), key });
+    else if (local) await context.route('https://*.lambda-url.*.on.aws/**', route => {
       const request = route.request();
       const headers = { 'Access-Control-Allow-Origin': url.origin, 'Access-Control-Allow-Headers': 'x-kai-key', 'Access-Control-Allow-Methods': 'GET' };
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
@@ -130,6 +142,43 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       } else if (book.number === 2) {
         assert.equal(await page.locator('.choice').filter({ hasText: /empuñar tu arma/iu }).count(), 0);
         assert.equal(await page.locator('.choice').filter({ hasText: /librarte de su presa/iu }).count(), 1);
+      } else if (book.number === 4) {
+        await page.locator('.choice').last().click();
+        await scene(273).waitFor();
+        await page.locator('.choice').last().click();
+        await scene(126).waitFor();
+        assert.equal(await button('Tirar y continuar').count(), 0);
+        const meal = page.getByRole('button', { name: /^(?:Cazar para comer|Comer una ración|Seguir sin comer)/u });
+        await meal.click();
+        await reopenOffline(book, 126);
+        const cachedResources = await page.evaluate(async () => {
+          const { sceneProduction } = await import('./src/scene-production.js');
+          const ids = [1, 25, 37, 84, 126, 160, 171, 205, 273, 306];
+          const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
+          const audio = AudioDecoder ? new AudioDecoder() : null;
+          try {
+            const assets = ids.flatMap(id => {
+              const { image, ambient, music, effect } = sceneProduction('ls-4', String(id));
+              return [image, ambient, music, effect].filter(Boolean);
+            });
+            return await Promise.all(assets.map(async path => {
+              const response = await fetch(path);
+              if (!response.ok) throw new Error(path);
+              const data = await response.arrayBuffer();
+              return audio && path.endsWith('.mp3') ? (await audio.decodeAudioData(data)).duration : data.byteLength;
+            }));
+          } finally {
+            if (audio) await audio.close();
+          }
+        });
+        assert.equal(cachedResources.length, 39);
+        assert.ok(cachedResources.every(value => value > 0));
+        const roll = engine === webkit ? .95 : 0;
+        const outcome = roll > .5 ? 171 : 25;
+        await page.evaluate(roll => { Math.random = () => roll; }, roll);
+        await button('Tirar y continuar').click();
+        await scene(outcome).locator(`img[src$="/ls-4/${outcome}.jpg"]`).evaluate(image => image.decode());
+        await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();
       } else if (book.number === 8) {

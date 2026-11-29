@@ -2,6 +2,7 @@ import { calderoScenes } from './caldero-production.js';
 import { junglaScenes } from './jungla-production.js';
 import { castilloProduction } from './castillo-production.js';
 import { kalteProduction, kalteProductionVariants } from './kalte-production.js';
+import { abismoProduction } from './abismo-production.js';
 
 const pilot = [
   'Sendero entre pinos humeantes y brasas al amanecer',
@@ -788,6 +789,7 @@ export function sceneProductionVariants(bookId, section) {
 export function sceneProduction(bookId, section, outcome = null) {
   if (!/^[1-9]\d*$/u.test(section)) return null;
   if (bookId === 'ls-3') return kalteProduction(section, outcome);
+  if (bookId === 'ls-4') return abismoProduction(section);
   if (bookId === 'ls-7') return castilloProduction(section);
   const arrival = bookId === 'ls-8' ? junglaScenes[section] : bookId === 'ls-9' ? calderoScenes[section] : null;
   if (arrival) {

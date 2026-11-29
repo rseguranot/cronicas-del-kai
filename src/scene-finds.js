@@ -542,9 +542,16 @@ const calderoFinds = {
   }
 };
 
+const abismoFinds = {
+  84: {
+    matches: /guardas el pergamino en tu mochila/iu,
+    items: [{ id: 'abismo:84:pergamino', item: 'Pergamino', special: true, automatic: true }]
+  }
+};
+
 function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
-    book.id === 'ls-3' ? kalteFinds : book.id === 'ls-7' ? castilloFinds :
+    book.id === 'ls-3' ? kalteFinds : book.id === 'ls-4' ? abismoFinds : book.id === 'ls-7' ? castilloFinds :
       book.id === 'ls-8' ? junglaFinds : book.id === 'ls-9' ? calderoFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (volume === kalteFinds && run.scene === '223' && !kalteSledSuppliesPending(book, run)) return [];

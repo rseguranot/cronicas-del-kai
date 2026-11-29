@@ -1,5 +1,7 @@
 export const abismoAudioScenes = [
   { id: 1, air: .53, ripple: .023, ticks: .024, base: 130.8, motifGap: .72, notes: [0, 4, 7, 12] },
+  { id: 25, air: .69, ripple: .15, ticks: .022, base: 72.8, motifGap: .88, notes: [0, 1, 5, 8], effect: 'thunder' },
+  { id: 171, air: .52, ripple: .24, ticks: .034, base: 115.9, motifGap: .52, notes: [0, 4, 7, 5], effect: 'thunder' },
   { id: 160, air: .45, ripple: .013, ticks: .053, base: 86.3, motifGap: .62, notes: [0, 2, 6, 9], effect: 'scree' },
   { id: 273, air: .49, ripple: .017, ticks: .042, base: 117.1, motifGap: .59, notes: [0, 4, 7, 10], effect: 'wagon' },
   { id: 84, air: .15, ripple: .029, ticks: .024, base: 88.2, motifGap: .83, notes: [0, 2, 5, 9],
