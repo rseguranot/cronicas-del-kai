@@ -237,6 +237,10 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
     return { kind: 'shadow-gate', buttons: [{ label: 'Atravesar la Puerta de las Sombras', bonus: 0 }] };
   }
+  if (book.id === 'ls-12' && run.scene === '180' && run.tableRoll == null && choices.length === 1 && choices[0].to === '71' &&
+      scene.text.some(text => /0 es igual a 10.*heridas causadas por la metralla/iu.test(text))) {
+    return { kind: 'senores-shrapnel', buttons: [{ label: 'Resolver las heridas de metralla', bonus: 0 }] };
+  }
   if (book.id === 'ls-3' && run.scene === '152' && choices.map(choice => choice.to).join(',') === '319,181' &&
       scene.text.some(text => /arrojando unas coronas de oro/iu.test(text))) {
     return { kind: 'coin-distraction', buttons: [] };
@@ -393,12 +397,13 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       success: Boolean(next.endurance), label: raw ? 'La herida te cuesta ' + raw + ' puntos de resistencia' :
         'Consigues atravesar la abertura sin perder resistencia' } }, raw };
   }
-  if (rule.kind === 'shadow-gate') {
+  if (rule.kind === 'shadow-gate' || rule.kind === 'senores-shrapnel') {
     const loss = raw || 10;
     const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
     const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: null,
-      label: `El paso por la Puerta de las Sombras te cuesta ${loss} de resistencia` } }, raw };
+      label: rule.kind === 'shadow-gate' ? `El paso por la Puerta de las Sombras te cuesta ${loss} de resistencia` :
+        `La metralla te cuesta ${loss} de resistencia` } }, raw };
   }
   if (rule.kind === 'table-money') {
     const earnings = (raw || 10) * 3 - 1;

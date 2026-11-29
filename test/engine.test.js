@@ -19,6 +19,23 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('La metralla de la Intrépida descuenta la tirada y cuenta cero como diez', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    180: { text: ['El 0 es igual a 10. Pierdes resistencia por las heridas causadas por la metralla.'],
+      choices: [{ to: '71', label: 'Continuar' }] },
+    71: { text: [], choices: [] }
+  } };
+  const run = { scene: '180', turn: 4, endurance: 12, inventory: [], disciplines: [] };
+  const wound = resolveScriptedRoll(book, run, 0, () => .3).run;
+  assert.equal(wound.scene, '71');
+  assert.equal(wound.endurance, 9);
+  assert.equal(resolveScriptedRoll(book, run, 0, () => 0).run.endurance, 2);
+  const fatal = resolveScriptedRoll(book, { ...run, endurance: 10 }, 0, () => 0).run;
+  assert.equal(fatal.scene, '180');
+  assert.equal(fatal.endurance, 0);
+  assert.equal(scriptedChance(book, { ...run, tableRoll: 3 }), null);
+});
+
 test('El combate de Quarlen termina al reducir la resistencia de Roark a once', () => {
   const book = { id: 'ls-6', mode: 'manual', scenes: {
     78: { text: ['Roark: DESTREZA EN EL COMBATE 24 RESISTENCIA 30'],
