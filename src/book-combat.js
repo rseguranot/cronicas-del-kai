@@ -95,7 +95,8 @@ const kalteEncounters = {
   265: { names: ['Serpiente de Cristal'], victories: ['3'], psychicImmune: true },
   270: { names: ['Bárbaro de los Hielos'], victories: ['340'] },
   296: { names: ['Bárbaros de los Hielos'], victories: ['173'], collapseAfter: 3 },
-  304: { names: ['Helghast'], victories: ['20'], psychicImmune: true, undead: true, psychicDamage: 2 }
+  304: { names: ['Helghast'], victories: ['20'], psychicImmune: true, undead: true, psychicDamage: 2 },
+  343: { names: ['Primer Lobo Maldito', 'Segundo Lobo Maldito', 'Tercer Lobo Maldito', 'Bárbaro de los Hielos'], victories: ['28'] }
 };
 
 export function combatEncounter(book, run) {

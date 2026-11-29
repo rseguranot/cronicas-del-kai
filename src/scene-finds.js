@@ -362,6 +362,13 @@ const kalteFinds = {
     matches: /si deseas quedarte con este tri[aá]ngulo azul de piedra/iu,
     items: [{ id: 'kalte:298:triangulo', label: 'Guardar el Triángulo Azul de Piedra', item: 'Triángulo Azul de Piedra', special: true, unique: true }]
   },
+  309: {
+    matches: /una cadena con un tri[aá]ngulo azul de piedra/iu,
+    items: [
+      { id: 'kalte:309:triangulo', label: 'Guardar el Triángulo Azul de Piedra', item: 'Triángulo Azul de Piedra', special: true, unique: true },
+      { id: 'kalte:309:esfera', label: 'Guardar la Esfera de Fuego', item: 'Esfera de Fuego', special: true, unique: true }
+    ]
+  },
   311: {
     matches: /se trata de un brebaje de alether/iu,
     items: [{ id: 'kalte:311:alether', label: 'Guardar la Poción de Alether',

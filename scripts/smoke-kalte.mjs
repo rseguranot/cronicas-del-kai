@@ -643,6 +643,38 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '18');
     await button('Cerrar').click();
 
+    await resume(302, { disciplines: ['Sexto sentido'], inventory: [], endurance: 24 });
+    await art(302);
+    await page.evaluate(() => { Math.random = () => .6; });
+    await button('Guiarte con Sexto Sentido · +2').click();
+    await art(243);
+
+    await resume(309, { disciplines: [], inventory: [] });
+    await art(309);
+    await button('Guardar el Triángulo Azul de Piedra').click();
+    await button('Guardar el Triángulo Azul de Piedra').waitFor({ state: 'detached' });
+    await button('Guardar la Esfera de Fuego').click();
+    await button('Guardar la Esfera de Fuego').waitFor({ state: 'detached' });
+    await button('Ficha').click();
+    assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Triángulo Azul de Piedra.*Esfera de Fuego/iu);
+    await button('Cerrar').click();
+
+    await resume(328, { inventory: ['Sommerswerd'], endurance: 20, initialEndurance: 24 });
+    await art(328);
+    await page.getByText('Tygon', { exact: true }).waitFor();
+    await page.locator('.chat-continue').click();
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '14');
+    await button('Cerrar').click();
+
+    await resume(340, { inventory: [], endurance: 20, initialEndurance: 24 });
+    await art(340);
+    await page.getByText('Loi-Kymar', { exact: true }).waitFor();
+    await page.locator('.chat-continue').click();
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '24');
+    await button('Cerrar').click();
+
     assert.deepEqual(errors, []);
   } finally {
     try { await context.close(); } finally { await browser.close(); }

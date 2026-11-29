@@ -739,9 +739,18 @@ function withoutEquipment(run) {
 
 export function advanceDialogue(book, run) {
   const dialogueStep = (run.dialogueStep ?? 0) + 1;
-  const loss = isKalte(book) && run.scene === '251' && dialogueStep === 2 &&
-    sectionContains(book, '251', /pierdes 2 puntos de resistencia/iu);
-  return { ...run, dialogueStep, endurance: loss ? Math.max(0, run.endurance - 2) : run.endurance };
+  const next = { ...run, dialogueStep };
+  if (!isKalte(book)) return next;
+  if (run.scene === '251' && dialogueStep === 2 && sectionContains(book, '251', /pierdes 2 puntos de resistencia/iu)) {
+    return { ...next, endurance: Math.max(0, run.endurance - 2) };
+  }
+  if (run.scene === '328' && dialogueStep === 1 && sectionContains(book, '328', /pierdes 6 puntos de resistencia/iu)) {
+    return { ...next, endurance: Math.max(0, run.endurance - 6) };
+  }
+  if (run.scene === '340' && dialogueStep === 1 && sectionContains(book, '340', /a[ñn]ade 6 puntos a la puntuaci[oó]n de resistencia/iu)) {
+    return { ...next, endurance: Math.max(run.endurance, Math.min(run.endurance + 6, run.initialEndurance ?? Infinity)) };
+  }
+  return next;
 }
 
 export function applySceneEntry(book, run) {

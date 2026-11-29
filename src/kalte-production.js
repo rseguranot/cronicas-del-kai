@@ -320,12 +320,41 @@ const captions = {
   298: 'Un triángulo azul brilla entre pliegues de cuero',
   299: 'Los pilares descargan un rayo que derriba al viajero',
   300: 'La calma vuelve al glaciar con la luz del amanecer',
+  302: 'Un punto luminoso apenas se distingue al fondo de la grieta',
+  303: 'Una llave gira en el mecanismo de la cerradura',
+  305: 'Una antorcha ilumina los patines del trineo en la nevada',
+  306: 'La palanca queda al lado de una puerta que se desliza',
+  308: 'El yelmo de plata recoge la luz fría del rellano',
+  309: 'Un triángulo azul cuelga de una cadena gastada',
+  310: 'Un resplandor cálido sale del recipiente quebrado',
+  313: 'El hielo vuelve a asentarse en el corredor desierto',
+  314: 'Una hendidura se abre en el muro de roca helada',
+  315: 'Una brecha profunda divide la caverna',
+  317: 'El portalón se detiene con una franja de luz debajo',
+  320: 'Un mango de hueso queda medio cubierto por la nieve',
+  321: 'Un arroyo de deshielo atraviesa el fondo de la gruta',
+  322: 'Las primeras grietas cruzan la superficie del lago',
+  323: 'Los escalones gastados llevan a un rellano estrecho',
+  325: 'Sale el sol sobre el campamento y el aire queda en calma',
+  328: 'La cuerda sale por una abertura oscura en el suelo',
+  329: 'Varias huellas recientes se pierden en la curva del túnel',
+  332: 'Dos pasillos se abren desde el rellano de piedra',
+  335: 'Unos guantes descansan sobre el borde de la pared helada',
+  336: 'La luz apenas llega al pie de la escalera',
+  338: 'Una ráfaga ha barrido la escarcha del corredor',
+  340: 'El hogar de la cocina queda en penumbra tras la puerta',
+  341: 'La bruma cubre el suelo alrededor del arco',
+  342: 'Unas huellas en la nieve señalan la bifurcación',
+  343: 'Un rayo de luz atraviesa la celda estrecha',
+  344: 'La puerta lisa parece fundirse con el muro de piedra',
+  347: 'Una llama débil alcanza la curva del corredor',
+  349: 'Una piedra captura un reflejo entre las rocas',
 };
 
 const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '104', '117',
   '124', '126', '127', '131', '133', '141', '145', '155', '156', '159', '166', '167', '170', '176', '182', '184',
   '192', '197', '203', '209', '224', '225', '231', '233', '235', '242', '251', '264', '269', '276', '279',
-  '282', '293', '297', '311', '327', '330']);
+  '282', '293', '297', '302', '308', '311', '315', '320', '325', '327', '330', '342', '347']);
 const variants = {
   22: { retirada: 'El viajero deja atrás el cofre cerrado y se dirige a la escalera' },
   88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
@@ -348,7 +377,7 @@ const tygon = ['Tygon', '67-tygon'];
 const tyan = ['Tyan', '128-tyan'];
 const vonotar = ['Vonotar', '173-vonotar'];
 const captain = ['Capitán del Cardonal', '350-capitan'];
-const localDialogue = { 251: [fenor, fenor], 259: [fenor], 300: [dyce] };
+const localDialogue = { 251: [fenor, fenor], 259: [fenor], 300: [dyce], 305: [fenor], 328: [tygon], 340: [loi] };
 const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 34: [loi, loi, loi, loi, loi],
   44: [loi, loi], 56: [loi, loi, loi, loi], 67: [tygon, tygon], 70: [fenor, fenor], 91: [irian],
   119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian], 257: [irian, fenor, irian],

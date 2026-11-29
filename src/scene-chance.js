@@ -97,6 +97,12 @@ const kalteChecks = {
     },
     outcomes: ['Caes al agua helada', 'Cruzas a la otra orilla']
   },
+  302: {
+    targets: '37,193,243', edition: /disciplina kai de sexto sentido, puedes sumar 2/iu, threshold: 2, upperThreshold: 8,
+    buttons: run => [{ bonus: 0, label: 'Avanzar hacia la luz' },
+      ...(hasSixthSense(run) ? [{ bonus: 2, label: 'Guiarte con Sexto Sentido · +2' }] : [])],
+    outcomes: ['El descenso se complica', 'Llegas al fondo tras golpear la roca', 'Llegas al fondo sin caer']
+  },
   346: {
     targets: '195,232', edition: /si dominas la disciplina kai de caza, puedes sumar 2/iu, threshold: 4,
     buttons: run => [{ bonus: 0, label: 'Saltar la grieta' },
