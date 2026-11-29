@@ -1,3 +1,7 @@
+import { addMeals } from './scene-meals.js';
+
+const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|arco)\b/iu;
+
 const finds = {
   113: {
     matches: /\bcomida de laumspur\b.*\b2 comidas\b/iu,
@@ -11,6 +15,16 @@ const finds = {
   137: {
     matches: /\btomas 20 de esas gemas\b/iu,
     items: [{ id: '137:gemas', label: 'Guardar las 20 gemas', item: '20 Gemas de la cripta' }]
+  },
+  148: {
+    matches: /\bapoyado contra el hogar hay un martillo de guerra\b/iu,
+    items: [{ id: '148:martillo', label: 'Guardar el martillo de guerra', item: 'Martillo de guerra', weapon: true }]
+  },
+  184: {
+    matches: /\b40 coronas de oro, una espada y provisiones suficientes para 4 comidas\b/iu,
+    items: [{ id: '184:coronas', label: 'Recoger 40 coronas', gold: 40 },
+      { id: '184:espada', label: 'Guardar la espada', item: 'Espada', weapon: true },
+      { id: '184:comidas', label: 'Guardar cuatro comidas', meals: 4 }]
   }
 };
 
@@ -18,7 +32,9 @@ export function availableFinds(book, run) {
   const scene = Object.hasOwn(finds, run.scene) ? finds[run.scene] : null;
   if (book.id !== 'ls-1' || book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
-  return scene.items.filter(find => !run.collectedFinds?.includes(find.id));
+  const weapons = run.inventory.filter(item => weapon.test(item.trim()));
+  return scene.items.filter(find => !run.collectedFinds?.includes(find.id) &&
+    (!find.weapon || (weapons.length < 2 && !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase()))));
 }
 
 export function collectFind(book, run, id) {
@@ -27,6 +43,7 @@ export function collectFind(book, run, id) {
   const gold = run.gold + (find.gold ?? 0);
   if (!Number.isSafeInteger(gold)) return run;
   const hasItem = find.item && run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'));
-  const inventory = find.item && !hasItem ? [...run.inventory, find.item] : run.inventory;
+  const inventory = find.meals ? addMeals(run.inventory, find.meals) :
+    find.item && !hasItem ? [...run.inventory, find.item] : run.inventory;
   return { ...run, gold, inventory, collectedFinds: [...(run.collectedFinds ?? []), id] };
 }

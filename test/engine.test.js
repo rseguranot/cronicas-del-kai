@@ -8,6 +8,7 @@ import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { availableFinds, collectFind } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
+import { sceneForRun } from '../src/scene-rules.js';
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
   validateBook(demo);
@@ -103,6 +104,62 @@ test('una comida se aplica una vez por visita y respeta la Caza y el inventario'
   assert.equal(takeMeal(book, { ...run, inventory: [] }, 'skip').endurance, 0);
   const hunter = { ...run, disciplines: ['Caza'] };
   assert.deepEqual(takeMeal(book, hunter, 'hunt').inventory, run.inventory);
+});
+
+test('la salida de la cabaña sigue la dirección de llegada', () => {
+  const cabin = {
+    text: ['Descubres una musgosa cabaña. Mientras comes, observas que el camino comienza a torcer hacia el este. 4',
+      '[4] La formulación del texto de esta sección explica el otro camino.'],
+    choices: [{ to: '42' }, { to: '28' }, { to: '42', label: 'Nota al pie' }]
+  };
+  const book = { id: 'ls-1', mode: 'manual', scenes: { 147: cabin } };
+  for (const [from, to, direction] of [['28', '42', 'este'], ['42', '28', 'norte']]) {
+    const run = { scene: '147', turn: 7, last: { from }, inventory: [], endurance: 20, gold: 0 };
+    assert.match(sceneForRun(book, run).text[0], new RegExp(`hacia el ${direction}\\.`));
+    assert.equal(sceneForRun(book, run).text.length, 1);
+    assert.equal(advance(book, run, 0).scene, to);
+    assert.equal(advance(book, run, 1).scene, from);
+    assert.equal(advance(book, run, 2), run);
+  }
+  assert.equal(cabin.choices.length, 3);
+  const imported = { ...book, scenes: { 147: { ...cabin, text: cabin.text.slice(0, 1), choices: cabin.choices.slice(0, 2) } } };
+  const fromWest = { scene: '147', last: { from: '42' } };
+  assert.match(sceneForRun(imported, fromWest).text[0], /hacia el norte\./u);
+  assert.equal(sceneForRun(imported, fromWest).choices[0].to, '28');
+});
+
+test('la emboscada aplica la pérdida al entrar y la pérdida queda en la ficha', () => {
+  const book = { id: 'ls-1', mode: 'manual', start: '235', scenes: {
+    235: { text: [], choices: [{ to: '146', label: 'Girar a la derecha' }] },
+    146: { text: ['Te derriba del caballo una flecha. Pierdes 3 puntos de RESISTENCIA.'],
+      choices: [{ to: '154', label: 'Escapar al bosque' }] },
+    154: { text: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story' };
+  const ambush = advance(book, run, 0);
+  assert.equal(ambush.endurance, 17);
+  assert.equal(advance(book, ambush, 0).endurance, 17);
+  assert.equal(advance(book, { ...run, endurance: 1 }, 0).endurance, 0);
+});
+
+test('el martillo respeta el límite de armas', () => {
+  const book = { id: 'ls-1', mode: 'manual', scenes: {
+    148: { text: ['Apoyado contra el hogar hay un Martillo de Guerra.'] }
+  } };
+  const run = { scene: '148', inventory: ['Hacha'], gold: 0 };
+  assert.equal(collectFind(book, run, '148:martillo').inventory.at(-1), 'Martillo de guerra');
+  assert.deepEqual(availableFinds(book, { ...run, inventory: ['Hacha', 'Espada corta'] }), []);
+});
+
+test('las provisiones del carruaje se suman a las comidas de la mochila', () => {
+  const book = { id: 'ls-1', mode: 'manual', scenes: { 184: { text: [
+    'Encuentras 40 coronas de oro, una espada y provisiones suficientes para 4 comidas.',
+    'Debes tomar una comida.'
+  ] } } };
+  const run = { scene: '184', turn: 6, inventory: ['4 Comidas', '2 Comidas de Laumspur'], gold: 0 };
+  const provisioned = collectFind(book, run, '184:comidas');
+  assert.deepEqual(provisioned.inventory, ['2 Comidas de Laumspur', '8 Comidas']);
+  assert.deepEqual(takeMeal(book, provisioned, 'ration').inventory, ['2 Comidas de Laumspur', '7 Comidas']);
 });
 
 test('un grito audible gana al ambiente y el silencio suprime la mezcla automática', () => {

@@ -16,6 +16,7 @@ import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './p
 import { sceneProduction } from './scene-production.js';
 import { availableFinds, collectFind } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
+import { sceneForRun, sceneInjury } from './scene-rules.js';
 import { saveSceneMedia } from './offline-media.js';
 import { characterGuide, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
@@ -316,14 +317,18 @@ function commit(next) {
 async function choose(index) {
   if (changing || !active) return;
   const { book } = active;
-  if (mealOptions(book, run).length || (run.mealTurn === run.turn && run.endurance === 0)) return;
-  const choices = book.scenes[run.scene].choices ?? [];
+  if (mealOptions(book, run).length || outOfEndurance(book)) return;
+  const choices = sceneForRun(book, run).choices ?? [];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];
   if (!decision?.available) return;
   const check = choices[index]?.check;
   const next = advance(book, run, index);
   if (next !== run && decision.payment && choices[index].gold == null && !check) next.gold -= decision.payment;
   await applyTurn(next, { dice: check && next !== run ? { value: next.last.roll, sides: check.sides } : null });
+}
+
+function outOfEndurance(book) {
+  return run.endurance === 0 && (run.mealTurn === run.turn || sceneInjury(book, run.scene) > 0);
 }
 
 function chance(rule) {
@@ -525,7 +530,7 @@ function renderPreparation(focus) {
 function renderReader(focus = false) {
   if (run.phase && run.phase !== 'story') return renderPreparation(focus);
   const { book } = active;
-  const scene = book.scenes[run.scene];
+  const scene = sceneForRun(book, run);
   const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
   const production = sceneProduction(book.id, run.scene);
   const artwork = resolveMedia(scene.image);
@@ -566,8 +571,7 @@ function renderReader(focus = false) {
   const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = ['manual', 'linked-special'].includes(route) ? button('Resolver acertijo', showPuzzle, 'secondary') : null;
-  const hungerEndedRun = run.mealTurn === run.turn && run.endurance === 0;
-  const next = hungerEndedRun ? element('div', { class: 'actions end reader-next' },
+  const next = outOfEndurance(book) ? element('div', { class: 'actions end reader-next' },
     element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', confirmRestart, 'primary')) :
     meal.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Comida' },
       meal.map(option => button(option.label, () => resolveMeal(option.id), 'secondary'))) :

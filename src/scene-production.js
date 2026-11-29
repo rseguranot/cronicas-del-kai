@@ -138,7 +138,22 @@ const pilot = [
   'Gemas verdes entre las losas de una cripta',
   'Un camino angosto y dos sombras sobre la tierra',
   'Un patio adoquinado con caballos junto al portón',
-  'Una atalaya de madera entre varios senderos'
+  'Una atalaya de madera entre varios senderos',
+  'Dos caminos vigilados vistos desde un paso entre los helechos',
+  'Murallas claras, un río turbio y piedras funerarias al amanecer',
+  'Una calzada de piedra donde termina el sendero del bosque',
+  'Una calle abarrotada y un carro que cruza frente a la ciudadela',
+  'Una rueda y una nube de polvo desde el suelo del camino',
+  'Un caballo que se aleja y figuras entre los troncos',
+  'Una cabaña cubierta de musgo donde se curva el sendero',
+  'Un martillo de guerra junto al hogar de una casa de labor',
+  'Una capa y una silla de montar al abrigo de las raíces',
+  'Un cuenco de guiso y una taza de agua en una mesa de madera',
+  'Una cerradura oscura con un alfiler sobre madera gastada',
+  'Pociones y una vara negra en el mostrador del herbolario',
+  'El río y las murallas al alba vistos desde la montura',
+  'Raíces y cielo entre los árboles vistos desde el fondo de una trampa',
+  'Un grupo de refugiados y un hombre que tiende la mano'
 ];
 const branches = {
   171: 'El lindero del bosque y una manta de montar abandonada',
@@ -147,12 +162,14 @@ const branches = {
   277: 'Una mochila junto a un bastón partido al pie de la pendiente',
   285: 'Un fragmento de mármol entre polvo y escombros',
   316: 'Un bastón intacto junto al sendero y una cumbre a lo lejos',
+  333: 'Una silueta alada visible entre las ramas de los pinos',
   338: 'Una mochila y un bastón intacto visibles cuesta arriba',
   339: 'Fragmentos de cristal sobre el mostrador frente a un biombo'
 };
-const speakers = { 82: 'Príncipe', 88: 'Soldado' };
+const speakers = { 82: 'Príncipe', 88: 'Soldado', 155: 'Refugiado' };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
-  '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140']);
+  '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
+  '141', '142', '147', '149', '150', '151', '153']);
 
 export function sceneProduction(bookId, section) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;

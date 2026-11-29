@@ -1,5 +1,12 @@
 const quantities = { una: 1, dos: 2, tres: 3, cuatro: 4 };
 const foodName = /^(?:(\d+|una|dos|tres|cuatro)\s+)?(comidas?|raci[oó]n(?:es)?)( especiales?)?( de laumspur)?$/iu;
+const stops = {
+  130: /\btienes que tomar ahora una comida\b/iu,
+  147: /\bdebes tomar aqu[ií] una comida\b/iu,
+  184: /\bdebes tomar una comida\b/iu,
+  235: /\bdebes tomar una comida mientras cabalgas\b/iu,
+  300: /\bahora est[aá]s hambriento y debes tomar una comida\b/iu
+};
 
 function foodItem(item, index) {
   const match = item.trim().match(foodName);
@@ -14,9 +21,17 @@ function foodItem(item, index) {
   return { index, count, type, label, plural };
 }
 
+export function addMeals(inventory, quantity) {
+  const existing = inventory.map(foodItem).filter(item => item?.label === 'Comida');
+  const total = existing.reduce((count, item) => count + item.count, quantity);
+  if (!Number.isSafeInteger(total)) return inventory;
+  const replaced = new Set(existing.map(item => item.index));
+  return [...inventory.filter((_, index) => !replaced.has(index)), `${total} Comidas`];
+}
+
 export function mealOptions(book, run) {
-  if (book.id !== 'ls-1' || book.mode !== 'manual' || run.scene !== '130' || run.mealTurn === run.turn ||
-      !book.scenes['130']?.text.some(text => /\btienes que tomar ahora una comida\b/iu.test(text))) return [];
+  if (book.id !== 'ls-1' || book.mode !== 'manual' || !Object.hasOwn(stops, run.scene) || run.mealTurn === run.turn ||
+      !book.scenes[run.scene]?.text.some(text => stops[run.scene].test(text))) return [];
   if (run.disciplines?.some(name => name.trim().toLowerCase() === 'caza')) return [{ id: 'hunt', label: 'Cazar para comer' }];
   const food = run.inventory.map(foodItem).filter(Boolean);
   if (!food.length) return [{ id: 'skip', label: 'Seguir sin comer (−3 resistencia)' }];

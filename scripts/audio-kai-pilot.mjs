@@ -147,12 +147,28 @@ const scenes = [
   { id: 138, air: .43, ripple: .016, ticks: .022, base: 116.54, motifGap: .113, notes: [0, 1, 5, 7] },
   { id: 139, air: .16, ripple: .023, ticks: .069, base: 146.83, motifGap: .114, notes: [0, 5, 9, 7], effect: 'murmur' },
   { id: 140, air: .58, ripple: .012, ticks: .032, base: 155.56, motifGap: .115, notes: [0, 5, 7, 12], musicLevel: .72 },
+  { id: 141, air: .51, ripple: .021, ticks: .032, base: 116.54, motifGap: .116, notes: [0, 3, 8, 5] },
+  { id: 142, air: .62, ripple: .17, ticks: .031, base: 110, motifGap: .117, notes: [0, 5, 8, 12] },
+  { id: 143, air: .4, ripple: .013, ticks: .035, base: 146.83, motifGap: .118, notes: [0, 4, 7, 12], effect: 'gallop', times: [.19, .28, .37, .46, .79, .88, .96, 1.04, 1.41, 1.49, 1.58, 1.66] },
+  { id: 144, air: .23, ripple: .019, ticks: .07, base: 98, motifGap: .119, notes: [0, 1, 6, 10], effect: 'wagon-panic' },
+  { id: 145, air: .28, ripple: .004, ticks: .008, base: 73.42, motifGap: .121, notes: [0, 1, 5, 3], effect: 'tumble', times: [.21, .48, .62, .95] },
+  { id: 146, air: .52, ripple: .009, ticks: .023, base: 87.31, motifGap: .122, notes: [0, 1, 6, 3], effect: 'unseated' },
+  { id: 147, air: .29, ripple: .039, ticks: .037, base: 164.81, motifGap: .123, notes: [0, 5, 9, 7], musicLevel: .63 },
+  { id: 148, air: .19, ripple: .011, ticks: .028, base: 103.83, motifGap: .124, notes: [0, 3, 7, 10], effect: 'farm-door' },
+  { id: 149, air: .23, ripple: .015, ticks: .034, base: 130.81, motifGap: .125, notes: [0, 3, 7, 9], musicLevel: .52 },
+  { id: 150, air: .09, ripple: .011, ticks: .046, base: 174.61, motifGap: .126, notes: [0, 4, 7, 14], musicLevel: .58 },
+  { id: 151, air: .13, ripple: .014, ticks: .021, base: 82.41, motifGap: .127, notes: [0, 2, 8, 3] },
+  { id: 152, air: .087, ripple: .008, ticks: .032, base: 146.83, motifGap: .128, notes: [0, 4, 9, 11], effect: 'drawer' },
+  { id: 153, air: .57, ripple: .138, ticks: .02, base: 123.47, motifGap: .129, notes: [0, 5, 10, 12] },
+  { id: 154, air: .13, ripple: .034, ticks: .011, base: 65.41, motifGap: .131, notes: [0, 1, 6, 5], effect: 'tumble', times: [.39, .71, 1.03, 1.59], musicLevel: .47 },
+  { id: 155, air: .39, ripple: .039, ticks: .039, base: 155.56, motifGap: .132, notes: [0, 4, 7, 11], effect: 'voices-fade' },
   { id: 171, air: .57, ripple: .012, ticks: .025, base: 98, motifGap: .33, notes: [0, 1, 6, 4], effect: 'wing-landing' },
   { id: 173, air: .13, ripple: .064, ticks: .057, base: 87.31, notes: [0, 3, 6, 1], effect: 'collapse' },
   { id: 274, air: .42, ripple: .018, ticks: .031, base: 98, notes: [0, 2, 7, 3], effect: 'tumble', times: [.27, .4, .81, 1.31, 1.56] },
   { id: 277, air: .46, ripple: .01, ticks: .022, base: 98, notes: [0, 2, 5, 3], effect: 'cloth', times: [.38, 1.06] },
   { id: 285, air: .26, ripple: .013, ticks: .021, base: 103.83, notes: [0, 3, 9, 5], effect: 'marble-impact' },
   { id: 316, air: .36, ripple: .012, ticks: .027, base: 110, notes: [0, 5, 8, 9], effect: 'branch', times: [.19, .32, .81, 1.18, 1.31] },
+  { id: 333, air: .56, ripple: .018, ticks: .051, base: 98, motifGap: .133, notes: [0, 1, 8, 7], effect: 'wings' },
   { id: 338, air: .61, ripple: .014, ticks: .034, base: 110, notes: [0, 5, 7, 2], effect: 'scree' },
   { id: 339, air: .09, ripple: .016, ticks: .028, base: 123.47, motifGap: .36, notes: [0, 1, 7, 8], effect: 'glass' }
 ];
@@ -222,7 +238,8 @@ function score(scene) {
 
 function foley(scene) {
   const random = noise(4117 + scene.id * 513);
-  if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath', 'growl', 'thunder', 'carriage-door', 'gems'].includes(scene.effect)) {
+  if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath', 'growl', 'thunder', 'carriage-door',
+    'gems', 'wagon-panic', 'unseated', 'farm-door', 'drawer', 'voices-fade'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
     return t => {
@@ -259,6 +276,21 @@ function foley(scene) {
         case 'gems':
           return .35 * knock(.33, 871, 27) + .21 * knock(.39, 1051, 28) +
             .26 * knock(.91, 663, 22) + .18 * knock(1.04, 1193, 29);
+        case 'wagon-panic':
+          return .15 * puff(.5, .23) * Math.sin(tau * (450 * t - 135 * t * t)) + .38 * knock(.94, 63, 12) +
+            .23 * knock(1.08, 124, 18) + .56 * knock(1.41, 89, 13) + .44 * grit * puff(1.23, .24);
+        case 'unseated':
+          return .4 * (sample - mid) * puff(.28, .063) + .065 * puff(.32, .072) * Math.sin(tau * (386 * t - 99 * t * t)) +
+            .52 * knock(.88, 68, 13) + .19 * knock(1.07, 97, 15) + .29 * grit * puff(1.05, .21);
+        case 'farm-door':
+          return .56 * knock(.23, 91, 13) + .35 * knock(.38, 181, 17) +
+            puff(1.33, .22) * (.11 * Math.sin(tau * (484 * t - 135 * t * t)) + .25 * grit);
+        case 'drawer':
+          return .43 * grit * puff(.68, .23) + .26 * knock(.86, 111, 13) + .17 * knock(1.21, 921, 26) +
+            .12 * knock(1.32, 1251, 28);
+        case 'voices-fade':
+          return .11 * puff(.29, .24) * (.51 * low + .49 * Math.sin(tau * (118 * t + .29 * Math.sin(tau * 4.7 * t)))) +
+            .093 * puff(.58, .23) * (.7 * grit + .3 * Math.sin(tau * (163 * t - 9 * t * t)));
         default:
           return (.61 * low + .37 * grit) * (puff(.42, .17) + .72 * puff(1.27, .26)) +
             .08 * puff(.49, .18) * Math.sin(tau * (121 * t - 32 * t * t));

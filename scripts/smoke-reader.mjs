@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 126 + index), 171, 173];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 141 + index), 333, 171, 173];
 const newestBatch = batchSections.map(section => sceneProduction('ls-1', String(section)))
   .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.map(line => line.portrait)].filter(Boolean));
 const assetHashes = await Promise.all(newestBatch.map(async path =>
@@ -224,7 +224,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Guardar ficha').click();
     await page.locator('.choice').filter({ hasText: /trepar al tronco/i }).waitFor();
     assert.equal(await page.locator('.choice').filter({ hasText: /Afinidad animal/i }).count(), 0);
-    for (const [id, speaker] of [[82, 'Príncipe'], [88, 'Soldado']]) {
+    for (const [id, speaker] of [[82, 'Príncipe'], [88, 'Soldado'], [155, 'Refugiado']]) {
       await resumeScene(id);
       const chat = page.getByRole('region', { name: 'Conversación' });
       await chat.getByText(speaker, { exact: true }).waitFor();
@@ -236,7 +236,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       const countBeforeContinuing = await prose.count();
       await chat.getByRole('button', { name: 'Continuar', exact: true }).click();
       await page.locator('.reader-next').waitFor();
-      if (id === 82) assert.ok(await prose.count() > countBeforeContinuing);
+      if (id === 82 || id === 155) assert.ok(await prose.count() > countBeforeContinuing);
     }
     await resumeScene(173);
     await page.locator('.choice').filter({ hasText: /seguir sin.*llave de plata/i }).waitFor();
@@ -274,12 +274,28 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Ficha').click();
     assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /, Comida de Laumspur/u);
     await button('Cerrar').click();
-    await resumeScene(133);
-    const originalImage = page.locator('[data-scene="133"] .scene-art img');
+    await resumeScene(28);
+    await page.locator('.choice').filter({ hasText: /ir hacia el sur/iu }).click();
+    await page.locator('[data-scene="147"]').waitFor();
+    await page.getByText(/camino se curva hacia el este/u).waitFor();
+    assert.doesNotMatch(await page.locator('.story-text').innerText(), /formulación del texto/u);
+    await button('Comer Laumspur').click();
+    await button('Seguir el sendero').click();
+    await page.locator('[data-scene="42"]').waitFor();
+    await page.locator('.choice').filter({ hasText: /ir hacia el oeste/iu }).click();
+    await page.locator('[data-scene="147"]').waitFor();
+    await page.getByText(/camino se curva hacia el norte/u).waitFor();
+    await button('Comer una ración').click();
+    await button('Seguir el sendero').click();
+    await page.locator('[data-scene="28"]').waitFor();
+
+    await resumeScene(141);
+    await page.locator('.choice').filter({ hasText: /atajar a través del denso follaje/iu }).click();
+    const originalImage = page.locator('[data-scene="333"] .scene-art img');
     await originalImage.evaluate(image => image.decode());
-    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/133\.jpg$/);
+    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/333\.jpg$/);
     const range = await page.evaluate(async () => {
-      const response = await fetch('./media/scenes/ls-1/133-effect.wav', { headers: { Range: 'bytes=0-31' } });
+      const response = await fetch('./media/scenes/ls-1/333-effect.wav', { headers: { Range: 'bytes=0-31' } });
       return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength, response.headers.get('Content-Type')];
     });
     assert.equal(range[0], 206);
@@ -287,7 +303,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.equal(range[2], 32);
     assert.match(range[3], /^audio\/mpeg\b/u);
     await button('Activar sonido').click();
-    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/133-${track}.mp3`)));
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/333-${track}.mp3`)));
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

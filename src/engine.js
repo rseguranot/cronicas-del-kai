@@ -1,4 +1,5 @@
 import { combatEffects } from './combat-audio.js';
+import { sceneForRun, sceneInjury } from './scene-rules.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
 const frequencies = ['entrada', 'partida', 'siempre'];
@@ -65,7 +66,7 @@ export function validRun(book, run) {
 }
 
 export function advance(book, run, index, random = Math.random) {
-  const choice = book.scenes[run.scene]?.choices?.[index];
+  const choice = sceneForRun(book, run)?.choices?.[index];
   if (!choice || !(choice.requires ?? []).every(item => run.inventory.includes(item))) return run;
   const check = choice.check;
   const roll = check ? Math.floor(random() * check.sides) + (check.zeroBased ? 0 : 1) : null;
@@ -74,7 +75,7 @@ export function advance(book, run, index, random = Math.random) {
   const inventory = [...new Set([...run.inventory, ...(outcome.take ?? [])])].filter(item => !(outcome.drop ?? []).includes(item));
   return {
     ...run, scene: outcome.to, turn: run.turn + 1, inventory,
-    endurance: Math.max(0, run.endurance + (outcome.endurance ?? 0)),
+    endurance: Math.max(0, run.endurance + (outcome.endurance ?? 0) - sceneInjury(book, outcome.to)),
     gold: Math.max(0, run.gold + (outcome.gold ?? 0)),
     tableRoll: null,
     dialogueStep: 0,
