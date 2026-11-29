@@ -1105,7 +1105,7 @@ function renderReader(focus = false) {
       }, 'secondary'))) :
     brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de arma' },
       element('p', {}, book.id === 'ls-7' ? 'Elige el arma que perdiste entre las telarañas.' :
-        book.id === 'ls-8' ? 'Elige el arma que desintegró la esfera.' : 'Elige el arma que se rompió en la caída.'),
+        book.id === 'ls-8' ? (run.scene === '187' ? 'Elige el arma que aplastó el Korkuna.' : 'Elige el arma que desintegró la esfera.') : 'Elige el arma que se rompió en la caída.'),
       brokenWeapons.map(item => button(`Descartar ${item}`, () => {
         if (!changing) applyTurn(discardBrokenWeapon(book, run, item));
       }, 'secondary'))) :

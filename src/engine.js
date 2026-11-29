@@ -130,7 +130,7 @@ export function validRun(book, run) {
 
 export function advance(book, run, index, random = Math.random) {
   if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || calderoInvitation(book, run) ||
-      junglaReward(book, run) || (isJungla(book) && run.scene === '178' && junglaRemedyOptions(book, run).some(option => option.temple))) return run;
+      junglaReward(book, run) || (isJungla(book) && junglaRemedyOptions(book, run).some(option => option.temple))) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];

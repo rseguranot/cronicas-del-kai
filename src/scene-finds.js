@@ -415,6 +415,10 @@ export function hasBackpackItem(run) {
 
 export function brokenWeaponOptions(book, run) {
   if (book.mode !== 'manual' || run.weaponLossTurn === run.turn) return [];
+  if (book.id === 'ls-8' && run.scene === '187' && book.scenes[run.scene]?.text.some(text =>
+    /tacha esa arma en tu carta de acci[oó]n/iu.test(text))) {
+    return [...new Set(run.inventory.filter(item => /^(?:maza|martillo|estaca|arco)\b/iu.test(item.trim())))];
+  }
   const lost = book.id === 'ls-8' && run.scene === '258' ? /tacha esa arma en la lista de tu carta de acci[oó]n/iu :
     book.id === 'ls-7' && run.scene === '131' ? /tacha el arma que elijas/iu :
     book.id === 'ls-1' && run.scene === '277' ? /el arma se ha partido en dos y es.+inservible/iu : null;
@@ -814,17 +818,21 @@ export function junglaRemedyOptions(book, run) {
   if (book.id !== 'ls-8' || book.mode !== 'manual' || !run.endurance) return [];
   if (run.scene === '74' && book.scenes[run.scene]?.text.some(line =>
     /no puedes usar ning[uú]n arma ni objeto especial o de la mochila/iu.test(line))) return [];
-  const treatingTemple = run.scene === '178' && run.junglaTempleRemedyTurn !== run.turn &&
-    book.scenes[run.scene]?.text.some(line => /te fuerzas a tragar la poci[oó]n/iu.test(line));
+  const passage = book.scenes[run.scene]?.text ?? [];
+  const treatingPaido = (run.scene === '331' && passage.some(line => /echas en [eé]l la poci[oó]n curativa/iu.test(line))) ||
+    (run.scene === '349' && passage.some(line => /viertes dentro la poci[oó]n/iu.test(line)));
+  const treatingTemple = run.junglaTempleRemedyTurn !== run.turn && (treatingPaido ||
+    (run.scene === '178' && passage.some(line => /te fuerzas a tragar la poci[oó]n/iu.test(line))));
   const missing = Math.max(0, (run.initialEndurance ?? run.endurance) - run.endurance);
   return junglaRemedies.flatMap(remedy => {
     const index = run.inventory.findIndex(item => remedy.item.test(item.trim()));
     const temple = treatingTemple && ['laumspur', 'rendalim', 'oede'].includes(remedy.id);
-    const antidote = remedy.antidote && run.junglaInfected;
-    const restored = antidote ? 0 : Math.min(missing, remedy.points);
-    return index >= 0 && (temple || antidote || restored) ?
-      [{ ...remedy, index, temple, antidote, restored, label: remedy.label +
-        (temple ? ' · neutralizar el veneno' : antidote ? ' · curar la infección' : ' · +' + restored + ' resistencia') }] : [];
+    if (treatingPaido && !temple) return [];
+    const antidote = remedy.antidote && run.junglaInfected && !treatingPaido;
+    const restored = antidote || treatingPaido ? 0 : Math.min(missing, remedy.points);
+    const label = treatingPaido && index >= 0 ? 'Administrar a Paido ' + run.inventory[index] :
+      remedy.label + (temple ? ' · neutralizar el veneno' : antidote ? ' · curar la infección' : ' · +' + restored + ' resistencia');
+    return index >= 0 && (temple || antidote || restored) ? [{ ...remedy, index, temple, antidote, restored, label }] : [];
   });
 }
 

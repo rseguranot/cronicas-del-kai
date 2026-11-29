@@ -1,5 +1,5 @@
 const speechAbbreviation = /\b(?:dice|dijo|diciéndote|balbucea|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|vocea|voceó|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vociferan?|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|retumba|retumbó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
-const additionalAttribution = /\b(?:exclaman|gritan|interviene|intervino|aconseja|aconsejó|añade|añadió|explica|explicó|llama|llamó|presume|presumió|comienza|comenzó|afirma|afirmó|chilla|chilló|prorrumpe|prorrumpió|atruena|atronó|protesta|protestó|increpa|increpó|acusa|acusó)\b/iu;
+const additionalAttribution = /\b(?:exclaman|gritan|interviene|intervino|aconseja|aconsejó|añade|añadió|explica|explicó|llama|llamó|presume|presumió|comienza|comenzó|afirma|afirmó|chilla|chilló|prorrumpe|prorrumpió|atruena|atronó|protesta|protestó|rezonga|rezongó|se burla|se burló|increpa|increpó|acusa|acusó)\b/iu;
 const isAttribution = text => speechAbbreviation.test(text) || additionalAttribution.test(text);
 const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras|comentas|sugieres|interrumpes)\b/iu;
 
@@ -15,7 +15,7 @@ function directSpeech(paragraph, previous) {
   }
   const dash = paragraph.match(/^\s*[–—]\s*(.+?)(?:\s+[–—]\s*([^]+))?$/u);
   if (dash) return { text: dash[1].trim(), tail: dash[2]?.trim() };
-  const hyphen = paragraph.match(/^\s*-(?=[\p{Lu}¿¡])(.+)$/u);
+  const hyphen = paragraph.match(/^\s*-\s*(?=[\p{Lu}¿¡])(.+)$/u);
   if (!hyphen) return null;
   const attribution = hyphen[1].match(/^(.+?)(?:\s+-|\s*[–—])((?:[^\n–—-]|(?<=\p{L})-(?=\p{L}))+?)(?!(?<=\p{L})-(?=\p{L}))[–—-]([,.;:!?]?)(.*)$/u);
   if (attribution && (isAttribution(attribution[2]) || spokenByPlayer.test(attribution[2]) || /^(?:sigue \p{Lu}|la voz denota)\b/u.test(attribution[2].trim()))) {

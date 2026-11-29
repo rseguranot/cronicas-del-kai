@@ -1,5 +1,5 @@
 import { hasMagnakaiCircle } from './character-setup.js';
-import { backpackSlots, bowMasteryBonus, bowReady, isWeapon, loseBackpackPositions, petardCount, removeSpecialObject, specialObjects, spendArrow, spendPetard } from './magnakai-inventory.js';
+import { arrowsInQuiver, backpackSlots, bowMasteryBonus, bowReady, isWeapon, loseBackpackPositions, petardCount, removeSpecialObject, specialObjects, spendArrow, spendPetard } from './magnakai-inventory.js';
 import { hasMeal, mealCount, removeMealUnits } from './scene-meals.js';
 
 const lodestone = 'Piedra Imán';
@@ -30,6 +30,7 @@ export const junglaEncounters = {
   40: bourn,
   41: { names: ['Monjes de la Espada'], victories: ['106'], skillBonus: 5 },
   47: { ...helghast, victories: ['195'], borrowPaidoSword: true, unshieldedSkillLoss: 2 },
+  106: { names: ['Monjes (a caballo)'], victories: ['247'], animalSkillBonus: 2 },
   110: { names: ['Monjes de la Espada'], victories: ['293'], mindBlastImmune: true, escape: '191', escapeAfter: 3 },
   74: { names: ['Korkuna'], victories: ['254'], fixedSkill: 15 },
   88: { names: ['Guerreros drakkar'], victories: ['144'], animalSkillBonus: 2 },
@@ -39,6 +40,7 @@ export const junglaEncounters = {
   162: { names: ['Jefe Drakkar'], victories: ['144'], animalSkillBonus: 2 },
   183: { ...helghast, borrowPaidoSword: true, unshieldedSkillLoss: 2, enemyFreeRounds: 1 },
   199: kezoor,
+  231: { names: ['Monjes de la Espada'], victories: ['328'] },
   233: { names: ['Minero'], victories: ['321'] },
   251: { ...bourn, freeRounds: 1 },
   252: { ...xlorg, disarmedRounds: 2 },
@@ -46,6 +48,7 @@ export const junglaEncounters = {
     limitText: /a[uú]n vivos despu[eé]s de dos asaltos/iu },
   265: xlorg,
   298: { names: ['Minero'], victories: ['321'], openingPenalty: 3, openingPenaltyRounds: 2 },
+  305: { names: ['Perros de caza'], victories: ['231'], freeEscape: '164' },
   308: { ...helghast, victories: ['195'], undead: true, unshieldedEnduranceCost: 2 },
   313: { ...xlorg, victories: ['160'], withoutHuntingPenalty: 4 },
   323: { names: ['Monjes de la Espada'], victories: ['293'], mindBlastImmune: true, disarmedRounds: 2, escape: '191', escapeAfter: 3 },
@@ -130,6 +133,9 @@ const junglaChecks = {
   246: { targets: '184,4,213', edition: /maestr[ií]a en el manejo del arco, suma 3/iu, threshold: 5, upperThreshold: 8,
     bonus: bowMasteryBonus, label: 'Buscar un hueco para disparar',
     outcomes: ['Un pasajero se cruza', 'Kezoor golpea la flecha con la empuñadura', 'La flecha alcanza el brazo de Kezoor'] },
+  296: { targets: '69,140', edition: /rango de primado, suma 3/iu, threshold: 5,
+    bonus: run => primate(run) && knows(run, /^arte de cazar$/iu) ? 3 : 0,
+    label: 'Frenar al borde del barranco', outcomes: ['Caes al barranco', 'Detienes a Paido y retrocedéis'] },
   310: { targets: '184,213', edition: /maestr[ií]a en el manejo del arco, suma 3/iu, threshold: 9,
     bonus: bowMasteryBonus, label: 'Disparar de nuevo',
     outcomes: ['Un pasajero se cruza', 'La flecha alcanza el brazo de Kezoor'] }
@@ -221,6 +227,44 @@ export function junglaScene(book, run, scene) {
     return { ...scene, choices: primate(run) && knows(run, animalControl) ?
       [{ to: '45', label: 'Repeler a la pitón con Control Animal' }] :
       [{ to: '155', label: 'Hacer frente a la pitón' }] };
+  }
+  if (run.scene === '58' && destinations === '108,335') {
+    return { ...scene, choices: knows(run, orientation) ? [{ to: '108', label: 'Rastrear el camino' }] :
+      [{ to: '335', label: 'Seguir el camino visible' }] };
+  }
+  if (run.scene === '96' && destinations === '19,317') {
+    return { ...scene, choices: knows(run, /^medicina$/iu) ? [{ to: '19', label: 'Tratar a Paido con Medicina' }] :
+      [{ to: '317', label: 'Buscar un antídoto para Paido' }] };
+  }
+  if (run.scene === '198' && destinations === '279,241') {
+    return { ...scene, choices: knows(run, animalControl) ? [{ to: '279', label: 'Desviar a los perros con Control Animal' }] :
+      [{ to: '241', label: 'Prepararte ante los perros' }] };
+  }
+  if ((run.scene === '261' && destinations === '349,121') || (run.scene === '317' && destinations === '331,295')) {
+    const ready = has(run, /^(?:poci[oó]n de laumspur|elixir de rendalim|hierbas? de oede)$/iu);
+    const choice = scene.choices[ready ? 0 : 1];
+    return { ...scene, choices: [{ ...choice, label: ready ? 'Preparar un remedio para Paido' : 'Velar a Paido' }] };
+  }
+  if (run.scene === '272' && destinations === '28,207,346') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '28', label: 'Preparar el arco contra los Ghagrim' }] : []),
+      ...(petardCount(run.inventory) ? [{ to: '207', label: 'Asustar a los Ghagrim con un Petardo' }] : []),
+      { to: '346', label: 'Hacer frente a los Ghagrim' }
+    ] };
+  }
+  if (run.scene === '187') {
+    return { ...scene, text: scene.text.map(line => line.replace(/\s*\(tacha esa arma en tu carta de acci[oó]n\)\.?/iu, '')) };
+  }
+  if (run.scene === '349') {
+    return { ...scene, text: scene.text.map(line => line.replace(/la poci[oó]n de laumspur/iu, 'el remedio elegido')) };
+  }
+  if (run.scene === '305' && destinations === '164,231') {
+    const canShoot = bowReady(run) && arrowsInQuiver(run.inventory) >= 2 &&
+      !(run.bookCombat?.turn === run.turn && run.bookCombat.round > 0);
+    return { ...scene, choices: [
+      ...(canShoot ? [{ to: '164', label: 'Disparar dos flechas antes del ataque' }] : []),
+      scene.choices[1]
+    ] };
   }
   if (run.scene === '123' && destinations === '339,105,81') {
     return { ...scene, choices: [
@@ -542,6 +586,12 @@ export function applyJunglaEntry(book, run) {
   if (run.scene === '71' && run.junglaBurnLoss == null && text.some(line => /reducen en 5 puntos tu destreza/iu.test(line))) {
     const loss = Math.min(5, run.combatSkill ?? 5);
     return { ...run, junglaBurnLoss: loss, ...(run.combatSkill == null ? {} : { combatSkill: run.combatSkill - loss }) };
+  }
+  if (run.scene === '207' && run.last?.from === '272' && text.some(line => /el petardo estalla/iu.test(line))) {
+    return { ...run, inventory: spendPetard(run.inventory) };
+  }
+  if (run.scene === '164' && run.last?.from === '305' && text.some(line => /tu rapidez y precisi[oó]n con el arco/iu.test(line))) {
+    return spendArrow(spendArrow(run));
   }
   if (run.scene === '15' && run.last?.from === '132' && text.some(line => /aplastas el petardo/iu.test(line))) {
     return { ...run, inventory: spendPetard(run.inventory), endurance: Math.max(0, run.endurance - 2) };

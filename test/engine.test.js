@@ -382,6 +382,35 @@ test('El veneno de la pitón duplica el daño cuando faltan Medicina y Primado',
   assert.equal(received(['Control Animal', 'Arte de Cazar', 'Adivinación', 'Concentración']), 2);
 });
 
+test('Al tratar a Paido solo se gasta la dosis elegida y la ficha del viajero conserva sus dolencias', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '331', scenes: {
+    331: { text: ['Abres un frasco y echas en él la poción curativa.'], choices: [{ to: '103', label: 'Continuar' }] },
+    103: { text: [], choices: [] }
+  } };
+  const hero = { ...newRun(book), endurance: 18, initialEndurance: 25, junglaInfected: true,
+    inventory: ['Elixir de Rendalim', 'Hierba de Oede'] };
+  assert.equal(advance(book, hero, 0), hero);
+  const treated = useJunglaRemedy(book, hero, 'oede');
+  assert.deepEqual(treated.inventory, ['Elixir de Rendalim']);
+  assert.equal(treated.endurance, 18);
+  assert.equal(treated.junglaInfected, true);
+  assert.equal(useJunglaRemedy(book, treated, 'rendalim'), treated);
+  assert.equal(advance(book, treated, 0).scene, '103');
+});
+
+test('El ataque con arco contra los perros gasta dos flechas y requiere que ambas estén en el carcaj', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '305', scenes: {
+    305: { text: ['Perros de caza: DESTREZA EN EL COMBATE 15 RESISTENCIA 25'],
+      choices: [{ to: '164', label: 'Disparar' }, { to: '231', label: 'Si vences en la lucha' }] },
+    164: { text: ['Tu rapidez y precisión con el Arco acaba con los perros.'], choices: [] },
+    231: { text: [], choices: [] }
+  } };
+  const archer = { ...newRun(book), inventory: ['Arco', 'Carcaj', '2 Flechas'] };
+  assert.equal(sceneForRun(book, archer).choices[0].to, '164');
+  assert.deepEqual(advance(book, archer, 0).inventory, ['Arco', 'Carcaj', '0 Flechas']);
+  assert.deepEqual(sceneForRun(book, { ...archer, inventory: ['Arco', 'Carcaj', '1 Flecha'] }).choices.map(choice => choice.to), ['231']);
+});
+
 test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {
   const book = { id: 'ls-9', mode: 'manual', start: '331', scenes: {
     331: { text: ['Podrás adquirir dos comidas o una Jarrita de Boza.'], choices: [] },
