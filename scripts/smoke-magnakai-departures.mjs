@@ -134,7 +134,7 @@ try {
       await readDialogue(first.speakers);
       await page.locator('.choice').first().waitFor();
       await button('Guardar sin conexión').click();
-      await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 120000 });
+      await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: local ? 120000 : 300000 });
       await context.setOffline(true);
       await page.reload();
       await options();

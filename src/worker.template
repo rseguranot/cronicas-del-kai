@@ -20,6 +20,19 @@ self.addEventListener('activate', event => {
 
 const volumeDownloads = new Map();
 
+async function fetchSceneMedia(url) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let response;
+    try { response = await fetch(url, { cache: 'reload' }); } catch (error) {
+      if (attempt === 2) throw error;
+    }
+    if (response?.status === 200) return response;
+    if (response && ![408, 429].includes(response.status) && response.status < 500) break;
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 750));
+  }
+  throw new Error('Descarga de recursos incompleta.');
+}
+
 async function saveVolume(id, progress) {
   const prefix = new URL(`./media/scenes/${id}/`, self.registration.scope).href;
   const entries = [...sceneMedia].filter(([url]) => url.startsWith(prefix));
@@ -34,9 +47,7 @@ async function saveVolume(id, progress) {
       const [url, key] = entries[index++];
       try {
         if (!await cache.match(key)) {
-          const response = await fetch(url, { cache: 'reload' });
-          if (response.status !== 200) throw new Error('Descarga de recursos incompleta.');
-          await cache.put(key, response);
+          await cache.put(key, await fetchSceneMedia(url));
         }
         saved++;
         if (saved % step === 0 || saved === entries.length) progress({ saved, total: entries.length });

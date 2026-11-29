@@ -11,6 +11,7 @@ const books = numbers.length ? catalog.filter(book => numbers.includes(book.numb
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
 const archives = local ? new Map(await Promise.all(books.map(async book =>
   [`/${book.id}`, await readFile(`.private/books/${book.download.split('/').at(-1)}`)]))) : null;
@@ -155,7 +156,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
 
     async function reopenOffline(book, section) {
       await button('Guardar sin conexión').click();
-      await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 120000 });
+      await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: downloadTimeout });
       const saved = await getRun(book.id);
       await context.setOffline(true);
       await page.reload();
@@ -177,11 +178,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(await button('Instalar app').count(), 0);
         await button('Iniciar').click();
         await button(book.title, page.getByRole('dialog')).click();
-        await heading('Introducción').waitFor();
+        await heading('Introducción').waitFor({ timeout: local ? 25000 : 90000 });
         await button('← Biblioteca').click();
         await button(`Opciones de ${book.title}`).click();
         await button('Guardar sin conexión', page.getByRole('dialog')).click();
-        await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 120000 });
+        await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: downloadTimeout });
         assert.equal(filePickers, 0);
         await context.setOffline(true);
         await page.reload();
