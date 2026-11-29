@@ -110,7 +110,8 @@ export function combatEncounter(book, run) {
       (encounter.allyDamage && !scene.text.some(line => /resta 3 puntos adicionales.*fenor/iu.test(line))) ||
       (encounter.collapseAfter && !scene.text.some(line => /al final del tercero, los guardianes se desplomar[aá]n/iu.test(line))) ||
       (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
-      (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
+      (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape)) ||
+      (encounter.invisibleEscape && !scene.choices.some(choice => choice.to === encounter.invisibleEscape))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
   const magnakai = volume === castilloEncounters;
@@ -133,6 +134,7 @@ export function combatStatus(run, encounter) {
     current, enemy, enemyEndurance: saved?.enemyEndurance ?? enemy?.endurance ?? 0,
     kaiEndurance: saved?.contestEndurance ?? run.endurance,
     round, last: saved?.last, won: !enemy,
+    canEscapeFreely: Boolean(run.endurance > 0 && enemy && encounter.freeEscape),
     canEscape: Boolean(run.endurance > 0 && enemy && encounter.escape &&
       (encounter.escapeAfter == null || round === encounter.escapeAfter) && round >= (encounter.escapeFrom ?? 0))
   };
@@ -205,7 +207,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
   const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + (empowered ? 2 : 0);
   const hit = status.round < (encounter.freeRounds ?? 0) ? 0 :
-    Math.min(status.kaiEndurance, (kaiLoss ?? status.kaiEndurance) + extraLoss);
+    Math.min(status.kaiEndurance, (kaiLoss ?? status.kaiEndurance) * (encounter.receivedMultiplier ?? 1) + extraLoss);
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
   const received = venomRoll === null ? hit : venomRoll === 9 ? status.kaiEndurance : 0;
   const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) ? 2 : 1;

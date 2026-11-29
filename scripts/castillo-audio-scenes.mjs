@@ -5,5 +5,17 @@ export const castilloAudioScenes = [
   { id: 117, air: .24, ripple: .93, ticks: .043, base: 82.41, motifGap: .48, notes: [0, 2, 5, 1], effect: 'river-escape' },
   { id: 135, air: .72, ripple: .87, ticks: .033, base: 77.78, motifGap: .61, notes: [0, 5, 1, 10], effect: 'thunder' },
   { id: 288, air: .39, ripple: .29, ticks: .069, base: 98, motifGap: .43, notes: [0, 3, 1, 8], effect: 'rat-squeals' },
+  { id: 76, air: .57, ripple: .76, ticks: .039, base: 72.42, motifGap: .31, notes: [0, 1, 6, 9], effect: 'marsh-hiss' },
+  { id: 158, air: .29, ripple: .31, ticks: .014, base: 92.50, motifGap: .76, notes: [0, 7, 1, 6], effect: 'cave-disturbance' },
+  { id: 203, air: .48, ripple: .85, ticks: .049, base: 61.74, motifGap: .38, notes: [0, 6, 2, 1], effect: 'river-escape' },
+  { id: 221, air: .30, ripple: .17, ticks: .012, base: 55.0, motifGap: .37, notes: [0, 6, 1, 9], effect: 'growl' },
+  { id: 234, air: .09, ripple: .66, ticks: .012, base: 116.54, motifGap: .65, notes: [0, 2, 7, 12], effect: 'ditch' },
+  { id: 239, air: .46, ripple: .68, ticks: .044, base: 87.31, motifGap: .57, notes: [0, 5, 2, 8], effect: 'wood', times: [.16, .29, .58, .81] },
+  { id: 283, air: .36, ripple: .31, ticks: .052, base: 110.0, motifGap: .52, notes: [0, 7, 3, 10], effect: 'rat-squeals' },
+  { id: 336, air: .62, ripple: .24, ticks: .035, base: 77.78, motifGap: .39, notes: [0, 8, 2, 6], effect: 'wood', times: [.15, .48, .76, 1.03] },
+  { id: 70, air: .22, ripple: .11, ticks: .021, base: 138.59, motifGap: .72, notes: [0, 2, 9, 7], effect: 'marsh-hiss' },
+  { id: 229, air: .52, ripple: .08, ticks: .038, base: 73.42, motifGap: .48, notes: [0, 3, 6, 7], effect: 'hall-steps', times: [.13, .29, .44, .62, .87, 1.16] },
+  { id: 271, air: .29, ripple: .22, ticks: .05, base: 130.81, motifGap: .46, notes: [0, 4, 7, 11], effect: 'coins', times: [.31, .51, .63, .97] },
+  { id: 296, air: .55, ripple: .91, ticks: .062, base: 58.27, motifGap: .45, notes: [0, 6, 5, 1], effect: 'river-escape' },
   { id: 325, air: .08, ripple: .54, ticks: .014, base: 55, motifGap: .73, notes: [0, 1, 5, 8], effect: 'ditch' }
 ];

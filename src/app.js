@@ -6,6 +6,7 @@ import { playScene, playEffect, stopAudio, unlockAudio } from './audio.js';
 import { narrate, stopNarration } from './narration.js';
 import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
+import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
 import { canUsePsychicSurge, combatDestination, combatEncounter, combatStatus, drinkCombatAlether, drinkCombatLaumspur, resolveBookCombat, torchLit } from './book-combat.js';
@@ -333,8 +334,10 @@ async function choose(index) {
   const encounter = combatEncounter(book, run);
   if (encounter && combatTables.get(active)) {
     const state = combatStatus(run, encounter);
-    if (choices[index].to === encounter.escape && state.canEscape) return performCombatRound(encounter, index);
-    if (!state.won || !encounter.victories.includes(choices[index].to) || run.endurance === 0) return;
+    const destination = choices[index]?.to;
+    if (destination === encounter.escape && state.canEscape) return performCombatRound(encounter, index);
+    const escaped = state.canEscapeFreely && destination === encounter.freeEscape;
+    if (!escaped && (!state.won || !encounter.victories.includes(destination))) return;
   }
   const check = choices[index]?.check;
   const next = advance(book, run, index);
@@ -782,7 +785,9 @@ function renderReader(focus = false) {
     if (!battle) return true;
     if (encounter.afterRoll && rule?.routes) return false;
     const destination = scene.choices[choice.index].to;
-    return battle.won ? encounter.victories.includes(destination) : battle.canEscape && destination === encounter.escape;
+    return battle.won ? encounter.victories.includes(destination) :
+      (battle.canEscape && destination === encounter.escape) ||
+      (battle.canEscapeFreely && destination === encounter.freeEscape);
   }).map(({ index, label }) => button([
     element('span', {}, label), element('span', { 'aria-hidden': 'true' }, '›')
   ], () => choose(index), 'choice'));
@@ -792,6 +797,7 @@ function renderReader(focus = false) {
   const prose = visibleParts.flatMap(part => part.text == null ? [] : [readingParagraph(part.text)]).filter(Boolean);
   const finds = availableFinds(book, run);
   const brokenWeapons = brokenWeaponOptions(book, run);
+  const soakedPack = soakedPackOptions(book, run);
   const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = puzzleSpec ? button('Resolver acertijo', () => showPuzzle(puzzleSpec), 'secondary') : null;
@@ -812,6 +818,7 @@ function renderReader(focus = false) {
     encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos para salvar a Loi-Kymar.`) : null,
     prepared !== run ? button('Beber Alether · +4 de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
     run.aletherTurn === run.turn ? element('p', {}, 'Alether · +4 de destreza durante el combate') : null,
+    encounter.receivedMultiplier ? element('p', {}, 'Veneno del Lekhor · Daño recibido en combate ×3') : null,
     !battle.won && run.combatSkill != null && canUsePsychicSurge(run, encounter) ?
       button('Usar Acometida Psíquica · −2 de resistencia', () => performCombatRound(encounter, null, true), 'secondary') : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
@@ -830,6 +837,12 @@ function renderReader(focus = false) {
       button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
     combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' },
       battle.won && encounter.afterRoll && rule?.routes ? roll : null, choiceList)) :
+    soakedPack.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Mochila mojada' },
+      element('p', {}, run.soakedPackLosses === 1 ? 'Elige el último objeto que perdiste en el agua.' :
+        'Elige los dos objetos de la mochila que perdiste en el agua.'),
+      soakedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
+        if (!changing) applyTurn(discardSoakedObject(book, run, index));
+      }, 'secondary'))) :
     brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Arma rota' },
       element('p', {}, 'Elige el arma que se rompió en la caída.'),
       brokenWeapons.map(item => button(`Descartar ${item}`, () => {

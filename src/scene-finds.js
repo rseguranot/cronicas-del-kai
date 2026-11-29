@@ -378,9 +378,16 @@ function shopFinds(prices, run) {
     label: `Comprar ${item} · ${price} coronas`, repeatable: true })), ...sales];
 }
 
+const castilloFinds = {
+  271: {
+    matches: /una llave de oro.+objeto especial/iu,
+    items: [{ id: 'castillo:271:llave', label: 'Guardar la Llave de Oro', item: 'Llave de Oro', special: true }]
+  }
+};
+
 function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
-    book.id === 'ls-3' ? kalteFinds : null;
+    book.id === 'ls-3' ? kalteFinds : book.id === 'ls-7' ? castilloFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];

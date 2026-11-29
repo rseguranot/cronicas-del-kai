@@ -1,3 +1,4 @@
+import { soakedPackOptions } from './castillo-rules.js';
 import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, sceneForRun } from './scene-rules.js';
 import { characterGuide, magnakaiWeapons } from './character-setup.js';
@@ -75,6 +76,7 @@ export function validRun(book, run) {
     (run.collectedFinds == null || (Array.isArray(run.collectedFinds) && run.collectedFinds.every(id => typeof id === 'string'))) &&
     (run.mealTurn == null || (nonnegative(run.mealTurn) && run.mealTurn <= run.turn)) &&
     (run.swamp == null || (nonnegative(run.swamp.turn) && run.swamp.turn <= run.turn && [1, 2, 3].includes(run.swamp.step))) &&
+    (run.soakedPackTurn == null || (nonnegative(run.soakedPackTurn) && run.soakedPackTurn <= run.turn && [0, 1, 2].includes(run.soakedPackLosses))) &&
     (run.weaponLossTurn == null || (nonnegative(run.weaponLossTurn) && run.weaponLossTurn <= run.turn)) &&
     (run.backpackLost == null || typeof run.backpackLost === 'boolean') &&
     (run.baknarOil == null || typeof run.baknarOil === 'boolean') &&
@@ -98,7 +100,7 @@ export function validRun(book, run) {
 }
 
 export function advance(book, run, index, random = Math.random) {
-  if (brokenWeaponOptions(book, run).length) return run;
+  if (brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];

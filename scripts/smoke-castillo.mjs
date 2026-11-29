@@ -10,7 +10,7 @@ const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.tx
 const archive = local ? await readFile('.private/books/07meec.zip') : null;
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const sections = [1, 45, 57, 117, 135, 288, 325];
+const sections = [1, 45, 57, 70, 76, 117, 135, 158, 203, 221, 229, 234, 239, 271, 283, 288, 296, 325, 336];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
   return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])];
@@ -24,18 +24,20 @@ const browser = await engine.launch(safari ? {} : {
 });
 try {
   const context = await browser.newContext(devices[safari ? 'iPhone 15' : 'Pixel 7']);
-  if (local) await context.route('https://*.lambda-url.*.on.aws/**', async route => {
-    const request = route.request();
-    const headers = {
-      'Access-Control-Allow-Origin': site.origin,
-      'Access-Control-Allow-Headers': 'x-kai-key',
-      'Access-Control-Allow-Methods': 'GET'
-    };
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    const status = request.headers()['x-kai-key'] === key ? 200 : 401;
-    const body = new URL(request.url()).pathname === '/ls-7' ? archive : 'OK';
-    await route.fulfill({ status, headers, body });
-  });
+  if (local) {
+    // Supply the private edition to local runs while exercising the real import and service-worker cache.
+    await context.addInitScript(({ encoded, key }) => {
+      const fetchFromBrowser = window.fetch.bind(window);
+      window.fetch = (resource, options) => {
+        if (resource instanceof URL && resource.hostname === 'kai-test.lambda-url.us-east-1.on.aws') {
+          if (options?.headers?.['x-kai-key'] !== key) return Promise.resolve(new Response(null, { status: 401 }));
+          const body = resource.pathname.endsWith('/ls-7') ? Uint8Array.from(atob(encoded), char => char.charCodeAt(0)) : 'OK';
+          return Promise.resolve(new Response(body));
+        }
+        return fetchFromBrowser(resource, options);
+      };
+    }, { encoded: archive.toString('base64'), key });
+  }
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -99,7 +101,16 @@ try {
   await art(135);
   await go(/usar adivinación/iu, 57);
   await art(57);
-  await go(/cerrar los ojos/iu, 239);
+  await go(/agarrarte a una de las cuerdas/iu, 203);
+  await art(203);
+  await go(/sacar tu arma y defenderte/iu, 76);
+  await art(76);
+  await preference(.49);
+  await button('Tirar para el próximo asalto').click();
+  await page.getByText(/^Asalto 1 /u).waitFor();
+  const venom = (await saved()).bookCombat.last;
+  assert.equal(venom.difference, 19 + 3 - 16);
+  assert.ok(venom.received > 0 && venom.received % 3 === 0);
 
   const restart = async () => {
     await button('← Biblioteca').click();
@@ -131,6 +142,15 @@ try {
   }
   await go(/eludir/iu, 336);
   await go(/continuar/iu, 221);
+  await art(221);
+  assert.equal(await choice(/invisibilidad/iu).count(), 0);
+  await preference(.69);
+  for (const number of [1, 2]) {
+    await round.click();
+    await page.getByText(new RegExp('^Asalto ' + number + ' ', 'u')).waitFor();
+  }
+  await go(/eludir el combate/iu, 229);
+  await art(229);
 
   await restart();
   await setup(['Medicina', 'Control Animal', 'Invisibilidad'], gear);
@@ -165,12 +185,57 @@ try {
   await go(/sobrevives a la pelea/iu, 158);
 
   await restart();
-  await setup(['Medicina', 'Control Animal', 'Invisibilidad'], gear);
+  const extraSupplies = gear.map(label => label.source === '^Arco · arma$' ? /^Cuerda$/iu : label);
+  await setup(['Medicina', 'Control Animal', 'Invisibilidad'], extraSupplies);
   await conversation();
   await go(/bahía/iu, 288);
   await go(/arrastrar de nuevo/iu, 117);
   await go(/usar medicina/iu, 234);
+  await art(234);
   await go(/continuar/iu, 158);
+  await art(158);
+  assert.equal(await page.locator('.choice').count(), 0);
+  assert.equal((await saved()).inventory.some(item => /^3 raciones$/iu.test(item)), false);
+  await button('Perder Poción de laumspur').click();
+  await page.getByText('Elige el último objeto que perdiste en el agua.').waitFor();
+  assert.equal(await page.locator('.choice').count(), 0);
+  await button('Perder Cuerda').click();
+  await choice(/escapar hacia la base rocosa/iu).waitFor();
+  assert.ok((await saved()).inventory.includes('Llave mágica'));
+  assert.ok((await saved()).inventory.includes('6 Flechas'));
+  await go(/escapar hacia la base rocosa/iu, 41);
+
+  await restart();
+  await setup(['Medicina', 'Control Animal', 'Invisibilidad'], gear);
+  await conversation();
+  await go(/bahía/iu, 288);
+  await go(/trepar por las rocas/iu, 336);
+  await go(/continuar/iu, 221);
+  const beforeEscape = await saved();
+  await go(/invisibilidad/iu, 70);
+  await art(70);
+  const afterEscape = await saved();
+  assert.equal(afterEscape.endurance, beforeEscape.endurance);
+  assert.equal(afterEscape.bookCombat, beforeEscape.bookCombat);
+  await restart();
+  await setup(['Maestría en el Manejo de Armas', 'Acometida Psíquica', 'Invisibilidad'], gear);
+  await conversation();
+  await go(/bahía/iu, 288);
+  await go(/luchar con las ratas/iu, 45);
+  await surge.click();
+  await go(/vences en el combate/iu, 283);
+  await art(283);
+  await go(/escalar las abruptas rocas/iu, 336);
+  await go(/continuar/iu, 221);
+  for (let number = 1; number <= 6 && !await choice(/vences en el combate/iu).count(); number++) {
+    await surge.click();
+    await page.getByText(new RegExp('^Asalto ' + number + ' ', 'u')).waitFor();
+  }
+  await go(/vences en el combate/iu, 271);
+  await art(271);
+  await button('Guardar la Llave de Oro').click();
+  await button('Guardar la Llave de Oro').waitFor({ state: 'detached' });
+  assert.equal((await saved()).inventory.filter(item => item === 'Llave de Oro').length, 1);
   assert.deepEqual(errors, []);
   console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);
 } finally {
