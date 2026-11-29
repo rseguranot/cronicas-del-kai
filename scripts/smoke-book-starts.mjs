@@ -95,6 +95,23 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       return run;
     }
 
+    async function reopenOffline(book, section) {
+      await button('Guardar sin conexión').click();
+      await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor();
+      const saved = await getRun(book.id);
+      await context.setOffline(true);
+      await page.reload();
+      await button(`Opciones de ${book.title}`).click();
+      await button('Continuar', page.getByRole('dialog')).click();
+      await scene(section).waitFor();
+      assert.deepEqual(await getRun(book.id), saved, book.title);
+      const mediaAvailable = await page.evaluate(async ({ image, ambience, music }) => {
+        const resources = await Promise.all([image, ambience, music].map(path => fetch(path)));
+        return resources.every(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type')));
+      }, book);
+      assert.ok(mediaAvailable, `Faltan recursos base sin conexión en ${book.title}.`);
+    }
+
     for (const book of books) {
       await button(`Opciones de ${book.title}`).click();
       await button('Iniciar lectura', page.getByRole('dialog')).click();
@@ -123,18 +140,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await choices.first().click();
         await scene(176).waitFor();
         await assertNoPage();
-        await button('Guardar sin conexión').click();
-        await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor();
-        await context.setOffline(true);
-        await page.reload();
-        await button(`Opciones de ${book.title}`).click();
-        await button('Continuar', page.getByRole('dialog')).click();
-        await scene(176).waitFor();
-        const mediaAvailable = await page.evaluate(async ({ image, ambience, music }) => {
-          const resources = await Promise.all([image, ambience, music].map(path => fetch(path)));
-          return resources.every(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type')));
-        }, book);
-        assert.ok(mediaAvailable, 'La portada, el ambiente y la música de Torgar deben estar disponibles sin conexión.');
+        await reopenOffline(book, 176);
         await button('← Biblioteca').click();
         await button(`Opciones de ${book.title}`).click();
         await button('Nueva partida').click();
@@ -144,11 +150,14 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await scene(308).waitFor();
         await context.setOffline(false);
       } else if (book.number >= 11) {
+        const destination = book.number === 11 ? 20 : 94;
         assert.equal(await button('Continuar').count(), 0);
         await button('Atravesar la Puerta de las Sombras').click();
-        await scene(book.number === 11 ? 20 : 94).waitFor();
+        await scene(destination).waitFor();
         assert.equal((await getRun(book.id)).endurance, run.endurance - 10);
         await page.getByText('El paso por la Puerta de las Sombras te cuesta 10 de resistencia', { exact: true }).waitFor();
+        await reopenOffline(book, destination);
+        await context.setOffline(false);
       } else {
         assert.ok(await page.locator('.choice').count(), book.title);
       }
