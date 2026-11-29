@@ -1,3 +1,5 @@
+import { unzlibSync } from './vendor/fflate.js';
+
 const width = 386;
 const height = 472;
 const expected = '5752c0a1069772dba77359818518ff7bcfbe46c86bb9f1f3935ef3b86346a936';
@@ -12,7 +14,85 @@ const samples = [
   [242, 12], [246, 16], [248, 18], [260, 18], [262, null], [268, 14], [270, 16]
 ];
 
+// The book tables are non-interlaced, four-bit indexed PNGs. Reading their samples
+// directly also works in browsers that return blank buffers from an offscreen canvas.
+function indexedTablePixels(bytes) {
+  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+  const png = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 33 || !signature.every((value, index) => bytes[index] === value) ||
+      png.getUint32(8) !== 13 || png.getUint32(12) !== 0x49484452 ||
+      png.getUint32(16) !== width || png.getUint32(20) !== height ||
+      bytes[24] !== 4 || bytes[25] !== 3 || bytes[26] || bytes[27] || bytes[28]) return null;
+  let palette;
+  const parts = [];
+  let size = 0;
+  for (let offset = 8; offset + 12 <= bytes.length;) {
+    const length = png.getUint32(offset);
+    const type = png.getUint32(offset + 4);
+    const end = offset + length + 12;
+    if (end > bytes.length) return null;
+    const chunk = bytes.subarray(offset + 8, end - 4);
+    if (type === 0x504c5445) palette = chunk; // PLTE
+    if (type === 0x49444154) { // IDAT
+      parts.push(chunk);
+      size += chunk.length;
+    }
+    if (type === 0x49454e44) break; // IEND
+    offset = end;
+  }
+  if (!palette?.length || palette.length > 48 || palette.length % 3 || !size) return null;
+  const compressed = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    compressed.set(part, offset);
+    offset += part.length;
+  }
+
+  const stride = Math.ceil(width / 2);
+  const capacity = (stride + 1) * height;
+  const filtered = unzlibSync(compressed, { out: new Uint8Array(capacity + 1) });
+  if (filtered.length !== capacity) return null;
+  const red = new Uint8Array(width * height);
+  let previous = new Uint8Array(stride);
+  for (let row = 0; row < height; row++) {
+    const start = row * (stride + 1);
+    const filter = filtered[start];
+    if (filter > 4) return null;
+    const samples = filtered.subarray(start + 1, start + 1 + stride);
+    for (let column = 0; column < stride; column++) {
+      const left = column ? samples[column - 1] : 0;
+      const above = previous[column];
+      const upperLeft = column ? previous[column - 1] : 0;
+      if (filter === 1) samples[column] += left;
+      if (filter === 2) samples[column] += above;
+      if (filter === 3) samples[column] += (left + above) >>> 1;
+      if (filter === 4) samples[column] += paeth(left, above, upperLeft);
+      const first = (samples[column] >>> 4) * 3;
+      const second = (samples[column] & 0x0f) * 3;
+      if (first >= palette.length || second >= palette.length) return null;
+      const pixel = row * width + column * 2;
+      red[pixel] = palette[first];
+      red[pixel + 1] = palette[second];
+    }
+    previous = samples;
+  }
+  return red;
+}
+
+function paeth(left, above, upperLeft) {
+  const estimate = left + above - upperLeft;
+  const dl = Math.abs(estimate - left);
+  const da = Math.abs(estimate - above);
+  const du = Math.abs(estimate - upperLeft);
+  if (dl <= da && dl <= du) return left;
+  return da <= du ? above : upperLeft;
+}
+
 async function pixels(asset) {
+  if (asset.type === 'image/png') {
+    const indexed = indexedTablePixels(asset.bytes);
+    if (indexed) return indexed;
+  }
   const image = new Image();
   const url = URL.createObjectURL(new Blob([asset.bytes], { type: asset.type }));
   try {
@@ -27,7 +107,8 @@ async function pixels(asset) {
     canvas.height = height;
     const context = canvas.getContext('2d', { willReadFrequently: true });
     context.drawImage(image, 0, 0);
-    return context.getImageData(0, 0, width, height).data;
+    const rgba = context.getImageData(0, 0, width, height).data;
+    return Uint8Array.from({ length: width * height }, (_, index) => rgba[index * 4]);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -42,7 +123,7 @@ function glyph(pixels, row, column, lower) {
   for (let line = y + top; line < y + bottom; line++) {
     let mask = 0;
     for (let pixel = x + left; pixel < Math.min(x + right, width - 1); pixel++) {
-      if (pixels[(line * width + pixel) * 4] < 110) mask |= 1 << (pixel - x - left);
+      if (pixels[line * width + pixel] < 110) mask |= 1 << (pixel - x - left);
     }
     raster.push(mask);
   }
