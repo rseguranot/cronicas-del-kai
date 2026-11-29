@@ -64,6 +64,25 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           document.querySelectorAll('.chat-message').length > previous, messages);
       }
     }
+
+    async function assertOriginalSceneMedia(volume, section, { effect = true, visible = true } = {}) {
+      const base = `media/scenes/${volume}/${section}`;
+      if (visible) await scene(section).locator(`.scene-art img[src="${base}.jpg"]`).waitFor();
+      const readable = await page.evaluate(async ({ base, effect }) => {
+        const image = new Image();
+        image.src = `${base}.jpg`;
+        await image.decode();
+        if (image.naturalWidth < 1200) return false;
+        const tracks = effect ? ['ambient', 'music', 'effect'] : ['ambient', 'music'];
+        const responses = await Promise.all(tracks.map(kind => fetch(`${base}-${kind}.mp3`)));
+        if (responses.some(response => !response.ok || response.headers.get('Content-Type') !== 'audio/mpeg')) return false;
+        const decoder = new OfflineAudioContext(1, 22050, 22050);
+        const buffers = await Promise.all(responses.map(async response => decoder.decodeAudioData(await response.arrayBuffer())));
+        return buffers.every(buffer => buffer.duration > 1 && buffer.getChannelData(0).some(sample => Math.abs(sample) > .01));
+      }, { base, effect });
+      assert.ok(readable, `Faltan recursos del volumen ${volume} en la sección ${section}.`);
+    }
+
     const activate = new URL(url);
     activate.hash = `acceso=${key}`;
     await page.goto(activate.href);
@@ -447,22 +466,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       } else if (book.number === 8) {
         assert.ok(run.inventory.includes('Pase'));
       } else if (book.number === 10) {
-        async function assertTorgarMedia(section, { effect = true, visible = true } = {}) {
-          const base = `media/scenes/ls-10/${section}`;
-          if (visible) await scene(section).locator(`.scene-art img[src="${base}.jpg"]`).waitFor();
-          const readable = await page.evaluate(async ({ base, effect }) => {
-            const image = new Image();
-            image.src = `${base}.jpg`;
-            await image.decode();
-            if (image.naturalWidth < 1200) return false;
-            const tracks = effect ? ['ambient', 'music', 'effect'] : ['ambient', 'music'];
-            const responses = await Promise.all(tracks.map(kind => fetch(`${base}-${kind}.mp3`)));
-            if (responses.some(response => !response.ok || response.headers.get('Content-Type') !== 'audio/mpeg')) return false;
-            return (await Promise.all(responses.map(response => response.arrayBuffer()))).every(track => track.byteLength > 1000);
-          }, { base, effect });
-          assert.ok(readable, `Faltan recursos de Torgar en la sección ${section}.`);
-        }
-
+        const assertTorgarMedia = (section, options) => assertOriginalSceneMedia(book.id, section, options);
         const choices = page.locator('.choice');
         assert.equal(await choices.count(), 2);
         await choices.first().click();
@@ -496,12 +500,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await context.setOffline(false);
       } else if (book.number >= 11) {
         const destination = book.number === 11 ? 20 : 94;
+        await assertOriginalSceneMedia(book.id, 1);
         assert.equal(await button('Continuar').count(), 0);
         await button('Atravesar la Puerta de las Sombras').click();
         await scene(destination).waitFor();
         assert.equal((await getRun(book.id)).endurance, run.endurance - 10);
         await page.getByText('El paso por la Puerta de las Sombras te cuesta 10 de resistencia', { exact: true }).waitFor();
         await reopenOffline(book, destination);
+        await assertOriginalSceneMedia(book.id, destination, { effect: book.number === 11 });
+        await assertOriginalSceneMedia(book.id, 1, { visible: false });
         await context.setOffline(false);
       } else {
         assert.ok(await page.locator('.choice').count(), book.title);
