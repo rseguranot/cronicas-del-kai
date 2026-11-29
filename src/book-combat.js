@@ -89,6 +89,11 @@ const kalteEncounters = {
   200: { names: ['Akraa’Neonor'], victories: ['272', '324'], undead: true, victoryDeadline: 7, deadlineGoal: 'para salvar a Loi-Kymar' },
   208: { names: ['Bárbaro de los Hielos'], victories: ['4', '81'], victoryDeadline: 4, deadlineGoal: 'para evitar que lleguen refuerzos' },
   241: { names: ['Bárbaro de los Hielos'], victories: ['186'], freeRounds: 2 },
+  259: { names: ['Kalkoth'], victories: ['151'], damageDestination: '129' },
+  260: { names: ['Bárbaro de los Hielos'], victories: ['210'], freeRounds: 2, psychicImmune: true },
+  263: { names: ['Primer Kalkoth', 'Segundo Kalkoth', 'Tercer Kalkoth'], victories: ['25'], escape: '277', damageDestination: '66' },
+  265: { names: ['Serpiente de Cristal'], victories: ['3'], psychicImmune: true },
+  270: { names: ['Bárbaro de los Hielos'], victories: ['340'] },
   296: { names: ['Bárbaros de los Hielos'], victories: ['173'], collapseAfter: 3 },
   304: { names: ['Helghast'], victories: ['20'], psychicImmune: true, undead: true, psychicDamage: 2 }
 };

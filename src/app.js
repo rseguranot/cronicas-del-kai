@@ -20,7 +20,7 @@ import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './p
 import { sceneProduction } from './scene-production.js';
 import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon, drinkHealingPotion, kalteSledSuppliesPending } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
-import { applySceneEntry, completedVolume, kalteDeflectsAltar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
+import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { spinWheel, wheelOffer } from './scene-wheel.js';
 import { playPortholes, portholesOffer } from './scene-portholes.js';
@@ -473,6 +473,8 @@ function readerVariant(book, run, outcome) {
   if (book.id === 'ls-3' && run.scene === '170' && run.dialogueStep > 0) return 'reveal';
   if (book.id === 'ls-3' && run.scene === '223' && (run.sledDepartureTurn === run.turn || run.dialogueStep > 0)) return 'exploradores';
   if (book.id === 'ls-3' && run.scene === '228' && run.dialogueStep > 0) return 'guardias';
+  if (book.id === 'ls-3' && run.scene === '251' && run.dialogueStep >= 2) return 'venda';
+  if (book.id === 'ls-3' && run.scene === '259' && run.dialogueStep > 0) return 'acecho';
   if (book.id === 'ls-3' && run.scene === '252' && run.dialogueStep >= 4) return 'traslado';
   if (kalteDeflectsAltar(book, run)) return 'desvio';
   if (book.id === 'ls-3' && run.scene === '350' && run.dialogueStep >= 2) return 'daziarn';
@@ -587,7 +589,7 @@ function showConversation(indices, lines, scene, step) {
   return element('section', { class: 'conversation', 'aria-label': 'Conversación' },
     element('ol', { class: 'chat-messages', 'aria-live': 'polite' }, messages),
     indices.includes(step) ? button('Continuar', () => {
-      if (!changing) applyTurn({ ...run, dialogueStep: step + 1 }, { focusDialogue: true });
+      if (!changing) applyTurn(advanceDialogue(active.book, run), { focusDialogue: true });
     }, 'primary chat-continue') : null);
 }
 

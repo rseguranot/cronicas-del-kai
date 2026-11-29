@@ -937,6 +937,15 @@ if (volume === 'ls-3' && selected(228)) {
   const floor = foley({ id: 22802, effect: 'hall-steps' });
   await wav('228-guardias-effect', 2.2, time => .54 * armor(time) + .43 * floor(time), .05);
 }
+if (volume === 'ls-3' && selected(251)) {
+  await wav('251-venda-effect', 2.2, foley({ id: 25101, effect: 'cloth', times: [.33, .48, .94, 1.31] }), .05);
+}
+if (volume === 'ls-3' && selected(259)) {
+  const canvas = foley({ id: 25901, effect: 'cloth', times: [.29, .44, .59, .91] });
+  const frame = foley({ id: 25902, effect: 'snap', times: [.43, .71, .77] });
+  const wind = foley({ id: 25903, effect: 'howl' });
+  await wav('259-acecho-effect', 2.2, time => .61 * canvas(time) + .52 * frame(time) + .33 * wind(time), .05);
+}
 if (volume === 'ls-3' && selected(299)) {
   const flash = foley({ id: 29901, effect: 'hum' });
   const pillars = foley({ id: 29902, effect: 'glass', times: [.42, .77, 1.08] });

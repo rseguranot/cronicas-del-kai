@@ -234,6 +234,15 @@ export function sceneForRun(book, run) {
     return { ...scene, choices: [hasOrb ? { to: '46', label: 'Abrir la Esfera de Fuego' } :
       { to: '88', label: 'Hacer frente al Javek' }] };
   }
+  if (isKalte(book) && run.scene === '274' && scene.choices?.map(choice => choice.to).join(',') === '131,227,306' &&
+      sectionContains(book, '274', /dos botones de piedra/iu)) {
+    const senses = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
+    return { ...scene, choices: [
+      ...(senses ? [{ to: '131', label: 'Usar Sexto Sentido' }] : []),
+      { to: '227', label: 'Examinar los botones' },
+      scene.choices[2]
+    ] };
+  }
   if (isKalte(book) && run.scene === '247' && scene.choices?.map(choice => choice.to).join(',') === '118,30' &&
       sectionContains(book, '247', /el viejo levanta lentamente la cabeza/iu)) {
     return { ...scene, choices: [
@@ -711,6 +720,13 @@ const gearLoss = {
 
 function withoutEquipment(run) {
   return { ...run, backpackLost: true, inventory: [], gold: 0 };
+}
+
+export function advanceDialogue(book, run) {
+  const dialogueStep = (run.dialogueStep ?? 0) + 1;
+  const loss = isKalte(book) && run.scene === '251' && dialogueStep === 2 &&
+    sectionContains(book, '251', /pierdes 2 puntos de resistencia/iu);
+  return { ...run, dialogueStep, endurance: loss ? Math.max(0, run.endurance - 2) : run.endurance };
 }
 
 export function applySceneEntry(book, run) {

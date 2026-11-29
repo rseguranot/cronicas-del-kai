@@ -289,14 +289,25 @@ const captions = {
   247: 'El cautivo alza la vista hacia la abertura de su celda',
   249: 'Un grupo de guerreros se acerca por el corredor del sur',
   251: 'El sol reflejado en el glaciar deslumbra al viajero',
+  253: 'El hielo del lago se agrieta junto a la cueva',
+  254: 'La escarcha perfila la mirilla de la celda',
   255: 'Unas huellas en la nieve cruzan la bifurcación iluminada',
   256: 'Una grieta atraviesa la piedra oscura junto a la puerta',
+  259: 'La lona de la tienda se tensa bajo las primeras ráfagas',
+  260: 'Un guardia sorprendido intenta alcanzar su cimitarra',
+  262: 'La nieve va cubriendo las huellas en el claro',
+  263: 'Tres criaturas ocupan el estrecho túnel de hielo',
+  264: 'Una luz azul revela los pilares y las vetas de cuarzo',
+  265: 'Una serpiente cristalina bloquea el paso',
+  270: 'Un guardia desarmado levanta las manos para defenderse',
+  274: 'Dos botones sobresalen de la losa cubierta de polvo',
+  275: 'El paso estrecho desemboca en una cueva iluminada',
   299: 'Los pilares descargan un rayo que derriba al viajero',
 };
 
 const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '104', '117',
   '124', '126', '127', '131', '133', '141', '145', '155', '156', '159', '166', '167', '170', '176', '182', '184',
-  '192', '197', '203', '209', '224', '225', '231', '233', '235', '242', '251', '269', '297', '311', '327', '330']);
+  '192', '197', '203', '209', '224', '225', '231', '233', '235', '242', '251', '264', '269', '297', '311', '327', '330']);
 const variants = {
   22: { retirada: 'El viajero deja atrás el cofre cerrado y se dirige a la escalera' },
   88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
@@ -304,7 +315,9 @@ const variants = {
   170: { reveal: 'Tyan revela que es un Helghast y se abalanza sobre el viajero' },
   223: { exploradores: 'Los guías avistan a dos exploradores apostados sobre el hielo' },
   228: { guardias: 'Los guardias caen y Loi-Kymar cruza el pasadizo con el viajero' },
+  251: { venda: 'Una venda amortigua el reflejo del sol sobre el hielo' },
   252: { traslado: 'Loi-Kymar traza tres círculos y la sala del trono se deshace en colores' },
+  259: { acecho: 'La lona se desploma y las brasas se dispersan sobre la nieve' },
   296: { collapse: 'Los guardias caen inconscientes y el viajero hace una seña a Loi-Kymar' },
   299: { desvio: 'Los rayos regresan a los pilares sin tocar al viajero' },
   350: { daziarn: 'Vonotar se prepara para cruzar la puerta del Daziarn al concluir el juicio' }
@@ -317,6 +330,7 @@ const tygon = ['Tygon', '67-tygon'];
 const tyan = ['Tyan', '128-tyan'];
 const vonotar = ['Vonotar', '173-vonotar'];
 const captain = ['Capitán del Cardonal', '350-capitan'];
+const localDialogue = { 251: [fenor, fenor], 259: [fenor] };
 const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 34: [loi, loi, loi, loi, loi],
   44: [loi, loi], 56: [loi, loi, loi, loi], 67: [tygon, tygon], 70: [fenor, fenor], 91: [irian],
   119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian], 257: [irian, fenor, irian],
@@ -339,8 +353,9 @@ export function kalteProduction(section, outcome) {
   return {
     description, image: `${frame}.jpg`, ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
     effect: !variant && withoutEffect.has(section) ? null : `${frame}-effect.mp3`,
-    dialogue: (dialogues[section] ?? []).map(([speaker, portrait], index) => ({
-      speaker, portrait: `media/scenes/ls-3/${portrait}-portrait.jpg`, voice: `${base}-voz-${index + 1}.mp3`
+    dialogue: (dialogues[section] ?? localDialogue[section] ?? []).map(([speaker, portrait], index) => ({
+      speaker, portrait: `media/scenes/ls-3/${portrait}-portrait.jpg`,
+      voice: Object.hasOwn(dialogues, section) ? `${base}-voz-${index + 1}.mp3` : null
     }))
   };
 }

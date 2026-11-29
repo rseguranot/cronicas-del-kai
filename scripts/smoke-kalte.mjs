@@ -439,6 +439,10 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     await page.locator('.chat-continue').click();
     assert.equal(await scene(251).locator('.choice').count(), 0);
     await page.locator('.chat-continue').click();
+    await scene(251).locator('img[src$="/251-venda.jpg"]').evaluate(image => image.decode());
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '18');
+    await button('Cerrar').click();
     await scene(251).locator('.choice').click();
     await art(62);
 
@@ -538,6 +542,45 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
       const damage = await page.getByText(new RegExp(`^Asalto ${round} · Tirada .* · Recibes`)).textContent();
       assert.equal(Number(damage.split('Recibes ').at(-1)) > 0, round === 3);
     }
+
+    await resume(259, { disciplines: [], inventory: ['Espada'], combatSkill: 11, endurance: 24 });
+    await art(259);
+    assert.equal(await button('Tirar para el próximo asalto').count(), 0);
+    await page.getByText('Fenor', { exact: true }).waitFor();
+    await page.locator('.chat-continue').click();
+    await scene(259).locator('img[src$="/259-acecho.jpg"]').evaluate(image => image.decode());
+    await page.evaluate(() => { Math.random = () => .1; });
+    await button('Tirar para el próximo asalto').click();
+    await art(129);
+
+    await resume(260, { disciplines: ['Ataque psíquico'], inventory: [], combatSkill: 15, endurance: 24 });
+    await art(260);
+    await page.evaluate(() => { Math.random = () => .3; });
+    for (let round = 1; round <= 3; round++) {
+      await button('Tirar para el próximo asalto').click();
+      const damage = await page.getByText(new RegExp(`^Asalto ${round} · Tirada .* · Recibes`)).textContent();
+      assert.equal(Number(damage.split('Recibes ').at(-1)) > 0, round === 3);
+    }
+
+    await resume(263, { disciplines: [], inventory: ['Sommerswerd'], combatSkill: 25, endurance: 24 });
+    await art(263);
+    await page.evaluate(() => { Math.random = () => 0; });
+    for (const enemy of ['Primer Kalkoth', 'Segundo Kalkoth', 'Tercer Kalkoth']) {
+      await page.getByText(new RegExp(`^${enemy} · Resistencia`)).waitFor();
+      await button('Tirar para el próximo asalto').click();
+    }
+    await page.getByText('Has vencido.', { exact: true }).waitFor();
+    await scene(263).locator('.choice').click();
+    await art(25);
+
+    await resume(274, { disciplines: [], inventory: [], endurance: 24 });
+    await art(274);
+    assert.equal(await choice(/usar sexto sentido/iu).count(), 0);
+    await choice(/examinar los botones/iu).click();
+    await art(227);
+    await resume(274, { disciplines: ['Sexto sentido'] });
+    await choice(/usar sexto sentido/iu).click();
+    await art(131);
 
     assert.deepEqual(errors, []);
   } finally {
