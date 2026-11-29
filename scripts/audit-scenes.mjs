@@ -18,10 +18,12 @@ if (requestedVolumes.size && selectedVolumes.length !== requestedVolumes.size) {
 const routeKinds = ['linked', 'linked-special', 'manual', 'ending', 'unlinked'];
 const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech',
   'directLines', 'pendingDirectLines', 'scoredEncounters', 'automaticEncounters', 'pendingEncounters',
-  'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'outsideReaderGraph', 'automaticRoll', 'assistedRoll', 'automaticOutcomesWithOriginalMedia',
+  'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'outsideReaderGraph',
+  'editorialDuplicatesOutsideReaderGraph', 'unexplainedOutsideReaderGraph', 'automaticRoll', 'assistedRoll', 'automaticOutcomesWithOriginalMedia',
   'originalArt', 'originalAudio', 'originalMedia', 'originalVoices', 'originalInlineOutcomes', 'pendingOriginalMedia', 'filteredWithEmptySheet', 'visiblePageDirections', ...routeKinds];
 const seenAssets = new Set();
 const originalHashes = new Map();
+const torgarSpanishEdition = '50c3a20373ec35fc52332a9617114258709f55bfec4c2380f4363a817ae7cebb';
 
 function serverAddress(server) {
   return new Promise((resolve, reject) => {
@@ -147,6 +149,9 @@ try {
     if (!setup.intro || !setup.disciplines || !setup.selection || !setup.equipmentOptions) throw new Error(`Preparación incompleta en ${slot.title}.`);
     if (!setup.combatTable) throw new Error(`No se reconoció la tabla de combate de ${slot.title}.`);
     const stats = Object.fromEntries(counts.map(name => [name, 0]));
+    const torgarReachableDuplicate = slot.id === 'ls-10' && sha256 === torgarSpanishEdition &&
+      sections.find(entry => entry.section === '299' && entry.navigation.reachableByReaderRoutes &&
+        entry.navigation.targets.length === 1 && entry.navigation.targets[0] === '136');
     for (const entry of sections) {
       stats.sections++;
       stats[`${entry.visual.kind}Art`]++;
@@ -168,6 +173,15 @@ try {
       stats.withoutLinks += Number(!entry.navigation.targets.length);
       stats.outsideLinkGraph += Number(!entry.navigation.reachableByLinks);
       stats.outsideReaderGraph += Number(!entry.navigation.reachableByReaderRoutes);
+      if (!entry.navigation.reachableByReaderRoutes) {
+        if (torgarReachableDuplicate && entry.section === '30' &&
+            entry.navigation.targets.length === 1 && entry.navigation.targets[0] === '136') {
+          entry.navigation.editorialDuplicate = { section: '299', note: 'footnotz.htm, nota 4' };
+          stats.editorialDuplicatesOutsideReaderGraph++;
+        } else {
+          stats.unexplainedOutsideReaderGraph++;
+        }
+      }
       stats.filteredWithEmptySheet += entry.decisions.filteredWithEmptySheet;
       stats.visiblePageDirections += entry.decisions.visiblePageDirections;
       stats.automaticRoll += Number(entry.navigation.roll === 'automatic');
@@ -204,7 +218,7 @@ try {
     console.log(`${slot.number} ${slot.title}: ${stats.sections} secciones; ${stats.effects} con efecto; ${stats.dialogue} con diálogo; ${stats.quiet} en silencio.`);
   }
   const totals = Object.fromEntries(counts.map(field => [field, volumes.reduce((sum, volume) => sum + volume.totals[field], 0)]));
-  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 7, method: 'inventario de producción original, preparación, decisiones, enlaces, tiradas automáticas y destinos de acertijos reconocidos', totals, volumes }, null, 2) + '\n');
+  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 8, method: 'inventario de producción original, preparación, decisiones, enlaces, tiradas, acertijos y duplicados editoriales documentados', totals, volumes }, null, 2) + '\n');
   console.log(JSON.stringify(totals));
 } finally {
   await browser?.close();
