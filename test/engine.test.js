@@ -411,6 +411,57 @@ test('El ataque con arco contra los perros gasta dos flechas y requiere que amba
   assert.deepEqual(sceneForRun(book, { ...archer, inventory: ['Arco', 'Carcaj', '1 Flecha'] }).choices.map(choice => choice.to), ['231']);
 });
 
+test('El Levitrón sucumbe en el séptimo asalto aunque se derrote al último Vordak', () => {
+  const rivals = ['Vordak 1: DESTREZA EN EL COMBATE 22 RESISTENCIA 28', 'Vordak 2: DESTREZA EN EL COMBATE 21 RESISTENCIA 26'];
+  const fired = { text: rivals, choices: [
+    { to: '79', label: 'Si vences en seis asaltos o menos' },
+    { to: '158', label: 'Si el combate dura siete asaltos o más' }
+  ] };
+  const book = { id: 'ls-8', mode: 'manual', start: '13', scenes: { 13: fired,
+    287: { text: rivals, choices: [fired.choices[0]] } } };
+  const hero = { ...newRun(book), endurance: 25, combatSkill: 24, inventory: ['Espada'] };
+  const encounter = combatEncounter(book, hero);
+  const statusRun = (round, current) => ({ ...hero, bookCombat: { scene: hero.scene, turn: hero.turn, round, current } });
+  assert.equal(combatDestination(statusRun(6, 1), encounter), null);
+  assert.equal(combatDestination(statusRun(6, 2), encounter), '79');
+  assert.equal(combatDestination(statusRun(7, 1), encounter), '158');
+  assert.equal(combatDestination(statusRun(7, 2), encounter), '158');
+  assert.equal(encounter.skillPenalty, 2);
+  const shielded = { ...hero, disciplines: ['Pantalla Psíquica'] };
+  assert.equal(combatEncounter(book, shielded).skillPenalty ?? 0, 0);
+  const sword = { ...hero, scene: '287', inventory: ['Espada del Sol'] };
+  assert.equal(combatEncounter(book, sword).undead, true);
+  assert.equal(combatEncounter(book, sword).roundLimit, undefined);
+});
+
+test('La Taan triplica la bonificación psíquica y duplica el daño que recibe el viajero', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '52', scenes: {
+    52: { text: ['Araña Taan: DESTREZA EN EL COMBATE 18 RESISTENCIA 52'], choices: [{ to: '129', label: 'Si vences en la pelea' }] }
+  } };
+  const hero = { ...newRun(book), endurance: 25, combatSkill: 22, inventory: ['Espada'], disciplines: ['Acometida Psíquica'] };
+  const encounter = combatEncounter(book, hero);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 2]));
+  const ordinary = resolveBookCombat(hero, encounter, table, { random: () => 0 });
+  const surge = resolveBookCombat(hero, encounter, table, { surge: true, random: () => 0 });
+  assert.equal(ordinary.bookCombat.last.difference, 10);
+  assert.equal(ordinary.endurance, 21);
+  assert.equal(surge.bookCombat.last.difference, 16);
+  assert.equal(surge.endurance, 19);
+});
+
+test('La Piedra de Ohrido recupera la resistencia cuando la instrucción forma parte del enlace', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '220', scenes: {
+    220: { text: [], choices: [{ to: '100', label: 'Continuar' }] },
+    100: { text: ['La Piedra de la Ciencia de Ohrido brilla.'],
+      choices: [{ to: '239', label: 'Restablece tu RESISTENCIA en su puntuación original y pasa al 239.' }] }
+  } };
+  const hero = { ...newRun(book), endurance: 7, initialEndurance: 24, combatLoss: 16 };
+  const renewed = advance(book, hero, 0);
+  assert.equal(renewed.scene, '100');
+  assert.equal(renewed.endurance, 24);
+  assert.equal(renewed.combatLoss, 0);
+});
+
 test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {
   const book = { id: 'ls-9', mode: 'manual', start: '331', scenes: {
     331: { text: ['Podrás adquirir dos comidas o una Jarrita de Boza.'], choices: [] },

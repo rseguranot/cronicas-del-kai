@@ -24,12 +24,18 @@ const bourn = { names: ['Bourn el Arquero'], victories: ['87'] };
 const kezoor = { names: ['Kezoor'], victories: ['46'], psychicImmune: true, allySharesDamage: true };
 const helghast = { names: ['Helghast de Gnaag'], victories: ['268'], mindBlastImmune: true, spiritCircleBonus: 2 };
 const xlorg = { names: ['Xlorg'], victories: ['313'] };
+const ghagrim = { names: ['Ghagrim'], victories: ['9'], escape: '309', escapeAfter: 3 };
+const levitronVordaks = { names: ['Vordak 1', 'Vordak 2'], victories: ['79'], mindBlastImmune: true, unshieldedSkillPenalty: 2 };
 export const junglaEncounters = {
   8: vordaks,
+  13: { ...levitronVordaks, victories: ['79', '158'], victoryDeadline: 6, deadlineGoal: 'para salvar el Levitrón',
+    limitDestination: '158', roundLimit: 7, limitText: /dura siete asaltos o m[aá]s/iu },
   30: { ...helghast, undead: true, unshieldedEnduranceCost: 2 },
+  38: ghagrim,
   40: bourn,
   41: { names: ['Monjes de la Espada'], victories: ['106'], skillBonus: 5 },
   47: { ...helghast, victories: ['195'], borrowPaidoSword: true, unshieldedSkillLoss: 2 },
+  52: { names: ['Araña Taan'], victories: ['129'], receivedMultiplier: 2, poisonLabel: 'Veneno de la Taan', psychicSkillMultiplier: 3 },
   106: { names: ['Monjes (a caballo)'], victories: ['247'], animalSkillBonus: 2 },
   110: { names: ['Monjes de la Espada'], victories: ['293'], mindBlastImmune: true, escape: '191', escapeAfter: 3 },
   74: { names: ['Korkuna'], victories: ['254'], fixedSkill: 15 },
@@ -38,26 +44,40 @@ export const junglaEncounters = {
   155: { names: ['Pitón de los Pantanos'], victories: ['62'], lowRankVenom: 'Veneno de la pitón' },
   159: kezoor,
   162: { names: ['Jefe Drakkar'], victories: ['144'], animalSkillBonus: 2 },
+  164: { names: ['Monjes de la Espada'], victories: ['328'] },
+  169: { names: ['Vordak'], victories: ['337'], forcedUnarmed: true, mindBlastImmune: true, unshieldedSkillPenalty: 2 },
   183: { ...helghast, borrowPaidoSword: true, unshieldedSkillLoss: 2, enemyFreeRounds: 1 },
   199: kezoor,
+  205: ghagrim,
   231: { names: ['Monjes de la Espada'], victories: ['328'] },
   233: { names: ['Minero'], victories: ['321'] },
+  241: { names: ['Perros de caza'], victories: ['231'] },
   251: { ...bourn, freeRounds: 1 },
   252: { ...xlorg, disarmedRounds: 2 },
   257: { names: ['Boran'], victories: ['12'], mindBlastImmune: true, limitDestination: '163', roundLimit: 2,
     limitText: /a[uú]n vivos despu[eé]s de dos asaltos/iu },
   265: xlorg,
+  287: { ...levitronVordaks, undead: true },
   298: { names: ['Minero'], victories: ['321'], openingPenalty: 3, openingPenaltyRounds: 2 },
   305: { names: ['Perros de caza'], victories: ['231'], freeEscape: '164' },
   308: { ...helghast, victories: ['195'], undead: true, unshieldedEnduranceCost: 2 },
   313: { ...xlorg, victories: ['160'], withoutHuntingPenalty: 4 },
   323: { names: ['Monjes de la Espada'], victories: ['293'], mindBlastImmune: true, disarmedRounds: 2, escape: '191', escapeAfter: 3 },
   333: { names: ['Anapheg'], victories: ['197'], mindBlastImmune: true, unshieldedSkillPenalty: 2 },
+  346: ghagrim,
   339: { names: ['Rahgus'], victories: ['344'], psychicImmune: true, gasPenalty: 8, escape: '48', escapeAfter: 3 }
 };
 
 export function isJungla(book) {
   return book.id === 'ls-8' && book.mode === 'manual';
+}
+
+export function junglaOhridoRecovery(book, section) {
+  if (!isJungla(book) || section !== '100') return false;
+  const source = book.scenes[section];
+  const recovery = /restablece tu resistencia en su puntuaci[oó]n original/iu;
+  return Boolean(source?.text.some(line => recovery.test(line)) ||
+    source?.choices.some(({ label }) => recovery.test(label)));
 }
 
 export function junglaBrewCheck(book, section) {
@@ -112,6 +132,10 @@ const junglaChecks = {
   17: { targets: '6,77', edition: /c[ií]rculos de la ciencia del fuego y la luz, suma 3/iu, threshold: 8,
     bonus: run => hasMagnakaiCircle(run.disciplines, 'fuego') && hasMagnakaiCircle(run.disciplines, 'luz') ? 3 : 0,
     label: 'Disparar desde el tronco', outcomes: ['La flecha se pierde', 'La montura pierde el equilibrio'] },
+  28: { targets: '38,125', edition: /si el n[uú]mero que obtienes est[aá] entre 0 y 4/iu, threshold: 5,
+    bonus: () => 0, label: 'Disparar contra el Ghagrim', outcomes: ['La flecha roza al Ghagrim', 'La flecha derriba al Ghagrim'] },
+  102: { targets: '278,150', edition: /si el n[uú]mero que obtienes est[aá] entre 0 y 5/iu, threshold: 6,
+    bonus: () => 0, label: 'Atravesar la ciénaga hacia el templo', outcomes: ['Encuentras una tela gigantesca', 'La marcha prosigue hasta mediodía'] },
   45: { targets: '155,167', edition: /invisibilidad, suma 3/iu, threshold: 7,
     bonus: run => knows(run, /^invisibilidad$/iu) ? 3 : 0,
     label: 'Apartaros de la pitón', outcomes: ['La pitón se abalanza', 'Dejáis atrás a la pitón'] },
@@ -148,8 +172,9 @@ export function junglaTrial(book, run) {
       source.text.some(line => /n[uú]mero que obtengas te indica los puntos de resistencia que has perdido/iu.test(line))) {
     return { kind: 'jungla-wound', buttons: [{ bonus: 0, label: 'Escapar por la abertura' }] };
   }
-  if (!check || source?.choices.map(choice => choice.to).join(',') !== check.targets ||
-      !source.text.some(line => check.edition.test(line))) return null;
+  if (!check || source?.choices.map(choice => choice.to).join(',') !== check.targets) return null;
+  if (!source.text.some(line => check.edition.test(line)) &&
+      !source.choices.some(({ label }) => check.edition.test(label))) return null;
   const bonus = check.bonus(run);
   return { kind: 'jungla-trial', buttons: [{ bonus, label: check.label + (bonus ? ' · +' + bonus : '') }], check };
 }
@@ -257,6 +282,60 @@ export function junglaScene(book, run, scene) {
   }
   if (run.scene === '349') {
     return { ...scene, text: scene.text.map(line => line.replace(/la poci[oó]n de laumspur/iu, 'el remedio elegido')) };
+  }
+  if (run.scene === '5' && destinations === '324,52') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '324', label: 'Disparar a la araña Taan' }] : []),
+      { to: '52', label: 'Enfrentarte a la araña Taan' }
+    ] };
+  }
+  if (run.scene === '9' && destinations === '207,309') {
+    return { ...scene, choices: [
+      ...(petardCount(run.inventory) ? [{ to: '207', label: 'Cubrir la retirada con un Petardo' }] : []),
+      { to: '309', label: 'Retirarte con la ayuda de Paido' }
+    ] };
+  }
+  if (run.scene === '79' && destinations === '319,25,243') {
+    const paths = [
+      ...(knows(run, divination) ? [{ to: '319', label: 'Examinar los cubos con Adivinación' }] : []),
+      ...(primate(run) && knows(run, /^acometida ps[ií]quica$/iu) ?
+        [{ to: '25', label: 'Sondear los cubos con Acometida Psíquica' }] : [])
+    ];
+    return { ...scene, choices: paths.length ? paths : [{ to: '243', label: 'Correr hacia Paido' }] };
+  }
+  if (run.scene === '100' && destinations === '239') {
+    return { ...scene, choices: [{ to: '239', label: 'Continuar con Paido' }] };
+  }
+  if (run.scene === '125' && destinations === '90,205,309') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '90', label: 'Disparar otra flecha' }] : []),
+      { to: '205', label: 'Enfrentarte al Ghagrim con un arma de mano' },
+      { to: '309', label: 'Retirarte con la ayuda de Paido' }
+    ] };
+  }
+  if (run.scene === '164' && bowReady(run)) {
+    return { ...scene, text: scene.text.map(line => line.replace(/\s*Ya no tienes m[aá]s Flechas para disparar contra ellos\./iu, '')) };
+  }
+  if (run.scene === '189' && destinations === '287,13') {
+    return { ...scene, choices: has(run, sunSword) ? [{ to: '287', label: 'Desviar el fuego con la Espada del Sol' }] :
+      [{ to: '13', label: 'Enfrentarte a los Vordaks' }] };
+  }
+  if (run.scene === '243' || run.scene === '267') {
+    return { ...scene, text: scene.text.flatMap(line => {
+      const help = /^Paido grita pidi[eé]ndote ayuda\.\s*/iu;
+      const warCry = /gritando:\s*[«“]¡Por Sommerlund![»”],\s*y\s+lanz[aá]ndote al ataque\.\s*/iu;
+      if (help.test(line)) return ['-¡Ayúdame!', line.replace(help, '')].filter(Boolean);
+      if (!warCry.test(line)) return [line];
+      const [rising, attack] = line.split(warCry);
+      return [rising.trim().replace(/,$/u, '.'), '-¡Por Sommerlund!', 'Te lanzas al ataque. ' + attack];
+    }) };
+  }
+  if (run.scene === '260' && destinations === '34,250,5') {
+    const routes = [
+      ...(!run.backpackLost && hasMeal(run.inventory) ? [{ to: '34', label: 'Distraer a la araña con una Comida' }] : []),
+      ...(knows(run, /^acometida ps[ií]quica$/iu) ? [{ to: '250', label: 'Repeler a la araña con Acometida Psíquica' }] : [])
+    ];
+    return { ...scene, choices: routes.length ? routes : [{ to: '5', label: 'Enfrentarte a la araña' }] };
   }
   if (run.scene === '305' && destinations === '164,231') {
     const canShoot = bowReady(run) && arrowsInQuiver(run.inventory) >= 2 &&
@@ -587,8 +666,20 @@ export function applyJunglaEntry(book, run) {
     const loss = Math.min(5, run.combatSkill ?? 5);
     return { ...run, junglaBurnLoss: loss, ...(run.combatSkill == null ? {} : { combatSkill: run.combatSkill - loss }) };
   }
-  if (run.scene === '207' && run.last?.from === '272' && text.some(line => /el petardo estalla/iu.test(line))) {
+  if (run.scene === '207' && ['272', '9'].includes(run.last?.from) && text.some(line => /el petardo estalla/iu.test(line))) {
     return { ...run, inventory: spendPetard(run.inventory) };
+  }
+  if (run.scene === '28' && run.last?.from === '272' ||
+      run.scene === '90' && run.last?.from === '125' ||
+      run.scene === '324' && run.last?.from === '5') {
+    return spendArrow(run);
+  }
+  if (run.scene === '34' && run.last?.from === '260' && text.some(line => /sacas algunas provisiones de tu mochila/iu.test(line))) {
+    const meal = run.inventory.findIndex(item => mealCount(item) > 0);
+    return { ...run, inventory: run.inventory.map((item, index) => index === meal ? removeMealUnits(item, 1) : item).filter(Boolean) };
+  }
+  if (run.initialEndurance != null && junglaOhridoRecovery(book, run.scene)) {
+    return { ...run, endurance: run.initialEndurance, combatLoss: 0 };
   }
   if (run.scene === '164' && run.last?.from === '305' && text.some(line => /tu rapidez y precisi[oó]n con el arco/iu.test(line))) {
     return spendArrow(spendArrow(run));

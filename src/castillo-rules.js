@@ -621,7 +621,7 @@ export function castilloCombatSkill(run, encounter) {
     return { mastery: 0, skillBonus: 0, unarmed: true,
       skillPenalty: hasDiscipline(run, 'Concentración') ? 0 : 4, penaltyLabel: 'Peso de la puerta' };
   }
-  const handWeapons = encounter.borrowPaidoSword ? ['Espada'] : run.inventory.filter(item => handWeapon(item) &&
+  const handWeapons = encounter.borrowPaidoSword ? ['Espada'] : run.inventory.filter(item => !encounter.forcedUnarmed && handWeapon(item) &&
     (!encounter.oneHanded || !twoHanded.test(item.trim())));
   const knowsMastery = run.disciplines?.some(name => /^maestr[ií]a en el manejo de armas$/iu.test(name.trim()));
   const mastered = knowsMastery && handWeapons.some(item => run.magnakaiMasteries?.some(weapon =>

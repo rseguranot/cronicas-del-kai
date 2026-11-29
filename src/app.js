@@ -1226,7 +1226,7 @@ function showSheet() {
     if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }
   } }, element('div', { class: 'stats' }, field('Resistencia', 'endurance', 'number'), field('Oro', 'gold', 'number'), field('Destreza de combate', 'combatSkill', 'number'),
-    (['ls-1', 'ls-2', 'ls-3'].includes(book.id) || (book.id === 'ls-7' && run.initialEndurance == null && sceneRestoresEndurance(book, run.scene))) ?
+    (['ls-1', 'ls-2', 'ls-3'].includes(book.id) || (run.initialEndurance == null && sceneRestoresEndurance(book, run.scene))) ?
       field('Resistencia inicial', 'initialEndurance', 'number') : null),
     element('label', { class: 'field' }, 'Disciplinas (separadas por comas)', element('input', { name: 'disciplines', value: (run.disciplines ?? []).join(', '), maxlength: 2000 })),
     element('label', { class: 'field' }, 'Inventario (separado por comas)', element('input', { name: 'inventory', value: run.inventory.join(', '), maxlength: 3000 })),
