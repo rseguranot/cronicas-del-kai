@@ -152,7 +152,8 @@ function readXhtml(entries, slot) {
         try {
           const doc = readMarkup(file);
           const node = doc.querySelector('.maintext') ?? doc.querySelector('body');
-          if (node) reference.push({ key, title: references.get(key), text: [...node.querySelectorAll('p,li')].map(textOf).filter(Boolean), images: imagesFor([node], path, entries) });
+          if (node) reference.push({ key, title: references.get(key), text: [...node.querySelectorAll('p,li')].map(textOf).filter(Boolean),
+            headings: [...node.querySelectorAll('h4,dt')].map(textOf).filter(Boolean), images: imagesFor([node], path, entries) });
         } catch { /* Auxiliary files vary between editions. */ }
       }
       continue;
@@ -215,7 +216,8 @@ function packageMedia(book, entries, root) {
   }
   book.reference = Array.isArray(book.reference) ? book.reference.flatMap(entry => {
     if (!entry || typeof entry.title !== 'string' || !Array.isArray(entry.text) || !entry.text.every(line => typeof line === 'string')) return [];
-    return [{ title: entry.title, text: entry.text, images: Array.isArray(entry.images) ? entry.images.map(attach).filter(Boolean) : [] }];
+    const headings = Array.isArray(entry.headings) ? entry.headings.filter(value => typeof value === 'string' && value.trim()) : [];
+    return [{ key: entry.key, title: entry.title, text: entry.text, headings, images: Array.isArray(entry.images) ? entry.images.map(attach).filter(Boolean) : [] }];
   }) : [];
   return media;
 }

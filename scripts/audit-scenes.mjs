@@ -13,7 +13,7 @@ const destination = resolve(process.argv[3] ?? join(root, '.private/scene-audit'
 const routeKinds = ['linked', 'linked-special', 'manual', 'ending', 'unlinked'];
 const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech',
   'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'automaticRoll', 'assistedRoll',
-  'originalArt', 'originalAudio', 'originalMedia', 'pendingOriginalMedia', ...routeKinds];
+  'originalArt', 'originalAudio', 'originalMedia', 'pendingOriginalMedia', 'filteredWithEmptySheet', 'visiblePageDirections', ...routeKinds];
 const seenAssets = new Set();
 
 function serverAddress(server) {
@@ -42,17 +42,20 @@ try {
     const filename = slot.download.split('/').at(-1);
     const bytes = await readFile(join(sourceDir, filename));
     const sha256 = createHash('sha256').update(bytes).digest('hex');
-    const sections = await page.evaluate(async ({ slot, filename, encoded }) => {
+    const { sections, setup } = await page.evaluate(async ({ slot, filename, encoded }) => {
       const { importBook } = await import('./src/import.js');
       const { sceneComposition, scenePresentation } = await import('./src/scene-effects.js');
       const { sceneProduction } = await import('./src/scene-production.js');
+      const { characterGuide } = await import('./src/character-setup.js');
+      const { readerChoices } = await import('./src/reader-choices.js');
       const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
       const { reachableSections, routeStatus, routeTargets } = await import('./src/navigation.js');
       const { tableRule } = await import('./src/table-roll.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
       const { book } = await importBook(new File([bytes], filename), slot);
+      const guide = characterGuide(book);
       const reached = reachableSections(book);
-      return Object.entries(book.scenes).map(([id, scene]) => {
+      const sections = Object.entries(book.scenes).map(([id, scene]) => {
         const profile = scenePresentation(book.id, scene);
         const production = sceneProduction(book.id, id);
         const composition = scene.image ? null : sceneComposition(book.id, id, profile);
@@ -62,6 +65,8 @@ try {
         const navigation = routeStatus(scene);
         const targets = routeTargets(scene);
         const rule = tableRule(scene);
+        const initial = readerChoices(scene.choices ?? [], { inventory: [], disciplines: [], gold: 0, endurance: 20 }, guide.names);
+        const visiblePageDirections = initial.filter(choice => /\b(?:pasa|ve|dirígete)\b.{0,35}\b(?:página|sección|número)\b.{0,8}\d{2,3}/iu.test(choice.label)).length;
         if (!scene.image && !profile.image) throw new Error(`La sección ${id} carece de recursos visuales.`);
         if (!profile.quiet && (!profile.ambient || !profile.music)) throw new Error(`La sección ${id} carece de ambiente o música.`);
         return {
@@ -72,6 +77,7 @@ try {
             effectRequired: !profile.quiet && (Boolean(production?.effect) || profile.signals.length > 0) },
           dialogue: { turns: dialogue, reported, voice: dialogue ? 'local-device' : null },
           navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: rule ? (rule.routes ? 'automatic' : 'assisted') : null },
+          decisions: { filteredWithEmptySheet: initial.filter(choice => !choice.available).length, visiblePageDirections },
           review: [
             !production?.image && 'arte-original-por-producir',
             !profile.quiet && !production?.ambient && 'ambiente-original-por-producir',
@@ -85,8 +91,10 @@ try {
           ].filter(Boolean)
         };
       });
+      return { sections, setup: { intro: guide.intro.length, disciplines: guide.names.length, selection: guide.count } };
     }, { slot, filename, encoded: bytes.toString('base64') });
     if (sections.length !== (slot.number === 5 ? 400 : 350)) throw new Error(`Número inesperado de secciones en ${slot.title}.`);
+    if (!setup.intro || !setup.disciplines || !setup.selection) throw new Error(`Preparación incompleta en ${slot.title}.`);
     const stats = Object.fromEntries(counts.map(name => [name, 0]));
     for (const entry of sections) {
       stats.sections++;
@@ -103,6 +111,8 @@ try {
       stats[entry.navigation.kind]++;
       stats.withoutLinks += Number(!entry.navigation.targets.length);
       stats.outsideLinkGraph += Number(!entry.navigation.reachableByLinks);
+      stats.filteredWithEmptySheet += entry.decisions.filteredWithEmptySheet;
+      stats.visiblePageDirections += entry.decisions.visiblePageDirections;
       stats.automaticRoll += Number(entry.navigation.roll === 'automatic');
       stats.assistedRoll += Number(entry.navigation.roll === 'assisted');
       const produced = entry.production;
@@ -120,13 +130,13 @@ try {
         seenAssets.add(asset);
       }
     }
-    const report = { volume: slot.number, title: slot.title, source: { filename, sha256, download: slot.download }, totals: stats };
+    const report = { volume: slot.number, title: slot.title, source: { filename, sha256, download: slot.download }, totals: stats, setup };
     await writeFile(join(destination, `vol-${String(slot.number).padStart(2, '0')}.json`), JSON.stringify({ ...report, sections }, null, 2) + '\n');
     volumes.push(report);
     console.log(`${slot.number} ${slot.title}: ${stats.sections} secciones; ${stats.effects} con efecto; ${stats.dialogue} con diálogo; ${stats.quiet} en silencio.`);
   }
   const totals = Object.fromEntries(counts.map(field => [field, volumes.reduce((sum, volume) => sum + volume.totals[field], 0)]));
-  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 4, method: 'inventario de producción original, indicios en copias locales y recorrido de enlaces explícitos', totals, volumes }, null, 2) + '\n');
+  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 5, method: 'inventario de producción original, preparación, decisiones y enlaces explícitos', totals, volumes }, null, 2) + '\n');
   console.log(JSON.stringify(totals));
 } finally {
   await browser?.close();

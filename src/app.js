@@ -14,6 +14,8 @@ import { addAttachment } from './personal-media.js';
 import { jumpToSection, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
+import { characterGuide } from './character-setup.js';
+import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
 
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#dialog');
@@ -127,6 +129,18 @@ async function acquire(slot, persist = false) {
   if (!data) {
     data = await fetchBook(slot, accessKey);
     onlineBook = data;
+  } else if (!characterGuide(data.book).names.length && accessKey && navigator.onLine) {
+    try {
+      const fresh = await fetchBook(slot, accessKey);
+      if (await editionFingerprint(fresh.book) === await editionFingerprint(data.book)) {
+        const updated = { ...data, book: { ...data.book, reference: fresh.book.reference } };
+        if (installed.has(slot.id)) {
+          await save('books', slot.id, updated);
+          installed.set(slot.id, updated);
+        } else onlineBook = updated;
+        data = updated;
+      }
+    } catch { /* Offline copies keep their existing rules and progress. */ }
   }
   if (persist && !installed.has(slot.id)) {
     await save('books', slot.id, data);
@@ -181,7 +195,7 @@ function showBook(slot) {
   const stored = installed.has(slot.id);
   showDialog(slot.title, cover(slot.backdrop, { class: 'source-art' }),
     element('p', {}, stored ? 'Disponible sin conexión' : 'Lectura en español'),
-    saved ? element('p', {}, `Tu partida está en la sección ${saved.scene}.`) : null,
+    saved ? element('p', {}, 'Partida guardada en este dispositivo.') : null,
     element('div', { class: 'actions' }, readAction(slot),
       stored ? null : button('Guardar sin conexión', () => downloadOptions(slot)), rulesAction(slot)),
     element('div', { class: 'actions' },
@@ -221,7 +235,7 @@ function renderLibrary(section = 'start') {
   const first = catalog.find(item => item.id === lastBook) ?? catalog[0];
   const current = progress.get(first.id);
   const stored = installed.has(first.id);
-  const currentLabel = [current && (findBook(first.id) || accessKey) ? `Sección ${current.scene}` : null,
+  const currentLabel = [current && (findBook(first.id) || accessKey) ? 'Partida guardada' : null,
     stored ? 'Disponible sin conexión' : 'Lectura en línea · Español'].filter(Boolean).join(' · ');
   main.replaceChildren(element('div', { class: 'library-layout' },
     element('section', { class: 'hero', 'aria-labelledby': 'home-title' }, cover(first.backdrop, { class: 'hero-art', fetchpriority: 'high' }),
@@ -294,8 +308,11 @@ function commit(next) {
 
 async function choose(index) {
   if (changing || !active) return;
-  const check = active.book.scenes[run.scene].choices?.[index]?.check;
-  const next = advance(active.book, run, index);
+  const { book } = active;
+  const choices = book.scenes[run.scene].choices ?? [];
+  if (!readerChoices(choices, run, characterGuide(book).names)[index]?.available) return;
+  const check = choices[index]?.check;
+  const next = advance(book, run, index);
   await applyTurn(next, { dice: check && next !== run ? { value: next.last.roll, sides: check.sides } : null });
 }
 
@@ -344,7 +361,7 @@ async function applyTurn(next, { focusDialogue = false, dice = null } = {}) {
 
 function updateAudio() {
   if (!active) return;
-  if (!audioEnabled) { stopAudio(); return; }
+  if (!audioEnabled || (run.phase && run.phase !== 'story')) { stopAudio(); return; }
   const revision = viewRevision;
   const currentTurn = run.turn;
   const scene = active.book.scenes[run.scene];
@@ -406,7 +423,50 @@ function showConversation(indices, lines, scene, step) {
     }, 'primary chat-continue') : null);
 }
 
+function renderPreparation(focus) {
+  const { book } = active;
+  const guide = characterGuide(book);
+  const intro = run.phase === 'intro';
+  const title = element('h1', { tabindex: '-1' }, intro ? 'Introducción' : 'Prepara tu personaje');
+  const story = element('div', { class: 'story-text' }, guide.intro.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text)));
+  const number = (name, label, initial) => element('label', { class: 'field' }, label,
+    element('input', { type: 'number', name, min: 0, required: true, value: initial, inputmode: 'numeric' }));
+  const form = element('form', { class: 'character-setup', onsubmit: event => {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    const disciplines = guide.names.length ? values.getAll('discipline') : String(values.get('discipline')).split(',');
+    const selected = [...new Set(disciplines.map(item => item.trim()).filter(Boolean))];
+    if (guide.count && selected.length !== guide.count) return notify(`Elige ${guide.count} disciplinas para iniciar la partida.`);
+    const next = { ...run, phase: 'story', disciplines: selected,
+      combatSkill: Number(values.get('combatSkill')), endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
+      inventory: [...new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))] };
+    if (validRun(book, next) && !changing) applyTurn(next);
+  } },
+  element('fieldset', {}, element('legend', {}, 'Disciplinas'),
+    guide.count ? element('p', {}, `Elige ${guide.count} disciplinas.`) : null,
+    guide.names.length ? element('div', { class: 'discipline-options' }, guide.names.map(name =>
+      element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'discipline', value: name }), name))) :
+      element('label', { class: 'field' }, 'Disciplinas separadas por comas', element('input', { name: 'discipline', maxlength: 2000 }))),
+  element('fieldset', {}, element('legend', {}, 'Ficha inicial'),
+    element('p', {}, 'Consulta las reglas y el equipo de tu edición para anotar los valores iniciales.'),
+    element('div', { class: 'stats' }, number('combatSkill', 'Destreza de combate', run.combatSkill ?? ''),
+      number('endurance', 'Resistencia', ''), number('gold', 'Oro', run.gold)),
+    element('label', { class: 'field' }, 'Equipo separado por comas', element('input', { name: 'inventory', maxlength: 3000 }))),
+  guide.reference.length ? element('div', { class: 'setup-reference' }, guide.reference.map(section =>
+    element('details', { class: 'reference-section' }, element('summary', {}, section.title),
+      section.text.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text))))) : null,
+  element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Comenzar aventura')));
+  main.replaceChildren(element('div', { class: 'reader-layout' },
+    element('div', { class: 'reader-top' }, button('← Biblioteca', () => renderLibrary('library'), 'quiet'),
+      button('Guía', () => showReference(), 'quiet')),
+    element('article', { class: 'reading' }, element('p', { class: 'eyebrow' }, book.title), title,
+      intro ? story : form,
+      intro ? button('Preparar personaje', () => { if (!changing) applyTurn({ ...run, phase: 'setup' }); }, 'primary begin-setup') : null)));
+  if (focus) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
+}
+
 function renderReader(focus = false) {
+  if (run.phase && run.phase !== 'story') return renderPreparation(focus);
   const { book } = active;
   const scene = book.scenes[run.scene];
   const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
@@ -414,7 +474,8 @@ function renderReader(focus = false) {
   const artwork = resolveMedia(scene.image);
   const ownArt = production && !scene.image?.startsWith('personal/') ? production : null;
   const art = ownArt?.image ?? artwork ?? profile.image;
-  const title = element('h1', { tabindex: '-1' }, scene.title || `Sección ${run.scene}`);
+  const sceneTitle = scene.title && !/^secci[oó]n\s+\d+$/iu.test(scene.title) ? scene.title : book.title;
+  const title = element('h1', { tabindex: '-1' }, sceneTitle);
   const composition = ownArt || artwork ? null : sceneComposition(book.id, run.scene, profile);
   const artClass = !ownArt && artwork && !book.original ? 'scene-art edition-art' : composition ? 'scene-art composed-art' : 'scene-art';
   const sceneArt = art ? element('div', { class: artClass }, cover(art, { fetchpriority: 'high', alt: ownArt?.description ?? '' })) : null;
@@ -429,29 +490,34 @@ function renderReader(focus = false) {
   const last = result == null ? null : element('p', { class: `result${qualifier ? run.last.success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
   const rule = book.mode === 'manual' ? tableRule(scene) : null;
   const roll = rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
-  const choiceList = (scene.choices ?? []).map((choice, index) => button([
-    element('span', {}, choice.label), element('span', { 'aria-hidden': 'true' }, '↗')
-  ], () => choose(index), 'choice', { disabled: !(choice.requires ?? []).every(item => run.inventory.includes(item)) }));
+  const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => choice.available).map(({ index, label }) => button([
+    element('span', {}, label), element('span', { 'aria-hidden': 'true' }, '›')
+  ], () => choose(index), 'choice'));
   const { parts, lines } = readingContent(scene, book.mode === 'manual');
   const step = run.dialogueStep ?? 0;
-  const prose = parts.flatMap(part => part.text == null ? [] : [part.text]);
+  const prose = parts.flatMap(part => part.text == null ? [] : [readingParagraph(part.text)]).filter(Boolean);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
-  const jump = ['manual', 'linked-special', 'unlinked'].includes(route) ? button('Ir a una sección', showSectionJump, 'secondary') : null;
-  const next = rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, jump) : choiceList.length || roll ?
-    element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList, jump) :
-    element('div', { class: 'actions end reader-next' }, jump, button('Volver a la biblioteca', () => renderLibrary('library'), jump ? 'quiet' : 'primary'), button('Reiniciar partida', confirmRestart, 'quiet'));
+  const puzzle = ['manual', 'linked-special'].includes(route) ? button('Resolver acertijo', showPuzzle, 'secondary') : null;
+  const next = rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
+    element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList, puzzle) :
+    (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
+      element('div', { class: 'actions end reader-next' }, button('Volver a la biblioteca', () => renderLibrary('library'), 'primary'), button('Reiniciar partida', confirmRestart, 'quiet')));
   const downloadable = catalog.find(item => item.id === book.id && !installed.has(book.id));
   main.replaceChildren(element('div', { class: 'reader-layout' },
     element('div', { class: 'reader-top' }, button('← Biblioteca', () => renderLibrary('library'), 'quiet'),
       element('div', { class: 'actions' }, button(audioEnabled ? 'Silenciar' : 'Activar sonido', toggleSound, 'quiet'),
         book.mode === 'manual' || book.reference?.length ? button('Guía', () => showReference(), 'quiet') : null, button('Ficha', showSheet, 'secondary'))),
-    element('article', { class: 'reading' }, element('p', { class: 'eyebrow' }, book.title), title, last,
+    element('article', { class: 'reading', 'data-scene': run.scene }, sceneTitle !== book.title ? element('p', { class: 'eyebrow' }, book.title) : null, title, last,
       downloadable ? button('Guardar sin conexión', () => downloadOptions(downloadable), 'secondary reader-download') : null,
-      run.last?.automatic ? element('p', { class: 'route-result' }, run.last.label) : null,
+      run.last?.automatic ? element('p', { class: 'route-result' }, actionLabel(run.last.label)) : null,
       sceneArt,
       book.mode === 'manual' && prose.length ? element('div', { class: 'actions narration-tools' },
         button('Escuchar escena', () => readAloud(prose), 'quiet'), button('Detener lectura', stopNarration, 'quiet')) : null,
-      element('div', { class: 'story-text' }, parts.map(part => part.chat ? showConversation(part.chat, lines, scene, step) : element('p', {}, part.text))),
+      element('div', { class: 'story-text' }, parts.map(part => {
+        if (part.chat) return showConversation(part.chat, lines, scene, step);
+        const text = readingParagraph(part.text);
+        return text ? element('p', {}, text) : null;
+      })),
       [ownArt && artwork, ...(scene.gallery ?? []).map(path => resolveMedia(path))].map(path => path ? cover(path, { class: 'reference-art', loading: 'lazy' }) : null),
       step >= lines.length ? next : null)));
   if (focus) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
@@ -460,26 +526,26 @@ function renderReader(focus = false) {
 function showReference(data = active) {
   const inReader = data === active;
   const references = data.book.reference ?? [];
-  showDialog('Reglas y guía', inReader && data.book.mode === 'manual' ? button('Ir a una sección', showSectionJump) : null,
+  showDialog('Reglas y guía',
     ...references.map(section => element('details', { class: 'reference-section', open: !inReader && section.key === 'gamerulz' },
-    element('summary', {}, section.title), ...section.text.map(line => element('p', {}, line)),
+    element('summary', {}, section.title), ...section.text.map(readingParagraph).filter(Boolean).map(line => element('p', {}, line)),
     ...section.images.map(path => cover(resolveMedia(path, data), { class: 'reference-art', alt: section.title, loading: 'lazy' })) )),
     references.length ? null : element('p', {}, 'Consulta las instrucciones en el texto de cada sección.'));
 }
 
-function showSectionJump() {
+function showPuzzle() {
   const { book } = active;
   const form = element('form', { onsubmit: event => {
     event.preventDefault();
     if (changing || !active || active.book !== book) return;
-    const target = String(new FormData(event.currentTarget).get('section')).trim();
+    const target = String(new FormData(event.currentTarget).get('answer')).trim();
     const next = jumpToSection(book, run, target);
-    if (next === run) return notify(target === run.scene ? 'Ya estás en esa sección.' : 'Ese número de sección no existe en este libro.');
+    if (next === run) return notify('Revisa el resultado del acertijo.');
     dialog.close();
     applyTurn(next);
-  } }, element('label', { class: 'field' }, 'Número de sección', element('input', { name: 'section', type: 'text', inputmode: 'numeric', pattern: '[0-9]+', required: true })),
-  element('button', { class: 'primary' }, 'Abrir sección'));
-  showDialog('Ir a una sección', element('p', {}, 'Escribe el número que obtuviste siguiendo las instrucciones del libro.'), form);
+  } }, element('label', { class: 'field' }, 'Tu resultado', element('input', { name: 'answer', type: 'text', inputmode: 'numeric', pattern: '[0-9]+', required: true })),
+  element('button', { class: 'primary' }, 'Comprobar resultado'));
+  showDialog('Resolver acertijo', form);
 }
 
 function toggleSound() {

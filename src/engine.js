@@ -36,7 +36,7 @@ export function validateBook(book) {
 }
 
 export function newRun(book) {
-  return { scene: book.start, turn: 0, inventory: [], endurance: 20, gold: 0, notes: '', last: null, heard: [], dialogueStep: 0 };
+  return { scene: book.start, phase: book.mode === 'manual' ? 'intro' : 'story', turn: 0, inventory: [], endurance: 20, gold: 0, notes: '', last: null, heard: [], dialogueStep: 0 };
 }
 
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
@@ -49,6 +49,7 @@ export function applyCombatRound(run, enemy, received, dealt) {
 
 export function validRun(book, run) {
   return Boolean(run && typeof run.scene === 'string' && Object.hasOwn(book.scenes, run.scene) &&
+    (run.phase == null || (['intro', 'setup', 'story'].includes(run.phase) && (run.phase === 'story' || (run.scene === book.start && run.turn === 0)))) &&
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     typeof run.notes === 'string' && Array.isArray(run.inventory) && run.inventory.every(item => typeof item === 'string') &&
     (run.combatSkill == null || (Number.isSafeInteger(run.combatSkill) && run.combatSkill >= 0)) &&

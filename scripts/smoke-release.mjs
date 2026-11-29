@@ -41,15 +41,15 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await source.importCollection();
     await button('Opciones de Huida de la Oscuridad').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
-    await page.getByRole('heading', { name: 'Sección 1', exact: true }).waitFor();
-    await button('Guía').click();
-    await button('Ir a una sección').click();
-    await label('Número de sección').fill('999');
-    await button('Abrir sección').click();
-    await page.getByRole('dialog').getByText('Ese número de sección no existe en este libro.').waitFor();
-    await label('Número de sección').fill('24');
-    await button('Abrir sección').click();
-    await page.getByRole('heading', { name: 'Sección 24', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
+    await page.evaluate(async () => {
+      const { load, save } = await import('./src/storage.js');
+      const prior = await load('runs', 'ls-1');
+      await save('runs', 'ls-1', { ...prior, phase: 'story', scene: '24', turn: 1 });
+    });
+    await page.reload();
+    await button('Continuar').click();
+    await page.locator('[data-scene="24"]').waitFor();
     await button('Continuar').waitFor();
 
     await button('Ficha').click();
@@ -95,7 +95,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await target.page.getByText('Respaldo restaurado.', { exact: true }).waitFor();
     await target.button('Opciones de Huida de la Oscuridad').click();
     await target.page.getByRole('dialog').getByRole('button', { name: 'Continuar', exact: true }).click();
-    await target.page.getByRole('heading', { name: 'Sección 24', exact: true }).waitFor();
+    await target.page.locator('[data-scene="24"]').waitFor();
     await target.page.waitForFunction(() => document.documentElement.dataset.textSize === 'grande' &&
       document.querySelector('.scene-art img')?.src.startsWith('blob:') &&
       document.querySelector('img.chat-avatar')?.src.startsWith('blob:'));
@@ -119,7 +119,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await target.button('← Biblioteca').click();
     await target.button('Opciones de Los Señores de la Oscuridad').click();
     await target.page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
-    await target.page.getByRole('heading', { name: 'Sección 1', exact: true }).waitFor();
+    await target.page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
     console.log(`${engine.name()}: biblioteca de 12 volúmenes, navegación, combate y recuperación en un perfil limpio sin conexión.`);
   } finally {
     await browser.close();

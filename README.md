@@ -6,8 +6,9 @@ Lector personal de los doce librojuegos de Kai. La app lee las copias privadas e
 
 1. Abre tu enlace personal en el navegador. La biblioteca queda vinculada a ese dispositivo.
 2. Toca **Iniciar lectura** desde **Inicio**. Para cambiar de volumen, usa la pestaña **Biblioteca**.
-3. Puedes tocar **Guardar sin conexión** antes de empezar o desde el lector. El libro queda guardado en la app.
-4. Activa el sonido desde el lector, si lo deseas. La **Guía** abre la introducción y las tablas que incluya tu edición. En **Ficha** puedes llevar valores y objetos, sacar un número al azar, exportar o restaurar la partida y adjuntar medios a una sección.
+3. Una partida nueva abre la introducción de su edición. Elige las disciplinas que indica la guía y prepara la ficha con el equipo y los valores iniciales.
+4. Puedes tocar **Guardar sin conexión** antes de empezar o desde el lector. El libro queda guardado en la app.
+5. Activa el sonido desde el lector, si lo deseas. La **Guía** abre la introducción y las tablas que incluya tu edición. En **Ficha** puedes llevar valores y objetos, sacar un número al azar, exportar o restaurar la partida y adjuntar medios a una sección.
 
 Para instalar toda la biblioteca de una vez, descarga `senderos-kai-libros.zip` del respaldo privado y selecciónalo en **Biblioteca → Importar libros**. También se pueden seleccionar varios ZIP individuales. La importación en lote conserva los volúmenes ya instalados, sus personalizaciones y sus partidas.
 
@@ -103,7 +104,7 @@ El acceso personal usa el stack de `scripts/personal-library.yml` y la clave loc
 
 `node scripts/smoke-reader.mjs <URL>` comprueba el inicio, las reglas, la activación, el guardado en el lector y la reanudación en modo avión. En local usa Chromium y la edición de prueba de `.private/books`. En el sitio publicado usa Chromium y WebKit con la clave local y la biblioteca privada real.
 
-Desde **Ficha → Personalizar escena**, agrega una ilustración, ambientes, música, efectos o voces. Cuando la escena contiene mensajes, elige uno para agregar su retrato y grabación. **Guía → Ir a una sección** permite escribir un número que indique la edición cuando un acertijo o una instrucción requiera un salto. **Ficha → Registrar ronda** aplica a la resistencia las pérdidas que indique la edición.
+Desde **Ficha → Personalizar escena**, agrega una ilustración, ambientes, música, efectos o voces. Cuando la escena contiene mensajes, elige uno para agregar su retrato y grabación. Cada decisión conduce a su destino dentro del lector. La ficha filtra los requisitos de letra clara que reconoce la app. Las condiciones combinadas o ambiguas se conservan para que las evalúe el lector. **Ficha → Registrar ronda** aplica a la resistencia las pérdidas que indique la edición.
 
 El inventario ahora registra las tiradas, los destinos y la cobertura del grafo de enlaces. La clasificación de finales y saltos especiales se basa en indicios del texto. La ficha privada de cada sección indica los casos que requieren revisión manual, incluido el arte local, el habla descrita y las alternativas de sonido.
 
