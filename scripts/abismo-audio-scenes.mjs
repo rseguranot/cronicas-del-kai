@@ -122,5 +122,15 @@ export const abismoAudioScenes = [
   { id: 40, air: .18, ripple: .135, ticks: .034, base: 92.4, motifGap: .78, notes: [0, 3, 6, 9], effect: 'hall-steps', times: [.41, .79, 1.32] },
   { id: 185, air: .19, ripple: .08, ticks: .049, base: 69.9, motifGap: .67, notes: [0, 2, 5, 8], effect: 'hall-steps', times: [.47, .89, 1.43] },
   { id: 81, air: .17, ripple: .048, ticks: .085, base: 74.7, motifGap: .36, notes: [0, 1, 6, 9], effect: 'hall-steps', times: [.31, .51, .79, 1.04] },
-  { id: 152, air: .20, ripple: .083, ticks: .061, base: 80.0, motifGap: .48, notes: [0, 2, 6, 7], effect: 'fanfare' }
+  { id: 152, air: .20, ripple: .083, ticks: .061, base: 80.0, motifGap: .48, notes: [0, 2, 6, 7], effect: 'fanfare' },
+  { id: 297, air: .51, ripple: .61, ticks: .038, base: 87.64, motifGap: .65, notes: [0, 1, 5, 9], effect: 'ford', times: [.44, .69, 1.21] },
+  { id: 15, air: .37, ripple: .08, ticks: .075, base: 96.12, motifGap: .54, notes: [0, 3, 6, 10], effect: 'scree', times: [.38, .76, 1.26] },
+  { id: 18, air: .41, ripple: .12, ticks: .047, base: 112.46, motifGap: .72, notes: [0, 2, 5, 10], effect: 'gallop', times: [.44, .76, 1.35] },
+  { id: 150, air: .33, ripple: .56, ticks: .040, base: 78.27, motifGap: .51, notes: [0, 1, 6, 11], effect: 'wood', times: [.41, .82, 1.21] },
+  { id: 82, air: .44, ripple: .09, ticks: .063, base: 119.23, motifGap: .63, notes: [0, 4, 6, 9], effect: 'branch', times: [.39, .74, 1.09] },
+  { id: 226, air: .53, ripple: .127, ticks: .055, base: 71.42, motifGap: .58, notes: [0, 1, 7, 8], effect: 'horse-breath' },
+  { id: 281, air: .17, ripple: .061, ticks: .046, base: 61.93, motifGap: .87, notes: [0, 2, 6, 9], effect: 'embers', times: [.32, .80, 1.42] },
+  { id: 349, air: .48, ripple: .095, ticks: .027, base: 106.51, motifGap: .77, notes: [0, 3, 7, 11], effect: 'hall-steps', times: [.29, .59, .91, 1.33] },
+  { id: 55, air: .18, ripple: .064, ticks: .072, base: 73.11, motifGap: .37, notes: [0, 2, 3, 8], effect: 'hall-steps', times: [.20, .39, .66, .96, 1.21] },
+  { id: 291, air: .13, ripple: .034, ticks: .049, base: 82.32, motifGap: .47, notes: [0, 1, 5, 7], effect: 'voices-fade' }
 ];
