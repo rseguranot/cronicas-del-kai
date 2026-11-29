@@ -6,10 +6,26 @@ import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
-import { availableFinds, collectFind } from '../src/scene-finds.js';
+import { availableFinds, collectFind, drinkHealingPotion } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatEncounter, combatStatus, resolveBookCombat, torchLit } from '../src/book-combat.js';
+
+test('la poción curativa recupera hasta tres puntos sin exceder la resistencia inicial', () => {
+  const book = { id: 'ls-2', mode: 'manual', start: '302' };
+  const run = { ...newRun(book), initialEndurance: 23, endurance: 21, combatLoss: 4,
+    inventory: ['Poción curativa', 'Sello de Hammerdal'] };
+  const next = drinkHealingPotion(book, run);
+  assert.equal(next.endurance, 23);
+  assert.equal(next.combatLoss, 2);
+  assert.deepEqual(next.inventory, ['Sello de Hammerdal']);
+  assert.equal(drinkHealingPotion(book, next), next);
+  const wounded = { ...run, endurance: 10 };
+  assert.equal(drinkHealingPotion(book, wounded).endurance, 13);
+  for (const state of [{ ...run, endurance: 0 }, { ...run, initialEndurance: undefined }]) {
+    assert.equal(drinkHealingPotion(book, state), state);
+  }
+});
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
   validateBook(demo);

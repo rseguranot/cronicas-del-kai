@@ -580,7 +580,39 @@ const fuegoBranches = {
   301: 'Tres coronas, dagas y una espada corta esperan entre las sombras',
   304: 'Una capa y un farol quedan en el camino bajo la sombra de un Helghast',
   315: 'El viajero registra el escritorio de las cartas náuticas',
-  337: 'El viajero alcanza las dunas tras nadar a tierra'
+  337: 'El viajero alcanza las dunas tras nadar a tierra',
+  157: 'El guardia de la atalaya obliga al viajero a retroceder por las escaleras',
+  158: 'El sacerdote saca una espada negra de debajo de su túnica',
+  161: 'Un plano de Ragadorn cuelga de la puerta de una tienda vacía',
+  162: 'El caballero de la Montaña Blanca lanza una estocada hacia el viajero',
+  164: 'Una escalera tallada en la roca lleva a una plataforma del Tarnalin',
+  165: 'La mercader examina el Sello de Hammerdal',
+  169: 'La diligencia espera bajo la puerta oriental de Ragadorn',
+  170: 'Un guardia examina el salvoconducto blanco',
+  171: 'El camino se abre junto a la costa hacia el este y el oeste',
+  172: 'Una sombra incierta acecha en la plataforma',
+  173: 'Capitanes y mercaderes regatean en la factoría',
+  174: 'Un caballero armado se interpone en el camino del jinete',
+  176: 'Seis jinetes cierran el camino sobre la cascada del Durenon',
+  177: 'Dos marineros echan un pulso en la mesa central',
+  179: 'El viajero se oculta entre la paja del carro',
+  180: 'El barco pesquero se aleja de la escotilla a la deriva',
+  181: 'El escaparate reúne armas, una manta y una mochila',
+  182: 'La luz del mesón destaca entre las calles oscuras',
+  183: 'El viajero tropieza entre raíces junto al campamento',
+  185: 'Dos guerreros Drakkars salen al encuentro del viajero',
+  186: 'El cochero de uniforme verde aguarda junto al tablón',
+  187: 'Las armas y el oro de los guardias quedan junto al puente',
+  189: 'El caballero acorrala al viajero en la entrada de la atalaya',
+  190: 'Una aguja oculta salta de la cerradura',
+  191: 'Dos soldados custodian el portillo rojo del puerto',
+  192: 'Un marinero pierde el equilibrio junto a la mesa de juego',
+  220: 'Un frasco y una espada negra revelan la identidad del impostor',
+  271: 'Un guerrero exige el santo y seña al pie de la escalera',
+  287: 'La caja abierta deja al descubierto un pergamino y la aguja de la trampa',
+  289: 'Una mercader vestida de blanco señala el anillo junto a una taza humeante',
+  302: 'Las provisiones de la atalaya esperan sobre una mesa',
+  319: 'Una atalaya de piedra cierra la calle'
 };
 const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 37: 'Viajera de Ragadorn',
   47: 'Guardia del puente', 49: 'Lord Axim', 50: 'Sacerdote', 53: 'Capitán Kelman', 55: 'Armero', 56: 'Mesonero', 57: 'Guardia del puente',
@@ -593,6 +625,8 @@ const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26
   144: 'Gashgiss', 148: 'Cochero de Ragadorn', 175: 'Capitán Kelman', 184: 'Capitán Kelman',
   193: 'Lord Axim', 209: 'Capitán Kelman', 216: 'Lord Axim', 222: 'Capitán Kelman', 284: 'Lord Axim',
   294: 'Capitán Kelman', 311: 'Rhygar', 314: 'Posadero',
+  170: 'Guardia del puerto', 174: 'Caballero de la Montaña Blanca', 176: 'Rhygar',
+  189: 'Caballero de la Montaña Blanca', 271: 'Guardia de la atalaya', 289: 'Mercader de Ragadorn',
   327: 'Muchacho del puerto', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
 const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 73: 2, 74: 2, 75: 2, 99: 2, 100: 3,
   101: 2, 119: 2, 120: 2, 130: 2, 144: 4, 160: 2, 163: 2, 167: 3, 168: 5, 209: 2, 222: 2, 284: 2, 314: 5, 327: 2 };
@@ -600,7 +634,7 @@ const fuegoPortraits = { 53: 12, 56: 342, 57: 47, 58: 12, 68: 47, 69: 311, 74: 1
   81: 22, 99: 22, 100: 49, 115: 15, 117: 136, 120: 49, 123: 49, 126: 62, 130: 168, 135: 15,
   148: 136, 156: 136, 163: 12, 167: 12, 175: 12, 184: 12, 193: 49, 195: 136, 209: 12, 216: 49,
   222: 12, 236: 12, 243: 12,
-  273: 160, 284: 49, 294: 12, 326: 12, 329: 12 };
+  170: 62, 174: 15, 176: 311, 189: 15, 271: 15, 273: 160, 284: 49, 294: 12, 326: 12, 329: 12 };
 const fuegoPlayerLine = { 58: 2, 101: 0, 167: 1 };
 const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 74: [null, ['Capitán Kelman', 12]], 99: [null, ['Capitán Kelman', 12]],
   100: [null, ['Tripulación', 29], ['Tripulación', 29]], 101: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
@@ -609,7 +643,8 @@ const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 74: [null, ['Capitán K
 const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36', '40', '46', '53', '60', '62', '64', '136', '145', '160',
   '68', '75', '77', '81', '83', '84', '93', '96', '99', '103', '112', '113', '114', '122', '127',
   '137', '138', '139', '142', '147', '149', '151', '155', '163', '178', '210', '216', '219', '228', '240',
-  '264', '275', '294', '304', '330', '342', '346']);
+  '264', '275', '294', '304', '330', '342', '346',
+  '161', '164', '165', '171', '172', '179', '180', '181', '182', '186', '289', '319']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',

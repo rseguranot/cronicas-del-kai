@@ -162,6 +162,23 @@ const fuegoFinds = {
     matches: /guardas en la mochila suficientes para 2 comidas/iu,
     items: [{ id: 'fuego:139:larnuma', meals: 2, automatic: true }]
   },
+  181: {
+    matches: /abarrotado escaparate de una tienda/iu,
+    items: [{ id: 'fuego:181:espada', label: 'Comprar la espada · 4 coronas', item: 'Espada', weapon: true, gold: -4 },
+      { id: 'fuego:181:daga', label: 'Comprar la daga · 2 coronas', item: 'Daga', weapon: true, gold: -2 },
+      { id: 'fuego:181:espada-corta', label: 'Comprar la espada corta · 3 coronas', item: 'Espada corta', weapon: true, gold: -3 },
+      { id: 'fuego:181:martillo', label: 'Comprar el martillo de guerra · 6 coronas', item: 'Martillo de guerra', weapon: true, gold: -6 },
+      { id: 'fuego:181:lanza', label: 'Comprar la lanza · 5 coronas', item: 'Lanza', weapon: true, gold: -5 },
+      { id: 'fuego:181:maza', label: 'Comprar la maza · 4 coronas', item: 'Maza', weapon: true, gold: -4 },
+      { id: 'fuego:181:manta', label: 'Comprar la manta de piel · 3 coronas', item: 'Manta de piel', gold: -3 },
+      { id: 'fuego:181:mochila', label: 'Comprar la mochila · 1 corona', backpack: true, gold: -1 }]
+  },
+  187: {
+    matches: /\b6 coronas de oro\b/iu,
+    items: [{ id: 'fuego:187:coronas', gold: 6, goldLimit: 50 },
+      { id: 'fuego:187:lanza', label: 'Recoger una lanza', item: 'Lanza', weapon: true },
+      { id: 'fuego:187:espada', label: 'Recoger una espada', item: 'Espada', weapon: true }]
+  },
   196: {
     matches: /toma la espada del sol, lobo solitario/iu,
     items: [{ id: 'fuego:196:sommerswerd', item: 'Sommerswerd', special: true, automatic: true }]
@@ -198,6 +215,16 @@ const fuegoFinds = {
     items: [{ id: 'fuego:301:coronas', gold: 3, goldLimit: 50 },
       { id: 'fuego:301:daga', label: 'Recoger una daga', item: 'Daga', weapon: true },
       { id: 'fuego:301:espada', label: 'Recoger la espada corta', item: 'Espada corta', weapon: true }]
+  },
+  302: {
+    matches: /toma los objetos que quieras y abandona en seguida la atalaya/iu,
+    items: [{ id: 'fuego:302:maza', label: 'Recoger la maza', item: 'Maza', weapon: true },
+      { id: 'fuego:302:espadon', label: 'Recoger el espadón', item: 'Espadón', weapon: true },
+      { id: 'fuego:302:estaca', label: 'Recoger la estaca', item: 'Estaca', weapon: true },
+      { id: 'fuego:302:pocion', label: 'Guardar la poción curativa', item: 'Poción curativa' },
+      { id: 'fuego:302:comidas', label: 'Guardar tres comidas', meals: 3 },
+      { id: 'fuego:302:mochila', label: 'Recoger la mochila', backpack: true },
+      { id: 'fuego:302:coronas', gold: 12, goldLimit: 50 }]
   },
   327: {
     matches: /con estos papeles conseguir[aá] un salvoconducto rojo/iu,
@@ -253,7 +280,7 @@ function eligibleFinds(book, run) {
     (!find.afterRoll || run.tableRoll != null) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (!find.backpack || run.backpackLost) &&
-    (!run.backpackLost || find.gold || find.weapon || find.special || find.backpack) &&
+    (!run.backpackLost || (!find.item && !find.meals && find.gold) || find.weapon || find.special || find.backpack) &&
     (!find.weapon || ((find.trade || weapons.length < 2) && !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase()))));
 }
 
@@ -286,4 +313,14 @@ export function collectFind(book, run, id) {
 export function collectSceneRewards(book, run) {
   return eligibleFinds(book, run).filter(find => find.automatic)
     .reduce((next, find) => collectFind(book, next, find.id), run);
+}
+
+export function drinkHealingPotion(book, run) {
+  if (book.id !== 'ls-2' || book.mode !== 'manual' || !run.endurance || run.endurance >= run.initialEndurance ||
+      run.initialEndurance == null) return run;
+  const potion = run.inventory.findIndex(item => /^poci[oó]n curativa$/iu.test(item.trim()));
+  if (potion < 0) return run;
+  const restored = Math.min(3, run.initialEndurance - run.endurance);
+  return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored),
+    inventory: run.inventory.filter((_, index) => index !== potion) };
 }

@@ -87,6 +87,8 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
 
 const fuegoChanceActions = {
   151: { action: 'Engañar al guardia', results: { 262: 'El guardia cae en el engaño', 110: 'El guardia te corta el paso' } },
+  169: { action: 'Viajar en la diligencia', results: { 39: 'La diligencia para en una posada', 249: 'Los viajeros conversan durante el trayecto',
+    339: 'Unos jinetes detienen la diligencia' } },
   152: { action: 'Zarpar hacia Sommerlund', results: { 216: 'La flota zarpa con el viento a favor', 49: 'La flota sufre pérdidas',
     193: 'Una tormenta sorprende a la flota' } },
   175: { action: 'Seguir el rastro del barco', results: { 53: 'Kelman decide continuar hacia Port Bax', 209: 'Kelman reúne a la tripulación para cambiar de rumbo' } },
@@ -117,6 +119,22 @@ export function sceneForRun(book, run) {
     if (run.scene === '93' && scene.choices?.[0]?.to === '137' &&
         sectionContains(book, '93', /quita de tu carta de acci[oó]n las coronas que desees dar/iu)) {
       return { ...scene, donation: true, text: ['Un grupo de mendigos te pide limosna. Otros se acercan por la calle.'] };
+    }
+    if (run.scene === '183' && scene.choices?.map(choice => choice.to).join(',') === '311,159' &&
+        /^si el el 9\b/iu.test(scene.choices[1].label)) {
+      return { ...scene, rollAction: 'Amortiguar la caída', choices: [
+        { ...scene.choices[0], rollResult: 'Caes entre los helechos' },
+        { ...scene.choices[1], label: 'Si sale un 9, continúa.', rollResult: 'La caída te deja sin fuerzas' }
+      ] };
+    }
+    if (run.scene === '289' && scene.choices?.map(choice => choice.to).join(',') === '165,186' &&
+        sectionContains(book, '289', /te ofrece 40 coronas de oro/iu)) {
+      const seal = run.inventory.find(item => /^sello de hammerdal$/iu.test(item.trim()));
+      const payout = Math.max(0, Math.min(40, 50 - run.gold));
+      if (!seal) return { ...scene, text: scene.text.slice(0, 1).map(text => text.replace(/\s*Al retirar la taza humeante.*$/iu, '')),
+        choices: [{ to: '186', label: 'Salir de la tienda' }] };
+      return { ...scene, choices: [{ to: '165', label: payout ? `Vender el Sello de Hammerdal · +${payout} coronas` : 'Entregar el Sello de Hammerdal · bolsa llena',
+        gold: payout, drop: [seal] }, { to: '186', label: 'Conservar el Sello y salir' }] };
     }
     if (run.scene === '338' && scene.choices?.map(choice => choice.to).join(',') === '269,349' &&
         sectionContains(book, '338', /la sacudida del impacto te arroja hacia atr[aá]s/iu)) {
@@ -178,6 +196,11 @@ export function sceneForRun(book, run) {
     if (run.scene === '195' && scene.choices?.map(choice => choice.to).join(',') === '249,50' &&
         sectionContains(book, '195', /una corona de oro por pasajero/iu)) {
       return { ...scene, choices: [run.gold > 0 ? { to: '249', label: 'Pagar 1 corona de peaje', gold: -1 } :
+        { to: '50', label: 'Explicar que no tienes oro' }] };
+    }
+    if (run.scene === '339' && scene.choices?.map(choice => choice.to).join(',') === '249,50' &&
+        sectionContains(book, '339', /impuesto de salida.*una corona por viajero/iu)) {
+      return { ...scene, choices: [run.gold > 0 ? { to: '249', label: 'Pagar 1 corona de impuesto', gold: -1 } :
         { to: '50', label: 'Explicar que no tienes oro' }] };
     }
     if (run.scene === '299' && scene.choices?.map(choice => choice.to).join(',') === '118,102' &&
@@ -326,6 +349,7 @@ export function sceneInjury(book, id) {
     if (id === '108' && sectionContains(book, id, /aturdido y pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '141' && sectionContains(book, id, /aturdido y pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '154' && sectionContains(book, id, /tan pobre en realidad que pierdes 2 puntos de resistencia/iu)) return 2;
+    if (id === '189' && sectionContains(book, id, /te ha rozado el brazo con la espada y pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '106' && sectionContains(book, id, /te desplomas en el suelo\. pierdes 2 puntos de resistencia/iu)) return 2;
     if (id === '145' && sectionContains(book, id, /sigues encontr[aá]ndote terriblemente mal\. pierdes 5 puntos de resistencia/iu)) return 5;
     if (id === '258' && sectionContains(book, id, /el hedor del barco te sofoca\. pierdes 1 punto de resistencia/iu)) return 1;

@@ -352,6 +352,59 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await page.locator('.choice').click();
     await scene(349).waitFor();
 
+    await resume(157, { inventory: [], combatSkill: 20 });
+    await page.getByText('Combate sin arma · −4 de destreza en combate', { exact: true }).waitFor();
+    await resume(157, { inventory: ['Daga'] });
+    await button('Tirar para el próximo asalto').waitFor();
+    assert.equal(await page.getByText(/Combate sin arma/u).count(), 0);
+
+    await resume(181, { gold: 4, inventory: [], backpackLost: true });
+    await button('Comprar la mochila · 1 corona').waitFor();
+    assert.equal(await button('Comprar la manta de piel · 3 coronas').count(), 0);
+    await button('Comprar la mochila · 1 corona').click();
+    await button('Comprar la manta de piel · 3 coronas').click();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '0');
+    assert.equal(await inventory.inputValue(), 'Manta de piel');
+    await button('Cerrar').click();
+
+    await resume(289, { gold: 19, inventory: ['Sello de Hammerdal'] });
+    await skipChat(1);
+    await choice(/Vender el Sello de Hammerdal/iu).click();
+    await scene(165).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '50');
+    assert.equal(await inventory.inputValue(), '');
+    await button('Cerrar').click();
+    await resume(289, { inventory: [] });
+    await choice(/Salir de la tienda/iu).waitFor();
+    assert.equal(await choice(/Vender el Sello/iu).count(), 0);
+
+    await resume(302, { gold: 0, endurance: 18, initialEndurance: 20, inventory: [], backpackLost: false });
+    await button('Guardar la poción curativa').click();
+    await button('Ficha').click();
+    await button('Beber la poción curativa · +2 resistencia').click();
+    await modal.waitFor({ state: 'hidden' });
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '20');
+    assert.equal(await inventory.inputValue(), '');
+    await button('Cerrar').click();
+
+    await resume(315, { disciplines: [] });
+    assert.equal(await choice(/Poder mental/iu).count(), 0);
+    await choice(/Abrir la cerradura/iu).click();
+    await scene(190).waitFor();
+    await button('Reiniciar partida').waitFor();
+    await resume(315, { disciplines: ['Poder mental sobre la materia'] });
+    await choice(/Poder mental sobre la materia/iu).click();
+    await scene(287).waitFor();
+
+    await resume(183);
+    await page.evaluate(() => { Math.random = () => .99; });
+    await button('Amortiguar la caída').click();
+    await scene(159).waitFor();
+    await page.locator('.route-result').filter({ hasText: 'La caída te deja sin fuerzas' }).waitFor();
+
     await resume(101);
     assert.equal(await page.locator('.choice').count(), 0);
     await skipChat(2);

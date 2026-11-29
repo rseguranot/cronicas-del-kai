@@ -1,4 +1,5 @@
 import { weaponMasteryReady } from './character-setup.js';
+import { isWeapon } from './scene-finds.js';
 
 const encounters = {
   17: { names: ['Kraan'], victories: ['53', '274', '316'], skillPenalty: 1, penaltyLabel: 'Desequilibrio', afterRoll: true },
@@ -42,10 +43,14 @@ const fuegoEncounters = {
   85: { names: ['Viveka'], victories: ['124'] },
   90: { names: ['Aldeano 1', 'Szall 1', 'Aldeano 2', 'Szall 2', 'Aldeano 3'], victories: ['274'], escape: '132' },
   106: { names: ['Helghast'], victories: ['320'], psychicImmune: true, psychicDamage: 2, forcedLance: true },
-  110: { names: ['Guardia de la atalaya'], victories: ['331'], escape: '65' },
+  110: { names: ['Guardia de la atalaya'], victories: ['331'], escape: '65', unarmedPenalty: 4 },
   128: { names: ['Marineros zombis'], victories: ['237'], undead: true },
   131: { names: ['Jefe de los ladrones callejeros', 'Ladrón 1', 'Ladrón 2'], victories: ['301'], escape: '121' },
   146: { names: ['Giaks'], victories: ['345'] },
+  157: { names: ['Guardia de la atalaya'], victories: ['331'], escape: '65', unarmedPenalty: 4 },
+  158: { names: ['Sacerdote'], victories: ['220'] },
+  162: { names: ['Caballero de la Montaña Blanca'], victories: ['302'], escape: '244' },
+  185: { names: ['Drakkar 1', 'Drakkar 2'], victories: ['120'], escape: '286' },
   237: { names: ['Helghast'], victories: ['309'], psychicImmune: true, undead: true },
   282: { names: ['Guardia 1', 'Guardia 2'], victories: ['187'] },
   326: { names: ['Drakkar'], victories: ['184'] },
@@ -68,7 +73,9 @@ export function combatEncounter(book, run) {
       (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination && /pierdes puntos de resistencia/iu.test(choice.label))) ||
       (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
-  return { ...encounter, enemies, sunSword: volume === fuegoEncounters };
+  const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
+  return { ...encounter, enemies, sunSword: volume === fuegoEncounters,
+    ...(unarmed ? { unarmed: true, skillPenalty: encounter.unarmedPenalty } : {}) };
 }
 
 export function torchLit(run) {

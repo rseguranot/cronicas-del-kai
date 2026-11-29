@@ -124,6 +124,12 @@ if ($Volume -eq 'ls-2') {
     @{ File = '136-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '101%'; Body = 'Si vais a Port Bax, son veinte coronas por el asiento. El carruaje sale de esta misma puerta.' }
     @{ File = '140-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '93%'; Body = 'Ya habéis cruzado. Debo volver al puente antes de que llegue la guerra a esta frontera. <break time="220ms"/> Que os vaya bien, caballero del Kai.' }
     @{ File = '156-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '116%'; Body = 'Pues tendremos que dejaros aquí, forastero. El resto del viaje os toca hacerlo a pie.' }
+    @{ File = '170-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '101%'; Body = 'Esto os acredita como mercader. <break time="190ms"/> Para entrar en la zona naval, mostradme un salvoconducto rojo.' }
+    @{ File = '174-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '105%'; Body = '¿Campesino, decís? Un campesino jamás habría podido pagar ese caballo. <break time="180ms"/> Decidme de quién lo habéis robado.' }
+    @{ File = '176-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '105%'; Body = 'Si nuestras palabras no bastan, tendréis que vérselas con nuestras espadas. ¡Apartaos del camino!' }
+    @{ File = '189-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '126%'; Body = '¡Sois un impostor!' }
+    @{ File = '271-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '117%'; Body = '¡Quieto ahí! <break time="160ms"/> Di el santo y seña.' }
+    @{ File = '289-voz-1'; Voice = 'Lupe'; Language = 'es-US'; Rate = '91%'; Body = 'Qué anillo tan hermoso lleváis. <break time="270ms"/> ¿Por cuánto os desprenderíais de él?' }
     @{ File = '167-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '98%'; Body = 'Confieso que no esperaba esa maniobra. Aun así, creo que puedo cerraros el paso con esta pieza.' }
     @{ File = '167-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '101%'; Body = 'Entonces quedamos en empate.' }
     @{ File = '167-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = '¡Habéis encontrado una salida que yo no veía! Cada vez aprendo algo distinto de un caballero del Kai.' }

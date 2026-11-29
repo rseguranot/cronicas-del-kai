@@ -16,7 +16,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon } from './scene-finds.js';
+import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon, drinkHealingPotion } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
 import { applySceneEntry, completedVolume, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
@@ -798,6 +798,7 @@ function showSheet() {
   const { book } = active;
   const encounter = combatEncounter(book, run);
   const automaticCombat = encounter && combatTables.get(active);
+  const healed = drinkHealingPotion(book, run);
   const field = (title, key, type = 'text') => element('label', { class: 'field' }, title,
     element('input', { name: key, type, min: type === 'number' ? 0 : null, value: run[key], maxlength: type === 'text' ? 120 : null }));
   const form = element('form', { onsubmit: async event => {
@@ -823,6 +824,13 @@ function showSheet() {
     run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,
       !encounter?.unarmed && weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
     form,
+    healed !== run ? button(`Beber la poción curativa · +${healed.endurance - run.endurance} resistencia`, async () => {
+      if (changing) return;
+      const next = drinkHealingPotion(book, run);
+      if (next === run) return;
+      await applyTurn(next);
+      if (run === next) dialog.close();
+    }, 'secondary') : null,
     book.mode === 'manual' && !sceneTrial(book, run.scene) && !scriptedChance(book, run) && !automaticCombat ? button('Número al azar (0 a 9)', () => {
       if (changing) return;
       dialog.close();
