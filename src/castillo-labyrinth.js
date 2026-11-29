@@ -30,11 +30,11 @@ export function castilloLabyrinthEntry(book, run) {
     const seized = item => isWeapon(item) || preciousSword.test(item.trim()) || /^(?:\d+\s+)?petardos?$/iu.test(item.trim());
     const loss = scene === '335' && sectionMatches(book, scene, /pierdes 1 punto de resistencia/iu) ? 1 : 0;
     return { ...run, inventory: run.inventory.filter(item => !seized(item)), castilloConfiscatedTurn: run.turn,
-      castilloConfiscated: [...new Set([...(run.castilloConfiscated ?? []), ...run.inventory.filter(seized)])],
+      castilloConfiscated: [...(run.castilloConfiscated ?? []), ...run.inventory.filter(seized)],
       endurance: Math.max(0, run.endurance - loss) };
   }
   if (scene === '15' && sectionMatches(book, scene, restoredGear)) {
-    const items = [...new Set([...run.inventory, ...(run.castilloConfiscated ?? [])])];
+    const items = [...run.inventory, ...(run.castilloConfiscated ?? [])];
     const restored = !run.castilloLabLaumspur && run.endurance > 0 && run.initialEndurance != null && castilloLabyrinthRecovery(book, scene);
     const gain = restored ? Math.max(0, Math.min(8, run.initialEndurance - run.endurance)) : 0;
     return { ...run, inventory: items, castilloConfiscated: [], endurance: run.endurance + gain,
@@ -58,7 +58,7 @@ export function castilloWeaponChoices(book, run) {
   const { scene } = run;
   const atRestore = scene === '15' && sectionMatches(book, scene, restoredGear);
   const atSword = Object.hasOwn(spareSword, scene) && sectionMatches(book, scene, spareSword[scene]);
-  return weapons.length > 2 && (atRestore || atSword) ? weapons : [];
+  return weapons.length > 2 && (atRestore || atSword) ? [...new Set(weapons)] : [];
 }
 
 export function leaveCastilloWeapon(book, run, item) {

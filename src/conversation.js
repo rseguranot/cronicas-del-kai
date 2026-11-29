@@ -1,4 +1,4 @@
-const speechAbbreviation = /\b(?:dice|dijo|diciéndote|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|vocea|voceó|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vociferan?|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|retumba|retumbó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
+const speechAbbreviation = /\b(?:dice|dijo|diciéndote|balbucea|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|vocea|voceó|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vociferan?|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|retumba|retumbó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
 const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras|comentas|sugieres|interrumpes)\b/iu;
 
 export function mentionsSpeech(scene) {
@@ -7,7 +7,7 @@ export function mentionsSpeech(scene) {
 
 function directSpeech(paragraph, previous) {
   const quoted = paragraph.match(/^\s*[‘«“](\s*[-–—])?\s*(.+?)[’»”](.*)$/su);
-  const spokenVerse = /(?:(?:voz de la calavera pronuncia los siguientes versos|la calavera .*te habla[^:]*|una voz [^:]*resuena[^:]*):|(?:retorno|regreso) de la (?:odiada )?calavera\.)$/iu;
+  const spokenVerse = /(?:(?:voz de la calavera pronuncia los siguientes versos|la calavera .*te habla[^:]*|aparece de nuevo la calavera y [^:]*mensaje[^:]*|una voz [^:]*resuena[^:]*):|(?:retorno|regreso) de la (?:odiada )?calavera\.)$/iu;
   if (quoted && (quoted[1] || speechAbbreviation.test(quoted[3]) || spokenVerse.test(previous ?? ''))) {
     return { text: quoted[2].trim(), tail: quoted[3].trim().replace(/^\s*[-–—]\s*/, '') };
   }
@@ -16,7 +16,7 @@ function directSpeech(paragraph, previous) {
   const hyphen = paragraph.match(/^\s*-(?=[\p{Lu}¿¡])(.+)$/u);
   if (!hyphen) return null;
   const attribution = hyphen[1].match(/^(.+?)(?:\s+-|\s*[–—])((?:[^\n–—-]|(?<=\p{L})-(?=\p{L}))+?)(?!(?<=\p{L})-(?=\p{L}))[–—-]([,.;:!?]?)(.*)$/u);
-  if (attribution && (speechAbbreviation.test(attribution[2]) || spokenByPlayer.test(attribution[2]) || /^sigue \p{Lu}/u.test(attribution[2].trim()))) {
+  if (attribution && (speechAbbreviation.test(attribution[2]) || spokenByPlayer.test(attribution[2]) || /^(?:sigue \p{Lu}|la voz denota)\b/u.test(attribution[2].trim()))) {
     const player = spokenByPlayer.test(attribution[2]);
     const punctuation = /[.!?…]$/u.test(attribution[1]) ? '' : attribution[3];
     const continuation = attribution[4].trimStart().replace(/^[-–—]\s*/u, '');

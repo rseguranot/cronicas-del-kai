@@ -1059,12 +1059,13 @@ function showSheet() {
   const form = element('form', { onsubmit: async event => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
-    const terms = key => [...new Set(String(values.get(key)).split(',').map(item => item.trim()).filter(Boolean))];
+    const listTerms = key => String(values.get(key)).split(',').map(item => item.trim()).filter(Boolean);
+    const terms = key => [...new Set(listTerms(key))];
     const skill = values.get('combatSkill');
     const initial = values.get('initialEndurance');
     const updated = { ...run, endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       initialEndurance: initial ? Number(initial) : run.initialEndurance,
-      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: terms('inventory') };
+      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: book.id === 'ls-7' ? listTerms('inventory') : terms('inventory') };
     const next = run.initialEndurance == null && updated.initialEndurance != null && sceneRestoresEndurance(book, run.scene) ? applySceneEntry(book, updated) : updated;
     if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }
@@ -1088,7 +1089,7 @@ function showSheet() {
     run.magnakaiMasteries?.length && hasMagnakaiMastery(run.disciplines ?? []) ?
       element('p', {}, `Armas que dominas: ${run.magnakaiMasteries.join(', ')}.`) : null,
     form,
-    healed !== run ? button(`Beber ${book.id === 'ls-8' ? 'el Licor de Larnuma' : 'la poción curativa'} · +${healed.endurance - run.endurance} resistencia`, async () => {
+    healed !== run ? button(`Beber ${book.id === 'ls-8' ? 'el Licor de Larnuma' : book.id === 'ls-7' ? 'la Poción de Laumspur' : 'la poción curativa'} · +${healed.endurance - run.endurance} resistencia`, async () => {
       if (changing) return;
       const next = drinkHealingPotion(book, run);
       if (next === run) return;

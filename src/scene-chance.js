@@ -158,8 +158,11 @@ export function scriptedChance(book, run) {
   }
   const corridor = castilloCorridorCheck(book, run.scene);
   if (corridor && (!corridor.arrow || bowReady(run))) {
-    const bonus = corridor.arrow ? bowMasteryBonus(run) : corridor.discipline && knows(run, corridor.discipline) ? corridor.disciplineBonus ?? 3 : 0;
-    const label = bonus ? corridor.label + (corridor.arrow ? ' con Maestría · +3' : ' con ' + corridor.disciplineLabel + ' · +' + bonus) : corridor.label;
+    const qualifies = corridor.discipline ? knows(run, corridor.discipline) :
+      (run.disciplines?.length ?? 0) >= (corridor.minimumDisciplines ?? Infinity);
+    const bonus = corridor.arrow ? bowMasteryBonus(run) : qualifies ? corridor.disciplineBonus ?? 3 : 0;
+    const label = bonus ? corridor.label + (corridor.arrow ? ' con Maestría · +3' :
+      ' con ' + corridor.disciplineLabel + ' · +' + bonus) : corridor.label;
     return { kind: 'castillo-corridor', buttons: [{ bonus, label }], check: corridor };
   }
   const shot = castilloDhaxShot(book, run.scene);

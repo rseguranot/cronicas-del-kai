@@ -10,7 +10,7 @@ const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.tx
 const archive = local ? await readFile('.private/books/07meec.zip') : null;
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const sections = [1, 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 33, 34, 35, 37, 38, 39, 40, 41, 42, 43, 45, 47, 49, 50, 51, 52, 53, 54, 56, 57, 58, 59, 60, 61, 64, 65, 67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 79, 82, 83, 85, 87, 88, 89, 90, 91, 93, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 106, 107, 108, 110, 111, 112, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 131, 132, 133, 134, 135, 136, 137, 138, 139, 141, 142, 143, 144, 145, 146, 147, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 160, 161, 162, 164, 165, 166, 167, 168, 169, 170, 171, 173, 174, 175, 177, 179, 180, 181, 182, 183, 185, 186, 187, 188, 190, 193, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 208, 209, 211, 212, 213, 214, 215, 216, 217, 219, 221, 222, 223, 224, 225, 226, 227, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 243, 244, 246, 247, 248, 249, 250, 251, 253, 254, 255, 256, 257, 258, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 274, 275, 276, 277, 279, 280, 283, 284, 285, 286, 288, 289, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 328, 329, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 342, 343, 344, 345, 348, 350];
+const sections = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
   return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
@@ -161,7 +161,7 @@ try {
   const medicineRoute = choice(/usar medicina/iu);
   await medicineRoute.waitFor();
   await button('Guardar sin conexión').click();
-  await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 120000 });
+  await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 160000 });
   await context.setOffline(true);
   const cached = await page.evaluate(async paths => Promise.all(paths.map(async path => {
     const response = await fetch(path);
@@ -807,6 +807,67 @@ try {
   await art(350);
   await checkConversation(['Ardan', 'Ardan']);
   await button('Abrir La Jungla de los Horrores').waitFor();
+
+
+  await atJunction(56, { inventory: [], disciplines: [], endurance: 20 });
+  await button('Guardar una Lanza').click();
+  await button('Guardar la otra Lanza').click();
+  await button('Guardar la otra Lanza').waitFor({ state: 'detached' });
+  assert.deepEqual((await saved()).inventory, ['Lanza', 'Lanza']);
+  await go(/examinar el sarc[oó]fago/iu, 83);
+  assert.deepEqual((await saved()).inventory, ['Lanza', 'Lanza']);
+
+  await atJunction(148, { inventory: ['Casco de Plata'], disciplines: [], initialEndurance: 24, endurance: 20 });
+  await art(148);
+  assert.equal(await button('Equipar el Casco · +2 de resistencia').count(), 0);
+  await button('Equipar la Cota de Cuero · +2 de resistencia').click();
+  await button('Equipar la Cota de Cuero · +2 de resistencia').waitFor({ state: 'detached' });
+  assert.equal((await saved()).endurance, 22);
+  assert.equal((await saved()).initialEndurance, 26);
+
+  await atJunction(63, { inventory: ['Espada', '2 Petardos'], disciplines: [], endurance: 20 });
+  await go(/enfrentarte a las cr[ií]as/iu, 178);
+  await art(178);
+  await page.getByText('Crías de Hactaraton · Resistencia 28', { exact: true }).waitFor();
+  await go(/ahuyentar a las cr[ií]as con un petardo/iu, 191);
+  assert.ok((await saved()).inventory.includes('1 Petardo'));
+  await go(/continuar/iu, 346);
+
+  await atJunction(55, { inventory: ['Espada'], disciplines: ['Adivinación', 'Arte de Cazar'], combatSkill: 39, endurance: 20 });
+  await preference(0);
+  await button('Esquivar el disparo con Arte de Cazar o Adivinación · +3').click();
+  await scene(62).waitFor();
+  await art(62);
+  await page.getByText('Guardia del Salón del Trono · Resistencia 22', { exact: true }).waitFor();
+  await preference(.99);
+  for (let number = 1; number <= 6 && !await choice(/vences en la pelea/iu).count(); number++) {
+    await round.click();
+    await page.getByText(new RegExp('^Asalto ' + number + ' ', 'u')).waitFor();
+  }
+  await go(/vences en la pelea/iu, 282);
+
+  await atJunction(242, { inventory: ['Espada', 'Silbato de plata'],
+    disciplines: ['Concentración', 'Medicina', 'Arte de Cazar', 'Adivinación'], endurance: 20 });
+  await go(/sumergirte y emplear concentraci[oó]n/iu, 327);
+  await preference(.39);
+  await button('Concentrarte en la cerradura con rango de Primado · +2').click();
+  await scene(4).waitFor();
+  await art(4);
+  await go(/continuar/iu, 172);
+  await go(/usar el silbato de plata/iu, 347);
+
+  await atJunction(105, { inventory: ['Espada'], disciplines: [], endurance: 20 });
+  await checkConversation(['Kasin', 'Kasin', 'Kasin']);
+  await go(/continuar/iu, 282);
+  await atJunction(113, { inventory: ['Espada'], disciplines: ['Medicina'], endurance: 20 });
+  await go(/restaurar la vista de kasin con medicina/iu, 192);
+  await checkConversation(['Kasin', 'Kasin']);
+  await go(/continuar/iu, 290);
+  await atJunction(159, { endurance: 20 });
+  await checkConversation(['Lord Zahda', 'Lord Zahda', 'Lord Zahda']);
+  await atJunction(349, { endurance: 20 });
+  await checkConversation(['Calavera']);
+  await button('Reiniciar partida').waitFor();
 
   assert.deepEqual(errors, []);
   console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);

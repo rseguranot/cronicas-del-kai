@@ -91,7 +91,8 @@ try {
         const reported = !dialogue && mentionsSpeech(scene);
         const illustrationCount = Number(Boolean(scene.image)) + (scene.gallery?.length ?? 0);
         const targets = routeTargets(scene);
-        const effectRequired = production ? Boolean(production.effect) : !profile.quiet && profile.signals.length > 0;
+        const quiet = production ? Boolean(production.quiet) : profile.quiet;
+        const effectRequired = production ? Boolean(production.effect) : !quiet && profile.signals.length > 0;
         const emptySheet = { scene: id, turn: 0, inventory: [], disciplines: [], gold: 0, endurance: 20 };
         const scoredEncounter = scene.text.some(text => /^.+?:{1,2}\s*destreza en el combate\s+\d+\s+resistencia\s+\d+$/iu.test(text));
         const automaticEncounter = Boolean(combatEncounter(book, emptySheet));
@@ -113,8 +114,8 @@ try {
         return {
           section: id, setting: profile.setting,
           visual: { kind: scene.image ? 'edition' : profile.effect ? 'context' : 'setting', editionIllustrations: illustrationCount, fallback: profile.image, composition },
-          sound: { quiet: production?.quiet || (profile.quiet && !production), ambient: production?.ambient ?? profile.ambient,
-            music: production?.music ?? profile.music, primary: production ? production.effect : profile.effect,
+          sound: { quiet, ambient: quiet ? null : production?.ambient ?? profile.ambient,
+            music: quiet ? null : production?.music ?? profile.music, primary: production ? production.effect : profile.effect,
             secondary: production ? null : profile.secondary, signals: profile.signals },
           production: { image: production?.image ?? null, ambience: production?.ambient ?? null, music: production?.music ?? null, effect: production?.effect ?? null,
             effectRequired, effectDecision: production ? (production.quiet ? 'silence' : effectRequired ? 'original' : 'ambient-only') : null, variants, equipmentImage },
@@ -127,14 +128,14 @@ try {
           decisions: { filteredWithEmptySheet: initial.filter(choice => !choice.available).length, visiblePageDirections },
           review: [
             !production?.image && 'arte-original-por-producir',
-            !profile.quiet && !production?.ambient && 'ambiente-original-por-producir',
-            !profile.quiet && !production?.music && 'musica-original-por-producir',
+            !quiet && !production?.ambient && 'ambiente-original-por-producir',
+            !quiet && !production?.music && 'musica-original-por-producir',
             effectRequired && !production?.effect && 'efecto-original-por-producir',
             dialogue > recordings.length && 'voces-por-producir',
             dialogue > portraits.length && 'retratos-por-producir',
             scoredEncounter && !automaticEncounter && 'reglas-de-combate-por-integrar',
             reported && 'habla-narrada',
-            !profile.quiet && profile.signals.length > 2 && 'mezcla-de-efectos',
+            !quiet && profile.signals.length > 2 && 'mezcla-de-efectos',
             missingOutcomeMedia?.length > 0 && 'recursos-de-desenlaces-por-producir',
             !reachedByReader.has(id) && 'acceso-fuera-del-grafo',
             navigation === 'unlinked' && 'salida-por-verificar'

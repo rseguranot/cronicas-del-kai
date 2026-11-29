@@ -1362,3 +1362,59 @@ test('el detector de conversación distingue el acertijo de la estatua y el inci
     'Escucha la pregunta.', '¿Cuántos hijos y cuántas hijas tengo?', 'A mí ya nada puede ayudarme, pero yo puedo ayudarte a ti.'
   ]);
 });
+
+test('Castillo conserva armas iguales y equipa la protección hallada sin sustituir el casco de plata', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '56', scenes: {
+    56: { text: ['Registras los cuerpos de las bestias muertas'], choices: [{ to: '148', label: 'Continuar' }] },
+    148: { text: ['Entre los desechos de la nidada descubres varios objetos.'], choices: [] },
+    264: { text: ['Tacha en tu Carta de Acción todas las armas.'], choices: [] },
+    15: { text: ['Encuentras las armas que te fueron confiscadas.'], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', inventory: ['Casco de Plata'], disciplines: [], initialEndurance: 23, endurance: 17 };
+  const first = collectFind(book, run, 'castillo:56:lanza');
+  const second = collectFind(book, first, 'castillo:56:lanza-2');
+  assert.deepEqual(second.inventory, ['Casco de Plata', 'Lanza', 'Lanza']);
+  assert.deepEqual(advance(book, second, 0).inventory, second.inventory);
+  const confiscated = applySceneEntry(book, { ...second, scene: '264', turn: 2 });
+  assert.deepEqual(confiscated.castilloConfiscated, ['Lanza', 'Lanza']);
+  assert.deepEqual(applySceneEntry(book, { ...confiscated, scene: '15', turn: 3 }).inventory, second.inventory);
+  const nest = advance(book, second, 0);
+  assert.ok(!availableFinds(book, nest).some(find => find.id === 'castillo:148:casco'));
+  const armor = collectFind(book, nest, 'castillo:148:cuero');
+  assert.equal(armor.endurance, 19);
+  assert.equal(armor.initialEndurance, 25);
+  const plain = { ...armor, inventory: armor.inventory.filter(item => item !== 'Casco de Plata') };
+  const protectedRun = collectFind(book, plain, 'castillo:148:casco');
+  assert.equal(protectedRun.initialEndurance, 27);
+  assert.equal(collectFind(book, protectedRun, 'castillo:148:casco'), protectedRun);
+  const withPotion = collectFind(book, protectedRun, 'castillo:148:pocion');
+  assert.equal(drinkHealingPotion(book, withPotion).endurance, 25);
+});
+
+test('Castillo gasta un Petardo con las crías y aplica Arte de Cazar y Primado a las tiradas', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '178', scenes: {
+    55: { text: ['Si posees Arte de Cazar o la Adivinación, suma 3.'], choices: [{ to: '189' }, { to: '62' }] },
+    327: { text: ['Si has alcanzado el rango de Primado. Suma 2.'], choices: [{ to: '184' }, { to: '4' }] },
+    178: { text: ['Crías de Hactaraton: DESTREZA EN EL COMBATE 15 RESISTENCIA 28'], choices: [{ to: '191' }, { to: '346' }] },
+    191: { text: ['Sacas un Petardo del bolsillo.'], choices: [] },
+    313: { text: ['La falta de oxígeno te está mareando (pierdes 3 puntos de RESISTENCIA).'], choices: [{ to: '4' }, { to: '263' }] },
+    189: { text: [], choices: [] }, 62: { text: [], choices: [] }, 184: { text: [], choices: [] },
+    4: { text: [], choices: [] }, 263: { text: [], choices: [] }, 346: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Espada', '2 Petardos'], endurance: 20, combatSkill: 20, disciplines: [] };
+  const foe = combatEncounter(book, run);
+  assert.equal(foe.receivedMultiplier, 2);
+  assert.equal(foe.freeEscape, '191');
+  assert.equal(combatEncounter(book, { ...run, disciplines: ['Medicina'], inventory: ['Espada'] }).freeEscape, null);
+  assert.equal(combatEncounter(book, { ...run, disciplines: ['Medicina'] }).receivedMultiplier, undefined);
+  assert.deepEqual(advance(book, run, 0).inventory, ['Espada', '1 Petardo']);
+  const chase = { ...run, scene: '55', disciplines: ['Adivinación', 'Arte de Cazar'] };
+  assert.equal(scriptedChance(book, chase).buttons[0].bonus, 3);
+  assert.equal(resolveScriptedRoll(book, chase, 3, () => 0).run.scene, '62');
+  const lock = { ...run, scene: '327', disciplines: ['Medicina', 'Adivinación', 'Arte de Cazar', 'Concentración'] };
+  assert.equal(scriptedChance(book, lock).buttons[0].bonus, 2);
+  assert.equal(resolveScriptedRoll(book, lock, 2, () => .39).run.scene, '4');
+  const shortness = applySceneEntry(book, { ...run, scene: '313', endurance: 12 });
+  assert.equal(advance(book, shortness, 0).scene, '263');
+  assert.equal(advance(book, { ...shortness, endurance: 10 }, 0).scene, '4');
+});

@@ -1,6 +1,6 @@
 import { calderoInvitation } from './caldero-rules.js';
 import { castilloWeaponChoices } from './castillo-labyrinth.js';
-import { soakedPackOptions } from './castillo-rules.js';
+import { isCastillo, soakedPackOptions } from './castillo-rules.js';
 import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, sceneForRun } from './scene-rules.js';
 import { characterGuide, magnakaiWeapons } from './character-setup.js';
@@ -126,7 +126,16 @@ export function advance(book, run, index, random = Math.random) {
   const success = check ? roll >= check.threshold : null;
   const outcome = check ? (success ? check.success : check.failure) : choice;
   const rewarded = collectSceneRewards(book, run);
-  const inventory = [...new Set([...rewarded.inventory, ...(outcome.take ?? [])])].filter(item => !(outcome.drop ?? []).includes(item));
+  const existing = rewarded.inventory;
+  const additions = [...new Set(outcome.take ?? [])];
+  const castillo = isCastillo(book);
+  const drops = outcome.drop ?? [];
+  const inventory = castillo ? [...existing, ...additions.filter(item => !existing.includes(item))] :
+    [...new Set([...existing, ...additions])].filter(item => !drops.includes(item));
+  if (castillo) for (const item of drops) {
+    const index = inventory.indexOf(item);
+    if (index >= 0) inventory.splice(index, 1);
+  }
   return applySceneEntry(book, {
     ...rewarded, scene: outcome.to, turn: run.turn + 1, inventory,
     endurance: Math.max(0, magnakaiEnduranceAfterPassage(book, run) + (outcome.endurance ?? 0)),

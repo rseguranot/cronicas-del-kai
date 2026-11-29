@@ -417,7 +417,9 @@ export function brokenWeaponOptions(book, run) {
   if (book.mode !== 'manual' || run.weaponLossTurn === run.turn) return [];
   const lost = book.id === 'ls-7' && run.scene === '131' ? /tacha el arma que elijas/iu :
     book.id === 'ls-1' && run.scene === '277' ? /el arma se ha partido en dos y es.+inservible/iu : null;
-  return lost && book.scenes[run.scene]?.text.some(text => lost.test(text)) ? run.inventory.filter(isWeapon) : [];
+  return lost && book.scenes[run.scene]?.text.some(text => lost.test(text)) ?
+    [...new Set(run.inventory.filter(item => isWeapon(item) &&
+      (book.id !== 'ls-7' || !/^espada (?:del sol|de sommer)$/iu.test(item.trim()))))] : [];
 }
 
 export function discardBrokenWeapon(book, run, item) {
@@ -446,6 +448,45 @@ const castilloArmory = {
 };
 
 const castilloFinds = {
+  73: {
+    matches: /el cilindro de cobre est[aá] limpio y nuevo/iu,
+    items: [{ id: 'castillo:73:diamante', label: 'Guardar el Diamante', item: 'Diamante', special: true, unique: true }]
+  },
+  80: {
+    matches: /registras r[aá]pidamente los cad[aá]veres antes de bajar la escalera/iu,
+    items: [
+      { id: 'castillo:80:lanza', label: 'Guardar la Lanza', item: 'Lanza', weapon: true },
+      { id: 'castillo:80:espadin', label: 'Guardar un Espadín', item: 'Espadín', weapon: true, duplicate: true },
+      { id: 'castillo:80:espadin-2', label: 'Guardar el otro Espadín', item: 'Espadín', weapon: true, duplicate: true, afterFind: 'castillo:80:espadin' },
+      { id: 'castillo:80:hacha', label: 'Guardar el Hacha', item: 'Hacha', weapon: true },
+      { id: 'castillo:80:daga', label: 'Guardar una Daga', item: 'Daga', weapon: true, duplicate: true },
+      { id: 'castillo:80:daga-2', label: 'Guardar la otra Daga', item: 'Daga', weapon: true, duplicate: true, afterFind: 'castillo:80:daga' },
+      { id: 'castillo:80:maza', label: 'Guardar la Maza', item: 'Maza', weapon: true },
+      { id: 'castillo:80:coronas', gold: 6, goldLimit: 50 }
+    ]
+  },
+  148: {
+    matches: /entre los desechos de la nidada descubres varios objetos/iu,
+    items: [
+      { id: 'castillo:148:maza', label: 'Guardar la Maza', item: 'Maza', weapon: true },
+      { id: 'castillo:148:cuero', label: 'Equipar la Cota de Cuero · +2 de resistencia', item: 'Cota de Cuero',
+        special: true, unique: true, endurance: 2 },
+      { id: 'castillo:148:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true },
+      { id: 'castillo:148:casco', label: 'Equipar el Casco · +2 de resistencia', item: 'Casco',
+        special: true, unique: true, endurance: 2, incompatible: /^(?:casco|yelmo)(?: de plata)?$/iu },
+      { id: 'castillo:148:manta', label: 'Guardar la Manta', item: 'Manta', slots: 1, unique: true },
+      { id: 'castillo:148:vino', label: 'Guardar la Botella de Vino', item: 'Botella de Vino', slots: 1, unique: true },
+      { id: 'castillo:148:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true },
+      { id: 'castillo:148:pocion', label: 'Guardar la Poción de Laumspur', item: 'Poción de Laumspur', slots: 1, unique: true }
+    ]
+  },
+  220: {
+    matches: /le saca del cinto un espad[ií]n y una daga/iu,
+    items: [
+      { id: 'castillo:220:hacha', label: 'Guardar el Hacha', item: 'Hacha', weapon: true },
+      { id: 'castillo:220:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true }
+    ]
+  },
   186: {
     matches: /silbato de plata.*atado al cuello/iu,
     items: [
@@ -459,15 +500,17 @@ const castilloFinds = {
       { id: 'castillo:238:hacha', label: 'Guardar el Hacha', item: 'Hacha', weapon: true },
       { id: 'castillo:238:espadin', label: 'Guardar el Espadín', item: 'Espadín', weapon: true },
       { id: 'castillo:238:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true },
-      { id: 'castillo:238:coronas', label: 'Recoger 2 coronas', gold: 2 }
+      { id: 'castillo:238:coronas', gold: 2, goldLimit: 50 }
     ]
   },
   56: {
     matches: /registras los cuerpos de las bestias muertas/iu,
     items: [
-      { id: 'castillo:56:hacha', label: 'Guardar un Hacha', item: 'Hacha', weapon: true },
+      { id: 'castillo:56:hacha', label: 'Guardar un Hacha', item: 'Hacha', weapon: true, duplicate: true },
+      { id: 'castillo:56:hacha-2', label: 'Guardar la otra Hacha', item: 'Hacha', weapon: true, duplicate: true, afterFind: 'castillo:56:hacha' },
       { id: 'castillo:56:arco', label: 'Guardar el Arco', item: 'Arco', weapon: true },
-      { id: 'castillo:56:lanza', label: 'Guardar una Lanza', item: 'Lanza', weapon: true },
+      { id: 'castillo:56:lanza', label: 'Guardar una Lanza', item: 'Lanza', weapon: true, duplicate: true },
+      { id: 'castillo:56:lanza-2', label: 'Guardar la otra Lanza', item: 'Lanza', weapon: true, duplicate: true, afterFind: 'castillo:56:lanza' },
       { id: 'castillo:56:carcaj', label: 'Guardar las cuatro flechas del carcaj', quiverArrows: 4, special: true },
       ...Array.from({ length: 4 }, (_, index) => {
         const quantity = index + 1;
@@ -558,13 +601,16 @@ function eligibleFinds(book, run) {
   if (book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   if (scene.maxItems && scene.items.filter(item => run.collectedFinds?.includes(item.id)).length >= scene.maxItems) return [];
-  const weapons = run.inventory.filter(isWeapon);
+  const weapons = run.inventory.filter(item => isWeapon(item) &&
+    (volume !== castilloFinds || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())));
   const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) :
     volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ? backpackSlots(run.inventory) : 0;
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
   return [...scene.items, ...trades, ...shopFinds(scene.shop, run)].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+    (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!find.endurance || run.endurance > 0) &&
+    (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
     (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
     (find.goldLimit == null || run.gold < find.goldLimit) &&
     (!find.afterRoll || run.tableRoll != null) &&
@@ -573,7 +619,7 @@ function eligibleFinds(book, run) {
     (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&
     (!find.backpack || run.backpackLost) &&
     (!run.backpackLost || (!find.item && !find.meals && !find.boza && find.gold) || find.weapon || find.special || find.backpack) &&
-    (!find.weapon || ((find.trade || weapons.length < 2) && !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase()))));
+    (!find.weapon || ((find.trade || weapons.length < 2) && (find.duplicate || !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase())))));
 }
 
 export function availableFinds(book, run) {
@@ -598,8 +644,11 @@ export function collectFind(book, run, id) {
   const carried = exchanged < 0 ? run.inventory : run.inventory.filter((_, index) => index !== exchanged);
   const inventory = find.quiverArrows ? addQuiverArrows(carried, find.quiverArrows) :
     find.meals ? addMeals(carried, find.meals) : find.boza ? addBoza(carried) :
-    find.item && !hasItem ? [...carried, find.item] : carried;
-  return { ...run, gold, inventory, ...(find.backpack ? { backpackLost: false } : {}),
+    find.item && (!hasItem || find.duplicate) ? [...carried, find.item] : carried;
+  return { ...run, gold, inventory,
+    ...(find.endurance ? { endurance: run.endurance + find.endurance,
+      ...(run.initialEndurance != null ? { initialEndurance: run.initialEndurance + find.endurance } : {}) } : {}),
+    ...(find.backpack ? { backpackLost: false } : {}),
     ...(find.repeatable ? {} : { collectedFinds: [...(run.collectedFinds ?? []), id, ...(find.exclusive ? [find.exclusive] : [])] }) };
 }
 
@@ -611,16 +660,18 @@ export function collectSceneRewards(book, run) {
 export const kalteRedPotion = /^poci[oó]n (?:(?:roja|concentrada) )?de laumspur$/iu;
 
 export function drinkHealingPotion(book, run) {
-  if (!['ls-2', 'ls-3', 'ls-8'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
+  if (!['ls-2', 'ls-3', 'ls-7', 'ls-8'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
       run.initialEndurance == null || run.endurance >= run.initialEndurance) return run;
   const kalte = book.id === 'ls-3';
   if (kalte && (['170', '175'].includes(run.scene) || (run.scene === '304' &&
       (run.bookCombat?.turn !== run.turn || run.bookCombat.scene !== run.scene || !run.bookCombat.round)))) return run;
   const larnuma = book.id === 'ls-8';
-  const potionName = kalte ? kalteRedPotion : larnuma ? /^licor de larnuma · ([12]) tragos?$/iu : /^poci[oó]n curativa$/iu;
+  const castillo = book.id === 'ls-7';
+  const potionName = kalte ? kalteRedPotion : larnuma ? /^licor de larnuma · ([12]) tragos?$/iu :
+    castillo ? /^poci[oó]n de laumspur$/iu : /^poci[oó]n curativa$/iu;
   const potion = run.inventory.findIndex(item => potionName.test(item.trim()));
   if (potion < 0) return run;
-  const restored = Math.min(kalte ? 5 : 3, run.initialEndurance - run.endurance);
+  const restored = Math.min(kalte ? 5 : castillo ? 4 : 3, run.initialEndurance - run.endurance);
   const remainingDose = larnuma && potionName.exec(run.inventory[potion].trim())?.[1] === '2';
   const inventory = run.inventory.flatMap((item, index) => {
     if (index !== potion) return [item];
