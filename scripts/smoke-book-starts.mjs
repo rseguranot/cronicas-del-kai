@@ -171,8 +171,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 126);
         const cachedResources = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const ids = [1, 19, 25, 37, 44, 58, 63, 72, 78, 84, 95, 102, 126, 135, 141, 160, 165, 171, 182, 195, 205,
-            222, 233, 247, 253, 259, 273, 290, 306, 332, 339];
+          const ids = [1, 7, 19, 25, 30, 37, 44, 51, 58, 63, 72, 78, 84, 89, 95, 102, 114, 120, 126, 135, 141, 160,
+            165, 171, 176, 182, 195, 196, 205, 211, 222, 233, 239, 247, 253, 259, 266, 273, 284, 290, 306, 312, 324, 332, 339];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -190,7 +190,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 126);
+        assert.equal(cachedResources.length, 180);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -209,6 +209,25 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           const rankDestination = campaign ? 72 : 135;
           await page.locator('.choice').click();
           await scene(rankDestination).locator(`img[src$="/ls-4/${rankDestination}.jpg"]`).evaluate(image => image.decode());
+          if (campaign) {
+            await page.locator('.choice').click();
+            await scene(211).waitFor();
+            await button('Tirar y continuar').click();
+            await scene(120).waitFor();
+          } else {
+            const beforeCharge = await getRun(book.id);
+            await page.locator('.choice').first().click();
+            await scene(284).waitFor();
+            assert.equal((await getRun(book.id)).endurance, beforeCharge.endurance - 3);
+            await page.reload();
+            await button(`Opciones de ${book.title}`).click();
+            await button('Continuar', page.getByRole('dialog')).click();
+            await scene(284).waitFor();
+            assert.equal((await getRun(book.id)).endurance, beforeCharge.endurance - 3);
+            await page.evaluate(() => { Math.random = () => .95; });
+            await page.locator('.choice').click();
+            await scene(89).waitFor();
+          }
         } else {
           await page.locator('.choice').first().click();
           await scene(290).locator('img[src$="/ls-4/290.jpg"]').evaluate(image => image.decode());
@@ -225,6 +244,23 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await readDialogue();
           await button('Tirar para el próximo asalto').waitFor();
         }
+        const saved = await getRun(book.id);
+        await page.evaluate(async ({ id, saved }) => {
+          const { save } = await import('./src/storage.js');
+          await save('runs', id, { ...saved, scene: '324', turn: saved.turn + 1, endurance: 20,
+            inventory: ['Comida'], dialogueStep: 0, bookCombat: null, last: null });
+        }, { id: book.id, saved });
+        await page.reload();
+        await button(`Opciones de ${book.title}`).click();
+        await button('Continuar', page.getByRole('dialog')).click();
+        await scene(324).waitFor();
+        assert.equal(await dialogue.count(), 0);
+        assert.equal(await page.locator('.choice').count(), 0);
+        await button('Comer una ración').click();
+        await dialogue.waitFor();
+        await readDialogue();
+        assert.equal(await page.locator('.choice').count(), 2);
+        assert.deepEqual((await getRun(book.id)).inventory, []);
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();
