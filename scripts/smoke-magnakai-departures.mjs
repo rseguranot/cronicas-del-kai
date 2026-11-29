@@ -7,6 +7,7 @@ import { sceneProduction } from '../src/scene-production.js';
 const site = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
 const local = ['localhost', '127.0.0.1'].includes(site.hostname);
 const safari = process.argv.includes('--webkit');
+const onlyCaldero = process.argv.includes('--caldero');
 const engine = safari ? webkit : chromium;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
 const routes = [
@@ -35,7 +36,7 @@ const browser = await engine.launch(safari ? {} : {
 });
 
 try {
-  for (const volume of routes) {
+  for (const volume of onlyCaldero ? routes.filter(route => route.id === 'ls-9') : routes) {
     const context = await browser.newContext(devices[safari ? 'iPhone 15' : 'Pixel 7']);
     try {
       if (local) {
