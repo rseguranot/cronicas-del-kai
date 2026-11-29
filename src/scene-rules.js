@@ -12,6 +12,7 @@ const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la e
 const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
 const isFuego = book => book.id === 'ls-2' && book.mode === 'manual';
 const isKalte = book => book.id === 'ls-3' && book.mode === 'manual';
+const kalteRedPotion = /^poci[oó]n (?:roja )?de laumspur$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 const portBaxPassword = /responder[aá] con la palabra [«“‘]ocaso[»”’]/iu;
 const voyageRecovery = /s[oó]lo recuperas la mitad de los puntos perdidos en combate/iu;
@@ -115,6 +116,18 @@ export function sceneForRun(book, run) {
   if (isKalte(book) && run.scene === '26' && sectionContains(book, '26', /brazalete completamente liso/iu)) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '187' ?
       { ...choice, label: 'Ponerte el Brazalete de Oro', take: ['Brazalete de Oro'] } : choice) };
+  }
+  if (isKalte(book) && ['50', '349'].includes(run.scene) && sectionContains(book, run.scene, /^\u00bfhas descubierto.*piedra centelleante/iu)) {
+    const hasCrystal = run.inventory.some(item => /^piedra centelleante$/iu.test(item.trim()));
+    return { ...scene, text: [], choices: [
+      hasCrystal ? { to: '139', label: 'Averiguar qué le ocurre a la piedra' } :
+        { to: run.scene === '50' ? '189' : '97', label: 'Proseguir por el corredor' }
+    ] };
+  }
+  if (isKalte(book) && run.scene === '139' && scene.choices?.map(choice => choice.to).join(',') === '116,239' &&
+      sectionContains(book, '139', /bajo el bolsillo donde guardaste la piedra centelleante/iu)) {
+    return { ...scene, choices: [run.inventory.some(item => kalteRedPotion.test(item.trim())) ?
+      { to: '116', label: 'Aplicar la Poción Roja de Laumspur' } : { to: '239', label: 'Seguir con la piedra maldita' }] };
   }
   if (isKalte(book) && run.scene === '29' && scene.choices?.map(choice => choice.to).join(',') === '43,121,226,266,312' &&
       sectionContains(book, '29', /tu pie izquierdo ha quedado aprisionado entre las cuerdas/iu)) {
@@ -468,8 +481,15 @@ function withoutEquipment(run) {
 export function applySceneEntry(book, run) {
   const { scene } = run;
   if (isKalte(book)) {
-    if (scene === '8' && sectionContains(book, scene, /el aceite de baknar es un aislante excelente/iu)) {
+    if (['8', '91'].includes(scene) && sectionContains(book, scene, /aceite (?:de baknar )?es un aislante (?:excelente|eficaz)/iu)) {
       return { ...run, baknarOil: true };
+    }
+    if (scene === '116' && sectionContains(book, scene, /la arrojas al suelo y luego tiras el frasco de laumspur/iu)) {
+      const potion = run.inventory.findIndex(item => kalteRedPotion.test(item.trim()));
+      return { ...run, inventory: run.inventory.filter((item, index) => index !== potion && !/^piedra centelleante$/iu.test(item.trim())) };
+    }
+    if (scene === '267' && sectionContains(book, scene, /arrojas lejos el cristal/iu)) {
+      return { ...run, inventory: run.inventory.filter(item => !/^piedra centelleante$/iu.test(item.trim())) };
     }
     if (scene === '12' && sectionContains(book, scene, /provisiones suficientes para tres comidas, mantas de piel y una cuerda/iu)) {
       const inventory = [...new Set([...run.inventory, 'Mantas de piel', 'Cuerda'])];

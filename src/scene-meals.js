@@ -33,6 +33,10 @@ export function hasMeal(inventory) {
   return inventory.some(item => foodItem(item));
 }
 
+export function mealCount(item) {
+  return foodItem(item)?.count ?? 0;
+}
+
 export function addMeals(inventory, quantity) {
   const existing = inventory.map(foodItem).filter(item => item?.label === 'Comida');
   const total = existing.reduce((count, item) => count + item.count, quantity);

@@ -51,6 +51,7 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     const activate = new URL(site);
     activate.hash = `acceso=${key}`;
     await page.goto(activate.href);
+    await button('Iniciar lectura').waitFor();
     await button('Opciones de Las Cavernas de Kalte').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
     await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
@@ -104,6 +105,39 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
       await art(target);
       assert.doesNotMatch(await scene(target).innerText(), /\b(?:página|sección)\s+\d+/iu);
     }
+
+    await resume(119, { inventory: ['3 Comidas', 'Cuerda', 'Manta de Piel', 'Espada', 'Mapa de Kalte'], collectedFinds: [] });
+    await art(119);
+    await page.getByText('Dyce', { exact: true }).waitFor();
+    await page.locator('.chat-continue').click();
+    await button('Guardar una comida').waitFor();
+    assert.equal(await button('Guardar 2 comidas').count(), 0);
+    await button('Guardar una comida').click();
+    await button('Guardar una comida').waitFor({ state: 'hidden' });
+    await button('Ficha').click();
+    assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /4 Comidas/iu);
+    await button('Cerrar').click();
+
+    await resume(44, { inventory: ['Poción Verde de Arbusto de la Horca'] });
+    await art(44);
+    await page.getByText('Loi-Kymar', { exact: true }).first().waitFor();
+    assert.doesNotMatch(await page.locator('.chat-message').first().innerText(), /SíguemeKymar/iu);
+    for (let index = 0; index < 2; index++) await page.locator('.chat-continue').click();
+    await choice(/poción verde/iu).click();
+    await scene(157).waitFor();
+
+    await resume(50, { inventory: [] });
+    await choice(/proseguir por el corredor/iu).click();
+    await scene(189).waitFor();
+    await resume(50, { inventory: ['Poción Roja de Laumspur', 'Piedra Centelleante'] });
+    await choice(/averiguar qué le ocurre a la piedra/iu).click();
+    await scene(139).waitFor();
+    await choice(/aplicar la poción roja/iu).click();
+    await scene(116).waitFor();
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), '');
+    await button('Cerrar').click();
+
     assert.deepEqual(errors, []);
     console.log(`${engine.name()}: ${scenes.length} escenas de Kalte guardadas y rutas iniciales y trineo verificados sin conexión.`);
   } finally {

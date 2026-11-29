@@ -14,7 +14,7 @@ function directSpeech(paragraph) {
   if (dash) return { text: dash[1].trim(), tail: dash[2]?.trim() };
   const hyphen = paragraph.match(/^\s*-(?=[\p{Lu}¿¡])(.+)$/u);
   if (!hyphen) return null;
-  const attribution = hyphen[1].match(/^(.+?)(?:\s+-|\s*[–—])([^\n–—-]+)[–—-]([,.;:!?]?)(.*)$/u);
+  const attribution = hyphen[1].match(/^(.+?)(?:\s+-|\s*[–—])((?:[^\n–—-]|(?<=\p{L})-(?=\p{L}))+?)(?!(?<=\p{L})-(?=\p{L}))[–—-]([,.;:!?]?)(.*)$/u);
   if (attribution && (speechAbbreviation.test(attribution[2]) || spokenByPlayer.test(attribution[2]) || /^sigue \p{Lu}/u.test(attribution[2].trim()))) {
     const player = spokenByPlayer.test(attribution[2]);
     const punctuation = /[.!?…]$/u.test(attribution[1]) ? '' : attribution[3];

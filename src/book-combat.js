@@ -67,7 +67,9 @@ const fuegoEncounters = {
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
 const kalteEncounters = {
-  14: { names: ['Bárbaro de los Hielos'], victories: ['309'] }
+  14: { names: ['Bárbaro de los Hielos'], victories: ['309'] },
+  32: { names: ['Primer Kalkoth', 'Segundo Kalkoth', 'Tercer Kalkoth'], victories: ['25'], damageDestination: '66' },
+  78: { names: ['Baknar'], victories: ['245'] }
 };
 
 export function combatEncounter(book, run) {
@@ -84,7 +86,8 @@ export function combatEncounter(book, run) {
   });
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
       !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||
-      (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination && /pierdes puntos de resistencia/iu.test(choice.label))) ||
+      (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination &&
+        /pierdes (?:alg[uú]n )?puntos? de resistencia/iu.test(choice.label))) ||
       (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));

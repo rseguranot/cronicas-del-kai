@@ -36,13 +36,47 @@ const captions = {
   266: 'El viajero cae solo por la grieta tras liberarse de la cuerda',
   273: 'Los dos trineos avanzan hacia el destello helado de la llanura de Hrod',
   312: 'El trineo y el viajero desaparecen en la profundidad de la grieta',
+  31: 'La estatua helada desciende del altar con los brazos extendidos',
+  32: 'Tres Kalkoth salen de debajo de la cascada y se lanzan al ataque',
+  33: 'El muchacho se arroja del trineo hacia un montón de nieve',
+  34: 'La efigie resplandece y el monstruo pierde de vista a Vonotar',
+  35: 'El viajero mira fuera de la tienda al sentir que alguien lo observa',
+  36: 'Un velo de niebla gira bajo la arcada al final de la escalera',
+  37: 'El viajero yace al fondo de la hendidura de hielo',
+  38: 'Una mochila de piel y un rollo de cuerda aparecen entre los objetos del cuarto',
+  39: 'El viajero esconde la escudilla detrás de una pilastra',
+  40: 'El viajero aterriza sobre la nieve en una caverna de grandes carámbanos',
+  41: 'El Triángulo Azul se ajusta al hueco de la puerta de granito',
+  42: 'El filo de la Espada del Sol desprende chispas de la puerta',
+  44: 'Loi-Kymar guía al viajero por los pasadizos de Ikaya',
+  45: 'El rostro tallado en la tapa del cofre esconde una cerradura',
+  46: 'Las mitades de la Esfera de Fuego mantienen a raya al Javek',
+  47: 'El viajero abandona la cerradura y se dirige a la escalera',
+  48: 'Un Bárbaro de los Hielos pasa junto al escondite del viajero',
+  49: 'La cornisa cede y el viajero cae por una abertura oculta',
+  50: 'El viajero se detiene ante una arcada del templo de Ikaya',
+  78: 'El Baknar salta hacia el viajero junto a la tienda',
+  91: 'El viajero se aplica aceite de Baknar antes de volver a la tienda',
+  112: 'Fenor prepara una cena caliente dentro de la tienda',
+  119: 'La grieta se abre junto al patín roto mientras Dyce se aferra al puente',
+  134: 'Los perros kanu arrastran los trineos hacia la isla de Syem',
+  162: 'Dyce se aferra al estrecho puente tras perder el trineo',
+  204: 'El Baknar huye de la antorcha y los perros quedan a salvo',
+  245: 'Irian enseña al viajero el aceite de Baknar',
+  257: 'Los guías divisan dos guerreros más allá del desfiladero',
+  291: 'La Roca da abrigo a los trineos y al campamento',
+  318: 'El viajero protege a los perros con una antorcha',
+  334: 'El panel del templo se abre y deja al descubierto la Piedra Centelleante',
 };
 
-const withoutEffect = new Set(['11', '13', '15', '27']);
+const withoutEffect = new Set(['11', '13', '15', '27', '45', '50']);
 const fenor = ['Fenor', '8-fenor'];
 const dyce = ['Dyce', '12-dyce'];
 const irian = ['Irian', '19-irian'];
-const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 160: [irian], 273: [irian] };
+const loi = ['Loi-Kymar', '44-loi'];
+const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 34: [loi, loi, loi, loi, loi],
+  44: [loi, loi], 91: [irian], 119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian],
+  257: [irian, fenor, irian], 273: [irian], 291: [irian, fenor, fenor] };
 
 export function kalteProduction(section) {
   const description = captions[section];

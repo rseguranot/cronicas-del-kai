@@ -1,4 +1,4 @@
-import { addMeals } from './scene-meals.js';
+import { addMeals, mealCount } from './scene-meals.js';
 
 const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|arco)\b/iu;
 
@@ -291,8 +291,39 @@ const kalteFinds = {
   25: {
     matches: /cadena con un tri[aá]ngulo azul de piedra/iu,
     items: [{ id: 'kalte:25:triangulo', label: 'Guardar el Triángulo Azul de Piedra', item: 'Triángulo Azul de Piedra', special: true }]
+  },
+  38: {
+    matches: /una mochila de piel y un gran rollo de cuerda/iu,
+    items: [{ id: 'kalte:38:mochila', label: 'Recoger la mochila', backpack: true },
+      { id: 'kalte:38:cuerda', label: 'Guardar la Cuerda', item: 'Cuerda', unique: true, slots: 2 }]
+  },
+  119: {
+    matches: /llevar en [eé]sta un m[aá]ximo de 8 objetos/iu,
+    items: [
+      ...Array.from({ length: 5 }, (_, index) => {
+        const meals = index + 1;
+        return { id: `kalte:119:comidas:${meals}`, label: meals === 1 ? 'Guardar una comida' : `Guardar ${meals} comidas`,
+          meals, slots: meals, exclusive: 'kalte:119:comidas' };
+      }),
+      { id: 'kalte:119:manta', label: 'Guardar la Manta de Piel · 2 espacios', item: 'Manta de Piel', slots: 2, unique: true },
+      { id: 'kalte:119:tienda', label: 'Guardar la Tienda de Campaña · 3 espacios', item: 'Tienda de Campaña', slots: 3, unique: true },
+      { id: 'kalte:119:cuerda', label: 'Guardar la Cuerda · 2 espacios', item: 'Cuerda', slots: 2, unique: true }
+    ]
+  },
+  334: {
+    matches: /un compartimento secreto que guarda una centelleante piedra/iu,
+    items: [{ id: 'kalte:334:piedra', label: 'Guardar la Piedra Centelleante', item: 'Piedra Centelleante', special: true }]
   }
 };
+
+function kalteBackpackSlots(inventory) {
+  return inventory.reduce((slots, item) => {
+    const name = item.trim();
+    if (isWeapon(name) || /^(?:sommerswerd|mapa(?: de kalte)?|disco azul de piedra|tri[aá]ngulo azul de piedra|llave de plata|brazalete de oro|piedra centelleante|esfera de fuego(?: de kalte)?|cota de mallas?|casco|mochila)$/iu.test(name)) return slots;
+    const size = /^tienda de campa[ñn]a$/iu.test(name) ? 3 : /^(?:cuerda|mantas? de piel)$/iu.test(name) ? 2 : mealCount(name) || 1;
+    return slots + size;
+  }, 0);
+}
 
 export function hasBackpackItem(run) {
   return !run.backpackLost && run.inventory.some(item => !isWeapon(item) &&
@@ -336,6 +367,7 @@ function eligibleFinds(book, run) {
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   if (scene.maxItems && scene.items.filter(item => run.collectedFinds?.includes(item.id)).length >= scene.maxItems) return [];
   const weapons = run.inventory.filter(isWeapon);
+  const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : 0;
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
@@ -344,6 +376,7 @@ function eligibleFinds(book, run) {
     (find.goldLimit == null || run.gold < find.goldLimit) &&
     (!find.afterRoll || run.tableRoll != null) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
+    (find.slots == null || slots + find.slots <= 8) &&
     (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&
     (!find.backpack || run.backpackLost) &&
     (!run.backpackLost || (!find.item && !find.meals && find.gold) || find.weapon || find.special || find.backpack) &&

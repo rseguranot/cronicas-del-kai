@@ -190,6 +190,24 @@ if ($Volume -eq 'ls-3') {
     @{ File = '19-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '105%'; Body = 'Bárbaros de los hielos. <break time="230ms"/> Si llegan a Ikaya antes que nosotros, estamos perdidos.' }
     @{ File = '160-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '132%'; Body = '¡Por todos los dioses! <break time="150ms"/> ¡Es un Baknar!' }
     @{ File = '273-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '93%'; Body = 'A eso lo llamamos destello de hielo. <break time="250ms"/> Parece que la llanura está a unos pocos kilómetros, pero faltan casi sesenta. Aquí la luz engaña a la vista.' }
+    @{ File = '34-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '109%'; Body = '¡La criatura te obedece! ¡Envíala contra Vonotar!' }
+    @{ File = '34-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '101%'; Body = 'Átalo ahora, Lobo Solitario.' }
+    @{ File = '34-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '87%'; Body = 'Quítale las sortijas y los amuletos. Es un maestro de los trucos. Más vale que llegue a Sommerlund sin nada con que escaparse.' }
+    @{ File = '34-voz-4'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '104%'; Body = '¡Ah! ¡Aquí está mi cruz!' }
+    @{ File = '34-voz-5'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '80%'; Body = 'No necesito el mapa. <break time="230ms"/> Siempre se equivocan. Prefiero fiarme de mi propio sentido de la orientación.' }
+    @{ File = '44-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '83%'; Body = 'Sígueme. Desde mi celda llevo más de un año escuchando los ruidos de Ikaya. <break time="260ms"/> Conozco estos pasadizos mejor que Vonotar.' }
+    @{ File = '44-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '79%'; Body = 'Son las cocinas.' }
+    @{ File = '91-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '96%'; Body = 'Cuando la piel absorbe el aceite, se le va el olor.' }
+    @{ File = '119-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '123%'; Body = '¡Ayudadme! ¡No puedo aguantar!' }
+    @{ File = '162-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '131%'; Body = '¡Salta, Dyce! ¡Salta!' }
+    @{ File = '162-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '130%'; Body = '¡Ayudadme! ¡Ayudadme!' }
+    @{ File = '245-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '108%'; Body = '¡Aceite de Baknar! <break time="160ms"/> Aísla del frío y la humedad. Para estos hielos, protege mejor que las pieles.' }
+    @{ File = '257-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '120%'; Body = '¡Allí! ¡Estoy seguro de que vi algo!' }
+    @{ File = '257-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '125%'; Body = '¡Mirad allí, en lo alto!' }
+    @{ File = '257-voz-3'; Voice = 'Pedro'; Language = 'es-US'; Rate = '90%'; Body = 'Son bárbaros de los hielos. <break time="300ms"/> Si llegan a Ikaya antes que nosotros, estamos perdidos.' }
+    @{ File = '291-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '105%'; Body = '¡Qué mañana tan clara!' }
+    @{ File = '291-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'Si mantenemos el paso, llegaremos a La Roca antes del anochecer.' }
+    @{ File = '291-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '88%'; Body = 'Acamparemos allí. Nos protegerá si se levanta otra ventisca. <break time="270ms"/> He conocido hombres a los que el viento arrastró kilómetros por no ponerse a cubierto.' }
   )
 }
 

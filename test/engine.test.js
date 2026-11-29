@@ -9,9 +9,18 @@ import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { availableFinds, collectFind, drinkHealingPotion } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
-import { combatEncounter, combatStatus, resolveBookCombat, torchLit } from '../src/book-combat.js';
+import { combatDestination, combatEncounter, combatStatus, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
+
+test('el chat conserva el nombre compuesto cuando el narrador se intercala en el diálogo', () => {
+  const scene = { text: ['-Sígueme -dice Loi-Kymar-. Conozco la salida.',
+    '-Son las cocinas -susurra Loi-Kymar, señalando la puerta.'] };
+  const { lines, parts } = readingContent(scene, true);
+  assert.deepEqual(lines.map(line => line.text), ['Sígueme. Conozco la salida.', 'Son las cocinas']);
+  assert.deepEqual(parts.filter(part => part.text).map(part => part.text),
+    ['dice Loi-Kymar.', 'Susurra Loi-Kymar, señalando la puerta.']);
+});
 
 test('la poción curativa recupera hasta tres puntos sin exceder la resistencia inicial', () => {
   const book = { id: 'ls-2', mode: 'manual', start: '302' };
@@ -408,6 +417,29 @@ test('Kalte decide el rescate del trineo por equipo, disciplina o suerte y conse
   const warmed = applySceneEntry(book, { ...run, scene: '8' });
   assert.equal(validRun(book, warmed), true);
   assert.equal(applySceneEntry(book, { ...warmed, scene: '27' }).endurance, 20);
+});
+
+test('Kalte pesa los suministros y el Kalkoth detiene el combate al herir al viajero', () => {
+  const empty = { text: [], choices: [] };
+  const book = { id: 'ls-3', mode: 'manual', start: '119', scenes: {
+    119: { text: ['Puedes llevar en ésta un máximo de 8 objetos.'], choices: [] },
+    32: { text: ['Primer Kalkoth: DESTREZA EN EL COMBATE 11 RESISTENCIA 35',
+      'Segundo Kalkoth: DESTREZA EN EL COMBATE 10 RESISTENCIA 32',
+      'Tercer Kalkoth: DESTREZA EN EL COMBATE 8 RESISTENCIA 30'],
+      choices: [{ to: '66', label: 'Si pierdes algún punto de RESISTENCIA' }, { to: '25', label: 'Si vences' }] },
+    66: empty, 25: empty
+  } };
+  const run = { ...newRun(book), phase: 'story', combatSkill: 16,
+    inventory: ['3 Comidas', 'Cuerda', 'Manta de Piel', 'Espada', 'Mapa de Kalte'] };
+  assert.deepEqual(availableFinds(book, run).map(find => find.label), ['Guardar una comida']);
+  const stocked = collectFind(book, run, 'kalte:119:comidas:1');
+  assert.ok(stocked.inventory.includes('4 Comidas'));
+  assert.deepEqual(availableFinds(book, stocked), []);
+  const attacked = { ...run, scene: '32' };
+  const encounter = combatEncounter(book, attacked);
+  const injury = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [4, 1]));
+  const round = resolveBookCombat(attacked, encounter, injury);
+  assert.equal(combatDestination(round, encounter), '66');
 });
 
 test('la recompensa se entrega una vez y la caída quita solo las armas', () => {
