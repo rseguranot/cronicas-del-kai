@@ -19,7 +19,7 @@ import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './p
 import { sceneProduction } from './scene-production.js';
 import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon, drinkHealingPotion, kalteSledSuppliesPending } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
-import { applySceneEntry, completedVolume, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
+import { applySceneEntry, completedVolume, kalteDeflectsAltar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { spinWheel, wheelOffer } from './scene-wheel.js';
 import { playPortholes, portholesOffer } from './scene-portholes.js';
@@ -471,7 +471,9 @@ function readerVariant(book, run, outcome) {
   if (book.id === 'ls-3' && run.scene === '94' && !run.endurance) return 'fatal';
   if (book.id === 'ls-3' && run.scene === '170' && run.dialogueStep > 0) return 'reveal';
   if (book.id === 'ls-3' && run.scene === '223' && (run.sledDepartureTurn === run.turn || run.dialogueStep > 0)) return 'exploradores';
+  if (book.id === 'ls-3' && run.scene === '228' && run.dialogueStep > 0) return 'guardias';
   if (book.id === 'ls-3' && run.scene === '252' && run.dialogueStep >= 4) return 'traslado';
+  if (kalteDeflectsAltar(book, run)) return 'desvio';
   if (book.id === 'ls-3' && run.scene === '350' && run.dialogueStep >= 2) return 'daziarn';
   if (book.id === 'ls-3' && run.scene === '296' && run.endurance > 0 && run.bookCombat?.turn === run.turn &&
       run.bookCombat.scene === run.scene && run.bookCombat.round === 3 && run.bookCombat.enemyEndurance === 0) return 'collapse';
@@ -496,7 +498,8 @@ function updateAudio() {
   const authored = scene.audio ?? [];
   const step = run.dialogueStep ?? 0;
   const spoken = readingContent(scene, active.book.mode === 'manual').lines[step];
-  const voice = spoken?.audio ? [{ src: spoken.audio, category: 'voces', frequency: 'entrada', key: `dialogue-${step}` }] : [];
+  const voiceSource = spoken ? resolveMedia(spoken.audio) ?? production?.dialogue?.[step]?.voice : null;
+  const voice = voiceSource ? [{ src: voiceSource, category: 'voces', frequency: 'entrada', key: `dialogue-${step}` }] : [];
   const layers = [[production?.ambient, profile.ambient, 'ambiente'], [production?.music, profile.music, 'musica']]
     .flatMap(([preferred, fallback, category]) => {
       const src = preferred ?? fallback;
@@ -532,7 +535,8 @@ function updateAudio() {
     }
   }
   const audioScene = { ...scene, audio: [...authored, ...layers, ...voice] };
-  playScene({ scene: audioScene, run, settings, resolveMedia: path => layers.some(clip => clip.src === path || clip.fallback === path) ? path : resolveMedia(path),
+  playScene({ scene: audioScene, run, settings, resolveMedia: path =>
+    path === voiceSource || layers.some(clip => clip.src === path || clip.fallback === path) ? path : resolveMedia(path),
     onBlocked: () => {
       audioEnabled = false;
       stopAudio();
@@ -566,7 +570,7 @@ function showConversation(indices, lines, scene, step) {
       if (!settings.volume.voces) return notify('Sube el volumen de Voces en Ajustes.');
       stopNarration();
       unlockAudio();
-      playEffect(audio, settings.volume.voces).catch(report);
+      playEffect(audio, settings.volume.voces, { voice: true }).catch(report);
     };
     return element('li', { class: `chat-message${line.side === 'right' ? ' chat-right' : ''}` },
       portrait ? cover(portrait, { class: 'chat-avatar' }) : element('span', { class: 'chat-avatar chat-avatar-generic', 'aria-hidden': 'true' }),
@@ -957,7 +961,7 @@ function showSheet() {
     if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }
   } }, element('div', { class: 'stats' }, field('Resistencia', 'endurance', 'number'), field('Oro', 'gold', 'number'), field('Destreza de combate', 'combatSkill', 'number'),
-    ['ls-1', 'ls-2'].includes(book.id) ? field('Resistencia inicial', 'initialEndurance', 'number') : null),
+    ['ls-1', 'ls-2', 'ls-3'].includes(book.id) ? field('Resistencia inicial', 'initialEndurance', 'number') : null),
     element('label', { class: 'field' }, 'Disciplinas (separadas por comas)', element('input', { name: 'disciplines', value: (run.disciplines ?? []).join(', '), maxlength: 2000 })),
     element('label', { class: 'field' }, 'Inventario (separado por comas)', element('input', { name: 'inventory', value: run.inventory.join(', '), maxlength: 3000 })),
     element('label', { class: 'field' }, 'Notas', element('textarea', { name: 'notes', rows: 4, maxlength: 8000 }, run.notes)),

@@ -34,8 +34,16 @@ export function stopAudio() {
   if (preview) { release(preview); preview = undefined; }
 }
 
-export async function playEffect(source, level) {
+export async function playEffect(source, level, { voice = false } = {}) {
   if (!level) return;
+  if (voice) {
+    for (const [id, track] of tracks) {
+      if (track.category !== 'voces') continue;
+      tracks.delete(id);
+      release(track);
+    }
+    for (const track of tracks.values()) if (['musica', 'ambiente'].includes(track.category)) volume(track);
+  }
   if (preview) release(preview);
   const audio = new Audio(source);
   const track = { audio, level };

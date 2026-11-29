@@ -1,4 +1,4 @@
-import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteSledSuppliesPending } from './scene-finds.js';
+import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.js';
 import { catalog } from './catalog.js';
@@ -13,13 +13,19 @@ const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la e
 const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
 const isFuego = book => book.id === 'ls-2' && book.mode === 'manual';
 const isKalte = book => book.id === 'ls-3' && book.mode === 'manual';
-const kalteRedPotion = /^poci[oó]n (?:roja )?de laumspur$/iu;
 const kalteSleepPotion = /^poci[oó]n (?:verde )?de (?:arbusto de la horca|diente de sue[ñn]o)$/iu;
 const kalteRope = /^(?:rollo de )?cuerda$/iu;
+const fireOrb = /^esfera de fuego(?: de kalte)?$/iu;
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 const portBaxPassword = /responder[aá] con la palabra [«“‘]ocaso[»”’]/iu;
 const voyageRecovery = /s[oó]lo recuperas la mitad de los puntos perdidos en combate/iu;
+const altarDischarge = /unos rayos azules surgen de los pilares negros/iu;
+
+export function kalteDeflectsAltar(book, run) {
+  return isKalte(book) && run.scene === '299' && sectionContains(book, '299', altarDischarge) &&
+    run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim()));
+}
 
 export function sceneRestoresEndurance(book, id) {
   if (isFuego(book)) return (id === '40' && sectionContains(book, id, /repone los puntos de resistencia que has perdido hasta ahora/iu)) ||
@@ -208,6 +214,37 @@ export function sceneForRun(book, run) {
     const departure = scene.text.findIndex(line => /^dyce se ofrece voluntario/iu.test(line));
     if (departure > 0) return { ...scene, text: scene.text.slice(departure) };
   }
+  if (isKalte(book) && run.scene === '227' && scene.choices?.map(choice => choice.to).join(',') === '102,334,299' &&
+      sectionContains(book, '227', /los botones de piedra sobresalen/iu)) {
+    const useMind = run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim()));
+    const action = useMind ? 'Hundir' : 'Pulsar';
+    return { ...scene, choices: [
+      { to: '102', label: `${action} primero el botón izquierdo` },
+      { to: '334', label: `${action} primero el botón derecho` },
+      { to: '299', label: `${action} los dos botones a la vez` }
+    ] };
+  }
+  if (isKalte(book) && run.scene === '229' && scene.choices?.map(choice => choice.to).join(',') === '46,88' &&
+      sectionContains(book, '229', /es un javek/iu)) {
+    const hasOrb = run.inventory.some(item => fireOrb.test(item.trim()));
+    return { ...scene, choices: [hasOrb ? { to: '46', label: 'Abrir la Esfera de Fuego' } :
+      { to: '88', label: 'Hacer frente al Javek' }] };
+  }
+  if (isKalte(book) && run.scene === '247' && scene.choices?.map(choice => choice.to).join(',') === '118,30' &&
+      sectionContains(book, '247', /el viejo levanta lentamente la cabeza/iu)) {
+    return { ...scene, choices: [
+      ...(run.inventory.some(item => kalteRope.test(item.trim())) ? [{ to: '118', label: 'Echarle la cuerda al prisionero' }] : []),
+      { to: '30', label: 'Seguir por el corredor' }
+    ] };
+  }
+  if (isKalte(book) && run.scene === '299' && sectionContains(book, '299', altarDischarge)) {
+    const safe = kalteDeflectsAltar(book, run);
+    return { ...scene, text: scene.text.map(line => !altarDischarge.test(line) ? line : safe ?
+      line.replace(/^.*?Si, por el contrario, dominas la Disciplina Kai de Poder Mental sobre la Materia,\s*/iu, '')
+        .replace(/^\p{Ll}/u, letter => letter.toUpperCase()) :
+      line.replace(/^Si no dominas la Disciplina Kai de Poder Mental sobre la Materia,\s*/iu, '')
+        .replace(/^\p{Ll}/u, letter => letter.toUpperCase()).replace(/\s*Si, por el contrario, dominas.*$/iu, '')) };
+  }
   if (isKalte(book) && run.scene === '206' && scene.choices?.map(choice => choice.to).join(',') === '74,183,161' &&
       sectionContains(book, '206', /te tuerces un tobillo al caer/iu)) {
     const camouflaged = run.disciplines?.some(name => /^camuflaje$/iu.test(name.trim()));
@@ -316,7 +353,7 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [{ to: '120', label: 'Atacar con la Espada del Sol' }] };
     }
     return { ...scene, choices: [
-      ...(run.inventory.some(item => /^esfera de fuego(?: de kalte)?$/iu.test(item.trim())) ?
+      ...(run.inventory.some(item => fireOrb.test(item.trim())) ?
         [{ to: '310', label: 'Usar la Esfera de Fuego' }] : []),
       ...(run.inventory.some(isWeapon) ? [{ to: '18', label: 'Atacar al ciclón con un arma' }] : []),
       { to: '211', label: 'Huir por la arcada' }
@@ -681,6 +718,9 @@ export function applySceneEntry(book, run) {
     return { ...run, inventory: [...run.inventory, 'Pase'] };
   }
   if (isKalte(book)) {
+    if (scene === '299' && sectionContains(book, scene, altarDischarge) && !kalteDeflectsAltar(book, run)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2) };
+    }
     if (['8', '91'].includes(scene) && sectionContains(book, scene, /aceite (?:de baknar )?es un aislante (?:excelente|eficaz)/iu)) {
       return { ...run, baknarOil: true };
     }

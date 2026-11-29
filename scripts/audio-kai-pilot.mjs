@@ -434,6 +434,11 @@ function score(scene) {
 }
 
 function foley(scene) {
+  if (scene.effect === 'altar-impact') {
+    const discharge = foley({ ...scene, effect: 'hum' });
+    const fall = foley({ ...scene, effect: 'tumble', times: [.64, 1.08, 1.29] });
+    return time => .47 * discharge(time) + .72 * fall(time);
+  }
   if (scene.effect === 'frost-parry') {
     const frost = foley({ ...scene, effect: 'howl' });
     const blade = foley({ ...scene, effect: 'glass', times: [.64, .83, 1.09] });
@@ -926,6 +931,16 @@ if (volume === 'ls-3' && selected(252)) {
 }
 if (volume === 'ls-3' && selected(350)) {
   await wav('350-daziarn-effect', 2.2, foley({ id: 35001, effect: 'granite-door' }), .05);
+}
+if (volume === 'ls-3' && selected(228)) {
+  const armor = foley({ id: 22801, effect: 'tumble', times: [.39, .73, 1.07] });
+  const floor = foley({ id: 22802, effect: 'hall-steps' });
+  await wav('228-guardias-effect', 2.2, time => .54 * armor(time) + .43 * floor(time), .05);
+}
+if (volume === 'ls-3' && selected(299)) {
+  const flash = foley({ id: 29901, effect: 'hum' });
+  const pillars = foley({ id: 29902, effect: 'glass', times: [.42, .77, 1.08] });
+  await wav('299-desvio-effect', 2.2, time => .55 * flash(time) + .56 * pillars(time), .05);
 }
 if (volume === 'ls-3' && selected(94)) {
   await wav('94-fatal-effect', 2.2, foley({ id: 9409, effect: 'river-escape' }), .05);

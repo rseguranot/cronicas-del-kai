@@ -240,6 +240,9 @@ if ($Volume -eq 'ls-3') {
     @{ File = '223-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '120%'; Body = '¡Mirad en lo alto, hacia el oeste!' }
     @{ File = '223-voz-3'; Voice = 'Pedro'; Language = 'es-US'; Rate = '112%'; Body = '¡Bárbaros de los Hielos!' }
     @{ File = '223-voz-4'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = 'Si los hombres de Ikaya reciben aviso antes de que lleguemos, estamos perdidos.' }
+    @{ File = '228-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '82%'; Body = 'Ahora, deprisa. Los guardias han caído. <break time="210ms"/> Es nuestra oportunidad.' }
+    @{ File = '234-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '85%'; Body = 'En el Ancla Herrumbrosa. <break time="190ms"/> En la posada, claro.' }
+    @{ File = '247-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = '¿Quién se esconde ahí? <break time="230ms"/> ¿Vonotar? Sal de las sombras o lárgate. ¡No me das miedo, traidor!' }
     @{ File = '252-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '120%'; Body = '¡Se acabó tu huida, Vonotar!' }
     @{ File = '252-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Quítale los anillos y los amuletos. Con ellos a mano, aún podría intentar algún truco antes de que lleguemos a Sommerlund.' }
     @{ File = '252-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '105%'; Body = '¡Aquí está! ¡Mi Cruz del Gremio!' }

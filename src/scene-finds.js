@@ -341,6 +341,11 @@ const kalteFinds = {
     matches: /el trineo contiene el material que se indica/iu,
     items: kalteSledSupplies(223)
   },
+  233: {
+    matches: /reconoces enseguida el l[ií]quido: es un brebaje de laumspur/iu,
+    items: [{ id: 'kalte:233:laumspur', label: 'Guardar la Poción Concentrada de Laumspur',
+      item: 'Poción Concentrada de Laumspur', slots: 1, unique: true }]
+  },
   311: {
     matches: /se trata de un brebaje de alether/iu,
     items: [{ id: 'kalte:311:alether', label: 'Guardar la Poción de Alether',
@@ -464,12 +469,18 @@ export function collectSceneRewards(book, run) {
     .reduce((next, find) => collectFind(book, next, find.id), run);
 }
 
+export const kalteRedPotion = /^poci[oó]n (?:(?:roja|concentrada) )?de laumspur$/iu;
+
 export function drinkHealingPotion(book, run) {
-  if (book.id !== 'ls-2' || book.mode !== 'manual' || !run.endurance || run.endurance >= run.initialEndurance ||
+  if (!['ls-2', 'ls-3'].includes(book.id) || book.mode !== 'manual' || !run.endurance || run.endurance >= run.initialEndurance ||
       run.initialEndurance == null) return run;
-  const potion = run.inventory.findIndex(item => /^poci[oó]n curativa$/iu.test(item.trim()));
+  const kalte = book.id === 'ls-3';
+  if (kalte && (['170', '175'].includes(run.scene) || (run.scene === '304' &&
+      (run.bookCombat?.turn !== run.turn || run.bookCombat.scene !== run.scene || !run.bookCombat.round)))) return run;
+  const potionName = kalte ? kalteRedPotion : /^poci[oó]n curativa$/iu;
+  const potion = run.inventory.findIndex(item => potionName.test(item.trim()));
   if (potion < 0) return run;
-  const restored = Math.min(3, run.initialEndurance - run.endurance);
+  const restored = Math.min(kalte ? 5 : 3, run.initialEndurance - run.endurance);
   return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored),
     inventory: run.inventory.filter((_, index) => index !== potion) };
 }

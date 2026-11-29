@@ -447,6 +447,64 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     await scene(350).locator('img[src$="/350-daziarn.jpg"]').evaluate(image => image.decode());
     await button('Abrir El Abismo Maldito').waitFor();
 
+    for (const [disciplines, action, expected] of [
+      [[], 'Pulsar los dos botones a la vez', '18'],
+      [['Poder mental sobre la materia'], 'Hundir los dos botones a la vez', '20']
+    ]) {
+      await resume(227, { disciplines, endurance: 20, initialEndurance: 24 });
+      await button(action).click();
+      const image = disciplines.length ? '299-desvio' : '299';
+      await scene(299).locator(`img[src$="/${image}.jpg"]`).evaluate(art => art.decode());
+      await button('Ficha').click();
+      assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), expected);
+      await button('Cerrar').click();
+    }
+
+    await resume(228, { disciplines: ['Poder mental sobre la materia'], endurance: 20 });
+    await art(228);
+    await page.evaluate(() => {
+      window.kaiVoices = [];
+      HTMLMediaElement.prototype.play = function () {
+        if (this.src.endsWith('/228-voz-1.mp3')) window.kaiVoices.push(this.src);
+        return Promise.resolve();
+      };
+    });
+    await button('Activar sonido').click();
+    await page.waitForFunction(() => window.kaiVoices.length === 1);
+    await page.locator('.chat-continue').click();
+    await scene(228).locator('img[src$="/228-guardias.jpg"]').evaluate(art => art.decode());
+    assert.equal(await page.evaluate(() => window.kaiVoices.length), 1);
+    await button('Silenciar').click();
+
+    await resume(229, { disciplines: [], inventory: ['Esfera de Fuego'], endurance: 20 });
+    await button('Abrir la Esfera de Fuego').click();
+    await art(46);
+    await button('Ficha').click();
+    assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Esfera de Fuego/iu);
+    await button('Cerrar').click();
+    await resume(229, { inventory: [], endurance: 20 });
+    await button('Hacer frente al Javek').click();
+    await art(88);
+
+    await resume(233, { inventory: [], endurance: 21, initialEndurance: 24, collectedFinds: [] });
+    await button('Guardar la Poción Concentrada de Laumspur').click();
+    await button('Guardar la Poción Concentrada de Laumspur').waitFor({ state: 'detached' });
+    await button('Ficha').click();
+    await button('Beber la poción curativa · +3 resistencia').click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '24');
+    assert.doesNotMatch(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Laumspur/u);
+    await button('Cerrar').click();
+
+    await resume(241, { disciplines: [], inventory: [], combatSkill: 15, endurance: 24 });
+    await page.evaluate(() => { Math.random = () => .3; });
+    for (let round = 1; round <= 3; round++) {
+      await button('Tirar para el próximo asalto').click();
+      const damage = await page.getByText(new RegExp(`^Asalto ${round} · Tirada .* · Recibes`)).textContent();
+      assert.equal(Number(damage.split('Recibes ').at(-1)) > 0, round === 3);
+    }
+
     assert.deepEqual(errors, []);
   } finally {
     try { await context.close(); } finally { await browser.close(); }

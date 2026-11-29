@@ -271,19 +271,39 @@ const captions = {
   330: 'Desde la galería el viajero ve a Vonotar colocar el brazalete',
   345: 'El viajero logra arrancarse el brazalete y lo deja caer',
   350: 'La lancha del Cardonal se acerca al banco de hielo de Ljuk',
+  227: 'Dos botones de piedra sobresalen del altar entre jeroglíficos gastados',
+  228: 'La escudilla de hierbas se eleva y avanza hacia los guardias',
+  229: 'Dos cabezas del Javek ocupan la estrecha cornisa',
+  230: 'La vestidura del Helghast se deshace en una nube verde',
+  231: 'El brazalete de oro contrasta con las pieles y las armas de hueso',
+  233: 'La poción concentrada de Laumspur brilla dentro del frasco',
+  234: 'Tyan vacila antes de responder desde el centro del pentáculo',
+  235: 'Los cimientos de Ikaya se alzan al fondo de la caverna',
+  239: 'La Piedra Maldita apaga las fuerzas del viajero',
+  240: 'Una luz débil alcanza al viajero al fondo de la grieta',
+  241: 'El guardia sigue de rodillas al comenzar el combate',
+  242: 'La puerta lisa carece de palanca por este lado',
+  243: 'El viajero recobra el equilibrio junto a una hendidura',
+  244: 'El viajero se acerca al altar y examina la estatua',
+  246: 'La puerta se abre ante una cámara con un cofre de granito',
+  247: 'El cautivo alza la vista hacia la abertura de su celda',
+  249: 'Un grupo de guerreros se acerca por el corredor del sur',
+  299: 'Los pilares descargan un rayo que derriba al viajero',
 };
 
 const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '104', '117',
   '124', '126', '127', '131', '133', '141', '145', '155', '156', '159', '166', '167', '170', '176', '182', '184',
-  '192', '197', '203', '209', '224', '225', '269', '297', '311', '327', '330']);
+  '192', '197', '203', '209', '224', '225', '231', '233', '235', '242', '269', '297', '311', '327', '330']);
 const variants = {
   22: { retirada: 'El viajero deja atrás el cofre cerrado y se dirige a la escalera' },
   88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
   94: { fatal: 'El agua helada se cierra sobre el viajero' },
   170: { reveal: 'Tyan revela que es un Helghast y se abalanza sobre el viajero' },
   223: { exploradores: 'Los guías avistan a dos exploradores apostados sobre el hielo' },
+  228: { guardias: 'Los guardias caen y Loi-Kymar cruza el pasadizo con el viajero' },
   252: { traslado: 'Loi-Kymar traza tres círculos y la sala del trono se deshace en colores' },
   296: { collapse: 'Los guardias caen inconscientes y el viajero hace una seña a Loi-Kymar' },
+  299: { desvio: 'Los rayos regresan a los pilares sin tocar al viajero' },
   350: { daziarn: 'Vonotar se prepara para cruzar la puerta del Daziarn al concluir el juicio' }
 };
 const fenor = ['Fenor', '8-fenor'];
@@ -300,7 +320,7 @@ const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor
   273: [irian], 291: [irian, fenor, fenor], 307: [irian, irian], 79: [loi, loi],
   117: [dyce], 128: [tyan, tyan], 141: [tyan], 146: [fenor], 151: [dyce],
   157: [loi, loi], 159: [tyan], 170: [tyan], 173: [vonotar], 180: [fenor],
-  223: [irian, fenor, irian, irian], 252: [loi, loi, loi, loi],
+  223: [irian, fenor, irian, irian], 228: [loi], 234: [tyan], 247: [loi], 252: [loi, loi, loi, loi],
   267: [loi, loi], 301: [loi, loi, loi, loi], 350: [captain, loi] };
 
 export function kalteProductionVariants(section) {
