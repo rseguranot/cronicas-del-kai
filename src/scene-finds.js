@@ -50,6 +50,10 @@ const finds = {
     matches: /fruta suficiente para una comida/iu,
     items: [{ id: '199:fruta', label: 'Guardar fruta para una comida', meals: 1 }]
   },
+  346: {
+    matches: /entre las costillas del esqueleto hay una lanza/iu,
+    items: [{ id: '346:lanza', label: 'Guardar la lanza', item: 'Lanza', weapon: true }]
+  },
   319: {
     matches: /encuentras en su interior 20 coronas de oro/iu,
     items: [{ id: '319:coronas', label: 'Recoger 20 coronas', gold: 20 },

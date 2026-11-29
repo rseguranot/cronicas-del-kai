@@ -207,8 +207,21 @@ const scenes = [
   { id: 198, air: .093, ripple: .01, ticks: .026, base: 103.83, motifGap: .184, notes: [0, 1, 6, 3], musicLevel: .55 },
   { id: 199, air: .12, ripple: .025, ticks: .037, base: 164.81, motifGap: .185, notes: [0, 4, 9, 11], musicLevel: .57 },
   { id: 200, air: .53, ripple: .011, ticks: .064, base: 130.81, motifGap: .186, notes: [0, 4, 7, 12], effect: 'river-riders' },
+  { id: 201, air: .27, ripple: .038, ticks: .076, base: 146.83, motifGap: .192, notes: [0, 2, 9, 7] },
+  { id: 202, air: .58, ripple: .012, ticks: .066, base: 174.61, motifGap: .193, notes: [0, 5, 9, 7], effect: 'gallop', times: [.25, .37, .65, .76, 1.06, 1.2, 1.54, 1.65] },
+  { id: 203, air: .12, ripple: .009, ticks: .031, base: 77.78, motifGap: .194, notes: [0, 1, 6, 2], effect: 'bolt-hit' },
+  { id: 204, air: .34, ripple: .41, ticks: .036, base: 116.54, motifGap: .195, notes: [0, 3, 7, 10] },
   { id: 205, air: .47, ripple: .013, ticks: .025, base: 103.83, motifGap: .169, notes: [0, 1, 6, 5], effect: 'catch' },
+  { id: 206, air: .52, ripple: .019, ticks: .052, base: 164.81, motifGap: .196, notes: [0, 4, 9, 11] },
+  { id: 207, air: .42, ripple: .48, ticks: .072, base: 146.83, motifGap: .197, notes: [0, 5, 7, 9], effect: 'murmur' },
   { id: 208, air: .39, ripple: .011, ticks: .052, base: 98, motifGap: .187, notes: [0, 1, 8, 3] },
+  { id: 209, air: .19, ripple: .08, ticks: .018, base: 82.41, motifGap: .198, notes: [0, 6, 7, 2], effect: 'stone', times: [.19, .42, .48, .59, .76, 1.23] },
+  { id: 210, air: .11, ripple: .008, ticks: .042, base: 138.59, motifGap: .199, notes: [0, 3, 8, 13], effect: 'wood', times: [.23, 1.13, 1.46] },
+  { id: 211, air: .18, ripple: .065, ticks: .008, base: 92.5, motifGap: .201, notes: [0, 3, 6, 14] },
+  { id: 212, air: .17, ripple: .31, ticks: .022, base: 196, motifGap: .202, notes: [0, 4, 7, 14], effect: 'ford', times: [.21, .29, .34, .43, .49, .64, .88] },
+  { id: 213, air: .63, ripple: .013, ticks: .011, base: 103.83, motifGap: .203, notes: [0, 2, 6, 9], effect: 'caw' },
+  { id: 214, air: .28, ripple: .009, ticks: .087, base: 123.47, motifGap: .204, notes: [0, 3, 5, 8] },
+  { id: 215, air: .49, ripple: .02, ticks: .027, base: 110, motifGap: .205, notes: [0, 3, 6, 8] },
   { id: 234, air: .4, ripple: .016, ticks: .018, base: 73.42, motifGap: .188, notes: [0, 1, 5, 6], effect: 'tumble', times: [.25, .54, .72, 1.06, 1.4] },
   { id: 245, air: .28, ripple: .73, ticks: .067, base: 123.47, motifGap: .151, notes: [0, 5, 7, 11], effect: 'bank-splash' },
   { id: 253, air: .5, ripple: .023, ticks: .032, base: 87.31, motifGap: .189, notes: [0, 1, 6, 7], effect: 'forest-calls' },
@@ -222,7 +235,11 @@ const scenes = [
   { id: 316, air: .36, ripple: .012, ticks: .027, base: 110, notes: [0, 5, 8, 9], effect: 'branch', times: [.19, .32, .81, 1.18, 1.31] },
   { id: 333, air: .56, ripple: .018, ticks: .051, base: 98, motifGap: .133, notes: [0, 1, 8, 7], effect: 'wings' },
   { id: 338, air: .61, ripple: .014, ticks: .034, base: 110, notes: [0, 5, 7, 2], effect: 'scree' },
-  { id: 339, air: .09, ripple: .016, ticks: .028, base: 123.47, motifGap: .36, notes: [0, 1, 7, 8], effect: 'glass' }
+  { id: 331, air: .31, ripple: .094, ticks: .007, base: 87.31, motifGap: .206, notes: [0, 1, 7, 13] },
+  { id: 339, air: .09, ripple: .016, ticks: .028, base: 123.47, motifGap: .36, notes: [0, 1, 7, 8], effect: 'glass' },
+  { id: 344, air: .18, ripple: .006, ticks: .023, base: 73.42, motifGap: .207, notes: [0, 1, 3, 6], effect: 'scree' },
+  { id: 346, air: .45, ripple: .014, ticks: .049, base: 130.81, motifGap: .208, notes: [0, 2, 5, 10] },
+  { id: 350, air: .14, ripple: .022, ticks: .009, base: 174.61, motifGap: .209, notes: [0, 4, 7, 16] }
 ];
 
 function noise(seed) {

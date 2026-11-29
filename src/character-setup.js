@@ -2,6 +2,33 @@ const amounts = { una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6,
 const kaiWeapons = ['Daga', 'Lanza', 'Maza', 'Espada corta', 'Martillo de guerra', 'Espada', 'Hacha', 'Espada', 'Estaca', 'Espadón'];
 const hasWeaponMastery = disciplines => disciplines.some(name => /^dominio en el manejo de armas$/iu.test(name));
 
+const descriptions = {
+  'Camuflaje': 'Pasa desapercibido y encuentra refugio.',
+  'Caza': 'Consigue alimento sin gastar una ración.',
+  'Sexto sentido': 'Percibe peligros y recibe corazonadas.',
+  'Rastreo': 'Sigue huellas y reconoce rutas.',
+  'Curación': 'Recupera resistencia y atiende heridas.',
+  'Dominio en el manejo de armas': 'Gana destreza al luchar con el arma que dominas.',
+  'Defensa psíquica': 'Resiste ataques mentales.',
+  'Ataque psíquico': 'Presiona mentalmente a enemigos vulnerables.',
+  'Afinidad animal': 'Calma a los animales y aprovecha tu vínculo con ellos.',
+  'Poder mental sobre la materia': 'Mueve pequeños objetos con la mente.',
+  'Maestría en el Manejo de Armas': 'Especialízate en armas y mejora tu destreza con ellas.',
+  'Control Animal': 'Influye en los animales y comprende sus reacciones.',
+  'Medicina': 'Cura heridas y reconoce remedios.',
+  'Invisibilidad': 'Ocúltate, muévete en silencio y disimula tu presencia.',
+  'Arte de Cazar': 'Consigue alimento y detecta presas o amenazas.',
+  'Sentido de Orientación': 'Encuentra el rumbo y lee los rastros.',
+  'Acometida Psíquica': 'Emplea ataques mentales en combate.',
+  'Pantalla Psíquica': 'Protege la mente de influencias y ataques.',
+  'Concentración': 'Influye en objetos y amplía tus sentidos según el rango.',
+  'Adivinación': 'Detecta peligros y reconoce fuerzas difíciles de percibir.'
+};
+
+export function disciplineDescription(name) {
+  return Object.hasOwn(descriptions, name) ? descriptions[name] : '';
+}
+
 export function characterGuide(book) {
   const reference = book.reference ?? [];
   const find = (key, title) => reference.find(entry => entry.key === key || entry.title === title);

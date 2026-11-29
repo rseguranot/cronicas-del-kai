@@ -13,7 +13,7 @@ const destination = resolve(process.argv[3] ?? join(root, '.private/scene-audit'
 const routeKinds = ['linked', 'linked-special', 'manual', 'ending', 'unlinked'];
 const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech',
   'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'automaticRoll', 'assistedRoll', 'automaticOutcomesWithOriginalMedia',
-  'originalArt', 'originalAudio', 'originalMedia', 'originalInlineOutcomes', 'pendingOriginalMedia', 'filteredWithEmptySheet', 'visiblePageDirections', ...routeKinds];
+  'originalArt', 'originalAudio', 'originalMedia', 'originalVoices', 'originalInlineOutcomes', 'pendingOriginalMedia', 'filteredWithEmptySheet', 'visiblePageDirections', ...routeKinds];
 const seenAssets = new Set();
 const originalHashes = new Map();
 
@@ -52,7 +52,7 @@ try {
       const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
       const { reachableSections, routeStatus, routeTargets } = await import('./src/navigation.js');
       const { tableRule } = await import('./src/table-roll.js');
-      const { sceneTrial } = await import('./src/scene-rules.js');
+      const { closesFirstVolume, sceneTrial } = await import('./src/scene-rules.js');
       const { combatTable } = await import('./src/combat-table.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
       const data = await importBook(new File([bytes], filename), slot);
@@ -71,12 +71,13 @@ try {
         const composition = scene.image ? null : sceneComposition(book.id, id, profile);
         const dialogue = readingContent(scene, true).lines.length;
         const portraits = production?.dialogue?.slice(0, dialogue).map(line => line.portrait) ?? [];
+        const recordings = production?.dialogue?.slice(0, dialogue).map(line => line.voice).filter(Boolean) ?? [];
         if (production?.dialogue?.length && portraits.length !== production.dialogue.length) {
           throw new Error(`Hay retratos sin intervención en la sección ${id}.`);
         }
         const reported = !dialogue && mentionsSpeech(scene);
         const illustrationCount = Number(Boolean(scene.image)) + (scene.gallery?.length ?? 0);
-        const navigation = routeStatus(scene);
+        const navigation = closesFirstVolume(book, id) ? 'ending' : routeStatus(scene);
         const targets = routeTargets(scene);
         const rule = tableRule(scene);
         const missingOutcomeMedia = rule?.routes ? targets.filter(target => !sceneProduction(book.id, target)) : null;
@@ -92,7 +93,7 @@ try {
           sound: { quiet: profile.quiet, ambient: profile.ambient, music: profile.music, primary: profile.effect, secondary: profile.secondary, signals: profile.signals },
           production: { image: production?.image ?? null, ambience: production?.ambient ?? null, music: production?.music ?? null, effect: production?.effect ?? null,
             effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null, variants, equipmentImage },
-          dialogue: { turns: dialogue, reported, portraits, voice: dialogue ? 'local-device' : null },
+          dialogue: { turns: dialogue, reported, portraits, recordings, voice: dialogue ? 'local-device' : null },
           navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: variants.length ? 'automatic-inline' :
             rule ? (rule.routes ? 'automatic' : 'assisted') : null,
             missingOutcomeMedia },
@@ -102,7 +103,7 @@ try {
             !profile.quiet && !production?.ambient && 'ambiente-original-por-producir',
             !profile.quiet && !production?.music && 'musica-original-por-producir',
             effectRequired && !production?.effect && 'efecto-original-por-producir',
-            dialogue > 0 && 'voces-por-producir',
+            dialogue > recordings.length && 'voces-por-producir',
             dialogue > portraits.length && 'retratos-por-producir',
             reported && 'habla-narrada',
             !profile.quiet && profile.signals.length > 2 && 'mezcla-de-efectos',
@@ -145,11 +146,12 @@ try {
       const mediaComplete = Boolean(produced.image && audioComplete);
       stats.originalArt += Number(Boolean(produced.image));
       stats.originalAudio += Number(Boolean(audioComplete && !entry.sound.quiet));
+      stats.originalVoices += entry.dialogue.recordings.length;
       stats.originalMedia += Number(mediaComplete);
       stats.originalInlineOutcomes += produced.variants.length;
       stats.pendingOriginalMedia += Number(!mediaComplete);
       stats.review += Number(entry.review.length > 0);
-      const original = [produced.image, produced.ambience, produced.music, produced.effect, produced.equipmentImage, ...entry.dialogue.portraits,
+      const original = [produced.image, produced.ambience, produced.music, produced.effect, produced.equipmentImage, ...entry.dialogue.portraits, ...entry.dialogue.recordings,
         ...produced.variants.flatMap(({ image, effect }) => [image, effect])];
       for (const asset of [entry.visual.fallback, entry.visual.composition?.wash, entry.sound.ambient, entry.sound.music, entry.sound.primary, entry.sound.secondary,
         ...original]) {

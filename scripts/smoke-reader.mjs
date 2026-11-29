@@ -10,12 +10,12 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 186 + index), 208, 234, 253, 303];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 201 + index), 82, 88, 155, 234, 253, 303, 331, 344, 346, 350];
 const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
   ...['mochila', 'herida'].map(outcome => sceneProduction('ls-1', '188', outcome)),
   sceneProduction('ls-1', '170', 'antorcha')];
 const newestBatch = [...new Set([...batchSections.map(section => sceneProduction('ls-1', String(section))), ...variantScenes]
-  .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.map(line => line.portrait)].filter(Boolean)))];
+  .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.flatMap(line => [line.portrait, line.voice])].filter(Boolean)))];
 const assetHashes = await Promise.all(newestBatch.map(async path =>
   [path, createHash('sha256').update(await readFile(`dist/${path}`)).digest('hex')]));
 
@@ -338,6 +338,31 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Comer una ración').click();
     await button('Seguir el sendero').click();
     await page.locator('[data-scene="28"]').waitFor();
+
+    await resumeScene(165);
+    await button('Ficha').click();
+    await page.getByLabel('Resistencia inicial', { exact: true }).fill('25');
+    await stamina.fill('9');
+    await button('Guardar ficha').click();
+    await modal.waitFor({ state: 'hidden' });
+    await page.locator('.choice').first().click();
+    await page.locator('[data-scene="212"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '25');
+    await button('Cerrar').click();
+    await page.getByText('Médico', { exact: true }).waitFor();
+    await button('Escuchar dramatización').click();
+    await page.waitForFunction(() => window.kaiPlayed.includes('/media/scenes/ls-1/212-voz-1.mp3'));
+    await page.locator('.chat-continue').click();
+    await page.locator('.choice').first().click();
+    await page.locator('[data-scene="350"]').waitFor();
+    const sequel = button('Abrir Fuego sobre el Agua');
+    assert.equal(await sequel.count(), 0);
+    await page.locator('.chat-continue').click();
+    await button('Escuchar dramatización').nth(1).click();
+    await page.waitForFunction(() => window.kaiPlayed.includes('/media/scenes/ls-1/350-voz-2.mp3'));
+    await page.locator('.chat-continue').click();
+    await sequel.waitFor();
 
     await resumeScene(141);
     await page.locator('.choice').filter({ hasText: /atajar a través del denso follaje/iu }).click();

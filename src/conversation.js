@@ -1,4 +1,5 @@
 const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|contesta|contestó|implora|imploró)\b/iu;
+const introducesUnattributedSpeech = /(?:se vuelve para saludarte|toma tu mano derecha entre las suyas|todas las voces se callan)\.$/iu;
 
 export function mentionsSpeech(scene) {
   return scene.text.some(text => speechAbbreviation.test(text) || /\b(?:te explic[aó]|te cuent[aó]|te adviert[eió]|te inform[aó]|te orden[aó]|le dices|le preguntas|le respondes|le cuentas)\b/iu.test(text));
@@ -17,7 +18,10 @@ function directSpeech(paragraph, previous) {
   if (attribution && speechAbbreviation.test(attribution[2])) {
     return { text: `${attribution[1]}${attribution[3]}${attribution[4]}`.trim(), tail: attribution[2].trim() + '.' };
   }
-  return previous?.endsWith(':') && speechAbbreviation.test(previous) ? { text: hyphen[1].trim() } : null;
+  if (previous && ((previous.endsWith(':') && speechAbbreviation.test(previous)) || introducesUnattributedSpeech.test(previous))) {
+    return { text: hyphen[1].trim() };
+  }
+  return null;
 }
 
 export function visibleReadingParts(parts, step) {

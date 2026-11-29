@@ -1,5 +1,7 @@
 import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, sceneForRun } from './scene-rules.js';
+import { characterGuide } from './character-setup.js';
+import { readerChoices } from './reader-choices.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
 const frequencies = ['entrada', 'partida', 'siempre'];
@@ -52,6 +54,7 @@ export function validRun(book, run) {
   return Boolean(run && typeof run.scene === 'string' && Object.hasOwn(book.scenes, run.scene) &&
     (run.phase == null || (['intro', 'setup', 'story'].includes(run.phase) && (run.phase === 'story' || (run.scene === book.start && run.turn === 0)))) &&
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
+    (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
     typeof run.notes === 'string' && Array.isArray(run.inventory) && run.inventory.every(item => typeof item === 'string') &&
     (run.combatSkill == null || (Number.isSafeInteger(run.combatSkill) && run.combatSkill >= 0)) &&
     (run.disciplines == null || (Array.isArray(run.disciplines) && run.disciplines.every(item => typeof item === 'string'))) &&
@@ -74,8 +77,10 @@ export function validRun(book, run) {
 }
 
 export function advance(book, run, index, random = Math.random) {
-  const choice = sceneForRun(book, run)?.choices?.[index];
-  if (!choice || !(choice.requires ?? []).every(item => run.inventory.includes(item))) return run;
+  const choices = sceneForRun(book, run)?.choices ?? [];
+  const choice = choices[index];
+  const decision = readerChoices(choices, run, characterGuide(book).names)[index];
+  if (!choice || !decision?.available) return run;
   const check = choice.check;
   const roll = check ? Math.floor(random() * check.sides) + (check.zeroBased ? 0 : 1) : null;
   const success = check ? roll >= check.threshold : null;
@@ -84,7 +89,7 @@ export function advance(book, run, index, random = Math.random) {
   return applySceneEntry(book, {
     ...run, scene: outcome.to, turn: run.turn + 1, inventory,
     endurance: Math.max(0, run.endurance + (outcome.endurance ?? 0)),
-    gold: Math.max(0, run.gold + (outcome.gold ?? 0)),
+    gold: Math.max(0, run.gold + (outcome.gold ?? (!check ? -(decision.payment ?? 0) : 0))),
     tableRoll: null,
     dialogueStep: 0,
     last: { label: choice.label, roll: roll ?? run.tableRoll ?? null, success, from: run.scene, ...(outcome.combatEffect ? { combatEffect: outcome.combatEffect } : {}) }

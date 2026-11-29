@@ -6,6 +6,17 @@ const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la e
 const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 
+export function sceneRestoresEndurance(book, id) {
+  return isFirstVolume(book) && id === '212' &&
+    sectionContains(book, id, /restituye los puntos de resistencia que hab[ií]as perdido, hasta recuperar la cantidad original/iu);
+}
+
+export function closesFirstVolume(book, id) {
+  return isFirstVolume(book) && id === '350' &&
+    sectionContains(book, id, /comienza tu aventura en el libro segundo/iu) &&
+    sectionContains(book, id, /^fuego sobre el agua$/iu);
+}
+
 const trials = {
   158: {
     matches: [/entre el 0 y el 5, el rayo no te da/iu, /entre el 6 y el 9, el rayo te alcanza/iu],
@@ -50,6 +61,26 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
 
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
+  if (isFirstVolume(book) && run.scene === '203' && sceneInjury(book, run.scene) &&
+      scene.choices?.some(choice => choice.to === '80' && /10 o m[aá]s puntos/iu.test(choice.label)) &&
+      scene.choices.some(choice => choice.to === '344' && /menos de 10 puntos/iu.test(choice.label))) {
+    const strong = run.endurance >= 10;
+    return { ...scene, choices: [{ to: strong ? '80' : '344', label: strong ? 'Salir por la puerta' : 'Arrastrarte hacia la puerta' }] };
+  }
+  if (isFirstVolume(book) && run.scene === '214' && scene.choices?.some(choice => choice.to === '125' && /camino del sur/iu.test(choice.label))) {
+    return { ...scene, choices: [{ to: '125', label: 'Volver al claro' }] };
+  }
+  if (isFirstVolume(book) && run.scene === '125' && run.last?.from === '214' &&
+      scene.choices?.some(choice => choice.to === '27' && /sendero del sur/iu.test(choice.label))) {
+    return { ...scene, choices: [{ to: '27', label: 'Tomar el sendero del sur' }] };
+  }
+  if (sceneRestoresEndurance(book, run.scene) && run.initialEndurance != null) {
+    return { ...scene, text: scene.text.map(text => text.replace(
+      /Restituye los puntos de RESISTENCIA que hab[ií]as perdido, hasta recuperar la cantidad original\./iu, 'Recuperas tu resistencia inicial.')) };
+  }
+  if (closesFirstVolume(book, run.scene)) {
+    return { ...scene, text: scene.text.filter(text => !/^(?:si aceptas\b.*\bcomienza tu aventura en el libro segundo\b|fuego sobre el agua$)/iu.test(text)) };
+  }
   if (isFirstVolume(book) && run.scene === '181' && scene.text.some(text => /has perdido las armas y el equipo/iu.test(text))) {
     return { ...scene, text: scene.text.filter(text => !/^\[5\]/u.test(text)).map(text =>
       text.replace(/\s*Has perdido las armas y el equipo,?\s*5?\s*pero no la vida\./iu,
@@ -84,7 +115,8 @@ const injuries = {
   144: { loss: 2, text: /caballo desbocado.*pierdes 2 puntos de resistencia/iu },
   146: { loss: 3, text: /derriba del caballo una flecha.*pierdes 3 puntos de resistencia/iu },
   158: { loss: 6, text: /rayo relampagueante.*pierdes 6 puntos de resistencia/iu },
-  166: { loss: 4, text: /después de ella pierdes 4 puntos de resistencia/iu }
+  166: { loss: 4, text: /después de ella pierdes 4 puntos de resistencia/iu },
+  203: { loss: 10, text: /pierdes 10 puntos de resistencia\..*mago.*explosivo/iu }
 };
 
 export function sceneInjury(book, id) {
@@ -107,6 +139,9 @@ function withoutEquipment(run) {
 export function applySceneEntry(book, run) {
   if (!isFirstVolume(book)) return run;
   const { scene } = run;
+  if (sceneRestoresEndurance(book, scene) && run.initialEndurance != null && run.endurance < run.initialEndurance) {
+    return { ...run, endurance: run.initialEndurance };
+  }
   const loss = sceneInjury(book, scene);
   const next = loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
   if (scene === '205' && sectionContains(book, scene, /su jefe recoge el equipo que t[uú] has echado a un lado/iu)) {

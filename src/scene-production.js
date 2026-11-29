@@ -198,11 +198,24 @@ const pilot = [
   'Una balsa con una funda y unas monedas junto a la orilla del lago',
   'Una sombra detrás de la mampara de un comercio vacío',
   'Varias frutas sobre una tabla en el sótano de una casa',
-  'Un gran carruaje pasa entre los caminantes al anochecer'
+  'Un gran carruaje pasa entre los caminantes al anochecer',
+  'Dos senderos se abren bajo las copas del bosque',
+  'Una herradura queda en el camino a las murallas',
+  'Un fogonazo rojo ilumina el mostrador del mago',
+  'Un sendero recorre el lindero del pantano',
+  'Equipo abandonado junto al camino bajo las torres lejanas',
+  'Un poste señala una calzada hacia la capital',
+  'Refugiados cruzan un puente de piedra hacia la capital',
+  'Tres siluetas frente al carro en un camino rural',
+  'Una puerta de piedra se desliza junto a la escalera',
+  'Una figura vestida de púrpura revela un pasadizo tras la estantería',
+  'Una puerta de roble cierra una cámara de piedra',
+  'El médico del Rey prepara unas hierbas al lado del lecho',
+  'Un saliente rocoso se abre sobre el valle y el bosque',
+  'Un sendero termina en una maraña de ramas',
+  'Huesos enormes yacen entre la maleza de un claro'
 ];
 const branches = {
-  205: 'Equipo abandonado junto al camino bajo las torres lejanas',
-  208: 'Tres siluetas frente al carro en un camino rural',
   234: 'Un carruaje se pierde en la curva del camino visto desde el suelo',
   245: 'Ondas y salpicaduras frente a una orilla cubierta de raíces',
   253: 'Cuatro lobos acechan entre la niebla de un claro',
@@ -214,15 +227,19 @@ const branches = {
   294: 'Ramas sobre la superficie fangosa del río vistas desde el agua',
   303: 'Un bosque que se abre hacia una ladera entre rocas',
   316: 'Un bastón intacto junto al sendero y una cumbre a lo lejos',
+  331: 'Una entrada oscura se abre entre las raíces de un paso rocoso',
   333: 'Una silueta alada visible entre las ramas de los pinos',
   338: 'Una mochila y un bastón intacto visibles cuesta arriba',
-  339: 'Fragmentos de cristal sobre el mostrador frente a un biombo'
+  339: 'Fragmentos de cristal sobre el mostrador frente a un biombo',
+  344: 'La puerta del comercio se pierde entre el polvo visto desde el suelo',
+  346: 'Una lanza descansa al pie de las costillas enormes',
+  350: 'El Rey recibe al viajero junto a un mapa de la región'
 };
-const speakers = { 82: 'Príncipe', 88: 'Soldado', 155: 'Refugiado' };
+const speakers = { 82: 'Príncipe', 88: 'Soldado', 155: 'Refugiado', 212: 'Médico', 350: 'Rey' };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
-  '189', '190', '195', '198', '199', '208']);
+  '189', '190', '195', '198', '199', '201', '204', '206', '208', '211', '214', '215', '331', '346', '350']);
 
 const trialArt = {
   158: { esquiva: 'Un rayo se estrella contra la pared de la escalera', impacto: 'Un fogonazo azul envuelve al viajero en la escalera' },
@@ -241,6 +258,8 @@ export function sceneProduction(bookId, section, outcome = null) {
   return {
     image: `${frame}.jpg`, description: torch ? 'Una antorcha ilumina el túnel y su sombra sobre la piedra' : trial?.[variant] ?? description,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${variant ? frame : base}-effect.mp3`,
-    dialogue: speakers[section] ? [{ speaker: speakers[section], portrait: `${base}-portrait.jpg` }] : []
+    dialogue: speakers[section] ? Array.from({ length: section === '350' ? 2 : 1 }, (_, index) => ({
+      speaker: speakers[section], portrait: `${base}-portrait.jpg`, voice: `${base}-voz-${index + 1}.mp3`
+    })) : []
   };
 }

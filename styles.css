@@ -88,6 +88,9 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .discipline-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 3px 9px; }
 .discipline-options label { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
 .discipline-options label:has(:checked) { background: var(--panel); border-color: var(--accent); }
+.discipline-card input { flex: none; }
+.discipline-card small { display: block; margin-top: 2px; color: var(--muted); font-weight: normal; }
+.discipline-card:has(:disabled) { opacity: .65; }
 .setup-reference { display: grid; gap: 10px; }
 html[data-text-size="grande"] :is(.story-text, .chat-bubble) { font-size: 1.32rem; }
 html[data-text-size="muy-grande"] :is(.story-text, .chat-bubble) { font-size: 1.55rem; }

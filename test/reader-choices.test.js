@@ -65,3 +65,26 @@ test('mantiene las rutas voluntarias y filtra requisitos reconocidos en la ficha
   assert.deepEqual(available({ inventory: [], disciplines: [], gold: 0 }), [3]);
   assert.deepEqual(available({ inventory: ['llave de plata'], disciplines: ['Escalada'], gold: 0 }), [0, 1, 3]);
 });
+
+test('la intención de usar una disciplina exige tenerla desde la primera escena', () => {
+  const choices = [
+    { label: 'Si deseas utilizar la disciplina del Sexto sentido, pasa al 141.' },
+    { label: 'Si deseas tomar el camino de la derecha, pasa al número 85.' }
+  ];
+  const labels = disciplines => readerChoices(choices, { disciplines, inventory: [] }, ['Sexto sentido'])
+    .filter(choice => choice.available).map(choice => choice.label);
+  assert.deepEqual(labels([]), ['Tomar el camino de la derecha']);
+  assert.deepEqual(labels(['Sexto sentido']), ['Usar Sexto sentido', 'Tomar el camino de la derecha']);
+});
+
+test('revisa rango junto con la disciplina y distingue las rutas complementarias', () => {
+  const choices = [
+    { label: 'Si posees la Disciplina del Magnakai de Adivinación y has alcanzado el rango de Tutor u otro superior, pasa al 163.' },
+    { label: 'Si no posees esa Disciplina o no has alcanzado todavía ese rango, pasa al 5.' },
+    { label: 'Si posees un mínimo de 4 Comidas, pasa al 12.' }
+  ];
+  const options = (disciplines, inventory = []) => readerChoices(choices, { disciplines, inventory }, ['Adivinación'])
+    .filter(choice => choice.available).map(choice => choice.index);
+  assert.deepEqual(options(['Adivinación', 'Concentración', 'Control Animal']), [1]);
+  assert.deepEqual(options(['Adivinación', 'Concentración', 'Control Animal', 'Medicina', 'Invisibilidad'], ['4 Comidas']), [0, 2]);
+});

@@ -1,0 +1,40 @@
+param(
+  [string]$Profile = 'personal',
+  [string]$Region = 'us-east-1',
+  [switch]$Replace
+)
+
+$ErrorActionPreference = 'Stop'
+$Root = Split-Path -Parent $PSScriptRoot
+$Output = Join-Path $Root 'media/scenes/ls-1'
+$Drafts = Join-Path $Root '.private/voice-scripts'
+New-Item -ItemType Directory -Path $Output, $Drafts -Force | Out-Null
+
+$Lines = @(
+  @{ File = '82-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '100%'; Body = 'La línea no aguantará. <break time="220ms"/> Lleva mi aviso al Rey. La ayuda que necesitamos está en Durenor. Monta en mi caballo y no pares hasta llegar a la capital.' }
+  @{ File = '88-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '84%'; Body = 'Señor, por favor... <break time="380ms"/> El brazo ya no me responde. ¿Podéis hacer algo?' }
+  @{ File = '155-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Nos dijeron que no quedaba nadie del Kai. <break time="220ms"/> Después de lo que hemos visto en el camino, encontraros aquí nos devuelve el ánimo.' }
+  @{ File = '212-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = 'Ya ha pasado el peligro. El cuerpo sanará si le dais tiempo. <break time="310ms"/> Pero habéis despertado como si aún llevarais encima todo el camino. Decidme, ¿qué os trae hasta aquí?' }
+  @{ File = '350-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Acercaos. <break time="300ms"/> Vuestros maestros habrían reconocido el valor que os trajo hasta esta sala. Lo que habéis contado nos duele a todos. Habéis hecho bien en llegar.' }
+  @{ File = '350-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '89%'; Body = 'El reino aún os necesita. <break time="350ms"/> En Durenor está la Espada del Sol. Si podemos traerla, nuestras gentes tendrán una oportunidad. ¿Aceptaréis viajar en su busca?' }
+)
+
+foreach ($Line in $Lines) {
+  $Destination = Join-Path $Output ($Line.File + '.mp3')
+  if ((Test-Path -LiteralPath $Destination) -and -not $Replace) { continue }
+  $InputPath = Join-Path $Drafts ($Line.File + '.ssml')
+  $Temporary = Join-Path $Drafts ($Line.File + '.mp3')
+  $Markup = '<speak><prosody rate="' + $Line.Rate + '">' + $Line.Body + '</prosody></speak>'
+  [IO.File]::WriteAllText($InputPath, $Markup, [Text.UTF8Encoding]::new($false))
+  $PreviousEncoding = $env:AWS_CLI_FILE_ENCODING
+  $env:AWS_CLI_FILE_ENCODING = 'UTF-8'
+  try {
+    & aws polly synthesize-speech --profile $Profile --region $Region --engine neural --voice-id $Line.Voice --language-code $Line.Language --text-type ssml --text "file://$InputPath" --output-format mp3 --sample-rate 24000 --no-cli-pager --output text $Temporary
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $Temporary) -or (Get-Item -LiteralPath $Temporary).Length -lt 2000) {
+      throw "No se generó $($Line.File)."
+    }
+    Copy-Item -LiteralPath $Temporary -Destination $Destination
+  } finally {
+    $env:AWS_CLI_FILE_ENCODING = $PreviousEncoding
+  }
+}
