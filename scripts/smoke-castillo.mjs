@@ -84,6 +84,7 @@ try {
   const activate = new URL(site);
   activate.hash = 'acceso=' + key;
   await page.goto(activate.href);
+  await button('Iniciar lectura').waitFor();
   await button('Opciones de Muerte en el Castillo').click();
   await button('Iniciar lectura', page.getByRole('dialog')).click();
   const gear = [/^Espada · arma$/u, /^Arco · arma$/u, /^Carcaj$/u, /^Poción de Laumspur$/iu, /^3 raciones$/iu];
