@@ -19,5 +19,13 @@ export const desiertoScenes = {
   91: { description: 'Un golpe arranca chispas de la pared de piedra' },
   125: { description: 'Los remos mojados sobresalen de la galera' },
   161: { description: 'Un arco en penumbra queda a pocos pasos del muelle' },
-  163: { description: 'La puerta de la celda se abre a un corredor abovedado', speakers: [['Guardia']], deviceVoice: true }
+  163: { description: 'La puerta de la celda se abre a un corredor abovedado', speakers: [['Guardia']], deviceVoice: true },
+  7: { description: 'Las losas del muelle quedan expuestas junto al esquife' },
+  28: { description: 'El balcón encalado del mercader se asoma al puerto' },
+  50: { description: 'El agua se levanta bajo los remos de la galera', speakers: [['Maouk']], deviceVoice: true },
+  65: { description: 'El suelo de la prisión se pierde en la sombra de la reja' },
+  153: { description: 'Tres salidas se abren desde la plaza del barrio portuario', speakers: [['Vigía']], deviceVoice: true },
+  165: { description: 'Una puerta de madera reforzada se abre junto a la celda' },
+  180: { description: 'La luz de la celda alcanza solamente el primer tramo del corredor' },
+  191: { description: 'La barandilla mojada de la galera domina el muelle', speakers: [['Maouk']], deviceVoice: true }
 };

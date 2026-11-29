@@ -387,14 +387,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 176);
         const checked = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const assets = [1, 4, 12, 14, 20, 36, 56, 59, 69, 82, 85, 91, 95, 104, 125, 134, 138, 142, 161, 163, 176].flatMap(id => {
+          const assets = [1, 4, 7, 12, 14, 20, 28, 36, 50, 56, 59, 65, 69, 82, 85, 91, 95, 104, 125, 134, 138, 142,
+            153, 161, 163, 165, 176, 180, 191].flatMap(id => {
             const { image, ambient, music, effect } = sceneProduction('ls-5', String(id));
             return [image, ambient, music, effect].filter(Boolean);
           });
           const responses = await Promise.all(assets.map(path => fetch(path)));
           return responses.filter(response => response.ok && /^(image|audio)\//u.test(response.headers.get('Content-Type'))).length;
         });
-        assert.equal(checked, 83);
+        assert.equal(checked, 115);
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');
           await save('runs', id, { ...captive, scene: '148', turn: captive.turn + 1, inventory: ['Llave de cobre'], gold: 2, dialogueStep: 0 });
@@ -409,18 +410,29 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(restored.gold, Math.min(50, run.gold + 2));
         assert.equal(restored.backpackLost, false);
         assert.equal(restored.desiertoConfiscation, undefined);
-        await page.evaluate(async ({ id, restored }) => {
-          const { save } = await import('./src/storage.js');
-          await save('runs', id, { ...restored, scene: '125', turn: restored.turn + 1, endurance: 18,
-            disciplines: ['Caza'], dialogueStep: 0 });
-        }, { id: book.id, restored });
-        await page.reload();
-        await button(`Opciones de ${book.title}`).click();
-        await button('Continuar', page.getByRole('dialog')).click();
+        async function resumeDesierto(section, disciplines) {
+          await page.evaluate(async ({ id, restored, section, disciplines }) => {
+            const { save } = await import('./src/storage.js');
+            await save('runs', id, { ...restored, scene: section, turn: restored.turn + 1, endurance: 18,
+              disciplines, dialogueStep: 0 });
+          }, { id: book.id, restored, section, disciplines });
+          await page.reload();
+          await button(`Opciones de ${book.title}`).click();
+          await button('Continuar', page.getByRole('dialog')).click();
+        }
+        await resumeDesierto('125', ['Caza']);
         await page.evaluate(success => { Math.random = () => success ? .21 : 0; }, engine === webkit);
         await button(/Cruzar los remos con Caza/u).click();
         await scene(engine === webkit ? 191 : 50).waitFor();
         assert.equal((await getRun(book.id)).endurance, engine === webkit ? 18 : 16);
+        await resumeDesierto('180', ['Caza']);
+        await page.evaluate(() => { Math.random = () => .31; });
+        await button(/Reaccionar al lanzamiento.*\+3/u).click();
+        await scene(193).waitFor();
+        await resumeDesierto('180', ['Ataque Psíquico']);
+        assert.equal(await button(/Reaccionar al lanzamiento/u).count(), 0);
+        await scene(180).locator('.choice').click();
+        await scene(45).waitFor();
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

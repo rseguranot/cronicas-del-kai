@@ -152,6 +152,13 @@ export function scriptedChance(book, run) {
     return { kind: 'desierto-jakan', buttons: [{ bonus, label: bonus ? 'Disparar con Dominio en el manejo de armas · +2' : 'Disparar la única flecha' }],
       check: { threshold: 4, outcomes: ['La flecha no alcanza las botellas', 'La flecha rompe las botellas'] } };
   }
+  if (book.id === 'ls-5' && run.scene === '180' && choices.map(choice => choice.to).join(',') === '45,120,193' &&
+      scene.text.some(text => /sexto sentido o de caza, suma 3/iu.test(text))) {
+    if (knows(run, /^ataque ps[ií]quico$/iu)) return { kind: 'desierto-dagger', buttons: [], directChoices: ['45'] };
+    const bonus = knows(run, /^(?:sexto sentido|caza)$/iu) ? 3 : 0;
+    return { kind: 'desierto-dagger', buttons: [{ bonus, label: bonus ? 'Reaccionar al lanzamiento · +3' : 'Reaccionar al lanzamiento' }],
+      check: { threshold: 6, outcomeChoices: ['120', '193'], outcomes: ['La daga te alcanza', 'Esquivas la daga'] } };
+  }
   const shadowGate = { 'ls-11': '20', 'ls-12': '94' }[book.id];
   if (shadowGate && run.scene === book.start && choices.length === 1 && choices[0].to === shadowGate &&
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
@@ -319,7 +326,8 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'desierto-balance', 'desierto-jakan', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere'].includes(rule.kind)) {
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'desierto-balance', 'desierto-jakan', 'desierto-dagger',
+    'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
