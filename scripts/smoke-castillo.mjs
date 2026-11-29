@@ -29,7 +29,7 @@ try {
     await context.addInitScript(({ encoded, key }) => {
       const fetchFromBrowser = window.fetch.bind(window);
       window.fetch = (resource, options) => {
-        if (resource instanceof URL && resource.hostname === 'kai-test.lambda-url.us-east-1.on.aws') {
+        if (resource instanceof URL && resource.hostname.endsWith('.on.aws')) {
           if (options?.headers?.['x-kai-key'] !== key) return Promise.resolve(new Response(null, { status: 401 }));
           const body = resource.pathname.endsWith('/ls-7') ? Uint8Array.from(atob(encoded), char => char.charCodeAt(0)) : 'OK';
           return Promise.resolve(new Response(body));
@@ -86,7 +86,7 @@ try {
   const activate = new URL(site);
   activate.hash = 'acceso=' + key;
   await page.goto(activate.href);
-  await button('Iniciar lectura').waitFor();
+  await page.getByText('Biblioteca personal activada.', { exact: true }).waitFor();
   await button('Opciones de Muerte en el Castillo').click();
   await button('Iniciar lectura', page.getByRole('dialog')).click();
   const gear = [/^Espada · arma$/u, /^Arco · arma$/u, /^Carcaj$/u, /^Poción de Laumspur$/iu, /^3 raciones$/iu];
