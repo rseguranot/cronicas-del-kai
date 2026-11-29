@@ -225,6 +225,10 @@ if ($Volume -eq 'ls-3') {
     @{ File = '301-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '83%'; Body = 'Al fondo del pasillo. Ved a esos dos guardias junto a las puertas.' }
     @{ File = '301-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '78%'; Body = 'Hemos de pasar antes de que puedan dar la alarma.' }
     @{ File = '301-voz-4'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'Estas hierbas los dejarán sin voz, si conseguimos acercarles el cuenco.' }
+    @{ File = '128-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '76%'; Body = '¿Hay alguien ahí?' }
+    @{ File = '128-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '91%'; Body = '¡Un señor del Kai! Soy Tyan, comerciante de Ragadorn. Me prendieron en Ljuk y ahora me quieren llevar ante su brujo, Vonotar. <break time="330ms"/> Si me ayudáis a salir de este círculo, os ayudaré en lo que pueda.' }
+    @{ File = '141-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '84%'; Body = 'Killean. <break time="310ms"/> El señor de Ragadorn es Killean.' }
+    @{ File = '146-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '135%'; Body = '¡Al hielo, ahora! ¡Salta!' }
   )
 }
 

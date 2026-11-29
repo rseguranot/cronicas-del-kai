@@ -39,6 +39,17 @@ const kalteChecks = {
       label: run.baknarOil ? 'Esconderte del Kalkoth · +2' : 'Esconderte del Kalkoth' }],
     outcomes: ['El Kalkoth pasa de largo', 'El Kalkoth descubre tu escondite']
   },
+  142: {
+    targets: '284,32', edition: /la roca comienza a hendirse/iu, threshold: 6,
+    buttons: () => [{ bonus: 0, label: 'Golpear la roca antes de que lleguen los Kalkoths' }],
+    outcomes: ['La roca cae y cierra el paso', 'La roca resiste y los Kalkoths te alcanzan']
+  },
+  149: {
+    targets: '286,333', edition: /para ver si has evitado su golpe/iu, threshold: 5,
+    buttons: run => [{ bonus: 0, label: 'Intentar esquivar la lanza' },
+      ...(knows(run, /^(?:rastreo|caza|sexto sentido)$/iu) ? [{ bonus: 2, label: 'Esquivar con disciplina · +2' }] : [])],
+    outcomes: ['La lanza te roza y caes al suelo', 'La lanza solo desgarra tu manga']
+  },
   155: {
     targets: '248,191', edition: /resistencia es inferior a 10, resta 2/iu, threshold: 3,
     buttons: run => [{ bonus: run.endurance < 10 ? -2 : run.endurance > 20 ? 1 : 0, label: 'Bajar por los escalones de hielo' }],
@@ -137,7 +148,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const terminal = rule.check.terminal && outcome === 1;
     const next = terminal ? { ...run, endurance: 0 } : advance(book, run, outcome);
     if (next === run) return null;
-    const success = ['94', '96'].includes(run.scene) ? outcome === 0 : outcome === 1;
+    const success = ['94', '96', '142'].includes(run.scene) ? outcome === 0 : outcome === 1;
     return { run: { ...next, last: { ...next.last, automatic: true, roll: result, success,
       label: rule.check.outcomes[outcome] } }, raw };
   }

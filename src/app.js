@@ -361,11 +361,11 @@ function performCombatRound(encounter, escapeIndex = null) {
   if (round === run) return;
   const { value, received, venomRoll } = round.bookCombat.last;
   let next = round;
-  if (escapeIndex != null && round.endurance > 0) {
+  const forced = combatDestination(round, encounter);
+  if (escapeIndex != null && round.endurance > 0 && !forced) {
     next = advance(active.book, round, escapeIndex);
     next.last = { ...next.last, roll: value, combatEffect: received ? 'damage' : 'dodge' };
   } else {
-    const forced = combatDestination(round, encounter);
     if (forced) {
       const destination = sceneForRun(active.book, round).choices.findIndex(choice => choice.to === forced);
       next = advance(active.book, round, destination);
@@ -632,7 +632,8 @@ function renderPreparation(focus) {
     const next = applySceneEntry(book, { ...run, ...sheet, inventory, combatSkill: sheet.combatSkill + bonuses.combatSkill,
       endurance, initialEndurance: endurance, phase: 'story', disciplines: selected, weaponMastery: mastery?.weapon ?? null,
       ...(masteries.length ? { magnakaiMasteries: masteries } : {}),
-      ...(book.id === 'ls-3' && firstRun?.visitedCemetery ? { visitedCemetery: true } : {}) });
+      ...(book.id === 'ls-3' && firstRun?.visitedCemetery ? { visitedCemetery: true } : {}),
+      ...(book.id === 'ls-3' && secondRun?.visitedRagadorn ? { visitedRagadorn: true } : {}) });
     if (validRun(book, next)) applyTurn(next, { dice: mastery ? { value: mastery.value, sides: 10 } : null })
       .then(() => { if (mastery && run === next) notify(`Arma que dominas: ${mastery.weapon}.`); });
   } },

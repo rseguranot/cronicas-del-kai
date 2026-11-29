@@ -13,6 +13,8 @@ const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
 const isFuego = book => book.id === 'ls-2' && book.mode === 'manual';
 const isKalte = book => book.id === 'ls-3' && book.mode === 'manual';
 const kalteRedPotion = /^poci[oó]n (?:roja )?de laumspur$/iu;
+const kalteRope = /^(?:rollo de )?cuerda$/iu;
+const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 const portBaxPassword = /responder[aá] con la palabra [«“‘]ocaso[»”’]/iu;
 const voyageRecovery = /s[oó]lo recuperas la mitad de los puntos perdidos en combate/iu;
@@ -179,11 +181,54 @@ export function sceneForRun(book, run) {
     return { ...scene, choices: [run.baknarOil ? { to: '209', label: 'Seguir con la protección del aceite de Baknar' } :
       { to: '339', label: 'Adentrarte en la ventisca' }] };
   }
-  if (isKalte(book) && run.scene === '29' && scene.choices?.map(choice => choice.to).join(',') === '43,121,226,266,312' &&
-      sectionContains(book, '29', /tu pie izquierdo ha quedado aprisionado entre las cuerdas/iu)) {
-    const sword = run.inventory.some(item => /^(?:sommerswerd|espada de sommer|espada del sol)$/iu.test(item.trim()));
+  if (isKalte(book) && run.scene === '128' && scene.choices?.map(choice => choice.to).join(',') === '170,11,254' &&
+      sectionContains(book, '128', /mi nombre es tyan/iu)) {
+    return { ...scene, choices: [
+      { to: '170', label: 'Borrar el pentáculo para liberarlo' },
+      ...(run.visitedRagadorn ? [{ to: '11', label: 'Preguntarle por Ragadorn' }] : []),
+      { to: '254', label: 'Cerrar la celda y volver al corredor' }
+    ] };
+  }
+  if (isKalte(book) && run.scene === '132' && scene.choices?.map(choice => choice.to).join(',') === '229,88' &&
+      sectionContains(book, '132', /una serpiente monstruosa, con dos cabezas/iu)) {
+    const knowsBeasts = run.disciplines?.some(name => /^(?:rastreo|afinidad animal)$/iu.test(name.trim()));
+    return { ...scene, text: scene.text.map(line =>
+      line.replace(/^a menos que hayas hecho recientemente una comida[^.]+[.]\s*(?:16\s*)?/iu, ''))
+      .filter(line => line && !/^\[\s*16\s*\]/u.test(line)),
+      choices: [knowsBeasts ? { to: '229', label: 'Identificar a la serpiente' } : { to: '88', label: 'Hacer frente a la serpiente' }] };
+  }
+  if (isKalte(book) && run.scene === '133' && scene.choices?.map(choice => choice.to).join(',') === '201,297' &&
+      sectionContains(book, '133', /una l[aá]mpara de m.lare/iu)) {
+    const rope = run.inventory.some(item => kalteRope.test(item.trim()));
+    return { ...scene, choices: [
+      ...(rope ? [{ to: '201', label: 'Enganchar la cuerda y cruzar la grieta' }] : []),
+      { to: '297', label: 'Volver y tomar el otro camino' }
+    ] };
+  }
+  if (isKalte(book) && run.scene === '92' && scene.choices?.map(choice => choice.to).join(',') === '133,297' &&
+      sectionContains(book, '92', /enorme grieta que ha provocado el derrumbamiento/iu)) {
+    const rope = run.inventory.some(item => kalteRope.test(item.trim()));
+    return { ...scene, choices: [rope ? { to: '133', label: 'Buscar dónde enganchar la cuerda' } :
+      { to: '297', label: 'Retroceder y explorar el otro túnel' }] };
+  }
+  if (isKalte(book) && run.scene === '150' && scene.choices?.map(choice => choice.to).join(',') === '120,310,18,211' &&
+      sectionContains(book, '150', /acabas de liberar a un demonio de los hielos/iu)) {
+    if (run.inventory.some(item => sunSword.test(item.trim()))) {
+      return { ...scene, choices: [{ to: '120', label: 'Atacar con la Espada del Sol' }] };
+    }
+    return { ...scene, choices: [
+      ...(run.inventory.some(item => /^esfera de fuego(?: de kalte)?$/iu.test(item.trim())) ?
+        [{ to: '310', label: 'Usar la Esfera de Fuego' }] : []),
+      ...(run.inventory.some(isWeapon) ? [{ to: '18', label: 'Atacar al ciclón con un arma' }] : []),
+      { to: '211', label: 'Huir por la arcada' }
+    ] };
+  }
+  if (isKalte(book) && ['29', '146'].includes(run.scene) &&
+      scene.choices?.map(choice => choice.to).join(',') === '43,121,226,266,312' &&
+      sectionContains(book, run.scene, /tu pie izquierdo ha quedado aprisionado entre las cuerdas|el pie se te ha enredado entre las cuerdas/iu)) {
+    const sword = run.inventory.some(item => sunSword.test(item.trim()));
     const mind = run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim()));
-    const text = scene.text.filter(line => !/^si no posees ninguna/iu.test(line));
+    const text = scene.text.map(line => line.replace(/\s*si no posees (?:ninguna|ni la una)[^.!?]+[.]?/iu, '')).filter(Boolean);
     if (sword || mind) return { ...scene, text, choices: [
       sword && { to: '43', label: 'Cortar las cuerdas con la Espada del Sol' },
       mind && { to: '121', label: 'Aflojar las cuerdas con Poder mental sobre la materia' }
@@ -577,6 +622,10 @@ export function applySceneEntry(book, run) {
     if (scene === '214' && sectionContains(book, scene, /sus u[ñn]as te desgarran la manga de la chaqueta.*pierdes 2 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2) };
     }
+    if ((scene === '140' && sectionContains(book, scene, /te da una cuchillada en la mano\. pierdes 2 puntos/iu)) ||
+        (scene === '150' && !run.baknarOil && sectionContains(book, scene, /el descenso de la temperatura te hace perder 2 puntos/iu))) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2) };
+    }
     if (scene === '308' && sectionContains(book, scene, /el yelmo es ligero y c[oó]modo/iu)) {
       return { ...run, inventory: [...new Set([...run.inventory, 'Yelmo de Plata'])] };
     }
@@ -595,6 +644,9 @@ export function applySceneEntry(book, run) {
     return { ...run, endurance: run.initialEndurance, ...(isFuego(book) ? { combatLoss: 0 } : {}) };
   }
   if (isFuego(book)) {
+    if (['37', '148'].includes(scene) && sectionContains(book, scene, /las murallas de ragadorn/iu)) {
+      return { ...run, visitedRagadorn: true };
+    }
     if (run.last?.from === '15' && scene === '244' && sectionContains(book, '15', portBaxPassword)) return { ...run, knowsPortBaxPassword: true };
     if (scene === '10') return collectFind(book, run, 'fuego:10:billete');
     if (scene === '139') return collectFind(book, run, 'fuego:139:larnuma');

@@ -170,10 +170,36 @@ const captions = {
   284: 'Tres bloques de hielo flotan entre el viajero y la otra orilla',
   301: 'Loi-Kymar observa a los guardias desde la cocina',
   319: 'El guardia recoge las monedas mientras el viajero sube la escalera',
+  126: 'Los relieves del corredor muestran ciclones que toman forma humana',
+  127: 'El Yelmo de Plata permanece en el cofre de piedra',
+  128: 'Tyan se incorpora al oír la puerta de su celda',
+  129: 'El viajero recobra el sentido en el campamento cubierto de nieve',
+  130: 'El viajero sube la escalera mientras los guardias lo persiguen',
+  131: 'El viajero examina los dos botones del altar',
+  132: 'El viajero retoma el camino por las cavernas de cristal',
+  133: 'Una lámpara de M’lare cuelga sobre la grieta',
+  135: 'El viajero observa a Vonotar y a dos bárbaros desde detrás de una cortina',
+  138: 'Dos Kalkoths se lanzan contra el viajero en la cueva',
+  139: 'La Piedra Centelleante empieza a quemar el costado del viajero',
+  140: 'El niño corre hacia su padre, que desenvaina una espada de hueso',
+  141: 'Tyan responde desde el pentáculo que lo mantiene preso',
+  142: 'El golpe agrieta la roca mientras se acercan los Kalkoths',
+  143: 'El puente de enredaderas heladas cede bajo el viajero',
+  144: 'El viajero cae hacia una cornisa en el interior de la grieta',
+  145: 'Un guardián esquelético sostiene una espada negra al pie de la escalera',
+  146: 'La cuerda atrapa la bota del viajero cuando el trineo se inclina',
+  147: 'Un Kalkoth salta junto a la rampa de la fortaleza',
+  148: 'Una patrulla acorrala al viajero en la escalera',
+  149: 'El viajero intenta esquivar la lanza del explorador',
+  150: 'De la estatua agrietada brota un viento que recubre la cámara de hielo',
+  201: 'La cuerda aguanta y el viajero se balancea hasta la otra orilla',
+  286: 'El roce de la lanza derriba al viajero en la nieve',
+  297: 'El corredor gira hacia una puerta de piedra cerrada',
+  333: 'El viajero se mantiene en pie mientras la lanza le desgarra la manga',
 };
 
 const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '104', '117',
-  '124', '155', '167', '176', '209', '269', '327']);
+  '124', '126', '127', '131', '133', '141', '145', '155', '167', '176', '209', '269', '297', '327']);
 const variants = {
   88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
   94: { fatal: 'El agua helada se cierra sobre el viajero' }
@@ -183,11 +209,12 @@ const dyce = ['Dyce', '12-dyce'];
 const irian = ['Irian', '19-irian'];
 const loi = ['Loi-Kymar', '44-loi'];
 const tygon = ['Tygon', '67-tygon'];
+const tyan = ['Tyan', '128-tyan'];
 const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 34: [loi, loi, loi, loi, loi],
   44: [loi, loi], 56: [loi, loi, loi, loi], 67: [tygon, tygon], 70: [fenor, fenor], 91: [irian],
   119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian], 257: [irian, fenor, irian],
   273: [irian], 291: [irian, fenor, fenor], 307: [irian, irian], 79: [loi, loi],
-  117: [dyce], 301: [loi, loi, loi, loi] };
+  117: [dyce], 128: [tyan, tyan], 141: [tyan], 146: [fenor], 301: [loi, loi, loi, loi] };
 
 export function kalteProductionVariants(section) {
   return Object.keys(variants[section] ?? {});

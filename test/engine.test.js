@@ -483,6 +483,19 @@ test('Kalte comprueba por separado el mordisco del Javek y la salida del agua he
   assert.deepEqual([drowned.run.scene, drowned.run.endurance, drowned.run.last.success], ['94', 0, false]);
 });
 
+test('el tránsito por Ragadorn queda registrado al entrar en la ciudad', () => {
+  const book = { id: 'ls-2', mode: 'manual', start: '1', scenes: {
+    1: { text: [], choices: [{ to: '37', label: 'Viajar' }, { to: '39', label: 'Ir a la posada' }] },
+    37: { text: ['Te asomas por la ventanilla y divisas las murallas de Ragadorn.'] },
+    39: { text: ['La diligencia hace alto en una posada del camino a Port Bax.'] }
+  } };
+  const start = { ...newRun(book), phase: 'story' };
+  const city = advance(book, start, 0);
+  assert.equal(city.visitedRagadorn, true);
+  assert.ok(validRun(book, city));
+  assert.equal(advance(book, start, 1).visitedRagadorn, undefined);
+});
+
 test('la recompensa se entrega una vez y la caída quita solo las armas', () => {
   const path = { label: 'Continuar', to: '274' };
   const book = { id: 'ls-1', mode: 'manual', start: '1', scenes: {

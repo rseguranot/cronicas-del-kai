@@ -78,7 +78,9 @@ const kalteEncounters = {
   103: { names: ['Baknar'], victories: ['305'] },
   106: { names: ['Bárbaros de los Hielos'], victories: ['338'], escape: '145', psychicImmune: true },
   123: { names: ['Kalkoth'], victories: ['174'], damageDestination: '66' },
-  137: { names: ['Bárbaro de los Hielos + Lobo Maligno'], victories: ['28'], psychicBonus: 1 }
+  137: { names: ['Bárbaro de los Hielos + Lobo Maligno'], victories: ['28'], psychicBonus: 1 },
+  138: { names: ['Kalkoth 1', 'Kalkoth 2'], victories: ['25'], escape: '277', damageDestination: '66' },
+  147: { names: ['Kalkoth'], victories: ['84'], damageDestination: '66' }
 };
 
 export function combatEncounter(book, run) {

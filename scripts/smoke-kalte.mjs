@@ -57,7 +57,7 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
       const { save } = await import('./src/storage.js');
       await Promise.all([
         save('runs', 'ls-1', { scene: '350', phase: 'story', turn: 30, endurance: 20, inventory: [], visitedCemetery: true, gold: 0, disciplines: [] }),
-        save('runs', 'ls-2', { scene: '350', phase: 'story', turn: 35, endurance: 17, inventory: ['Sommerswerd'], gold: 0, disciplines: [] })
+        save('runs', 'ls-2', { scene: '350', phase: 'story', turn: 35, endurance: 17, inventory: ['Sommerswerd'], gold: 0, disciplines: [], visitedRagadorn: true })
       ]);
     });
     await page.reload();
@@ -235,6 +235,56 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
       assert.equal(await page.getByLabel('Oro', { exact: true }).inputValue(), String(gold - amount));
       await button('Cerrar').click();
     }
+
+    for (const [inventory, label, target] of [
+      [[], 'Retroceder y explorar el otro túnel', 297],
+      [['Cuerda'], 'Buscar dónde enganchar la cuerda', 133]
+    ]) {
+      await resume(92, { inventory, endurance: 20 });
+      assert.equal(await page.locator('.choice').count(), 1);
+      await button(label).click();
+      await art(target);
+      if (target === 133) {
+        await button('Enganchar la cuerda y cruzar la grieta').click();
+        await art(201);
+        await button('Ficha').click();
+        assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Cuerda/iu);
+        await button('Cerrar').click();
+      }
+    }
+
+    for (const [disciplines, label, target] of [
+      [[], 'Intentar esquivar la lanza', 286],
+      [['Rastreo', 'Caza'], 'Esquivar con disciplina · +2', 333]
+    ]) {
+      await resume(149, { disciplines });
+      await page.evaluate(() => { Math.random = () => .3; });
+      if (!disciplines.length) assert.equal(await button('Esquivar con disciplina · +2').count(), 0);
+      await button(label).click();
+      await art(target);
+    }
+
+    for (const visited of [true, false]) {
+      await resume(128, visited ? {} : { visitedRagadorn: false });
+      const more = page.locator('.chat-continue');
+      await more.click();
+      await page.locator('.chat-message').nth(1).waitFor();
+      await more.click();
+      await button('Borrar el pentáculo para liberarlo').waitFor();
+      assert.equal(await button('Preguntarle por Ragadorn').count(), Number(visited));
+    }
+
+    await resume(132, { inventory: ['Comida'], disciplines: ['Rastreo'], last: { label: 'Continuar', roll: null, from: '5' } });
+    await button('Comer una ración').click();
+    await button('Identificar a la serpiente').waitFor();
+    await resume(132, { inventory: [], disciplines: [], last: { label: 'Continuar', roll: null, from: '295' } });
+    await button('Hacer frente a la serpiente').waitFor();
+    assert.equal(await button('Seguir sin comer (−3 resistencia)').count(), 0);
+
+    await resume(138, { inventory: [], disciplines: [], combatSkill: 10, endurance: 20 });
+    await page.evaluate(() => { Math.random = () => .15; });
+    await choice(/eludir el combate/iu).click();
+    await art(66);
 
     assert.deepEqual(errors, []);
     console.log(`${engine.name()}: ${scenes.length} escenas y ${variants.length} variantes guardadas. Se verificaron los desenlaces sin conexión.`);

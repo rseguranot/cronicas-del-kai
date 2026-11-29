@@ -78,6 +78,7 @@ export function validRun(book, run) {
     (run.backpackLost == null || typeof run.backpackLost === 'boolean') &&
     (run.baknarOil == null || typeof run.baknarOil === 'boolean') &&
     (run.visitedCemetery == null || typeof run.visitedCemetery === 'boolean') &&
+    (run.visitedRagadorn == null || typeof run.visitedRagadorn === 'boolean') &&
     (run.knowsPortBaxPassword == null || typeof run.knowsPortBaxPassword === 'boolean') &&
     (run.lightning == null || (nonnegative(run.lightning.turn) && run.lightning.turn <= run.turn &&
       nonnegative(run.lightning.value) && run.lightning.value <= 9)) &&
