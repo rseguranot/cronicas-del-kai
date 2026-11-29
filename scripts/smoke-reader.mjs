@@ -183,8 +183,9 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     const fareGold = page.getByLabel('Oro', { exact: true });
     await fareGold.fill('9');
     await button('Guardar ficha').click();
+    await modal.waitFor({ state: 'hidden' });
     await button('Rechazar el precio del viaje').waitFor();
-    assert.equal(await button('Pagar 10 coronas').count(), 0);
+    await button('Pagar 10 coronas').waitFor({ state: 'hidden' });
     await button('Ficha').click();
     await fareGold.fill('14');
     await button('Guardar ficha').click();
