@@ -5,9 +5,10 @@ import { chromium, devices, webkit } from 'playwright-core';
 import { sceneProduction } from '../src/scene-production.js';
 
 const site = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
+const local = ['localhost', '127.0.0.1'].includes(site.hostname);
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const key = 'x'.repeat(43);
+const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
 const routes = [
   {
     id: 'ls-8', title: 'La Jungla de los Horrores', archive: '08ljdlh.zip',
@@ -35,18 +36,20 @@ try {
   for (const volume of routes) {
     const context = await browser.newContext(devices[safari ? 'iPhone 15' : 'Pixel 7']);
     try {
-      const archive = await readFile('.private/books/' + volume.archive);
-      await context.addInitScript(({ encoded, key }) => {
-        const fetchFromBrowser = window.fetch.bind(window);
-        window.fetch = (resource, options) => {
-          if (resource instanceof URL && resource.hostname.endsWith('.on.aws')) {
-            if (options?.headers?.['x-kai-key'] !== key) return Promise.resolve(new Response(null, { status: 401 }));
-            const body = resource.pathname.endsWith('/access') ? 'OK' : Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
-            return Promise.resolve(new Response(body));
-          }
-          return fetchFromBrowser(resource, options);
-        };
-      }, { encoded: archive.toString('base64'), key });
+      if (local) {
+        const archive = await readFile('.private/books/' + volume.archive);
+        await context.addInitScript(({ encoded, key }) => {
+          const fetchFromBrowser = window.fetch.bind(window);
+          window.fetch = (resource, options) => {
+            if (resource instanceof URL && resource.hostname.endsWith('.on.aws')) {
+              if (options?.headers?.['x-kai-key'] !== key) return Promise.resolve(new Response(null, { status: 401 }));
+              const body = resource.pathname.endsWith('/access') ? 'OK' : Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+              return Promise.resolve(new Response(body));
+            }
+            return fetchFromBrowser(resource, options);
+          };
+        }, { encoded: archive.toString('base64'), key });
+      }
 
       const page = await context.newPage();
       const errors = [];
