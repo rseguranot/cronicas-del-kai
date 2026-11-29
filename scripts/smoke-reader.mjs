@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 276 + index), 212, 232, 255, 267, 304, 338, 348, 350];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 291 + index), 110, 212, 232, 255, 267, 282, 288, 338, 348, 350];
 const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
   ...['mochila', 'herida'].map(outcome => sceneProduction('ls-1', '188', outcome)),
   sceneProduction('ls-1', '170', 'antorcha')];
@@ -632,6 +632,24 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       await page.waitForFunction(section => window.kaiPlayed.includes(`/media/scenes/ls-1/${section}-voz-1.mp3`), id);
       await page.locator('.chat-continue').click();
       await page.locator('.choice').waitFor();
+    }
+
+    await resumeScene(291);
+    await setCombatStats(18, 'Hacha');
+    await button('Guardar la daga').click();
+    await button('Guardar una lanza').waitFor({ state: 'hidden' });
+    await button('Recoger 6 coronas').click();
+    await button('Recoger 6 coronas').waitFor({ state: 'hidden' });
+    await button('Ficha').click();
+    assert.equal(await gold.inputValue(), '23');
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Hacha, Daga');
+    await button('Cerrar').click();
+
+    for (const [value, destination] of [[.29, 110], [.3, 285]]) {
+      await resumeScene(302);
+      await page.evaluate(random => { Math.random = () => random; }, value);
+      await button('Tirar y continuar').click();
+      await page.locator(`[data-scene="${destination}"] img[src$="/${destination}.jpg"]`).evaluate(img => img.decode());
     }
 
     await resumeScene(208);

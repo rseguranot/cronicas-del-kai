@@ -288,12 +288,24 @@ const pilot = [
   'El sendero desaparece entre espinos y abetos',
   'Dos oficiales se acercan bajo el portón de la empalizada',
   'Los guardias intentan contener a la gente junto a la puerta',
-  'Una estaca envuelta en piel descansa dentro de una caja larga'
+  'Una estaca envuelta en piel descansa dentro de una caja larga',
+  'Monedas, una daga y dos lanzas yacen al borde del camino',
+  'Una luz tenue se apaga entre las sombras',
+  'El joven mago se despide entre columnas en ruinas',
+  'Ramas sobre la superficie fangosa del río vistas desde el agua',
+  'Una flecha oscura se clava en el tronco del camino',
+  'Una figura hace un ofrecimiento en un claro sombrío',
+  'Un paso discreto se abre entre las hojas del bosque',
+  'Un cuervo gira la cabeza desde su rama',
+  'Un sendero húmedo se deshace entre árboles inundados',
+  'Un viajero fatigado se detiene bajo las copas',
+  'El sendero del oeste muere entre las raíces y los árboles',
+  'Un fragmento de mármol sobresale entre los restos de un templo',
+  'Un bosque que se abre hacia una ladera entre rocas',
+  'Un viajero envuelve con su capa una gema que desprende calor',
+  'La puerta entreabierta de una cabaña muestra un hogar apagado'
 ];
 const branches = {
-  294: 'Ramas sobre la superficie fangosa del río vistas desde el agua',
-  303: 'Un bosque que se abre hacia una ladera entre rocas',
-  304: 'Un viajero envuelve con su capa una gema que desprende calor',
   316: 'Un bastón intacto junto al sendero y una cumbre a lo lejos',
   331: 'Una entrada oscura se abre entre las raíces de un paso rocoso',
   333: 'Una silueta alada visible entre las ramas de los pinos',
@@ -310,7 +322,7 @@ const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '2
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
   '189', '190', '195', '198', '199', '201', '204', '206', '208', '211', '214', '215',
   '216', '217', '222', '224', '228', '232', '240', '244', '248', '251', '254', '257',
-  '268', '272', '273', '287', '290', '331', '346', '348', '350']);
+  '268', '272', '273', '287', '290', '292', '293', '296', '297', '299', '300', '301', '305', '331', '346', '348', '350']);
 
 const trialArt = {
   158: { esquiva: 'Un rayo se estrella contra la pared de la escalera', impacto: 'Un fogonazo azul envuelve al viajero en la escalera' },

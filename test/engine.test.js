@@ -292,6 +292,17 @@ test('la recompensa se entrega una vez y la caída quita solo las armas', () => 
   assert.deepEqual(dropped.inventory, ['Comida', 'Mensaje']);
 });
 
+test('puedes guardar el oro y elegir una sola de las armas halladas', () => {
+  const book = { id: 'ls-1', mode: 'manual', start: '291', scenes: {
+    291: { text: ['Encuentras 6 coronas de oro, 2 lanzas y 1 daga.'], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Hacha'] };
+  const picked = collectFind(book, run, '291:daga');
+  assert.deepEqual(picked.inventory, ['Hacha', 'Daga']);
+  assert.equal(collectFind(book, { ...picked, inventory: ['Daga'] }, '291:lanza').inventory.length, 1);
+  assert.equal(collectFind(book, picked, '291:coronas').gold, 6);
+});
+
 test('la huida conserva el equipo cuando venías de combatir en el camino', () => {
   const book = { id: 'ls-1', mode: 'manual', start: 'a', scenes: {
     a: { text: [], choices: [{ to: '205' }, { to: '22' }] },

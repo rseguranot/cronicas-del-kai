@@ -67,6 +67,12 @@ const finds = {
     matches: /dentro de una larga caja hay una estaca envuelta en piel/iu,
     items: [{ id: '290:estaca', label: 'Tomar la estaca', item: 'Estaca', weapon: true }]
   },
+  291: {
+    matches: /6 coronas de oro, 2 lanzas y 1 daga/iu,
+    items: [{ id: '291:coronas', label: 'Recoger 6 coronas', gold: 6 },
+      { id: '291:daga', label: 'Guardar la daga', item: 'Daga', weapon: true, exclusive: '291:arma' },
+      { id: '291:lanza', label: 'Guardar una lanza', item: 'Lanza', weapon: true, exclusive: '291:arma' }]
+  },
   346: {
     matches: /entre las costillas del esqueleto hay una lanza/iu,
     items: [{ id: '346:lanza', label: 'Guardar la lanza', item: 'Lanza', weapon: true }]
@@ -105,6 +111,7 @@ export function availableFinds(book, run) {
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   const weapons = run.inventory.filter(isWeapon);
   return scene.items.filter(find => !run.collectedFinds?.includes(find.id) &&
+    (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (!find.backpack || run.backpackLost) &&
     (!run.backpackLost || find.gold || find.weapon || find.special || find.backpack) &&
     (!find.weapon || (weapons.length < 2 && !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase()))));
@@ -119,5 +126,5 @@ export function collectFind(book, run, id) {
   const inventory = find.meals ? addMeals(run.inventory, find.meals) :
     find.item && !hasItem ? [...run.inventory, find.item] : run.inventory;
   return { ...run, gold, inventory, ...(find.backpack ? { backpackLost: false } : {}),
-    collectedFinds: [...(run.collectedFinds ?? []), id] };
+    collectedFinds: [...(run.collectedFinds ?? []), id, ...(find.exclusive ? [find.exclusive] : [])] };
 }

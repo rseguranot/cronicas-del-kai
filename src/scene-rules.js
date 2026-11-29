@@ -105,6 +105,9 @@ export function sceneForRun(book, run) {
     return { ...scene, text: scene.text.map(text => text.replace(
       /\s*Acu[eé]rdate de tacharla en tu Carta de Acci[oó]n\.\s*\(Si tienes m[aá]s de un arma,[^)]*\)/iu, '')) };
   }
+  if (isFirstVolume(book) && run.scene === '291') {
+    return { ...scene, text: scene.text.map(text => text.replace(/\s*Acu[eé]rdate de anotarlos en tu Carta de Acci[oó]n\./iu, '')) };
+  }
   if (isFirstVolume(book) && run.scene === '181' && scene.text.some(text => /has perdido las armas y el equipo/iu.test(text))) {
     return { ...scene, text: scene.text.filter(text => !/^\[5\]/u.test(text)).map(text =>
       text.replace(/\s*Has perdido las armas y el equipo,?\s*5?\s*pero no la vida\./iu,
