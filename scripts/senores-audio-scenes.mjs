@@ -4,9 +4,12 @@ export const senoresAudioScenes = [
   { id: 20, air: .58, ripple: .84, ticks: .031, base: 123.47, motifGap: .75, notes: [0, 4, 7, 10],
     effect: 'bank-splash', times: [.21, .47, .94, 1.55] },
   { id: 47, air: .46, ripple: .48, ticks: .011, base: 77.78, motifGap: 1.15, notes: [0, 7, 10, 3] },
+  { id: 71, air: .323, ripple: .732, ticks: .025, base: 139.37, motifGap: .806, notes: [0, 7, 4, 12, 11],
+    effect: 'wood', times: [.38, .70, 1.18, 1.53] },
   { id: 94, air: .11, ripple: .013, ticks: .027, base: 130.81, motifGap: .78, notes: [0, 4, 7, 2] },
   { id: 129, air: .55, ripple: .53, ticks: .023, base: 98, motifGap: .77, notes: [0, 3, 7, 9],
     effect: 'wood', times: [.30, .57, .92, 1.48] },
+  { id: 142, air: .114, ripple: .164, ticks: .021, base: 152.41, motifGap: .731, notes: [0, 4, 2, 10, 9] },
   { id: 166, air: .13, ripple: .012, ticks: .021, base: 116.54, motifGap: .88, notes: [0, 5, 7, 3],
     effect: 'wood', times: [.31, .67, 1.18] },
   { id: 180, air: .64, ripple: .72, ticks: .078, base: 82.41, motifGap: .62, notes: [0, 1, 8, 7],
@@ -19,5 +22,6 @@ export const senoresAudioScenes = [
   { id: 282, air: .16, ripple: .012, ticks: .026, base: 103.83, motifGap: .92, notes: [0, 7, 10, 5],
     effect: 'blade-draw', times: [.33, .76, 1.31] },
   { id: 325, air: .68, ripple: .60, ticks: .033, base: 116.54, motifGap: .80, notes: [0, 5, 7, 2],
-    effect: 'cloth', times: [.25, .62, 1.03, 1.49] }
+    effect: 'cloth', times: [.25, .62, 1.03, 1.49] },
+  { id: 339, air: .158, ripple: .443, ticks: .033, base: 90.27, motifGap: 1.043, notes: [0, 3, 10, 5, 12] }
 ];

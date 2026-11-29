@@ -142,6 +142,13 @@ test('las variantes de equipo de los libros se resuelven con lo que llevas', () 
   assert.deepEqual(available(opening, ['Antorcha']), [1]);
   assert.deepEqual(available(opening, ['Antorcha', 'Yesca']), [0]);
   assert.deepEqual(available(opening, ['Linterna']), [0]);
+  const light = ['Si posees una Esfera de Fuego, una Linterna o una Antorcha y Yesca y Pedernal, pasa al 8.',
+    'Si no tienes ninguno de esos objetos o no deseas emplearlos, pasa al 9.'];
+  assert.deepEqual(available(light, ['Linterna']), [0, 1]);
+  assert.deepEqual(available(light, ['Esfera de Fuego de Kalte']), [0, 1]);
+  assert.deepEqual(available(light, ['Antorcha', 'Yesca y Pedernal']), [0, 1]);
+  assert.deepEqual(available(light, ['Antorcha', 'Yesca', 'Pedernal']), [0, 1]);
+  assert.deepEqual(available(light, ['Antorcha', 'Yesca']), [1]);
   const equipment = ['Si tienes algún Petardo, pasa al 10.', 'Si tienes dos Flechas por lo menos y deseas disparar, pasa al 259.',
     'Si tienes poción de Laumspur, elixir de Rendalim o hierbas de Oede pasa al 349.',
     'Si tienes algunas Kikas9 y se las quieres ofrecer, pasa al 43.',

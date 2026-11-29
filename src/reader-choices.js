@@ -82,9 +82,15 @@ function condition(label, disciplines, previous) {
     const requirements = [condition(clauses[1], disciplines, []), condition(`Si ${clauses[2]}`, disciplines, [])];
     if (requirements.every(Boolean)) return { kind: 'all', alternatives: requirements };
   }
-  if (/^si (?:no )?tienes una esfera de fuego de kalte, una linterna o una antorcha y yesca\b/u.test(text)) {
-    return { kind: 'any', negated, alternatives: [inventoryRule('Esfera de fuego de Kalte'), inventoryRule('Linterna'),
-      { kind: 'all', alternatives: [inventoryRule('Antorcha'), inventoryRule('Yesca')] }] };
+  const lighting = /^si (?:no )?(?:tienes|posees|llevas) una esfera de fuego( de kalte)?, una linterna o una antorcha y yesca( y pedernal)?\b/u.exec(text);
+  if (lighting) {
+    const spheres = [inventoryRule('Esfera de fuego de Kalte')];
+    if (!lighting[1]) spheres.push(inventoryRule('Esfera de fuego'));
+    const tinder = lighting[2] ? { kind: 'any', alternatives: [
+      inventoryRule('Yesca y Pedernal'), { kind: 'all', alternatives: [inventoryRule('Yesca'), inventoryRule('Pedernal')] }
+    ] } : inventoryRule('Yesca');
+    return { kind: 'any', negated, label: !negated && !lighting[1] ? 'Usar una fuente de luz' : undefined,
+      alternatives: [...spheres, inventoryRule('Linterna'), { kind: 'all', alternatives: [inventoryRule('Antorcha'), tinder] }] };
   }
   const remedies = /^si (?:no )?(?:tienes|posees|llevas)\s+(?:(?:algo de|una?)\s+)?(?:(?:poci[oó]n|hierbas?) de )?(?:laumspur|laumwort|hierbas? (?:de )?oede)\b[^,.!?:;]*(?:,\s*(?:elixir de rendalim|laumwort)\s+o (?:de )?hierbas? (?:de )?oede)?/iu.exec(label)?.[0];
   if (remedies) {

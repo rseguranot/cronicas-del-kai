@@ -964,9 +964,29 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           });
           assert.equal(await choices.count(), 1);
           await followWithSheet(choices.first(), 260);
+          const mound = await getRun(book.id);
+          const withoutLight = saved => saved.inventory.filter(item => !/esfera de fuego|linterna|antorcha|yesca|pedernal/iu.test(item));
+          await restoreBranchPoint({ ...mound, inventory: [...withoutLight(mound), 'Linterna'] });
+          await followWithSheet(button('Usar una fuente de luz'), 177);
+          await restoreBranchPoint({ ...mound, inventory: withoutLight(mound) });
+          assert.equal(await button('Usar una fuente de luz').count(), 0);
+          await followWithSheet(choices.first(), 334);
           await restoreBranchPoint(storm);
           await followWithSheet(choices.last(), 89);
           await followWithSheet(choices.first(), 126);
+          const fissure = await getRun(book.id);
+          await restoreBranchPoint({ ...fissure, inventory: [...withoutLight(fissure), 'Linterna'] });
+          await followWithSheet(button('Usar una fuente de luz'), 61);
+          const inDarkness = {
+            ...fissure, inventory: withoutLight(fissure),
+            disciplines: [...new Set([...fissure.disciplines, 'Invisibilidad'])]
+          };
+          await restoreBranchPoint(inDarkness);
+          assert.equal(await choices.count(), 2);
+          await followWithSheet(choices.first(), 313);
+          await restoreBranchPoint(inDarkness);
+          await followWithSheet(choices.last(), 236);
+          await button('Reiniciar partida').waitFor();
         } else {
           async function continueToAudience() {
             await readDialogue();
@@ -992,8 +1012,27 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           }
 
           await followAutomaticRoll(1, 20);
+          await followWithSheet(choices.first(), 71);
+          const safePassage = await getRun(book.id);
+          await readDialogue();
+          assert.equal(await choices.count(), 2);
+          await followWithSheet(choices.first(), 339, { effect: false });
+          await restoreBranchPoint(safePassage);
+          await readDialogue();
+          await followWithSheet(choices.last(), 142, { effect: false });
           await restoreBranchPoint(unprepared);
           await followAutomaticRoll(2, 180);
+          await readDialogue();
+          await page.evaluate(() => { Math.random = () => .35; });
+          await button('Tirar en la tabla de azar').click();
+          const wound = await getRun(book.id);
+          assert.equal(wound.tableRoll, 3);
+          await button('Ficha').click();
+          await page.getByRole('dialog').getByLabel('Resistencia', { exact: true }).fill(String(wound.endurance - wound.tableRoll));
+          await button('Guardar ficha').click();
+          await page.getByRole('dialog').waitFor({ state: 'hidden' });
+          assert.equal((await getRun(book.id)).endurance, wound.endurance - 3);
+          await followWithSheet(choices.first(), 71);
           await restoreBranchPoint({ ...branchPoint, inventory: [...branchPoint.inventory, 'Sommerswerd'] });
           await continueToAudience();
           await choices.first().click();
