@@ -434,6 +434,11 @@ function score(scene) {
 }
 
 function foley(scene) {
+  if (scene.effect === 'shout-and-growl') {
+    const warning = foley({ ...scene, effect: 'rough-shout' });
+    const pack = foley({ ...scene, id: scene.id + 1, effect: 'growl' });
+    return time => .75 * warning(time) + (time < .62 ? 0 : .61 * pack(time - .62));
+  }
   if (scene.effect === 'altar-impact') {
     const discharge = foley({ ...scene, effect: 'hum' });
     const fall = foley({ ...scene, effect: 'tumble', times: [.64, 1.08, 1.29] });
