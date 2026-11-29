@@ -246,13 +246,13 @@ export function sceneForRun(book, run) {
     ] };
   }
   if (isKalte(book) && run.scene === '277' && scene.choices?.map(choice => choice.to).join(',') === '142,32' &&
-      sectionContains(book, '277', /si llevas un arma, puedes tratar de hacer caer la roca/iu)) {
+      sectionContains(book, '277', /una gran roca plateada que sobresale/iu)) {
     const armed = run.inventory.some(item => isWeapon(item) || sunSword.test(item.trim()));
     return { ...scene, choices: [armed ? { to: '142', label: 'Intentar derribar la roca con un arma' } :
       { to: '32', label: 'Enfrentarte a los Kalkoths' }] };
   }
   if (isKalte(book) && run.scene === '290' && scene.choices?.map(choice => choice.to).join(',') === '341,124,264' &&
-      sectionContains(book, '290', /rango de guardi[aá]n/iu)) {
+      sectionContains(book, '290', /arcada envuelta en jirones de bruma/iu)) {
     const disciplines = new Set(run.disciplines?.map(name => name.trim().toLowerCase()).filter(Boolean));
     const senses = disciplines.has('sexto sentido');
     const to = senses ? (disciplines.size >= 7 ? '341' : '124') : '264';
