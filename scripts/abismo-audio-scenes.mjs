@@ -53,5 +53,13 @@ export const abismoAudioScenes = [
   { id: 114, air: .29, ripple: .44, ticks: .09, base: 70.6, motifGap: .36, notes: [0, 1, 5, 8], effect: 'farm-door' },
   { id: 120, air: .44, ripple: .026, ticks: .023, base: 120.4, motifGap: .83, notes: [0, 4, 7, 9] },
   { id: 176, air: .64, ripple: .021, ticks: .072, base: 57.3, motifGap: .37, notes: [0, 1, 6, 10], effect: 'marble-impact' },
-  { id: 196, air: .49, ripple: .59, ticks: .063, base: 76.8, motifGap: .42, notes: [0, 2, 6, 8], effect: 'roof-collapse' }
+  { id: 196, air: .49, ripple: .59, ticks: .063, base: 76.8, motifGap: .42, notes: [0, 2, 6, 8], effect: 'roof-collapse' },
+  { id: 33, air: .35, ripple: .039, ticks: .05, base: 99.4, motifGap: .81, notes: [0, 2, 7, 9], effect: 'branch', times: [.33, .78, 1.47] },
+  { id: 92, air: .38, ripple: .013, ticks: .045, base: 109.8, motifGap: .63, notes: [0, 4, 5, 9], effect: 'wagon-brakes' },
+  { id: 154, air: .61, ripple: .017, ticks: .022, base: 94.1, motifGap: .59, notes: [0, 2, 7, 8], effect: 'horse-breath' },
+  { id: 217, air: .15, ripple: .21, ticks: .06, base: 70.8, motifGap: .38, notes: [0, 2, 6, 10], effect: 'roof-collapse' },
+  { id: 227, air: .69, ripple: .01, ticks: .066, base: 96.3, motifGap: .68, notes: [0, 1, 6, 8], effect: 'crypt-wings' },
+  { id: 295, air: .26, ripple: .53, ticks: .046, base: 78.7, motifGap: .42, notes: [0, 2, 5, 7], effect: 'curved-blade' },
+  { id: 328, air: .48, ripple: .013, ticks: .016, base: 65.1, motifGap: .97, notes: [0, 3, 5, 10], effect: 'flee-critters' },
+  { id: 345, air: .21, ripple: .074, ticks: .036, base: 114.5, motifGap: .7, notes: [0, 4, 7, 9], effect: 'stable', times: [.2, .48, .99, 1.47] }
 ];
