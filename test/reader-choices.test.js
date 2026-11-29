@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { actionLabel, readerChoices, readingParagraph } from '../src/reader-choices.js';
-import { answerPuzzle, readerPuzzle, routeStatus } from '../src/navigation.js';
+import { answerPuzzle, reachableSections, readerPuzzle, routeStatus } from '../src/navigation.js';
 import { completedVolume } from '../src/scene-rules.js';
 
 test('oculta el destino interno sin borrar números que sirven de pista', () => {
@@ -59,6 +59,12 @@ test('un acertijo del Kai lleva solo al desenlace previsto para la respuesta', (
   const retryable = readerPuzzle(lock, attempt.scene, scene);
   assert.equal(answerPuzzle(lock, attempt, retryable, '275'), attempt);
   assert.equal(answerPuzzle(lock, attempt, retryable, '373').scene, '373');
+
+  const graph = { ...lock, start: '331', scenes: { ...lock.scenes, 373: { ...scene, choices: [{ to: '275' }] } } };
+  const missGraph = { ...book, start: '58' };
+  assert.deepEqual(reachableSections(graph), new Set(['331']));
+  assert.deepEqual(reachableSections(graph, { includePuzzles: true }), new Set(['331', '373', '275']));
+  assert.deepEqual(reachableSections(missGraph, { includePuzzles: true }), new Set(['58', '67', '98']));
 });
 
 test('evalúa combinaciones de disciplinas y de objetos en la ficha', () => {

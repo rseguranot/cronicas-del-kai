@@ -46,14 +46,18 @@ export function routeTargets(scene) {
   return [...new Set((scene.choices ?? []).flatMap(choice => choice.check ? [choice.check.success.to, choice.check.failure.to] : [choice.to]))];
 }
 
-export function reachableSections(book) {
+export function reachableSections(book, { includePuzzles = false } = {}) {
   const reached = new Set();
   const stack = [book.start];
   while (stack.length) {
     const id = stack.pop();
     if (!Object.hasOwn(book.scenes, id) || reached.has(id)) continue;
     reached.add(id);
-    stack.push(...routeTargets(book.scenes[id]));
+    const scene = book.scenes[id];
+    stack.push(...routeTargets(scene));
+    const puzzle = includePuzzles ? readerPuzzle(book, id, scene) : null;
+    if (puzzle?.answers) stack.push(...puzzle.answers);
+    if (puzzle?.miss) stack.push(puzzle.miss);
   }
   return reached;
 }

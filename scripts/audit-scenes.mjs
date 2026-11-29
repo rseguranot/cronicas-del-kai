@@ -18,7 +18,7 @@ if (requestedVolumes.size && selectedVolumes.length !== requestedVolumes.size) {
 const routeKinds = ['linked', 'linked-special', 'manual', 'ending', 'unlinked'];
 const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech',
   'directLines', 'pendingDirectLines', 'scoredEncounters', 'automaticEncounters', 'pendingEncounters',
-  'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'automaticRoll', 'assistedRoll', 'automaticOutcomesWithOriginalMedia',
+  'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'outsideReaderGraph', 'automaticRoll', 'assistedRoll', 'automaticOutcomesWithOriginalMedia',
   'originalArt', 'originalAudio', 'originalMedia', 'originalVoices', 'originalInlineOutcomes', 'pendingOriginalMedia', 'filteredWithEmptySheet', 'visiblePageDirections', ...routeKinds];
 const seenAssets = new Set();
 const originalHashes = new Map();
@@ -69,7 +69,8 @@ try {
       const { book } = data;
       const guide = characterGuide(book);
       const equipment = startingEquipment(book, guide);
-      const reached = reachableSections(book);
+      const reachedByLinks = reachableSections(book);
+      const reachedByReader = reachableSections(book, { includePuzzles: true });
       const sections = Object.entries(book.scenes).map(([id, scene]) => {
         const profile = scenePresentation(book.id, scene);
         const production = sceneProduction(book.id, id);
@@ -114,7 +115,8 @@ try {
           production: { image: production?.image ?? null, ambience: production?.ambient ?? null, music: production?.music ?? null, effect: production?.effect ?? null,
             effectRequired, effectDecision: production ? (effectRequired ? 'original' : 'ambient-only') : null, variants, equipmentImage },
           dialogue: { turns: dialogue, reported, portraits, recordings, voice: dialogue ? 'local-device' : null },
-          navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: variants.length ? 'automatic-inline' :
+          navigation: { kind: navigation, targets, reachableByLinks: reachedByLinks.has(id), reachableByReaderRoutes: reachedByReader.has(id),
+            roll: variants.length ? 'automatic-inline' :
             scripted ? 'automatic' : rule ? (rule.routes ? 'automatic' : 'assisted') : null,
             missingOutcomeMedia, puzzle: puzzle?.answers ? { outcomes: puzzle.answers, incorrectOutcome: puzzle.miss ?? null } : null },
           encounter: { scored: scoredEncounter, automatic: automaticEncounter },
@@ -130,7 +132,7 @@ try {
             reported && 'habla-narrada',
             !profile.quiet && profile.signals.length > 2 && 'mezcla-de-efectos',
             missingOutcomeMedia?.length > 0 && 'recursos-de-desenlaces-por-producir',
-            !reached.has(id) && 'acceso-fuera-del-grafo',
+            !reachedByReader.has(id) && 'acceso-fuera-del-grafo',
             navigation === 'unlinked' && 'salida-por-verificar'
           ].filter(Boolean)
         };
@@ -163,6 +165,7 @@ try {
       stats[entry.navigation.kind]++;
       stats.withoutLinks += Number(!entry.navigation.targets.length);
       stats.outsideLinkGraph += Number(!entry.navigation.reachableByLinks);
+      stats.outsideReaderGraph += Number(!entry.navigation.reachableByReaderRoutes);
       stats.filteredWithEmptySheet += entry.decisions.filteredWithEmptySheet;
       stats.visiblePageDirections += entry.decisions.visiblePageDirections;
       stats.automaticRoll += Number(entry.navigation.roll === 'automatic');
@@ -199,7 +202,7 @@ try {
     console.log(`${slot.number} ${slot.title}: ${stats.sections} secciones; ${stats.effects} con efecto; ${stats.dialogue} con diálogo; ${stats.quiet} en silencio.`);
   }
   const totals = Object.fromEntries(counts.map(field => [field, volumes.reduce((sum, volume) => sum + volume.totals[field], 0)]));
-  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 6, method: 'inventario de producción original, preparación, decisiones, enlaces explícitos y destinos de tiradas automáticas', totals, volumes }, null, 2) + '\n');
+  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 7, method: 'inventario de producción original, preparación, decisiones, enlaces, tiradas automáticas y destinos de acertijos reconocidos', totals, volumes }, null, 2) + '\n');
   console.log(JSON.stringify(totals));
 } finally {
   await browser?.close();
