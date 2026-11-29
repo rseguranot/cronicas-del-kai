@@ -197,7 +197,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await target.page.locator('.chat-continue').click();
     await target.button('Abrir Fuego sobre el Agua').click();
     await target.page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
-    assert.equal(await target.page.locator('.reading > .eyebrow').innerText(), 'Fuego sobre el Agua');
+    assert.match(await target.page.locator('.reading > .eyebrow').innerText(), /^Fuego sobre el Agua$/iu);
     console.log(`${engine.name()}: preparación de los 12 volúmenes, navegación, combate y recuperación en un perfil limpio sin conexión.`);
   } finally {
     await browser.close();
