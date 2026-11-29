@@ -22,7 +22,7 @@ const routes = [
   {
     id: 'ls-9', title: 'El Caldero del Miedo', archive: '09ecdm.zip',
     opening: ['Banedon', 'Banedon', 'Senador de Anari'],
-    added: [5, 9, 12, 15, 18, 21, 24, 28, 34, 40, 42, 45, 50, 52, 57, 60, 63, 66, 69, 72, 74, 78, 80, 82, 85, 88, 92, 96, 100, 103, 107, 109, 111, 113, 115, 120, 123, 132, 134, 136, 140, 143, 145, 148, 151, 154, 156, 160, 163, 167, 172, 176, 180, 183, 187, 190, 193, 196, 199, 204, 206, 209, 213, 216, 222, 225, 229, 232, 235, 240, 242, 244, 247, 252, 257, 262, 265, 268, 271, 279, 285, 290, 293, 296, 302, 306, 310, 312, 314, 318, 321, 325, 330, 331, 335, 339, 343, 348],
+    added: [3, 5, 8, 9, 12, 15, 18, 21, 24, 26, 28, 31, 34, 36, 37, 40, 42, 45, 47, 49, 50, 52, 54, 57, 60, 63, 65, 66, 69, 72, 74, 76, 78, 80, 82, 84, 85, 86, 88, 92, 95, 96, 98, 100, 102, 103, 105, 107, 109, 111, 113, 115, 117, 119, 120, 123, 127, 129, 132, 134, 136, 140, 142, 143, 145, 146, 148, 151, 154, 156, 160, 163, 165, 167, 169, 170, 172, 174, 176, 177, 178, 180, 183, 185, 187, 190, 193, 196, 197, 199, 202, 204, 206, 208, 209, 213, 215, 216, 219, 222, 223, 225, 227, 229, 232, 235, 240, 242, 244, 247, 248, 252, 255, 257, 259, 260, 262, 265, 267, 268, 269, 271, 276, 279, 282, 285, 287, 290, 292, 293, 294, 296, 299, 300, 302, 306, 308, 310, 312, 314, 316, 318, 321, 325, 328, 330, 331, 333, 335, 339, 341, 343, 347, 348],
     branches: [
       { id: 126, label: /detenerte e interrogar/iu, speakers: ['Banedon', 'Lortha', 'Banedon', 'Capitán de Tahou', 'Banedon'] },
       { id: 274, label: /seguir adelante sin perder/iu, speakers: [] }
@@ -943,6 +943,39 @@ try {
         await button('Descartar Daga').waitFor({ state: 'detached' });
         assert.deepEqual((await saved()).inventory, ['Espada']);
         await go(/continuar/iu, 213);
+        await restoreCaldero(165, { inventory: [], calderoSeized: ['Sommerswerd', 'Carcaj', '3 Flechas', 'Linterna'] });
+        await readDialogue(['Sogh', 'Tú']);
+        await go(/continuar/iu, 177);
+        await readDialogue(['Sogh', 'Sogh', 'Sogh', 'Tú']);
+        assert.deepEqual((await saved()).calderoSeized, ['Sommerswerd']);
+        assert.deepEqual((await saved()).inventory, ['Carcaj', '3 Flechas', 'Linterna']);
+        await button('Guardar Espada').click();
+        await button('Guardar Espada').waitFor({ state: 'detached' });
+        await button('Guardar Hacha').click();
+        await button('Guardar Hacha').waitFor({ state: 'detached' });
+        assert.equal(await button('Guardar Arco').count(), 0);
+        await button('Guardar 3 Flechas').click();
+        await button('Guardar 3 Flechas').waitFor({ state: 'detached' });
+        assert.ok((await saved()).inventory.includes('6 Flechas'));
+
+        await restoreCaldero(294, { inventory: [], calderoSeized: ['Sommerswerd', 'Carcaj', '4 Flechas'] });
+        await readDialogue(['Gwynian']);
+        await go(/continuar/iu, 54);
+        await readDialogue(['Gwynian', 'Sargento de Tahou', 'Gwynian', 'Sargento de Tahou', 'Gwynian']);
+        assert.deepEqual((await saved()).calderoSeized, []);
+        assert.deepEqual((await saved()).inventory, ['Sommerswerd', 'Carcaj', '4 Flechas']);
+
+        await restoreCaldero(197, { inventory: ['Antorcha', 'Antorcha', 'Yesca y Pedernal'] });
+        await choice(/encender una antorcha/iu).click();
+        await scene(14).waitFor();
+        assert.deepEqual((await saved()).inventory, ['Antorcha', 'Yesca y Pedernal']);
+
+        await restoreCaldero(300, { disciplines: [], inventory: [] });
+        await readDialogue(['Toltuda', 'Toltuda', 'Toltuda', 'Zilaris', 'Chil']);
+        await page.evaluate(() => { Math.random = () => .19; });
+        await button('Esperar el voto del Presidente').click();
+        await scene(58).waitFor();
+        assert.equal((await saved()).last.success, true);
       }
 
       const assets = [...new Set([1, first.id, second.id, ...volume.added].flatMap(id => {

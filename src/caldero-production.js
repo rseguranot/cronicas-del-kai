@@ -108,5 +108,250 @@ export const calderoScenes = {
   314: { description: "Los jinetes giak emergen de las cabañas vacías" },
   321: { description: "El comandante reconoce el sello de la invitación", deviceVoice: true, speakers: [["Comandante","comandante-tahou"],["Guardia de la poterna","guardia-porton"],["Guardia de la poterna","guardia-porton"]] },
   335: { description: "La garganta seca conduce hacia una cabaña iluminada" },
-  343: { description: "El sargento corta la discusión con su sable", deviceVoice: true, speakers: [["Sargento de Tahou","sargento-tahou"]] }
+  343: { description: "El sargento corta la discusión con su sable", deviceVoice: true, speakers: [["Sargento de Tahou","sargento-tahou"]] },
+  3: { description: "El guardián retrocede hacia la cámara acorazada" },
+  8: {
+    description: "El mercenario responde al pésame con una daga",
+    speakers: [
+      ["Mercenario","mercenario-del-figon"]
+    ]
+  },
+  26: {
+    description: "La respuesta del norte despierta la desconfianza del comandante",
+    speakers: [
+      ["Comandante","comandante-tahou"]
+    ]
+  },
+  31: { description: "Las moscas luminosas marcan el túnel" },
+  36: { description: "El Kai intercepta la daga del mercenario" },
+  37: {
+    description: "El risco domina la boca de la garganta",
+    speakers: [
+      ["Ermitaño","ermitano-churdas"]
+    ]
+  },
+  47: { description: "La humedad debilita la puerta de la celda" },
+  49: { description: "Banedon eleva a dos soldados sobre la taberna" },
+  54: {
+    description: "El juez escucha el cargo frente a una jaula de hierro",
+    speakers: [
+      ["Gwynian","gwynian-tahou"], ["Sargento de Tahou","sargento-tahou"],
+      ["Gwynian","gwynian-tahou"], ["Sargento de Tahou","sargento-tahou"],
+      ["Gwynian","gwynian-tahou"]
+    ]
+  },
+  65: {
+    description: "El comandante rebate la respuesta del distrito sur",
+    speakers: [
+      ["Comandante","comandante-tahou"]
+    ]
+  },
+  76: {
+    description: "Gwynian habla en privado tras el juicio",
+    speakers: [
+      ["Gwynian","gwynian-tahou"], ["Gwynian","gwynian-tahou"],
+      ["Gwynian","gwynian-tahou"]
+    ]
+  },
+  84: { description: "El guardia cede a la acometida psíquica" },
+  86: { description: "La daga curva aparece entre dos mesas" },
+  95: {
+    description: "El sargento da la señal a dos arqueros",
+    speakers: [
+      ["Sargento de Tahou","sargento-tahou"]
+    ]
+  },
+  98: {
+    description: "El jefe bloquea la salida de la taberna",
+    speakers: [
+      ["Jefe deldeniano","jefe-deldeniano"]
+    ]
+  },
+  102: {
+    description: "Los mercenarios de Delden se acercan desde el fuego",
+    speakers: [
+      ["Jefe deldeniano","jefe-deldeniano"], ["Soldado","soldado-taberna"]
+    ]
+  },
+  105: {
+    description: "Sale el mensajero hacia el Anarium",
+    speakers: [
+      ["Gwynian","gwynian-tahou"], ["Gwynian","gwynian-tahou"],
+      ["Gwynian","gwynian-tahou"]
+    ]
+  },
+  117: { description: "El guardián cae junto al llavero" },
+  119: { description: "El viajero retrocede ante un roce de la daga" },
+  127: {
+    description: "Los mercenarios de Delden rodean la mesa",
+    speakers: [
+      ["Tú","kai"], ["Banedon","banedon"],
+      ["Jefe deldeniano","jefe-deldeniano"], ["Jefe deldeniano","jefe-deldeniano"]
+    ]
+  },
+  129: { description: "El Trasgo de las Cavernas sale al paso" },
+  142: {
+    description: "La escolta deposita al viajero frente al tribunal",
+    speakers: [
+      ["Escribano","escribano-tahou"]
+    ]
+  },
+  146: {
+    description: "El Jardín de Phea precede a la llegada a Chiban",
+    speakers: [
+      ["Chiban","chiban-tahou"], ["Banedon","banedon"],
+      ["Chiban","chiban-tahou"], ["Chiban","chiban-tahou"]
+    ]
+  },
+  165: {
+    description: "Sogh comprueba qué le ha ocurrido al guardián",
+    speakers: [
+      ["Sogh","sogh"], ["Tú","kai"]
+    ]
+  },
+  169: { description: "Los corceles superan al trasgo caído" },
+  170: {
+    description: "La guardia detiene al viajero en la taberna",
+    speakers: [
+      ["Capitán de la guardia","guardia-porton"]
+    ]
+  },
+  174: { description: "La guardia interrumpe la salida tras el duelo" },
+  177: {
+    description: "Sogh y el Kai registran la cámara de decomisos",
+    speakers: [
+      ["Sogh","sogh"], ["Sogh","sogh"],
+      ["Sogh","sogh"], ["Tú","kai"]
+    ]
+  },
+  178: {
+    description: "El comandante corrige la orientación del viajero",
+    speakers: [
+      ["Comandante","comandante-tahou"]
+    ]
+  },
+  185: {
+    description: "Un prisionero encadenado llama al viajero desde la celda",
+    speakers: [
+      ["Sogh","sogh"]
+    ]
+  },
+  197: { description: "El pasadizo obliga a avanzar de costado" },
+  202: { description: "La llave de hierro se mueve detrás de la rejilla" },
+  208: {
+    description: "La pluma de Chiban escribe por sí sola",
+    speakers: [
+      ["Chiban","chiban-tahou"], ["Chiban","chiban-tahou"],
+      ["Chiban","chiban-tahou"]
+    ]
+  },
+  215: { description: "La daga cruza el corredor ante la bóveda" },
+  219: { description: "La luz del túnel se abre sobre la aldea de Varta" },
+  223: { description: "Un destello permite salir por la puerta del figón" },
+  227: {
+    description: "El viajero se queda solo al pensar en escapar",
+    speakers: [
+      ["Sargento de Tahou","sargento-tahou"]
+    ]
+  },
+  248: {
+    description: "Sogh señala la entrada de la cámara acorazada",
+    speakers: [
+      ["Sogh","sogh"], ["Tú","kai"],
+      ["Sogh","sogh"], ["Tú","kai"],
+      ["Sogh","sogh"], ["Tú","kai"]
+    ]
+  },
+  255: {
+    description: "El comandante asiente y permite el paso",
+    speakers: [
+      ["Comandante","comandante-tahou"]
+    ]
+  },
+  259: {
+    description: "El viajero reparte el equipo hallado entre los guardias",
+    speakers: [
+      ["Sogh","sogh"]
+    ]
+  },
+  260: { description: "Un segundo mercenario derriba el banco al atacar" },
+  267: {
+    description: "La patrulla conduce a Sogh y al Kai de vuelta a la celda",
+    speakers: [
+      ["Sargento de Tahou","sargento-tahou"]
+    ]
+  },
+  269: {
+    description: "Chiban despliega un plano de Tahou en el suelo",
+    speakers: [
+      ["Chiban","chiban-tahou"]
+    ]
+  },
+  276: {
+    description: "El sargento sorprende al Kai al agacharse por la llave",
+    speakers: [
+      ["Sargento de Tahou","sargento-tahou"]
+    ]
+  },
+  282: { description: "La entrada de la cueva deja a los caballos a oscuras" },
+  287: {
+    description: "El grito del guardián alerta al piso superior",
+    speakers: [
+      ["Sargento de Tahou","sargento-tahou"]
+    ]
+  },
+  292: {
+    description: "Los mercenarios se cierran en torno a la mesa",
+    speakers: [
+      ["Mercenario","mercenario-del-figon"], ["Mercenario","mercenario-del-figon"]
+    ]
+  },
+  294: {
+    description: "Gwynian reconoce al viajero desde el estrado",
+    speakers: [
+      ["Gwynian","gwynian-tahou"]
+    ]
+  },
+  299: {
+    description: "El ermitaño guía a los viajeros hacia una cueva parcialmente cubierta",
+    speakers: [
+      ["Ermitaño","ermitano-churdas"]
+    ]
+  },
+  300: {
+    description: "Toltuda dirime el empate ante doce arcos",
+    speakers: [
+      ["Toltuda","toltuda-tahou"], ["Toltuda","toltuda-tahou"],
+      ["Toltuda","toltuda-tahou"], ["Zilaris","zilaris-tahou"],
+      ["Chil","chil-tahou"]
+    ]
+  },
+  308: {
+    description: "El jefe deldeniano toma la empuñadura como provocación",
+    speakers: [
+      ["Jefe deldeniano","jefe-deldeniano"], ["Jefe deldeniano","jefe-deldeniano"]
+    ]
+  },
+  316: {
+    description: "Sogh retrocede al descubrir a dos guardias en el pasillo",
+    speakers: [
+      ["Sogh","sogh"], ["Sogh","sogh"],
+      ["Sogh","sogh"], ["Sogh","sogh"],
+      ["Sogh","sogh"]
+    ]
+  },
+  328: { description: "Un banco volcado abre paso entre los curiosos" },
+  333: {
+    description: "El comandante rodea el caballo en silencio",
+    speakers: [
+      ["Comandante","comandante-tahou"]
+    ]
+  },
+  341: { description: "Las moscas fosforescentes surgen desde la izquierda" },
+  347: {
+    description: "Banedon advierte al Kai mientras el soldado se abalanza",
+    speakers: [
+      ["Banedon","banedon"]
+    ]
+  }
 };
