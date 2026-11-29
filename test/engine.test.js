@@ -19,6 +19,30 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('El cruce de Maaken aplica la resistencia y el combate respeta los asaltos sin aire', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    343: { text: ['Con 20 puntos o más, añade 3 al número. Con 12 puntos o menos, resta 2.'], choices: ['194', '61'].map(choice) },
+    194: { text: ['El 0 equivale a 10 para aguantar bajo el agua.', 'Pulpo gigante: DESTREZA EN EL COMBATE 16 RESISTENCIA 37',
+      'Si superas lo que puedes aguantar bajo el agua, perderás 2 puntos adicionales.'], choices: [choice('32')] },
+    61: { text: [], choices: [] }
+  } };
+  const run = { scene: '343', turn: 1, endurance: 20, combatSkill: 16, inventory: ['Espada'], disciplines: [], tableRoll: null };
+  assert.equal(resolveScriptedRoll(book, run, 3, () => .4).run.scene, '61');
+  assert.equal(resolveScriptedRoll(book, { ...run, endurance: 19 }, 0, () => .4).run.scene, '194');
+  const fallen = resolveScriptedRoll(book, { ...run, endurance: 12 }, -2, () => .8).run;
+  assert.equal(fallen.scene, '194');
+  assert.equal(combatEncounter(book, fallen), null);
+  const ready = resolveScriptedRoll(book, fallen, 0, () => .1).run;
+  const drowning = combatEncounter(book, ready);
+  assert.equal(drowning.breath, 1);
+  assert.equal(combatEncounter(book, { ...ready, tableRoll: 0, disciplines: ['Poder mental sobre la materia'] }).breath, 12);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, 0]));
+  const first = resolveBookCombat(ready, drowning, table);
+  assert.equal(first.endurance, 12);
+  assert.equal(resolveBookCombat(first, drowning, table).endurance, 10);
+});
+
 test('El cobertizo de Maaken cobra dos espacios por cada herramienta grande', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     213: { text: ['El Pico y la Pala ocupan el mismo espacio que dos Objetos de la Mochila.'] }

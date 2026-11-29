@@ -1,4 +1,17 @@
 const captions = {
+  17: 'La claridad se desvanece entre los troncos y las hojas',
+  41: 'Un rastro sedoso brilla sobre la roca agrietada',
+  45: 'Un claro separa las lanzas del bosque y la llanura',
+  61: 'El agua revuelta salpica las tablas de la barca',
+  115: 'Una escalera de piedra nace bajo las goteras del río',
+  133: 'Una franja de sol atraviesa el claro rodeado de árboles',
+  194: 'Las burbujas suben hacia la silueta de la barca',
+  212: 'El descansillo de la escalera se abre a una cámara agrietada',
+  241: 'La barca toca una orilla de guijarros bajo el techo bajo',
+  265: 'Un sendero sale del follaje hacia la llanura de Ruanon',
+  276: 'Una grieta se abre en la pared que mira a la escalera',
+  307: 'La linde se abre a una pradera que llega hasta Ruanon',
+  343: 'La barca se inclina en medio del río subterráneo',
   101: 'Un bote amarrado espera junto al río subterráneo',
   121: 'La entrada de la mina queda a la sombra frente a los escudos dispersos',
   156: 'Una escalera se alza por el pozo hasta la galería superior',
@@ -191,7 +204,7 @@ export function abismoProduction(section) {
     effect: ['1', '4', '48', '54', '95', '120', '157', '162', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(section === '121' ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
-    ...(['99', '192', '242'].includes(section) ? { musicOnce: true } : {}),
+    ...(['17', '99', '192', '242'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null

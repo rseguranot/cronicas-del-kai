@@ -106,9 +106,11 @@ const abismoEncounters = {
   65: { names: ['Monstruos del túnel'], victories: ['298'], unarmedPenalty: 4 },
   89: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
   114: { names: ['Guerrero Bandido'], victories: ['295'], unarmedPenalty: 4 },
+  133: { names: ['Patrulla de Bandidos'], victories: ['265'], escape: '307', damageDestination: '17', unarmedPenalty: 4 },
   138: { names: ['Guardián Borracho'], victories: ['152'], freeEscape: '81', unarmedPenalty: 4 },
   169: { names: ['Guerrero Bandido'], victories: ['123'], unarmedPenalty: 4 },
   176: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
+  194: { names: ['Pulpo gigante'], victories: ['32'], rollForBreath: true, unarmedPenalty: 4 },
   196: { names: ['Guerrero Bandido'], victories: ['217'], unarmedPenalty: 4 },
   233: { names: ['Guerrero Bandido'], victories: ['312'], unarmedPenalty: 4 },
   284: { names: ['Guerrero Bandido'], victories: ['7'], escape: '89', unarmedPenalty: 4 },
@@ -180,6 +182,9 @@ export function combatEncounter(book, run) {
       ([encounter.invisibleEscape, encounter.freeEscape].some(destination => destination &&
         !scene.choices.some(choice => choice.to === destination)))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
+  if (encounter.rollForBreath && (run.tableRoll == null || !scene.text.some(line => /aguantar bajo el agua, perder[aá]s 2 puntos/iu.test(line)))) return null;
+  const breath = encounter.rollForBreath ? (run.tableRoll || 10) +
+    (run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim())) ? 2 : 0) : null;
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
   const magnakai = [castilloEncounters, junglaEncounters, calderoEncounters, torgarEncounters].includes(volume);
   const context = magnakai ? castilloCombatSkill(run, encounter) : {};
@@ -200,6 +205,7 @@ export function combatEncounter(book, run) {
   const basePenalty = unarmed ? encounter.unarmedPenalty : context.skillPenalty ?? encounter.skillPenalty ?? 0;
   const spiritSkill = encounter.spiritCircleBonus && hasMagnakaiCircle(run.disciplines, 'espiritu') ? encounter.spiritCircleBonus : 0;
   return { ...encounter, enemies, magnakai, ...context,
+    ...(breath == null ? {} : { breath }),
     ...(encounter.animalSkillBonus || encounter.spiritCircleBonus ? { skillBonus: (context.skillBonus ?? 0) + animalSkill + spiritSkill } : {}),
     ...(vulnerableToVenom ? { receivedMultiplier: 2, poisonLabel: encounter.lowRankVenom } : {}),
     ...(encounter.unshieldedEnduranceCost ? { initialRoundCost: shielded ? 0 : encounter.unshieldedEnduranceCost } : {}),
@@ -326,7 +332,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   if (!result) return run;
   const [enemyLoss, kaiLoss] = result;
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
-  const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + (empowered ? 2 : 0);
+  const drowning = encounter.breath != null && status.round >= encounter.breath ? 2 : 0;
+  const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + drowning + (empowered ? 2 : 0);
   const tableLoss = encounter.allySharesDamage && kaiLoss != null ? Math.ceil(kaiLoss / 2) : kaiLoss;
   const hit = status.round < (encounter.freeRounds ?? 0) ? 0 :
     Math.min(remainingAfterCost, (tableLoss ?? remainingAfterCost) * (encounter.receivedMultiplier ?? 1) + extraLoss);

@@ -1060,6 +1060,8 @@ function renderReader(focus = false) {
       element('p', {}, (encounter.openingPenaltyLabel ?? 'Ataque sorpresa') + ' · −' + encounter.openingPenalty + ' de destreza durante los primeros ' +
         encounter.openingPenaltyRounds + ' asaltos') : null,
     encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
+    encounter.breath == null ? null : element('p', {}, battle.round < encounter.breath ?
+      `Aire para ${encounter.breath - battle.round} asaltos más` : 'Falta de aire · −2 de resistencia por asalto'),
     encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos ${encounter.deadlineGoal}.`) : null,
     prepared !== run ? button('Beber ' + aletherName + ' · +' + prepared.aletherBonus + ' de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
     adgana !== run ? button('Tomar adgana · +' + adganaBonus + ' de destreza', () => { if (!changing) applyTurn(adgana); }, 'secondary') : null,

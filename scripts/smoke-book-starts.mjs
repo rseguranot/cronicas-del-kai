@@ -259,7 +259,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             176, 182, 192, 195, 196, 201, 205, 210, 211, 214, 217, 222, 227, 233, 236, 239, 242, 244, 247, 250, 253, 256,
             259, 263, 266, 269, 273, 278, 284, 287, 290, 292, 295, 298, 301, 306, 309, 312, 315, 322, 324, 328, 332, 339, 345,
             6, 15, 18, 21, 55, 82, 113, 134, 150, 161, 164, 226, 252, 264, 281, 288, 291, 297, 337, 349,
-            27, 52, 68, 80, 91, 130, 187, 191, 254, 299, 101, 121, 156, 180, 200, 213, 248, 326, 331];
+            27, 52, 68, 80, 91, 130, 187, 191, 254, 299, 101, 121, 156, 180, 200, 213, 248, 326, 331,
+            17, 41, 45, 61, 115, 133, 194, 212, 241, 265, 276, 307, 343];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -277,7 +278,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 512);
+        assert.equal(cachedResources.length, 564);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -346,6 +347,23 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await resumeAt(299, ['Espada']);
         await button('Tirar para el próximo asalto').waitFor();
         assert.equal(await page.locator('.choice').count(), 0);
+        await resumeAt(343, ['Espada'], 20);
+        await page.evaluate(() => { Math.random = () => .41; });
+        await button('Esquivar el tentáculo · +3').click();
+        await scene(61).locator('img[src$="/ls-4/61.jpg"]').evaluate(image => image.decode());
+        await resumeAt(343, ['Espada'], 12);
+        await page.evaluate(() => { Math.random = () => .81; });
+        await button('Esquivar el tentáculo · −2').click();
+        await scene(194).locator('img[src$="/ls-4/194.jpg"]').evaluate(image => image.decode());
+        assert.equal(await button('Tirar para el próximo asalto').count(), 0);
+        await page.evaluate(() => { Math.random = () => .01; });
+        await button('Tirar para saber cuánto aguantas bajo el agua').click();
+        await page.getByText(/^Aire para (?:10|12) asaltos más$/u).waitFor();
+        await reopenSavedSection(book, 194);
+        await page.getByText(/^Aire para (?:10|12) asaltos más$/u).waitFor();
+        await resumeAt(133, ['Espada']);
+        await button('Tirar para el próximo asalto').waitFor();
+        assert.equal(await scene(133).locator('.choice').count(), 1);
         await resumeAt(68, ['Espada', '6 Comidas']);
         await scene(68).locator('.choice').filter({ hasText: /registrar.*cobertizo/iu }).click();
         await scene(213).waitFor();

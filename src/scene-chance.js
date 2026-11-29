@@ -140,6 +140,16 @@ export function scriptedChance(book, run) {
     return { kind: 'maaken-ramp', buttons: [{ bonus, label: bonus ? 'Descender con Camuflaje · +4' : 'Bajar por la rampa' }],
       check: { threshold: 8, outcomes: ['Los guardias te ven en la rampa', 'Pasas sin que te vean'] } };
   }
+  if (book.id === 'ls-4' && run.scene === '343' && choices.map(choice => choice.to).join(',') === '194,61' &&
+      scene.text.some(text => /20 puntos o m[aá]s, a[ñn]ade 3.*12 puntos o menos, resta 2/iu.test(text))) {
+    const bonus = run.endurance >= 20 ? 3 : run.endurance <= 12 ? -2 : 0;
+    return { kind: 'maaken-river', buttons: [{ bonus, label: 'Esquivar el tentáculo' + (bonus === 3 ? ' · +3' : bonus === -2 ? ' · −2' : '') }],
+      check: { threshold: 7, outcomes: ['El golpe te derriba al río', 'Te mantienes a bordo'] } };
+  }
+  if (book.id === 'ls-4' && run.scene === '194' && run.tableRoll == null && choices[0]?.to === '32' &&
+      scene.text.some(text => /el 0 equivale a 10.*aguantar bajo el agua/iu.test(text))) {
+    return { kind: 'maaken-breath', buttons: [{ bonus: 0, label: 'Tirar para saber cuánto aguantas bajo el agua' }] };
+  }
   if (book.id === 'ls-5' && run.scene === '118' && choices.map(choice => choice.to).join(',') === '89,21' &&
       scene.text.some(text => /rango del kai de guerrero/iu.test(text))) {
     const bonus = (knows(run, /^caza$/iu) ? 2 : 0) + ((run.disciplines?.length ?? 0) >= 8 ? 1 : 0);
@@ -352,6 +362,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const raw = Math.floor(random() * 10);
+  if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-door') {
     if (run.combatSkill == null) return null;
     const roll = raw + bonus;
@@ -416,7 +427,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile',
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
     'torgar-dagger'].includes(rule.kind)) {
     const result = raw + bonus;
