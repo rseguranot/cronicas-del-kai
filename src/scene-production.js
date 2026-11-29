@@ -258,17 +258,30 @@ const pilot = [
   'Una puerta sin tirador apenas se distingue en el muro',
   'Una cuerda abandonada en la espesura junto al camino',
   'Una grieta ilumina el aire cargado de azufre',
-  'Dos figuras aparecen en lo alto de la orilla'
+  'Dos figuras aparecen en lo alto de la orilla',
+  'Un ave enorme sobrevuela un carro visto desde la maleza',
+  'El mercader recibe el oro y hace una seña al guardaespaldas',
+  'Una forma oscura interrumpe los rápidos del río',
+  'El camino se abre hacia los ruidos de una batalla distante',
+  'La patrulla se aleja entre los árboles vista desde el escondite',
+  'Una puerta oscura se entreabre y deja pasar la luz del corredor',
+  'Una daga y un mensaje doblado asoman de una bolsa',
+  'Los árboles se distinguen borrosos al recobrar el sentido',
+  'Dos soldados del Rey aparecen en la puerta',
+  'Un caballo se interna en el bosque y deja atrás el lago',
+  'Una mano alcanza una raíz en el agua fangosa del pantano',
+  'Un camino estrecho se acerca a un claro entre las ramas',
+  'Varias embarcaciones enlazan las dos orillas ante la ciudad',
+  'Una raíz al descubierto y un bastón roto en un camino polvoriento',
+  'Una sombra de grandes alas se proyecta sobre el árbol'
 ];
 const branches = {
-  265: 'La patrulla se aleja entre los árboles vista desde el escondite',
-  271: 'Una mano alcanza una raíz en el agua fangosa del pantano',
-  274: 'Una raíz al descubierto y un bastón roto en un camino polvoriento',
   277: 'Una mochila junto a un bastón partido al pie de la pendiente',
   285: 'Un fragmento de mármol entre polvo y escombros',
   286: 'Las torres en el horizonte desde una ladera rodeada de lobos',
   294: 'Ramas sobre la superficie fangosa del río vistas desde el agua',
   303: 'Un bosque que se abre hacia una ladera entre rocas',
+  304: 'Un viajero envuelve con su capa una gema que desprende calor',
   316: 'Un bastón intacto junto al sendero y una cumbre a lo lejos',
   331: 'Una entrada oscura se abre entre las raíces de un paso rocoso',
   333: 'Una silueta alada visible entre las ramas de los pinos',
@@ -284,7 +297,8 @@ const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '2
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
   '189', '190', '195', '198', '199', '201', '204', '206', '208', '211', '214', '215',
-  '216', '217', '222', '224', '228', '232', '240', '244', '248', '251', '254', '257', '331', '346', '348', '350']);
+  '216', '217', '222', '224', '228', '232', '240', '244', '248', '251', '254', '257',
+  '268', '272', '273', '331', '346', '348', '350']);
 
 const trialArt = {
   158: { esquiva: 'Un rayo se estrella contra la pared de la escalera', impacto: 'Un fogonazo azul envuelve al viajero en la escalera' },

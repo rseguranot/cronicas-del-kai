@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 246 + index), 212, 232, 265, 271, 277, 338, 348, 350];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 261 + index), 212, 232, 255, 277, 304, 338, 348, 350];
 const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
   ...['mochila', 'herida'].map(outcome => sceneProduction('ls-1', '188', outcome)),
   sceneProduction('ls-1', '170', 'antorcha')];
@@ -577,6 +577,36 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await resumeScene(260);
     await setCombatStats(20, 'Hacha');
     await combat.getByText('Combate sin arma · −4 de destreza en combate').waitFor();
+
+    await resumeScene(267);
+    await setCombatStats(32, 'Hacha');
+    await button('Guardar el mensaje').click();
+    await button('Guardar la daga de la bolsa').click();
+    await page.getByRole('group', { name: 'Hallazgos' }).waitFor({ state: 'hidden' });
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Hacha, Mensaje, Daga');
+    await gold.fill('7');
+    await button('Guardar ficha').click();
+    await modal.waitFor({ state: 'hidden' });
+
+    await resumeScene(63);
+    await page.evaluate(() => { Math.random = () => .99; });
+    await nextRound.click();
+    await combat.getByText('Has vencido.').waitFor();
+    await page.locator('.choice').click();
+    await page.locator('[data-scene="269"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await gold.inputValue(), '17');
+    await button('Cerrar').click();
+
+    await resumeScene(89);
+    await page.evaluate(() => { Math.random = () => .3; });
+    await button('Tirar y continuar').click();
+    await page.locator('[data-scene="274"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await gold.inputValue(), '17');
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Mensaje');
+    await button('Cerrar').click();
 
     await resumeScene(208);
     await setCombatStats(32);

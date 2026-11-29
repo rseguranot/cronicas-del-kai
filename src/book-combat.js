@@ -1,6 +1,7 @@
 import { weaponMasteryReady } from './character-setup.js';
 
 const encounters = {
+  63: { names: ['Loco'], victories: ['269'] },
   169: { names: ['Bichos de la cripta'], victories: ['137'], escape: '23', escapeAfter: 1 },
   170: { names: ['Alacrán zapador'], victories: ['319'], dark: true, psychicImmune: true },
   180: { names: ['Jefe', 'Soldado 1', 'Soldado 2'], victories: ['62'], escape: '22' },

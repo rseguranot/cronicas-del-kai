@@ -1,4 +1,4 @@
-import { hasBackpackItem } from './scene-finds.js';
+import { collectFind, hasBackpackItem, isWeapon } from './scene-finds.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
@@ -176,6 +176,10 @@ export function applySceneEntry(book, run) {
   }
   if (scene === '205' && sectionContains(book, scene, /su jefe recoge el equipo que t[uú] has echado a un lado/iu)) {
     return withoutEquipment(next);
+  }
+  if (scene === '269') return collectFind(book, next, '269:recompensa');
+  if (scene === '274' && sectionContains(book, scene, /has perdido el arma \(o armas\).*conservas la vida y la mochila/iu)) {
+    return { ...next, inventory: next.inventory.filter(item => !isWeapon(item)) };
   }
   if (Object.hasOwn(gearLoss, scene) && sectionContains(book, scene, gearLoss[scene])) {
     return { ...next, backpackLost: true, inventory: next.inventory.filter(item => specialItem.test(item.trim())) };

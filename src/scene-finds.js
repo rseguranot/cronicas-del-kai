@@ -54,6 +54,15 @@ const finds = {
     matches: /la espada del pr[ií]ncipe yace a tus pies/iu,
     items: [{ id: '255:espada-principe', label: 'Tomar la espada del Príncipe', item: 'Espada del Príncipe', weapon: true }]
   },
+  267: {
+    matches: /puedes quedarte, si lo deseas, con ambas cosas: el mensaje y la daga/iu,
+    items: [{ id: '267:mensaje', label: 'Guardar el mensaje', item: 'Mensaje', special: true },
+      { id: '267:daga', label: 'Guardar la daga de la bolsa', item: 'Daga', weapon: true }]
+  },
+  269: {
+    matches: /te entrega una recompensa de 10 coronas de oro/iu,
+    items: [{ id: '269:recompensa', label: 'Recibir 10 coronas de recompensa', gold: 10 }]
+  },
   346: {
     matches: /entre las costillas del esqueleto hay una lanza/iu,
     items: [{ id: '346:lanza', label: 'Guardar la lanza', item: 'Lanza', weapon: true }]
@@ -66,15 +75,19 @@ const finds = {
 };
 
 export function hasBackpackItem(run) {
-  return !run.backpackLost && run.inventory.some(item => !weapon.test(item.trim()) &&
+  return !run.backpackLost && run.inventory.some(item => !isWeapon(item) &&
     !/^(?:mapa de sommerlund|casco|cota de malla|colgante de la estrella de cristal)$/iu.test(item.trim()));
+}
+
+export function isWeapon(item) {
+  return weapon.test(item.trim());
 }
 
 export function availableFinds(book, run) {
   const scene = Object.hasOwn(finds, run.scene) ? finds[run.scene] : null;
   if (book.id !== 'ls-1' || book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
-  const weapons = run.inventory.filter(item => weapon.test(item.trim()));
+  const weapons = run.inventory.filter(isWeapon);
   return scene.items.filter(find => !run.collectedFinds?.includes(find.id) &&
     (!find.backpack || run.backpackLost) &&
     (!run.backpackLost || find.gold || find.weapon || find.special || find.backpack) &&

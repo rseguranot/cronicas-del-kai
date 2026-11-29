@@ -276,6 +276,22 @@ test('la espada del Príncipe otorga dominio con espada y el duelo del río igno
   assert.equal(resolveBookCombat(unarmed, combatEncounter(book, unarmed), table).bookCombat.last.difference, 7);
 });
 
+test('la recompensa se entrega una vez y la caída quita solo las armas', () => {
+  const path = { label: 'Continuar', to: '274' };
+  const book = { id: 'ls-1', mode: 'manual', start: '1', scenes: {
+    1: { text: ['Llegas a la puerta.'], choices: [{ label: 'Acercarte', to: '269' }] },
+    269: { text: ['Un guardia te entrega una recompensa de 10 coronas de oro.'], choices: [path] },
+    274: { text: ['Has perdido el arma (o armas). Conservas la vida y la mochila.'], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Espada del Príncipe', 'Daga', 'Comida', 'Mensaje'] };
+  const reward = advance(book, run, 0);
+  assert.equal(reward.gold, 10);
+  assert.equal(advance(book, { ...reward, scene: '1' }, 0).gold, 10);
+  const dropped = advance(book, reward, 0);
+  assert.equal(dropped.gold, 10);
+  assert.deepEqual(dropped.inventory, ['Comida', 'Mensaje']);
+});
+
 test('la huida conserva el equipo cuando venías de combatir en el camino', () => {
   const book = { id: 'ls-1', mode: 'manual', start: 'a', scenes: {
     a: { text: [], choices: [{ to: '205' }, { to: '22' }] },
