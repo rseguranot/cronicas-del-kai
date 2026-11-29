@@ -1,14 +1,15 @@
 param(
   [string]$Profile = 'personal',
   [string]$Region = 'us-east-1',
-  [ValidateSet('ls-1','ls-2')]
+  [ValidateSet('ls-1','ls-2','ls-3')]
   [string]$Volume = 'ls-1',
+  [switch]$Draft,
   [switch]$Replace
 )
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$Output = Join-Path $Root "media/scenes/$Volume"
+$Output = if ($Draft) { Join-Path $Root ".private/voice-drafts/$Volume" } else { Join-Path $Root "media/scenes/$Volume" }
 $Drafts = Join-Path $Root ".private/voice-scripts/$Volume"
 New-Item -ItemType Directory -Path $Output, $Drafts -Force | Out-Null
 
@@ -175,6 +176,20 @@ if ($Volume -eq 'ls-2') {
     @{ File = '321-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '88%'; Body = 'Tengo que confesaros algo, Señor del Kai. <break time="250ms"/> El fuego destruyó las provisiones. Apenas quedaba para la cena. Hasta Port Bax tendremos que arreglarnos con lo que pesquemos.' }
     @{ File = '347-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '130%'; Body = '¡Allí está el asesino!' }
     @{ File = '348-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '88%'; Body = 'Quizá los dos hayamos mentido sobre quiénes somos. <break time="350ms"/> Viene a dar igual. No vais a vivir lo bastante para saber quién soy.' }
+  )
+}
+
+if ($Volume -eq 'ls-3') {
+  $Lines = @(
+    @{ File = '8-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'Dejad que la piel absorba el aceite. En cuanto lo haga, dejaréis de olerlo.' }
+    @{ File = '8-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '109%'; Body = '¡Menos mal! <break time="170ms"/> No sé cuánto más habría soportado ese olor.' }
+    @{ File = '12-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '96%'; Body = '¿Conocéis la lengua de los bárbaros de los hielos? <break time="230ms"/> Maijávik. Es de las pocas palabras que me sé.' }
+    @{ File = '12-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '79%'; Body = 'Terror. <break time="440ms"/> Maijávik significa terror.' }
+    @{ File = '19-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '128%'; Body = '¡Allí! ¡He visto algo, estoy seguro!' }
+    @{ File = '19-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '119%'; Body = '¡Allí, en lo alto! ¡Mirad hacia el oeste!' }
+    @{ File = '19-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '105%'; Body = 'Bárbaros de los hielos. <break time="230ms"/> Si llegan a Ikaya antes que nosotros, estamos perdidos.' }
+    @{ File = '160-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '132%'; Body = '¡Por todos los dioses! <break time="150ms"/> ¡Es un Baknar!' }
+    @{ File = '273-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '93%'; Body = 'A eso lo llamamos destello de hielo. <break time="250ms"/> Parece que la llanura está a unos pocos kilómetros, pero faltan casi sesenta. Aquí la luz engaña a la vista.' }
   )
 }
 

@@ -278,6 +278,22 @@ const fuegoFinds = {
   }
 };
 
+const kalteFinds = {
+  4: {
+    matches: /encuentras una espada de hueso y un disco azul de piedra/iu,
+    items: [{ id: 'kalte:4:espada', label: 'Guardar la Espada de Hueso', item: 'Espada de Hueso', special: true },
+      { id: 'kalte:4:disco', label: 'Guardar el Disco Azul de Piedra', item: 'Disco Azul de Piedra', special: true }]
+  },
+  10: {
+    matches: /la mochila contiene cuatro frascos/iu,
+    items: [{ id: 'kalte:10:mochila', label: 'Recoger la mochila', backpack: true }]
+  },
+  25: {
+    matches: /cadena con un tri[aá]ngulo azul de piedra/iu,
+    items: [{ id: 'kalte:25:triangulo', label: 'Guardar el Triángulo Azul de Piedra', item: 'Triángulo Azul de Piedra', special: true }]
+  }
+};
+
 export function hasBackpackItem(run) {
   return !run.backpackLost && run.inventory.some(item => !isWeapon(item) &&
     !/^(?:mapa de sommerlund|casco|cota de malla|colgante de la estrella de cristal)$/iu.test(item.trim()));
@@ -313,7 +329,8 @@ function shopFinds(prices, run) {
 }
 
 function eligibleFinds(book, run) {
-  const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds : null;
+  const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
+    book.id === 'ls-3' ? kalteFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];

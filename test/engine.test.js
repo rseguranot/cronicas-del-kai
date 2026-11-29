@@ -387,6 +387,29 @@ test('Portholes decide primero por doble cero y guarda las apuestas de la visita
   assert.equal(play(tooPoor), tooPoor);
 });
 
+test('Kalte decide el rescate del trineo por equipo, disciplina o suerte y conserva el aislante', () => {
+  const ending = { text: [], choices: [] };
+  const book = { id: 'ls-3', mode: 'manual', start: '29', scenes: {
+    8: { text: ['El aceite de Baknar es un aislante excelente.'], choices: [] },
+    27: { text: ['A menos que te cubra la grasa de Baknar, pierdes 2 puntos de RESISTENCIA.'], choices: [] },
+    29: { text: ['Tu pie izquierdo ha quedado aprisionado entre las cuerdas.'],
+      choices: ['43', '121', '226', '266', '312'].map(to => ({ to })) },
+    43: ending, 121: ending, 226: ending, 266: ending, 312: ending
+  } };
+  const run = { ...newRun(book), phase: 'story', endurance: 20 };
+  const withSword = { ...run, inventory: ['Sommerswerd'] };
+  const withSkill = { ...run, disciplines: ['Poder mental sobre la materia'] };
+  assert.equal(advance(book, withSword, 0).scene, '43');
+  assert.equal(advance(book, withSkill, 0).scene, '121');
+  const rule = tableRule(sceneForRun(book, run));
+  assert.deepEqual(rule.routes, [2, 0, 0, 0, 0, 1, 1, 1, 1, 1]);
+  assert.deepEqual([0, .49, .5].map(number => rollTable(book, run, rule, () => number).scene), ['312', '226', '266']);
+  assert.equal(applySceneEntry(book, { ...run, scene: '27' }).endurance, 18);
+  const warmed = applySceneEntry(book, { ...run, scene: '8' });
+  assert.equal(validRun(book, warmed), true);
+  assert.equal(applySceneEntry(book, { ...warmed, scene: '27' }).endurance, 20);
+});
+
 test('la recompensa se entrega una vez y la caída quita solo las armas', () => {
   const path = { label: 'Continuar', to: '274' };
   const book = { id: 'ls-1', mode: 'manual', start: '1', scenes: {

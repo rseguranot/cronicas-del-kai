@@ -26,7 +26,8 @@ const descriptions = {
 };
 
 export function disciplineDescription(name) {
-  return Object.hasOwn(descriptions, name) ? descriptions[name] : '';
+  const entry = Object.keys(descriptions).find(key => key.localeCompare(name, 'es', { sensitivity: 'accent' }) === 0);
+  return entry ? descriptions[entry] : '';
 }
 
 export function characterGuide(book) {

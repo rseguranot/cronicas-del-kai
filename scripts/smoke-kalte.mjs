@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { chromium, devices, webkit } from 'playwright-core';
+import { sceneProduction } from '../src/scene-production.js';
+
+const site = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
+const local = ['127.0.0.1', 'localhost'].includes(site.hostname);
+const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
+const archive = local ? await readFile('.private/books/03lcdk.zip') : null;
+const scenes = Array.from({ length: 350 }, (_, index) => sceneProduction('ls-3', String(index + 1))).filter(Boolean);
+const assets = [...new Set(scenes.flatMap(scene => [scene.image, scene.ambient, scene.music, scene.effect,
+  ...scene.dialogue.flatMap(line => [line.portrait, line.voice])]).filter(Boolean))];
+const expected = await Promise.all(assets.map(async asset =>
+  createHash('sha256').update(await readFile(`dist/${asset}`)).digest('hex')));
+const profiles = [[chromium, devices['Pixel 7'], { channel:
+  process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }]];
+if (!local) profiles.push([webkit, devices['iPhone 15'], {}]);
+
+await Promise.all(profiles.map(async ([engine, device, options]) => {
+  const browser = await engine.launch(options);
+  try {
+    const context = await browser.newContext(device);
+    if (local) await context.route('https://*.lambda-url.*.on.aws/**', route => {
+      const request = route.request();
+      const headers = { 'Access-Control-Allow-Origin': site.origin, 'Access-Control-Allow-Headers': 'x-kai-key',
+        'Access-Control-Allow-Methods': 'GET' };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (request.headers()['x-kai-key'] !== key) return route.fulfill({ status: 401, headers });
+      return route.fulfill({ status: 200, headers, body: new URL(request.url()).pathname === '/ls-3' ? archive : 'OK' });
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.setDefaultTimeout(35000);
+    const button = name => page.getByRole('button', { name, exact: true });
+    const scene = id => page.locator(`[data-scene="${id}"]`);
+    const art = id => scene(id).locator(`img[src$="/ls-3/${id}.jpg"]`).evaluate(image => image.decode());
+    const choice = text => page.locator('.choice').filter({ hasText: text });
+    const resume = async (id, patch) => {
+      await page.evaluate(async ({ id, patch }) => {
+        const { load, save } = await import('./src/storage.js');
+        const run = await load('runs', 'ls-3');
+        await save('runs', 'ls-3', { ...run, ...patch, scene: String(id), turn: run.turn + 1, dialogueStep: 0, tableRoll: null });
+      }, { id, patch });
+      await page.reload();
+      await button('Continuar').click();
+      await scene(id).waitFor();
+    };
+
+    const activate = new URL(site);
+    activate.hash = `acceso=${key}`;
+    await page.goto(activate.href);
+    await button('Opciones de Las Cavernas de Kalte').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
+    await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
+    await button('Preparar personaje').click();
+    for (const name of ['Camuflaje', 'Caza', 'Sexto sentido', 'Rastreo', 'Afinidad animal']) {
+      await page.getByRole('checkbox', { name: new RegExp(`^${name}$`, 'iu') }).check();
+    }
+    const gear = page.locator('input[name="gear"]');
+    await gear.nth(0).check();
+    await gear.nth(1).check();
+    await button('Comenzar aventura').click();
+    await art(1);
+    await button('Guardar sin conexión').click();
+    await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 120000 });
+    await context.setOffline(true);
+    await page.reload();
+    await button('Continuar').click();
+    const hashes = await page.evaluate(async manifest => Promise.all(manifest.map(async path => {
+      const response = await fetch(path);
+      const checksum = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+      return [...new Uint8Array(checksum)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    })), assets);
+    assert.deepEqual(hashes, expected);
+
+    await choice(/glaciar de viad/iu).click();
+    await art(160);
+    await page.getByText('Irian', { exact: true }).waitFor();
+    await page.locator('.chat-continue').click();
+    await choice(/usar caza/iu).waitFor();
+    await choice(/afinidad animal/iu).waitFor();
+    await resume(1, { disciplines: ['Caza'] });
+    await choice(/llanura de hrod/iu).click();
+    await art(273);
+    await page.locator('.chat-continue').click();
+    await page.locator('.choice').first().waitFor();
+    assert.equal(await page.locator('.choice').count(), 1);
+    await page.locator('.choice').click();
+    await scene(112).waitFor();
+
+    await resume(29, { disciplines: ['Poder mental sobre la materia'], inventory: ['Sommerswerd'] });
+    await choice(/cortar las cuerdas con la espada del sol/iu).click();
+    await art(43);
+    await resume(29, { disciplines: ['Poder mental sobre la materia'], inventory: [] });
+    await choice(/aflojar las cuerdas/iu).click();
+    await art(121);
+    for (const [sample, target] of [[.0, 312], [.49, 226], [.5, 266]]) {
+      await resume(29, { disciplines: [], inventory: [], endurance: 20 });
+      await page.evaluate(value => { Math.random = () => value; }, sample);
+      assert.equal(await page.locator('.choice').count(), 0);
+      await button('Intentar soltarte antes de que caiga el trineo').click();
+      await art(target);
+      assert.doesNotMatch(await scene(target).innerText(), /\b(?:página|sección)\s+\d+/iu);
+    }
+    assert.deepEqual(errors, []);
+    console.log(`${engine.name()}: ${scenes.length} escenas de Kalte guardadas y rutas iniciales y trineo verificados sin conexión.`);
+  } finally {
+    await browser.close();
+  }
+}));

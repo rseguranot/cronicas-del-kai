@@ -1,4 +1,5 @@
 from pathlib import Path
+import argparse
 import sys
 import wave
 
@@ -24,7 +25,13 @@ def encode(master):
     master.with_suffix(".mp3").write_bytes(audio)
 
 
-masters = sorted((root / "media" / "scenes").glob("ls-*/*.wav"))
+parser = argparse.ArgumentParser(description="Comprime las pistas de escena para el lector.")
+parser.add_argument("--draft", metavar="VOLUMEN", choices=[f"ls-{number}" for number in range(1, 13)])
+options = parser.parse_args()
+if options.draft:
+    masters = sorted((root / ".private" / "audio-drafts" / options.draft).glob("*.wav"))
+else:
+    masters = sorted((root / "media" / "scenes").glob("ls-*/*.wav"))
 if not masters:
     raise SystemExit("No hay pistas de escenas para comprimir.")
 for master in masters:

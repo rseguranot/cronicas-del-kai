@@ -61,7 +61,7 @@ export async function playScene({ scene, run, settings, resolveMedia, onHeard, o
   const cues = (scene.audio ?? []).flatMap((clip, index) => {
     const source = resolveMedia(clip.src);
     const key = cueKey(run.scene, run.turn, clip, index);
-    const id = clip.loop ? `loop:${clip.category}:${source}` : `cue:${run.turn}:${index}:${source}`;
+    const id = clip.loop ? `loop:${clip.category}:${source}` : `cue:${run.turn}:${index}:${source}:${key ?? ''}`;
     if (!source || !settings.volume[clip.category] || (key && run.heard.includes(key) && !tracks.has(id))) return [];
     return [{ clip, source, key, id }];
   });

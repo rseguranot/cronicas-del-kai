@@ -1,7 +1,7 @@
 import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { catalog } from './catalog.js';
-import { hasMeal } from './scene-meals.js';
+import { addMeals, hasMeal } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
@@ -11,6 +11,7 @@ const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la e
 
 const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
 const isFuego = book => book.id === 'ls-2' && book.mode === 'manual';
+const isKalte = book => book.id === 'ls-3' && book.mode === 'manual';
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 const portBaxPassword = /responder[aá] con la palabra [«“‘]ocaso[»”’]/iu;
 const voyageRecovery = /s[oó]lo recuperas la mitad de los puntos perdidos en combate/iu;
@@ -107,6 +108,31 @@ const fuegoChanceActions = {
 
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
+  if (isKalte(book) && run.scene === '3' && sectionContains(book, '3', /descubres una llave de plata/iu)) {
+    return { ...scene, choices: scene.choices.map(choice => choice.to === '280' ?
+      { ...choice, label: 'Guardar la Llave de Plata', take: ['Llave de Plata'] } : choice) };
+  }
+  if (isKalte(book) && run.scene === '26' && sectionContains(book, '26', /brazalete completamente liso/iu)) {
+    return { ...scene, choices: scene.choices.map(choice => choice.to === '187' ?
+      { ...choice, label: 'Ponerte el Brazalete de Oro', take: ['Brazalete de Oro'] } : choice) };
+  }
+  if (isKalte(book) && run.scene === '29' && scene.choices?.map(choice => choice.to).join(',') === '43,121,226,266,312' &&
+      sectionContains(book, '29', /tu pie izquierdo ha quedado aprisionado entre las cuerdas/iu)) {
+    const sword = run.inventory.some(item => /^(?:sommerswerd|espada de sommer|espada del sol)$/iu.test(item.trim()));
+    const mind = run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim()));
+    const text = scene.text.filter(line => !/^si no posees ninguna/iu.test(line));
+    if (sword || mind) return { ...scene, text, choices: [
+      sword && { to: '43', label: 'Cortar las cuerdas con la Espada del Sol' },
+      mind && { to: '121', label: 'Aflojar las cuerdas con Poder mental sobre la materia' }
+    ].filter(Boolean) };
+    return { ...scene, text: [...text, 'Elige al azar un número en la Tabla de la Suerte.'],
+      rollAction: 'Intentar soltarte antes de que caiga el trineo',
+      choices: [
+        { to: '226', label: 'Si sale entre el 1 y el 4, tira de tu pie.', rollResult: 'Te sueltas y alcanzas el borde' },
+        { to: '266', label: 'Si sale entre el 5 y el 9, intenta saltar.', rollResult: 'Te sueltas cuando ya estás cayendo' },
+        { to: '312', label: 'Si sale el 0, intenta resistir.', rollResult: 'El trineo te arrastra al vacío' }
+      ] };
+  }
   const wheel = wheelOffer(book, run);
   if (wheel && scene.choices?.map(choice => choice.to).join(',') === '169,186') {
     const canLeave = wheel.token || run.gold > 0;
@@ -441,6 +467,18 @@ function withoutEquipment(run) {
 
 export function applySceneEntry(book, run) {
   const { scene } = run;
+  if (isKalte(book)) {
+    if (scene === '8' && sectionContains(book, scene, /el aceite de baknar es un aislante excelente/iu)) {
+      return { ...run, baknarOil: true };
+    }
+    if (scene === '12' && sectionContains(book, scene, /provisiones suficientes para tres comidas, mantas de piel y una cuerda/iu)) {
+      const inventory = [...new Set([...run.inventory, 'Mantas de piel', 'Cuerda'])];
+      return { ...run, inventory: addMeals(inventory, 2) };
+    }
+    if (scene === '27' && !run.baknarOil && sectionContains(book, scene, /grasa de baknar, pierdes 2 puntos/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2) };
+    }
+  }
   if (isFuego(book) && scene === '240' && sectionContains(book, scene, voyageRecovery) && run.initialEndurance != null) {
     const healing = run.disciplines?.some(name => /^curaci[oó]n$/iu.test(name.trim()));
     const missing = Math.max(0, run.initialEndurance - run.endurance);

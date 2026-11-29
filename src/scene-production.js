@@ -1,3 +1,5 @@
+import { kalteProduction } from './kalte-production.js';
+
 const pilot = [
   'Sendero entre pinos humeantes y brasas al amanecer',
   'Ramas bajas que atraviesan un sendero en un bosque espeso',
@@ -780,7 +782,9 @@ export function sceneProductionVariants(bookId, section) {
 }
 
 export function sceneProduction(bookId, section, outcome = null) {
-  if (!['ls-1', 'ls-2'].includes(bookId) || !/^[1-9]\d*$/u.test(section)) return null;
+  if (!/^[1-9]\d*$/u.test(section)) return null;
+  if (bookId === 'ls-3') return kalteProduction(section);
+  if (!['ls-1', 'ls-2'].includes(bookId)) return null;
   const first = bookId === 'ls-1';
   const description = first ? pilot[Number(section) - 1] : fuegoCaptions[Number(section) - 1] ?? fuegoBranches[section];
   if (!description) return null;

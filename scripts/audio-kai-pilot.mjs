@@ -1,12 +1,16 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fuegoAudioScenes } from './fuego-audio-scenes.mjs';
+import { kalteAudioScenes } from './kalte-audio-scenes.mjs';
 
 const sampleRate = 22050;
 const tau = Math.PI * 2;
 const args = process.argv.slice(2);
 const volume = args[0]?.startsWith('ls-') ? args.shift() : 'ls-1';
-if (!['ls-1', 'ls-2'].includes(volume)) throw new Error('Indica ls-1 o ls-2.');
-const output = new URL(`../media/scenes/${volume}/`, import.meta.url);
+if (!['ls-1', 'ls-2', 'ls-3'].includes(volume)) throw new Error('Indica ls-1, ls-2 o ls-3.');
+const draft = args[0] === '--draft';
+if (draft) args.shift();
+const stage = draft ? '.private/audio-drafts' : 'media/scenes';
+const output = new URL(`../${stage}/${volume}/`, import.meta.url);
 await mkdir(output, { recursive: true });
 
 const scenes = [
@@ -824,7 +828,7 @@ function foley(scene) {
   };
 }
 
-const roster = volume === 'ls-1' ? scenes : fuegoAudioScenes;
+const roster = { 'ls-1': scenes, 'ls-2': fuegoAudioScenes, 'ls-3': kalteAudioScenes }[volume];
 const requested = new Set(args.map(Number));
 if ([...requested].some(id => !roster.some(scene => scene.id === id))) {
   throw new Error('Indica números de escena que tengan una mezcla definida.');
@@ -833,7 +837,10 @@ const selected = id => !requested.size || requested.has(id);
 for (const scene of roster.filter(({ id }) => selected(id))) {
   await wav(`${scene.id}-ambient`, 11, ambience(scene), .32);
   await wav(`${scene.id}-music`, 13, score(scene), .38);
-  if (scene.effect) await wav(`${scene.id}-effect`, 2.2, foley(scene), .05);
+  if (scene.effect) {
+    const effect = volume === 'ls-3' ? { ...scene, id: scene.id + 3000 } : scene;
+    await wav(`${scene.id}-effect`, 2.2, foley(effect), .05);
+  }
 }
 if (volume === 'ls-1' && selected(21)) {
   await wav('21-lodazal-effect', 2.2, foley({ id: 2101, effect: 'ditch' }), .05);

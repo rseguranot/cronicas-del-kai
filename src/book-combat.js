@@ -66,9 +66,13 @@ const fuegoEncounters = {
   348: { names: ['Maleantes del Puerto'], victories: ['333'], escape: '125', escapeFrom: 2 }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
+const kalteEncounters = {
+  14: { names: ['Bárbaro de los Hielos'], victories: ['309'] }
+};
 
 export function combatEncounter(book, run) {
-  const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters : null;
+  const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
+    book.id === 'ls-3' ? kalteEncounters : null;
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
   const encounter = volume[run.scene];
   const scene = book.scenes[run.scene];
@@ -84,7 +88,7 @@ export function combatEncounter(book, run) {
       (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
-  return { ...encounter, enemies, sunSword: volume === fuegoEncounters && !encounter.contestLoss,
+  return { ...encounter, enemies, sunSword: volume !== encounters && !encounter.contestLoss,
     ...(unarmed ? { unarmed: true, skillPenalty: encounter.unarmedPenalty } : {}) };
 }
 
