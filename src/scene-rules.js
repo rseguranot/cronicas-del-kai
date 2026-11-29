@@ -1,4 +1,4 @@
-import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon } from './scene-finds.js';
+import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteSledSuppliesPending } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.js';
 import { catalog } from './catalog.js';
@@ -199,6 +199,38 @@ export function sceneForRun(book, run) {
     const key = run.inventory.some(item => /^tri[aá]ngulo azul de piedra$/iu.test(item.trim()));
     return { ...scene, choices: [key ? { to: '41', label: 'Encajar el Triángulo Azul de Piedra' } :
       { to: '265', label: 'Apartarte de la puerta' }] };
+  }
+  if (kalteSledSuppliesPending(book, run)) {
+    const departure = scene.text.findIndex(line => /^dyce se ofrece voluntario/iu.test(line));
+    if (departure > 0) return { ...scene, text: scene.text.slice(0, departure), choices: [] };
+  }
+  if (isKalte(book) && run.scene === '223' && sectionContains(book, '223', /el trineo contiene el material que se indica/iu)) {
+    const departure = scene.text.findIndex(line => /^dyce se ofrece voluntario/iu.test(line));
+    if (departure > 0) return { ...scene, text: scene.text.slice(departure) };
+  }
+  if (isKalte(book) && run.scene === '206' && scene.choices?.map(choice => choice.to).join(',') === '74,183,161' &&
+      sectionContains(book, '206', /te tuerces un tobillo al caer/iu)) {
+    const camouflaged = run.disciplines?.some(name => /^camuflaje$/iu.test(name.trim()));
+    return { ...scene, choices: [camouflaged ? { to: '74', label: 'Ocultarte con Camuflaje' } :
+      { to: '183', label: 'Correr hacia el corredor del norte' }, { to: '161', label: 'Atacar antes de que dé la alarma' }] };
+  }
+  if (isKalte(book) && run.scene === '210' && scene.choices?.map(choice => choice.to).join(',') === '316,236,215' &&
+      sectionContains(book, '210', /una espada de hueso incrustada de dientes/iu)) {
+    const sense = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
+    return { ...scene, choices: sense ? [{ to: '316', label: 'Examinar el Brazalete con Sexto Sentido' }] :
+      [{ to: '236', label: 'Ponerte el Brazalete de Oro' }, { to: '215', label: 'Dejar el Brazalete y continuar' }] };
+  }
+  if (isKalte(book) && run.scene === '236' && scene.choices?.map(choice => choice.to).join(',') === '345,9' &&
+      sectionContains(book, '236', /al cerrarse el broche del brazalete/iu)) {
+    const defense = run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()));
+    return { ...scene, choices: [defense ? { to: '345', label: 'Resistir con Defensa Psíquica' } :
+      { to: '9', label: 'Resistir el ataque mental' }] };
+  }
+  if (isKalte(book) && run.scene === '330' && scene.choices?.map(choice => choice.to).join(',') === '100,148,61' &&
+      sectionContains(book, '330', /escalera de caracol/iu)) {
+    const rope = run.inventory.some(item => kalteRope.test(item.trim()));
+    return { ...scene, choices: [rope ? { to: '100', label: 'Bajar por la cuerda para capturarlo' } :
+      { to: '148', label: 'Volver por la escalera de caracol' }, { to: '61', label: 'Examinar la puerta de la galería' }] };
   }
   if (isKalte(book) && run.scene === '187' && scene.choices?.map(choice => choice.to).join(',') === '258,93' &&
       sectionContains(book, '187', /al cerrar en torno a tu mu[ñn]eca/iu)) {
@@ -659,9 +691,19 @@ export function applySceneEntry(book, run) {
     if (scene === '267' && sectionContains(book, scene, /arrojas lejos el cristal/iu)) {
       return { ...run, inventory: run.inventory.filter(item => !/^piedra centelleante$/iu.test(item.trim())) };
     }
-    if (scene === '187' && sectionContains(book, scene, /al cerrar en torno a tu mu[ñn]eca/iu) &&
+    if (((scene === '187' && sectionContains(book, scene, /al cerrar en torno a tu mu[ñn]eca/iu)) ||
+        (scene === '236' && sectionContains(book, scene, /al cerrarse el broche del brazalete/iu))) &&
         !run.inventory.some(item => /^brazalete(?: de oro)?$/iu.test(item.trim()))) {
       return { ...run, inventory: [...run.inventory, 'Brazalete de Oro'] };
+    }
+    if (scene === '345' && sectionContains(book, scene, /arrancarte el brazalete de la mu[ñn]eca/iu)) {
+      return { ...run, inventory: run.inventory.filter(item => !/^brazalete(?: de oro)?$/iu.test(item.trim())) };
+    }
+    if (scene === '206' && sectionContains(book, scene, /te tuerces un tobillo al caer/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 1) };
+    }
+    if (scene === '217' && sectionContains(book, scene, /el monolito estalla.*pierdes 10 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 10) };
     }
     if (scene === '196' && sectionContains(book, scene, /bombardeo de hielo y piedras que has sufrido/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2),

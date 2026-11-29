@@ -244,17 +244,47 @@ const captions = {
   296: 'Los guardias sospechan del disfraz mientras el humo de las hierbas los debilita',
   326: 'El cofre se abre y deja ver un Yelmo de Plata',
   348: 'El viajero abandona el trineo y se vuelve hacia las cuevas del sur',
+  203: 'El viajero descubre al prisionero de azul por la mirilla',
+  205: 'La ventisca sepulta el refugio improvisado',
+  206: 'El viajero cae de rodillas entre el guardia y el corredor del norte',
+  207: 'El Kalkoth se lanza hacia el lago de hielo',
+  208: 'Un guardia con espada de hueso corta el paso a la escalera',
+  210: 'La espada de hueso y el brazalete quedan junto al guardia',
+  211: 'El viajero se aferra a la pared mientras el ciclón arrastra hielo y piedras',
+  212: 'Dyce prepara la cena en la tienda antes de que se levante el viento',
+  213: 'La Espada del Sol desvía el cono de escarcha de Vonotar',
+  216: 'Los exploradores sobre esquís tienden una emboscada al trineo',
+  217: 'El monolito estalla y derriba al viajero',
+  218: 'Algo de luz alcanza el diamante dentro de su caja de hueso',
+  219: 'El retumbar inquieta al viajero al llegar al cruce',
+  220: 'El trineo queda en equilibrio al borde de la sima',
+  221: 'Las lámparas de M’lare alumbran el rellano y la sala de los desechos',
+  222: 'Los guardias pasan junto al viajero oculto tras la pilastra',
+  223: 'La expedición selecciona provisiones antes de abandonar el trineo',
+  224: 'El viajero mira al prisionero arrodillado dentro del pentáculo',
+  225: 'Un sello de cera protege el frágil frasco',
+  236: 'El brazalete de oro se cierra y comienza el ataque mental',
+  237: 'Los escalones desgastados suben a un rellano vacío',
+  238: 'Dyce baja a inspeccionar el trineo caído en la sima',
+  252: 'Las enredaderas inmovilizan a Vonotar ante Loi-Kymar',
+  316: 'Un aura extraña rodea el brazalete de oro',
+  330: 'Desde la galería el viajero ve a Vonotar colocar el brazalete',
+  345: 'El viajero logra arrancarse el brazalete y lo deja caer',
+  350: 'La lancha del Cardonal se acerca al banco de hielo de Ljuk',
 };
 
 const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '104', '117',
   '124', '126', '127', '131', '133', '141', '145', '155', '156', '159', '166', '167', '170', '176', '182', '184',
-  '192', '197', '209', '269', '297', '311', '327']);
+  '192', '197', '203', '209', '224', '225', '269', '297', '311', '327', '330']);
 const variants = {
   22: { retirada: 'El viajero deja atrás el cofre cerrado y se dirige a la escalera' },
   88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
   94: { fatal: 'El agua helada se cierra sobre el viajero' },
   170: { reveal: 'Tyan revela que es un Helghast y se abalanza sobre el viajero' },
-  296: { collapse: 'Los guardias caen inconscientes y el viajero hace una seña a Loi-Kymar' }
+  223: { exploradores: 'Los guías avistan a dos exploradores apostados sobre el hielo' },
+  252: { traslado: 'Loi-Kymar traza tres círculos y la sala del trono se deshace en colores' },
+  296: { collapse: 'Los guardias caen inconscientes y el viajero hace una seña a Loi-Kymar' },
+  350: { daziarn: 'Vonotar se prepara para cruzar la puerta del Daziarn al concluir el juicio' }
 };
 const fenor = ['Fenor', '8-fenor'];
 const dyce = ['Dyce', '12-dyce'];
@@ -263,13 +293,15 @@ const loi = ['Loi-Kymar', '44-loi'];
 const tygon = ['Tygon', '67-tygon'];
 const tyan = ['Tyan', '128-tyan'];
 const vonotar = ['Vonotar', '173-vonotar'];
+const captain = ['Capitán del Cardonal', '350-capitan'];
 const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 34: [loi, loi, loi, loi, loi],
   44: [loi, loi], 56: [loi, loi, loi, loi], 67: [tygon, tygon], 70: [fenor, fenor], 91: [irian],
   119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian], 257: [irian, fenor, irian],
   273: [irian], 291: [irian, fenor, fenor], 307: [irian, irian], 79: [loi, loi],
   117: [dyce], 128: [tyan, tyan], 141: [tyan], 146: [fenor], 151: [dyce],
   157: [loi, loi], 159: [tyan], 170: [tyan], 173: [vonotar], 180: [fenor],
-  267: [loi, loi], 301: [loi, loi, loi, loi] };
+  223: [irian, fenor, irian, irian], 252: [loi, loi, loi, loi],
+  267: [loi, loi], 301: [loi, loi, loi, loi], 350: [captain, loi] };
 
 export function kalteProductionVariants(section) {
   return Object.keys(variants[section] ?? {});

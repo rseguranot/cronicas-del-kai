@@ -84,9 +84,10 @@ const kalteEncounters = {
   147: { names: ['Kalkoth'], victories: ['84'], damageDestination: '66' },
   158: { names: ['Explorador Bárbaro'], victories: ['165', '271', '337'], compareFirstRound: ['165', '271', '337'] },
   161: { names: ['Bárbaro de los Hielos'], victories: ['210'], psychicImmune: true },
-  164: { names: ['Akraa’Neonor'], victories: ['272', '324'], undead: true, victoryDeadline: 5 },
+  164: { names: ['Akraa’Neonor'], victories: ['272', '324'], undead: true, victoryDeadline: 5, deadlineGoal: 'para salvar a Loi-Kymar' },
   180: { names: ['Kalkoth'], victories: ['70'], damageDestination: '129', allyDamage: 3 },
-  200: { names: ['Akraa’Neonor'], victories: ['272', '324'], undead: true, victoryDeadline: 7 },
+  200: { names: ['Akraa’Neonor'], victories: ['272', '324'], undead: true, victoryDeadline: 7, deadlineGoal: 'para salvar a Loi-Kymar' },
+  208: { names: ['Bárbaro de los Hielos'], victories: ['4', '81'], victoryDeadline: 4, deadlineGoal: 'para evitar que lleguen refuerzos' },
   296: { names: ['Bárbaros de los Hielos'], victories: ['173'], collapseAfter: 3 },
   304: { names: ['Helghast'], victories: ['20'], psychicImmune: true, undead: true, psychicDamage: 2 }
 };

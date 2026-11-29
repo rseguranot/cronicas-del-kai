@@ -27,11 +27,15 @@ def encode(master):
 
 parser = argparse.ArgumentParser(description="Comprime las pistas de escena para el lector.")
 parser.add_argument("--draft", metavar="VOLUMEN", choices=[f"ls-{number}" for number in range(1, 13)])
+parser.add_argument("--scene", metavar="SECCIÓN", nargs="+", type=int)
 options = parser.parse_args()
 if options.draft:
     masters = sorted((root / ".private" / "audio-drafts" / options.draft).glob("*.wav"))
 else:
     masters = sorted((root / "media" / "scenes").glob("ls-*/*.wav"))
+if options.scene:
+    selected_sections = {str(section) for section in options.scene}
+    masters = [master for master in masters if master.name.split("-", 1)[0] in selected_sections]
 if not masters:
     raise SystemExit("No hay pistas de escenas para comprimir.")
 for master in masters:

@@ -432,6 +432,17 @@ function score(scene) {
 }
 
 function foley(scene) {
+  if (scene.effect === 'frost-parry') {
+    const frost = foley({ ...scene, effect: 'howl' });
+    const blade = foley({ ...scene, effect: 'glass', times: [.64, .83, 1.09] });
+    return time => .45 * frost(time) + .62 * blade(time);
+  }
+  if (scene.effect === 'ice-harness') {
+    const frost = foley({ ...scene, effect: 'roof-collapse' });
+    const straps = foley({ ...scene, effect: 'catch', times: [.73, 1.16, 1.46] });
+    const dogs = foley({ ...scene, effect: 'small-bark' });
+    return time => .56 * frost(time) + .42 * straps(time) + .35 * dogs(time);
+  }
   if (scene.effect === 'door-growl') {
     const behindDoor = foley({ ...scene, effect: 'growl' });
     const vibration = foley({ ...scene, effect: 'distant-clamor' });
@@ -902,6 +913,17 @@ if (volume === 'ls-3' && selected(296)) {
 }
 if (volume === 'ls-3' && selected(22)) {
   await wav('22-retirada-effect', 2.2, foley({ id: 2201, effect: 'hall-steps', times: [.68, 1.06, 1.47] }), .05);
+}
+if (volume === 'ls-3' && selected(223)) {
+  await wav('223-exploradores-effect', 2.2, foley({ id: 22301, effect: 'howl' }), .05);
+}
+if (volume === 'ls-3' && selected(252)) {
+  const pulse = foley({ id: 25201, effect: 'hum' });
+  const shimmer = foley({ id: 25202, effect: 'gems', times: [.43, .88, 1.24] });
+  await wav('252-traslado-effect', 2.2, time => .59 * pulse(time) + .52 * shimmer(time), .05);
+}
+if (volume === 'ls-3' && selected(350)) {
+  await wav('350-daziarn-effect', 2.2, foley({ id: 35001, effect: 'granite-door' }), .05);
 }
 if (volume === 'ls-3' && selected(94)) {
   await wav('94-fatal-effect', 2.2, foley({ id: 9409, effect: 'river-escape' }), .05);

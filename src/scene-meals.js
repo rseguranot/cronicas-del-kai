@@ -15,7 +15,11 @@ const fuegoStops = {
   284: /durante el viaje por el tarnalin debes tomar una comida o perder 3 puntos de resistencia/iu,
   346: /debes tomar aqu[ií] una comida que te cuesta 1 corona/iu
 };
-const kalteStops = { 132: /a menos que hayas hecho recientemente una comida/iu, 155: /debes hacer una comida antes de continuar/iu };
+const kalteStops = {
+  132: /a menos que hayas hecho recientemente una comida/iu,
+  155: /debes hacer una comida antes de continuar/iu,
+  237: /debes hacer inmediatamente una comida/iu
+};
 
 function foodItem(item, index) {
   const match = item.trim().match(foodName);
@@ -52,9 +56,9 @@ export function mealOptions(book, run) {
   if (!meal || book.mode !== 'manual' || run.mealTurn === run.turn ||
       !book.scenes[run.scene]?.text.some(text => meal.test(text))) return [];
   const inn = book.id === 'ls-2' && run.scene === '346';
-  const barrenLedge = book.id === 'ls-3' && ['132', '155'].includes(run.scene);
+  const cannotHuntHere = book.id === 'ls-3' && ['132', '155', '237'].includes(run.scene);
   if (book.id === 'ls-3' && run.scene === '132' && ['295', '309'].includes(run.last?.from)) return [];
-  if (!inn && !barrenLedge && run.disciplines?.some(name => name.trim().toLowerCase() === 'caza')) return [{ id: 'hunt', label: 'Cazar para comer' }];
+  if (!inn && !cannotHuntHere && run.disciplines?.some(name => name.trim().toLowerCase() === 'caza')) return [{ id: 'hunt', label: 'Cazar para comer' }];
   const food = run.inventory.map(foodItem).filter(Boolean);
   const types = [...new Set(food.map(item => item.type))];
   const options = types.map(id => ({ id, label: id === 'laumspur' ? 'Comer Laumspur' : 'Comer una ración' }));

@@ -21,8 +21,8 @@ if (!local) profiles.push([webkit, devices['iPhone 15'], {}]);
 
 await Promise.all(profiles.map(async ([engine, device, options]) => {
   const browser = await engine.launch(options);
+  const context = await browser.newContext(device);
   try {
-    const context = await browser.newContext(device);
     if (local) await context.route('https://*.lambda-url.*.on.aws/**', route => {
       const request = route.request();
       const headers = { 'Access-Control-Allow-Origin': site.origin, 'Access-Control-Allow-Headers': 'x-kai-key',
@@ -53,7 +53,7 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     const activate = new URL(site);
     activate.hash = `acceso=${key}`;
     await page.goto(activate.href);
-    await button('Iniciar lectura').waitFor();
+    await page.getByText('Biblioteca personal activada.', { exact: true }).waitFor();
     await page.evaluate(async () => {
       const { save } = await import('./src/storage.js');
       await Promise.all([
@@ -381,9 +381,59 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Cuerda');
     await button('Cerrar').click();
 
+    await resume(223, { inventory: ['Comida'], collectedFinds: [], endurance: 20 });
+    await art(223);
+    assert.equal(await page.locator('.chat-message').count(), 0);
+    await button('Guardar 4 comidas').click();
+    await button('Guardar la Tienda de Campaña · 3 espacios').click();
+    assert.equal(await button('Guardar la Cuerda · 2 espacios').count(), 0);
+    await button('Dejar el trineo y seguir a pie').click();
+    const scouts = scene(223).locator('img[src$="/223-exploradores.jpg"]');
+    await scouts.evaluate(image => image.decode());
+    assert.equal(await button('Guardar una comida').count(), 0);
+    await page.reload();
+    await button('Continuar').click();
+    await scouts.evaluate(image => image.decode());
+    for (const [index, speaker] of ['Irian', 'Fenor', 'Irian', 'Irian'].entries()) {
+      await page.locator('.chat-message').nth(index).getByText(speaker, { exact: true }).waitFor();
+      await page.locator('.chat-continue').click();
+    }
+    await choice(/proseguir|proseguir vuestro|ikaya/iu).first().waitFor();
+
+    await resume(210, { disciplines: ['Sexto sentido', 'Defensa Psíquica'], inventory: ['Cuerda'], endurance: 20 });
+    await button('Guardar la Espada de Hueso').click();
+    await button('Examinar el Brazalete con Sexto Sentido').click();
+    await art(316);
+    await choice(/llevarte el brazalete/iu).click();
+    await art(236);
+    await button('Resistir con Defensa Psíquica').click();
+    await art(345);
+    await button('Ficha').click();
+    assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Espada de Hueso/u);
+    assert.doesNotMatch(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Brazalete/u);
+    await button('Cerrar').click();
+
+    await resume(237, { disciplines: ['Caza'], inventory: ['Comida'], endurance: 20 });
+    await art(237);
+    assert.equal(await button('Cazar para comer').count(), 0);
+    await button('Comer una ración').click();
+    await choice(/este/iu).click();
+    await art(92);
+
+    await resume(252, { disciplines: [], endurance: 20 });
+    await art(252);
+    for (let index = 0; index < 4; index++) await page.locator('.chat-continue').click();
+    await scene(252).locator('img[src$="/252-traslado.jpg"]').evaluate(image => image.decode());
+    await scene(252).locator('.choice').click();
+    await art(350);
+    await page.getByText('Capitán del Cardonal', { exact: true }).waitFor();
+    for (let index = 0; index < 2; index++) await page.locator('.chat-continue').click();
+    await scene(350).locator('img[src$="/350-daziarn.jpg"]').evaluate(image => image.decode());
+    await button('Abrir El Abismo Maldito').waitFor();
+
     assert.deepEqual(errors, []);
-    console.log(`${engine.name()}: ${scenes.length} escenas y ${variants.length} variantes guardadas. Se verificaron los desenlaces sin conexión.`);
   } finally {
-    await browser.close();
+    try { await context.close(); } finally { await browser.close(); }
   }
+  console.log(`${engine.name()}: ${scenes.length} escenas y ${variants.length} variantes guardadas. Se verificaron los desenlaces sin conexión.`);
 }));

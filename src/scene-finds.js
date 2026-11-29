@@ -278,6 +278,20 @@ const fuegoFinds = {
   }
 };
 
+function kalteSledSupplies(scene) {
+  const id = `kalte:${scene}`;
+  return [
+    ...Array.from({ length: 5 }, (_, index) => {
+      const meals = index + 1;
+      return { id: `${id}:comidas:${meals}`, label: meals === 1 ? 'Guardar una comida' : `Guardar ${meals} comidas`,
+        meals, slots: meals, exclusive: `${id}:comidas` };
+    }),
+    { id: `${id}:manta`, label: 'Guardar la Manta de Piel · 2 espacios', item: 'Manta de Piel', slots: 2, unique: true },
+    { id: `${id}:tienda`, label: 'Guardar la Tienda de Campaña · 3 espacios', item: 'Tienda de Campaña', slots: 3, unique: true },
+    { id: `${id}:cuerda`, label: 'Guardar la Cuerda · 2 espacios', item: 'Cuerda', slots: 2, unique: true }
+  ];
+}
+
 const kalteFinds = {
   4: {
     matches: /encuentras una espada de hueso y un disco azul de piedra/iu,
@@ -303,16 +317,7 @@ const kalteFinds = {
   },
   119: {
     matches: /llevar en [eé]sta un m[aá]ximo de 8 objetos/iu,
-    items: [
-      ...Array.from({ length: 5 }, (_, index) => {
-        const meals = index + 1;
-        return { id: `kalte:119:comidas:${meals}`, label: meals === 1 ? 'Guardar una comida' : `Guardar ${meals} comidas`,
-          meals, slots: meals, exclusive: 'kalte:119:comidas' };
-      }),
-      { id: 'kalte:119:manta', label: 'Guardar la Manta de Piel · 2 espacios', item: 'Manta de Piel', slots: 2, unique: true },
-      { id: 'kalte:119:tienda', label: 'Guardar la Tienda de Campaña · 3 espacios', item: 'Tienda de Campaña', slots: 3, unique: true },
-      { id: 'kalte:119:cuerda', label: 'Guardar la Cuerda · 2 espacios', item: 'Cuerda', slots: 2, unique: true }
-    ]
+    items: kalteSledSupplies(119)
   },
   156: {
     matches: /reconoces el olor del arbusto de la horca/iu,
@@ -323,6 +328,18 @@ const kalteFinds = {
     matches: /si deseas quedarte con esta poci[oó]n concentrada de hierbas de las tumbas/iu,
     items: [{ id: 'kalte:177:pocion', label: 'Guardar la Poción Concentrada de Hierbas de las Tumbas',
       item: 'Poción Concentrada de Hierbas de las Tumbas', slots: 1, unique: true }]
+  },
+  210: {
+    matches: /una espada de hueso incrustada de dientes/iu,
+    items: [{ id: 'kalte:210:espada', label: 'Guardar la Espada de Hueso', item: 'Espada de Hueso', weapon: true }]
+  },
+  218: {
+    matches: /la caja de hueso contiene un bello diamante/iu,
+    items: [{ id: 'kalte:218:diamante', label: 'Guardar el Diamante', item: 'Diamante', special: true, unique: true }]
+  },
+  223: {
+    matches: /el trineo contiene el material que se indica/iu,
+    items: kalteSledSupplies(223)
   },
   311: {
     matches: /se trata de un brebaje de alether/iu,
@@ -335,10 +352,16 @@ const kalteFinds = {
   }
 };
 
+export function kalteSledSuppliesPending(book, run) {
+  return book.id === 'ls-3' && book.mode === 'manual' && run.scene === '223' &&
+    run.sledDepartureTurn !== run.turn && !run.dialogueStep &&
+    book.scenes[run.scene]?.text.some(text => kalteFinds[223].matches.test(text));
+}
+
 function kalteBackpackSlots(inventory) {
   return inventory.reduce((slots, item) => {
     const name = item.trim();
-    if (isWeapon(name) || /^(?:sommerswerd|mapa(?: de kalte)?|disco azul de piedra|tri[aá]ngulo azul de piedra|llave de plata|brazalete de oro|piedra centelleante|efigie de piedra|esfinge|esfera de fuego(?: de kalte)?|cota de mallas?|casco|yelmo de plata|mochila)$/iu.test(name)) return slots;
+    if (isWeapon(name) || /^(?:sommerswerd|mapa(?: de kalte)?|disco azul de piedra|tri[aá]ngulo azul de piedra|llave de plata|brazalete de oro|piedra centelleante|efigie de piedra|esfinge|esfera de fuego(?: de kalte)?|cota de mallas?|casco|yelmo de plata|mochila|diamante)$/iu.test(name)) return slots;
     const size = /^tienda de campa[ñn]a$/iu.test(name) ? 3 : /^(?:cuerda|mantas? de piel)$/iu.test(name) ? 2 : mealCount(name) || 1;
     return slots + size;
   }, 0);
@@ -389,6 +412,7 @@ function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
     book.id === 'ls-3' ? kalteFinds : book.id === 'ls-7' ? castilloFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
+  if (volume === kalteFinds && run.scene === '223' && !kalteSledSuppliesPending(book, run)) return [];
   if (book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   if (scene.maxItems && scene.items.filter(item => run.collectedFinds?.includes(item.id)).length >= scene.maxItems) return [];

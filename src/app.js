@@ -17,7 +17,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon, drinkHealingPotion } from './scene-finds.js';
+import { availableFinds, brokenWeaponOptions, collectFind, discardBrokenWeapon, drinkHealingPotion, kalteSledSuppliesPending } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
 import { applySceneEntry, completedVolume, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
@@ -470,6 +470,9 @@ function readerVariant(book, run, outcome) {
   if (book.id === 'ls-3' && run.scene === '22' && run.last?.from === '185') return 'retirada';
   if (book.id === 'ls-3' && run.scene === '94' && !run.endurance) return 'fatal';
   if (book.id === 'ls-3' && run.scene === '170' && run.dialogueStep > 0) return 'reveal';
+  if (book.id === 'ls-3' && run.scene === '223' && (run.sledDepartureTurn === run.turn || run.dialogueStep > 0)) return 'exploradores';
+  if (book.id === 'ls-3' && run.scene === '252' && run.dialogueStep >= 4) return 'traslado';
+  if (book.id === 'ls-3' && run.scene === '350' && run.dialogueStep >= 2) return 'daziarn';
   if (book.id === 'ls-3' && run.scene === '296' && run.endurance > 0 && run.bookCombat?.turn === run.turn &&
       run.bookCombat.scene === run.scene && run.bookCombat.round === 3 && run.bookCombat.enemyEndurance === 0) return 'collapse';
   if (book.id === 'ls-3' && run.scene === '88' && run.bookCombat?.turn === run.turn &&
@@ -485,7 +488,7 @@ function updateAudio() {
   if (!audioEnabled || (run.phase && run.phase !== 'story')) { stopAudio(); return; }
   const revision = viewRevision;
   const currentTurn = run.turn;
-  const scene = active.book.scenes[run.scene];
+  const scene = sceneForRun(active.book, run);
   const profile = scenePresentation(active.book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
   const outcome = trialOutcome(sceneTrial(active.book, run.scene), run);
   const variant = readerVariant(active.book, run, outcome);
@@ -815,7 +818,7 @@ function renderReader(focus = false) {
     encounter.skillPenalty ? element('p', {},
       `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
     encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
-    encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos para salvar a Loi-Kymar.`) : null,
+    encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos ${encounter.deadlineGoal}.`) : null,
     prepared !== run ? button('Beber Alether · +4 de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
     run.aletherTurn === run.turn ? element('p', {}, 'Alether · +4 de destreza durante el combate') : null,
     encounter.receivedMultiplier ? element('p', {}, 'Veneno del Lekhor · Daño recibido en combate ×3') : null,
@@ -829,6 +832,8 @@ function renderReader(focus = false) {
     element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', () => confirmRestart(), 'primary')) :
     table === undefined ? element('p', { role: 'status' }, 'Preparando la tabla de combate…') :
     recoveryPending ? element('div', { class: 'actions end reader-next' }, button('Registrar resistencia inicial', showSheet, 'primary')) :
+    kalteSledSuppliesPending(book, run) ? element('div', { class: 'actions end reader-next' },
+      button('Dejar el trineo y seguir a pie', () => { if (!changing) applyTurn({ ...run, sledDepartureTurn: run.turn }); }, 'primary')) :
     sequel ? element('div', { class: 'actions end reader-next' },
       button(`Abrir ${sequel.title}`, () => prepare(sequel, 'read'), 'primary'),
       button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :

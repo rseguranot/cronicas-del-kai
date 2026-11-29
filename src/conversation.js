@@ -1,4 +1,4 @@
-const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vocifera)\b/iu;
+const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vocifera|anuncia|anunció|interrumpe|interrumpió|replica|replicó)\b/iu;
 const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras)\b/iu;
 
 export function mentionsSpeech(scene) {
@@ -18,7 +18,8 @@ function directSpeech(paragraph) {
   if (attribution && (speechAbbreviation.test(attribution[2]) || spokenByPlayer.test(attribution[2]) || /^sigue \p{Lu}/u.test(attribution[2].trim()))) {
     const player = spokenByPlayer.test(attribution[2]);
     const punctuation = /[.!?…]$/u.test(attribution[1]) ? '' : attribution[3];
-    return { text: `${attribution[1]}${punctuation}${attribution[4]}`.trim(), tail: attribution[2].trim() + '.',
+    const continuation = attribution[4].trimStart().replace(/^[-–—]\s*/u, '');
+    return { text: `${attribution[1]}${punctuation}${continuation ? ' ' + continuation : ''}`.trim(), tail: attribution[2].trim() + '.',
       ...(player ? { speaker: 'Tú', side: 'right' } : {}) };
   }
   const closing = hyphen[1].match(/^(.+?)\s+[-–—](.+)$/u);

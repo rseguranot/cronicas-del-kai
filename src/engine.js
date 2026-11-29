@@ -75,6 +75,7 @@ export function validRun(book, run) {
       new Set(run.magnakaiMasteries).size === 3 && run.magnakaiMasteries.every(weapon => magnakaiWeapons.includes(weapon)))) &&
     (run.collectedFinds == null || (Array.isArray(run.collectedFinds) && run.collectedFinds.every(id => typeof id === 'string'))) &&
     (run.mealTurn == null || (nonnegative(run.mealTurn) && run.mealTurn <= run.turn)) &&
+    (run.sledDepartureTurn == null || (nonnegative(run.sledDepartureTurn) && run.sledDepartureTurn <= run.turn)) &&
     (run.swamp == null || (nonnegative(run.swamp.turn) && run.swamp.turn <= run.turn && [1, 2, 3].includes(run.swamp.step))) &&
     (run.soakedPackTurn == null || (nonnegative(run.soakedPackTurn) && run.soakedPackTurn <= run.turn && [0, 1, 2].includes(run.soakedPackLosses))) &&
     (run.weaponLossTurn == null || (nonnegative(run.weaponLossTurn) && run.weaponLossTurn <= run.turn)) &&

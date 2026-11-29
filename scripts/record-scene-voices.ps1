@@ -236,8 +236,18 @@ if ($Volume -eq 'ls-3') {
     @{ File = '170-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '83%'; Body = 'Os agradezco que me hayáis sacado. Si salimos de aquí, pagaré mi deuda. <break time="260ms"/> Id delante, por favor. La ceguera de la nieve todavía me hace doler los ojos.' }
     @{ File = '173-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = '¿Quién entra en mi salón sin permiso? ¡Mostraos!' }
     @{ File = '180-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '126%'; Body = '¡Ah! ¡Un Kalkoth!' }
+    @{ File = '223-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '119%'; Body = '¡Allí, allí! ¡Juraría que he visto algo!' }
+    @{ File = '223-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '120%'; Body = '¡Mirad en lo alto, hacia el oeste!' }
+    @{ File = '223-voz-3'; Voice = 'Pedro'; Language = 'es-US'; Rate = '112%'; Body = '¡Bárbaros de los Hielos!' }
+    @{ File = '223-voz-4'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = 'Si los hombres de Ikaya reciben aviso antes de que lleguemos, estamos perdidos.' }
+    @{ File = '252-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '120%'; Body = '¡Se acabó tu huida, Vonotar!' }
+    @{ File = '252-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Quítale los anillos y los amuletos. Con ellos a mano, aún podría intentar algún truco antes de que lleguemos a Sommerlund.' }
+    @{ File = '252-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '105%'; Body = '¡Aquí está! ¡Mi Cruz del Gremio!' }
+    @{ File = '252-voz-4'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '87%'; Body = 'Guarda el mapa. Me fío más de mi orientación que de lo que dice el papel.' }
     @{ File = '267-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '88%'; Body = '¿Por qué lleváis esa piedra maldita, señor del Kai? ¿No sabéis lo peligrosa que es?' }
     @{ File = '267-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '108%'; Body = '¡Ah! ¡Arrojadla ahora, antes de que nos alcance su maleficio! <break time="230ms"/> Los Ancianos maldijeron esa piedra. Su belleza solo atrae desgracias.' }
+    @{ File = '350-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '91%'; Body = '¿Cómo es que ya estás aquí? <break time="260ms"/> Esperábamos verte dentro de diez días.' }
+    @{ File = '350-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '84%'; Body = 'Digamos que, juntos, el Kai y el Gremio sabemos burlar al tiempo.' }
   )
 }
 
