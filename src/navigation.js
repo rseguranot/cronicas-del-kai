@@ -1,10 +1,10 @@
+import { asksForAnswer } from './reader-choices.js';
+
 const terminal = /(?:\baqu[ií] (?:acaba|termina|concluye|finaliza) (?:tu|la)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaba|termina|ha terminado|llega a su fin|finaliza)\b|\bfin de tu (?:misi[oó]n|aventura|vida|b[uú]squeda)\b|(?:^|[.!?]\s*)fin\s*[.!]?\s*$)/iu;
-const special = /\b(?:acertijo|adivinanza|c[oó]digo|clave|combinaci[oó]n|respuesta|cifra[s]?|suma|resta|multiplica|divide|n[uú]mero secreto)\b/iu;
-const sectionRef = /\b(?:secci[oó]n|n[uú]mero|p[aá]gina)\b/iu;
 
 export function routeStatus(scene) {
   const text = scene.text.join(' ');
-  const calculated = special.test(text) && sectionRef.test(text);
+  const calculated = asksForAnswer(text);
   if (scene.choices?.length) return calculated ? 'linked-special' : 'linked';
   if (calculated) return 'manual';
   if (terminal.test(text)) return 'ending';

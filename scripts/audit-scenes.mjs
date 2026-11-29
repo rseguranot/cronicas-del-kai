@@ -46,14 +46,15 @@ try {
       const { importBook } = await import('./src/import.js');
       const { sceneComposition, scenePresentation } = await import('./src/scene-effects.js');
       const { sceneProduction } = await import('./src/scene-production.js');
-      const { characterGuide } = await import('./src/character-setup.js');
-      const { readerChoices } = await import('./src/reader-choices.js');
+      const { characterGuide, startingEquipment } = await import('./src/character-setup.js');
+      const { readerChoices, readingParagraph } = await import('./src/reader-choices.js');
       const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
       const { reachableSections, routeStatus, routeTargets } = await import('./src/navigation.js');
       const { tableRule } = await import('./src/table-roll.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
       const { book } = await importBook(new File([bytes], filename), slot);
       const guide = characterGuide(book);
+      const equipment = startingEquipment(book, guide);
       const reached = reachableSections(book);
       const sections = Object.entries(book.scenes).map(([id, scene]) => {
         const profile = scenePresentation(book.id, scene);
@@ -67,7 +68,8 @@ try {
         const rule = tableRule(scene);
         const effectRequired = production ? Boolean(production.effect) : !profile.quiet && profile.signals.length > 0;
         const initial = readerChoices(scene.choices ?? [], { inventory: [], disciplines: [], gold: 0, endurance: 20 }, guide.names);
-        const visiblePageDirections = initial.filter(choice => /\b(?:pasa|ve|dirígete)\b.{0,35}\b(?:página|sección|número)\b.{0,8}\d{2,3}/iu.test(choice.label)).length;
+        const visiblePageDirections = [...initial.map(choice => choice.label), ...scene.text.map(readingParagraph)]
+          .filter(text => /\b(?:pasa|ve|dirígete)\b.{0,35}\b(?:página|sección|número)\b.{0,8}\d{2,3}/iu.test(text)).length;
         if (!scene.image && !profile.image) throw new Error(`La sección ${id} carece de recursos visuales.`);
         if (!profile.quiet && (!profile.ambient || !profile.music)) throw new Error(`La sección ${id} carece de ambiente o música.`);
         return {
@@ -92,10 +94,11 @@ try {
           ].filter(Boolean)
         };
       });
-      return { sections, setup: { intro: guide.intro.length, disciplines: guide.names.length, selection: guide.count } };
+      return { sections, setup: { intro: guide.intro.length, disciplines: guide.names.length, selection: guide.count,
+        equipmentOptions: equipment?.options.length ?? 0, equipmentLimit: equipment?.limit, randomEquipment: equipment?.randomItem } };
     }, { slot, filename, encoded: bytes.toString('base64') });
     if (sections.length !== (slot.number === 5 ? 400 : 350)) throw new Error(`Número inesperado de secciones en ${slot.title}.`);
-    if (!setup.intro || !setup.disciplines || !setup.selection) throw new Error(`Preparación incompleta en ${slot.title}.`);
+    if (!setup.intro || !setup.disciplines || !setup.selection || !setup.equipmentOptions) throw new Error(`Preparación incompleta en ${slot.title}.`);
     const stats = Object.fromEntries(counts.map(name => [name, 0]));
     for (const entry of sections) {
       stats.sections++;

@@ -4,6 +4,8 @@ export function characterGuide(book) {
   const reference = book.reference ?? [];
   const find = (key, title) => reference.find(entry => entry.key === key || entry.title === title);
   const disciplines = find('discplnz', 'Disciplinas');
+  const rules = find('gamerulz', 'Reglas');
+  const equipment = find('equipmnt', 'Equipo');
   const names = [...new Set(disciplines?.headings ?? [])];
   const instruction = disciplines?.text.join(' ').match(/\b(?:has aprendido|dominas)\s+(\d+|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+de las disciplinas\b/iu);
   const count = instruction ? Number(instruction[1]) || amounts[instruction[1].toLowerCase()] : null;
@@ -11,6 +13,53 @@ export function characterGuide(book) {
     intro: find('tssf', 'Introducción')?.text ?? [],
     count: count && (!names.length || count <= names.length) ? count : null,
     names,
-    reference: [find('gamerulz', 'Reglas'), find('equipmnt', 'Equipo'), disciplines].filter(Boolean)
+    reference: [rules, equipment, disciplines].filter(Boolean)
   };
+}
+
+const provisions = [
+  ['Hacha', 'Comida', 'Mapa de Sommerlund'],
+  [],
+  ['Mapa de Kalte'],
+  ['Mapa', 'Insignia'],
+  ['Mapa de Vassagonia'],
+  ['Mapa de los Stornlands'],
+  ['Mapa'],
+  ['Mapa'],
+  ['Mapa de Anari'],
+  ['Mapa de Ghatan'],
+  ['2 Comidas'],
+  ['Mapa de los Darklands']
+];
+const equipmentLimits = [1, 2, 2, 6, 4, 5, 5, 5, 5, 5, 6, 6];
+const number = value => Number(value) || amounts[value.toLowerCase()] || 0;
+const capitalize = value => value[0] + value.slice(1).toLocaleLowerCase('es');
+
+export function startingEquipment(book, guide) {
+  const index = Number(book.id.match(/^ls-(\d+)$/)?.[1]) - 1;
+  const equipment = guide.reference.find(entry => entry.key === 'equipmnt');
+  if (!equipment || !provisions[index] || !guide.count || guide.names.length !== 10) return null;
+  const options = equipment.text.flatMap(line => {
+    const entry = line.match(/^(?:(\d)\s*=\s*)?([\p{Lu}\d][\p{Lu}\p{M}\d\s]+?)\s*\((Armas?|Objetos?[^)]*|Comidas?|Bolsa)\)/iu);
+    if (!entry) return [];
+    const [, die, label, type] = entry;
+    if (index === 0 && die == null) return [];
+    const bonus = line.match(/(?:sumar?|a[ñn]ade)\s+(\d+|dos|cuatro)\s+puntos?\s+(?:de|a (?:tu )?)\s*resistencia/iu);
+    return [{ label: capitalize(label), weapon: /^armas?$/iu.test(type), gold: /^bolsa$/iu.test(type) ? parseInt(label, 10) : 0,
+      endurance: bonus ? number(bonus[1]) : 0, die: die == null ? null : Number(die) }];
+  });
+  if (!options.length || (index === 0 && new Set(options.map(item => item.die)).size !== 10)) return null;
+  return { randomItem: index === 0, goldBase: index === 0 ? 0 : 10, included: provisions[index],
+    limit: equipmentLimits[index], optional: index === 3 || index >= 10, options };
+}
+
+export function startingSheet(equipment, selected, roll = () => Math.floor(Math.random() * 10)) {
+  const combatSkill = 10 + roll();
+  const baseEndurance = 20 + roll();
+  const baseGold = equipment.goldBase + roll();
+  const die = equipment.randomItem ? roll() : null;
+  const gear = die == null ? selected : [equipment.options.find(item => item.die === die)];
+  return { combatSkill, endurance: baseEndurance + gear.reduce((total, item) => total + item.endurance, 0),
+    gold: baseGold + gear.reduce((total, item) => total + item.gold, 0),
+    inventory: [...equipment.included, ...gear.filter(item => !item.gold).map(item => item.label)] };
 }

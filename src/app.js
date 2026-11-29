@@ -15,7 +15,7 @@ import { jumpToSection, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
 import { saveSceneMedia } from './offline-media.js';
-import { characterGuide } from './character-setup.js';
+import { characterGuide, startingEquipment, startingSheet } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
 
 const main = document.querySelector('#main');
@@ -435,6 +435,7 @@ function showConversation(indices, lines, scene, step) {
 function renderPreparation(focus) {
   const { book } = active;
   const guide = characterGuide(book);
+  const equipment = startingEquipment(book, guide);
   const intro = run.phase === 'intro';
   const title = element('h1', { tabindex: '-1' }, intro ? 'Introducción' : 'Prepara tu personaje');
   const story = element('div', { class: 'story-text' }, guide.intro.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text)));
@@ -446,9 +447,15 @@ function renderPreparation(focus) {
     const disciplines = guide.names.length ? values.getAll('discipline') : String(values.get('discipline')).split(',');
     const selected = [...new Set(disciplines.map(item => item.trim()).filter(Boolean))];
     if (guide.count && selected.length !== guide.count) return notify(`Elige ${guide.count} disciplinas para iniciar la partida.`);
-    const next = { ...run, phase: 'story', disciplines: selected,
+    const gear = equipment ? values.getAll('gear').map(index => equipment.options[Number(index)]) : [];
+    if (equipment && !equipment.randomItem && (gear.length > equipment.limit || (!equipment.optional && gear.length !== equipment.limit))) {
+      return notify(equipment.optional ? `Puedes elegir hasta ${equipment.limit} objetos.` : `Elige ${equipment.limit} objetos.`);
+    }
+    if (gear.filter(item => item.weapon).length > 2) return notify('Puedes llevar hasta dos armas.');
+    const sheet = equipment ? startingSheet(equipment, gear) : {
       combatSkill: Number(values.get('combatSkill')), endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       inventory: [...new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))] };
+    const next = { ...run, ...sheet, phase: 'story', disciplines: selected };
     if (validRun(book, next) && !changing) applyTurn(next);
   } },
   element('fieldset', {}, element('legend', {}, 'Disciplinas'),
@@ -456,6 +463,14 @@ function renderPreparation(focus) {
     guide.names.length ? element('div', { class: 'discipline-options' }, guide.names.map(name =>
       element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'discipline', value: name }), name))) :
       element('label', { class: 'field' }, 'Disciplinas separadas por comas', element('input', { name: 'discipline', maxlength: 2000 }))),
+  equipment ? element('fieldset', {}, element('legend', {}, 'Equipo inicial'),
+    equipment.included.length ? element('p', {}, `Recibes ${equipment.included.join(', ')}.`) : null,
+    equipment.randomItem ? element('p', {}, 'La tabla de azar determina el objeto adicional que encuentras.') : element('div', {},
+      element('p', {}, `Elige ${equipment.optional ? 'hasta ' : ''}${equipment.limit} objetos. Puedes llevar hasta dos armas.`),
+      element('div', { class: 'discipline-options' }, equipment.options.map((item, index) =>
+        element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'gear', value: index }),
+          `${item.label}${item.weapon ? ' · arma' : ''}${item.endurance ? ` · +${item.endurance} resistencia` : ''}`)))),
+    element('p', {}, 'Al comenzar, la app tira para calcular tu destreza de combate, resistencia y oro. Puedes consultar el resultado en tu ficha.')) :
   element('fieldset', {}, element('legend', {}, 'Ficha inicial'),
     element('p', {}, 'Consulta las reglas y el equipo de tu edición para anotar los valores iniciales.'),
     element('div', { class: 'stats' }, number('combatSkill', 'Destreza de combate', run.combatSkill ?? ''),

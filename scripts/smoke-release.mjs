@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium, devices, webkit } from 'playwright-core';
+import { catalog } from '../src/catalog.js';
 
 const url = process.argv[2] ?? 'http://127.0.0.1:4173/';
 const collection = resolve(process.argv[3] ?? '.private/collections/senderos-kai-libros.zip');
@@ -39,6 +40,39 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await context.setOffline(true);
     await page.reload();
     await source.importCollection();
+    for (const slot of catalog.slice(1)) {
+      await button(`Opciones de ${slot.title}`).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
+      await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
+      await button('Preparar personaje').click();
+      const disciplines = page.locator('input[name="discipline"]');
+      await disciplines.last().waitFor();
+      assert.equal(await disciplines.count(), 10);
+      const required = slot.saga === 'Kai' ? 5 : 3;
+      await page.getByText(`Elige ${required} disciplinas.`, { exact: true }).waitFor();
+      for (let index = 0; index < required; index++) await disciplines.nth(index).check();
+      const gear = page.locator('input[name="gear"]');
+      const chooseGear = [0, 2, 2, 6, 4, 5, 5, 5, 5, 5, 6, 6][slot.number - 1];
+      const count = await gear.count();
+      assert.ok(count >= chooseGear);
+      let weapons = 0;
+      let selected = 0;
+      for (let index = 0; index < count && selected < chooseGear; index++) {
+        const weapon = (await gear.nth(index).locator('..').innerText()).includes('· arma');
+        if (weapon && weapons === 2) continue;
+        await gear.nth(index).check();
+        weapons += Number(weapon);
+        selected++;
+      }
+      await button('Comenzar aventura').click();
+      await page.locator('[data-scene="1"]').waitFor();
+      assert.ok(!(await page.locator('.choice').allTextContents()).some(text => /\b(?:página|sección)\s+\d+/iu.test(text)));
+      await button('Ficha').click();
+      assert.match(await label('Destreza de combate').inputValue(), /^1[0-9]$/);
+      assert.equal((await label('Disciplinas (separadas por comas)').inputValue()).split(',').length, required);
+      await button('Cerrar').click();
+      await button('← Biblioteca').click();
+    }
     await button('Opciones de Huida de la Oscuridad').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
     await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
@@ -90,7 +124,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await target.importCollection();
     await target.button('Ajustes').click();
     await target.selectorFile('Restaurar respaldo', backup);
-    await target.page.getByRole('dialog').getByText('Se reemplazarán los ajustes y los datos de un libro o aventura.', { exact: true }).waitFor();
+    await target.page.getByRole('dialog').getByText('Se reemplazarán los ajustes y los datos de 12 libros o aventuras.', { exact: true }).waitFor();
     await target.button('Confirmar restauración').click();
     await target.page.getByText('Respaldo restaurado.', { exact: true }).waitFor();
     await target.button('Opciones de Huida de la Oscuridad').click();
@@ -118,9 +152,9 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await target.button('Cerrar').click();
     await target.button('← Biblioteca').click();
     await target.button('Opciones de Los Señores de la Oscuridad').click();
-    await target.page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
-    await target.page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
-    console.log(`${engine.name()}: biblioteca de 12 volúmenes, navegación, combate y recuperación en un perfil limpio sin conexión.`);
+    await target.page.getByRole('dialog').getByRole('button', { name: 'Continuar', exact: true }).click();
+    await target.page.locator('[data-scene="1"]').waitFor();
+    console.log(`${engine.name()}: preparación de los 12 volúmenes, navegación, combate y recuperación en un perfil limpio sin conexión.`);
   } finally {
     await browser.close();
   }

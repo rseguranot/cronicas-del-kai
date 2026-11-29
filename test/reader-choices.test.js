@@ -1,11 +1,32 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { actionLabel, readerChoices, readingParagraph } from '../src/reader-choices.js';
+import { routeStatus } from '../src/navigation.js';
 
 test('oculta el destino interno sin borrar números que sirven de pista', () => {
   assert.equal(readingParagraph('El número 65 está grabado. Pasa al número 90.'), 'El número 65 está grabado.');
   assert.equal(actionLabel('Si quieres entrar, pasa entonces a la página 275.'), 'Entrar');
   assert.equal(actionLabel('Ve a la página 512.'), 'Continuar');
+});
+
+test('distingue un acertijo calculado de una escena que solo menciona uno', () => {
+  const clue = 'Suma las dos cifras y pasa a la sección cuyo número sea el de ese total.';
+  assert.equal(routeStatus({ text: [clue], choices: [] }), 'manual');
+  assert.equal(readingParagraph(clue), 'Suma las dos cifras.');
+  assert.equal(routeStatus({ text: ['El acertijo está grabado bajo el número 7.'], choices: [{ to: '4' }] }), 'linked');
+});
+
+test('evalúa combinaciones de disciplinas y de objetos en la ficha', () => {
+  const choices = [
+    { label: 'Si posees las disciplinas de Camuflaje y Caza, pasa al 9.' },
+    { label: 'Si tienes un salvoconducto blanco, pasa al 44.' },
+    { label: 'Si no lo tienes, sigue por la plaza y pasa al 45.' },
+    { label: 'Si llevas un Puñal o una Espada de Hueso, pasa al 86.' }
+  ];
+  const available = (inventory, disciplines) => readerChoices(choices, { inventory, disciplines }, ['Camuflaje', 'Caza'])
+    .filter(choice => choice.available).map(choice => choice.index);
+  assert.deepEqual(available(['Puñal'], ['Caza']), [2, 3]);
+  assert.deepEqual(available(['Salvoconducto blanco'], ['Camuflaje', 'Caza']), [0, 1]);
 });
 
 test('mantiene las rutas voluntarias y filtra requisitos reconocidos en la ficha', () => {

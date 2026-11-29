@@ -6,7 +6,7 @@ Lector personal de los doce librojuegos de Kai. La app lee las copias privadas e
 
 1. Abre tu enlace personal en el navegador. La biblioteca queda vinculada a ese dispositivo.
 2. Toca **Iniciar lectura** desde **Inicio**. Para cambiar de volumen, usa la pestaña **Biblioteca**.
-3. Una partida nueva abre la introducción de su edición. Elige las disciplinas que indica la guía y prepara la ficha con el equipo y los valores iniciales.
+3. Una partida nueva abre la introducción de su edición. Elige cinco disciplinas en Kai o tres en Magnakai. La app tira para calcular la destreza, la resistencia y el oro. En el primer libro también tira para el hallazgo inicial. En los siguientes puedes escoger el equipo en pantalla.
 4. Puedes tocar **Guardar sin conexión** antes de empezar o desde el lector. El libro queda guardado en la app.
 5. Activa el sonido desde el lector, si lo deseas. La **Guía** abre la introducción y las tablas que incluya tu edición. En **Ficha** puedes llevar valores y objetos, sacar un número al azar, exportar o restaurar la partida y adjuntar medios a una sección.
 

@@ -83,8 +83,6 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.equal(await disciplines.count(), 10);
     const ordinary = page.locator('.discipline-options label').filter({ hasNotText: /Sexto sentido/i });
     for (let index = 0; index < 5; index++) await ordinary.nth(index).getByRole('checkbox').check();
-    await page.getByLabel('Destreza de combate', { exact: true }).fill('15');
-    await page.getByLabel('Resistencia', { exact: true }).fill('20');
     await button('Comenzar aventura').click();
     await page.locator('[data-scene="1"]').waitFor();
     assert.equal(await page.locator('.story-text').count(), 1);
@@ -92,6 +90,8 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Tomar el camino de la derecha').waitFor();
     await button('Seguir el camino de la izquierda').waitFor();
     await button('Ficha').click();
+    assert.match(await page.getByLabel('Destreza de combate', { exact: true }).inputValue(), /^1[0-9]$/);
+    assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Hacha, Comida, Mapa de Sommerlund/);
     const storedDisciplines = page.getByLabel('Disciplinas (separadas por comas)');
     await storedDisciplines.fill((await storedDisciplines.inputValue()) + ', Sexto sentido');
     await button('Guardar ficha').click();
