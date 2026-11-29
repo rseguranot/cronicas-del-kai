@@ -762,6 +762,7 @@ export function applySceneEntry(book, run) {
   if (isCastillo(book)) return collectSceneRewards(book, applyCastilloEntry(book, run));
   if (isJungla(book)) return applyJunglaEntry(book, run);
   if (isCaldero(book)) return applyCalderoEntry(book, run);
+  if (book.id === 'ls-4' && book.mode === 'manual') return collectSceneRewards(book, run);
   const { scene } = run;
   if (isKalte(book)) {
     if (scene === '16' && sectionContains(book, scene, /la puerta habr[aá] aplastado dos de tus objetos/iu)) {
