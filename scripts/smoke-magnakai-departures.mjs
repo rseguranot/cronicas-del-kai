@@ -31,12 +31,25 @@ const routes = [
   }
 ];
 
+const selectedRoutes = onlyCaldero ? routes.filter(route => route.id === 'ls-9') : routes;
+const checks = [];
+for (const volume of selectedRoutes) {
+  const sections = [1, ...volume.branches.map(branch => branch.id), ...volume.added];
+  const assets = [...new Set(sections.flatMap(id => {
+    const { image, music, ambient, effect, dialogue } = sceneProduction(volume.id, String(id));
+    return [image, music, ambient, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
+  }))];
+  const expected = await Promise.all(assets.map(async file =>
+    createHash('sha256').update(await readFile('dist/' + file)).digest('hex')));
+  checks.push({ volume, assets, expected });
+}
+
 const browser = await engine.launch(safari ? {} : {
   channel: process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium')
 });
 
 try {
-  for (const volume of onlyCaldero ? routes.filter(route => route.id === 'ls-9') : routes) {
+  for (const { volume, assets, expected } of checks) {
     const context = await browser.newContext(devices[safari ? 'iPhone 15' : 'Pixel 7']);
     try {
       if (local) {
@@ -1014,13 +1027,6 @@ try {
         await go(/ordenar al roctopus/iu, 345);
       }
 
-      const assets = [...new Set([1, first.id, second.id, ...volume.added].flatMap(id => {
-        const resource = sceneProduction(volume.id, String(id));
-        return [resource.image, resource.music, resource.ambient, resource.effect,
-          ...resource.dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
-      }))];
-      const expected = await Promise.all(assets.map(async file =>
-        createHash('sha256').update(await readFile('dist/' + file)).digest('hex')));
       const cached = await page.evaluate(async paths => Promise.all(paths.map(async path => {
         const response = await fetch(path);
         if (!response.ok) throw Error(path + ': ' + response.status);
