@@ -143,8 +143,28 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
     }
 
     for (const book of books) {
-      await button(`Opciones de ${book.title}`).click();
-      await button('Iniciar lectura', page.getByRole('dialog')).click();
+      if (book.number === 6) {
+        let filePickers = 0;
+        page.on('filechooser', () => filePickers++);
+        assert.equal(await button('Instalar app').count(), 0);
+        await button('Iniciar').click();
+        await button(book.title, page.getByRole('dialog')).click();
+        await heading('Introducción').waitFor();
+        await button('← Biblioteca').click();
+        await button(`Opciones de ${book.title}`).click();
+        await button('Guardar sin conexión', page.getByRole('dialog')).click();
+        await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: 120000 });
+        assert.equal(filePickers, 0);
+        await context.setOffline(true);
+        await page.reload();
+        await button(`Opciones de ${book.title}`).click();
+        const bookOptions = page.getByRole('dialog');
+        await bookOptions.getByText('Disponible sin conexión', { exact: true }).waitFor();
+        await button('Continuar', bookOptions).click();
+      } else {
+        await button(`Opciones de ${book.title}`).click();
+        await button('Iniciar lectura', page.getByRole('dialog')).click();
+      }
       const run = await enterStory(book);
       if (book.number === 1) {
         assert.equal(await button('Usar Sexto sentido').count(), 0);
@@ -288,6 +308,14 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();
+        await button('Texto').click();
+        await page.getByRole('combobox', { name: 'Tamaño de lectura' }).selectOption('grande');
+        assert.equal(await page.locator('html').getAttribute('data-text-size'), 'grande');
+        await page.keyboard.press('Escape');
+        await button('Audio').click();
+        await page.getByRole('slider', { name: 'Ambiente' }).waitFor();
+        await page.keyboard.press('Escape');
+        await context.setOffline(false);
       } else if (book.number === 8) {
         assert.ok(run.inventory.includes('Pase'));
       } else if (book.number === 10) {

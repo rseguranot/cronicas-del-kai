@@ -64,9 +64,13 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .book-state.ready { color: #abdbba; }
 .extra-books { margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .library-tools { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 10px; gap: 3px; }
+.book-picker { display: grid; gap: 7px; }
+.book-picker button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: start; }
+.book-picker button span { color: var(--accent); font-size: 1.25rem; line-height: 1; }
 .reader-layout { max-width: 1040px; margin: 0 auto; padding: 16px 24px 70px; }
 .reader-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .reader-top .quiet { padding-inline: 8px; }
+.mobile-reader-tools { display: none; }
 .scene-art { overflow: hidden; margin-block: 18px 8px; border-radius: 15px; background: var(--panel); }
 .scene-art img { height: clamp(160px, 44vw, 375px); object-fit: cover; object-position: center 58%; animation: enter .45s ease both; }
 .edition-art img { object-fit: contain; object-position: center; }
@@ -186,8 +190,18 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
   .topbar nav button { border-top: 2px solid transparent; border-radius: 0; }
   .topbar nav button[aria-current] { border-top-color: var(--accent); }
   .library-layout { padding-top: 10px; }
-  .hero { min-height: 360px; align-items: end; }
-  .hero-tools { gap: 8px; }
+  .mobile-home { padding-block: 10px 0; }
+  .mobile-resume { display: grid; grid-template-columns: minmax(0, 35%) minmax(0, 1fr); align-items: center; gap: 16px;
+    padding-block: 18px; border-block: 1px solid var(--border); }
+  .mobile-resume img { aspect-ratio: 1 / 1.09; object-fit: cover; border-radius: 11px; }
+  .mobile-resume h1 { font-size: clamp(1.35rem, 6vw, 2.4rem); line-height: 1.08; margin-bottom: 12px; }
+  .mobile-resume .primary { width: 100%; font: 700 clamp(.95rem, 4vw, 1.2rem) Georgia, serif; text-align: start; }
+  .mobile-resume .primary::after { content: '›' / ''; float: inline-end; }
+  .mobile-home-actions .quiet { width: 100%; min-height: 60px; padding-inline: 4px; border: 0; border-bottom: 1px solid var(--border);
+    border-radius: 0; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; color: var(--ink);
+    font: 500 clamp(1.12rem, 5vw, 1.5rem) Georgia, serif; text-align: start; }
+  .mobile-home-actions .quiet span { color: var(--accent); font-size: 1.45rem; }
+  .library-layout .section-head h2::after { content: ''; display: block; width: 48px; height: 3px; margin-top: 7px; border-radius: 2px; background: var(--accent); }
   .book-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
   .cover-button { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 14px; align-items: center; padding: 7px; }
   .cover-button img { width: 60px; aspect-ratio: 4 / 5; border-radius: 5px; grid-row: span 2; }
@@ -197,6 +211,24 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
   .cover-button .book-info { align-self: start; }
   .book-info strong { font-size: 1.24rem; line-height: 1.12; text-wrap: wrap; }
   .reader-layout { padding-top: 10px; }
+  body:has(.story-layout) { padding-bottom: 0; }
+  body:has(.story-layout) .topbar { display: none; }
+  .story-layout { padding-top: 0; }
+  .story-layout .desktop-reader-tools { display: none; }
+  .story-layout .mobile-reader-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 -14px; padding-top: env(safe-area-inset-top); }
+  .mobile-reader-tools .quiet { min-height: 58px; display: grid; justify-items: center; align-content: center; gap: 4px;
+    color: var(--accent); border-radius: 0; font: 500 .88rem Georgia, serif; }
+  .mobile-reader-tools .quiet + .quiet { border-inline-start-color: var(--border); }
+  .mobile-reader-tools .quiet span { font-size: 1.12rem; line-height: 1; }
+  .story-layout .reading { display: flex; flex-direction: column; align-items: stretch; margin-top: 0; }
+  .story-layout .scene-art { order: -1; margin: 0 -14px 20px; border-radius: 0; }
+  .story-layout .scene-art img { height: clamp(160px, 54vw, 380px); }
+  .story-layout .reading-heading { text-align: center; }
+  .story-layout .reading-heading::after { content: ''; display: block; width: min(70%, 320px); height: 1px; margin: 0 auto 14px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+  .story-layout .reading h1 { font-size: clamp(1.8rem, 7vw, 3rem); letter-spacing: -.027em; }
+  .story-layout .story-text > p:first-child::first-letter { color: var(--accent); font-size: 1.7em; }
+  .story-layout .choice { border-color: #a48250; color: #f0d8ab; font-family: Georgia, serif; }
   .toast { bottom: calc(69px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }

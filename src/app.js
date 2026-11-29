@@ -228,8 +228,8 @@ function showBook(slot) {
 }
 
 function showNewGame() {
-  showDialog('Nueva partida', element('p', {}, 'Elige el libro que quieres empezar desde la introducción.'),
-    element('div', { class: 'actions' }, catalog.map(slot => button(slot.title, () => prepare(slot, 'restart')))));
+  showDialog('Nueva partida', element('div', { class: 'book-picker' },
+    catalog.map(slot => button([slot.title, element('span', { 'aria-hidden': 'true' }, '›')], () => prepare(slot, 'restart')))));
 }
 
 async function showLoad(slot) {
@@ -319,8 +319,13 @@ function renderLibrary(section = 'start') {
   const stored = installed.has(first.id);
   const currentLabel = [current && (findBook(first.id) || accessKey) ? 'Partida guardada' : null,
     stored ? 'Disponible sin conexión' : 'Lectura en línea · Español'].filter(Boolean).join(' · ');
-  main.replaceChildren(element('div', { class: 'library-layout' },
-    element('section', { class: 'hero', 'aria-labelledby': 'home-title' }, cover(first.backdrop, { class: 'hero-art', fetchpriority: 'high' }),
+  const mobileHome = element('section', { class: 'mobile-home', 'aria-label': 'Tu lectura' },
+    element('div', { class: 'mobile-resume' }, cover(first.backdrop, { fetchpriority: 'high' }),
+      element('div', {}, element('h1', {}, first.title), readAction(first))),
+    element('div', { class: 'mobile-home-actions' },
+      button([element('span', { 'aria-hidden': 'true' }, '▤'), 'Iniciar', element('span', { 'aria-hidden': 'true' }, '›')], showNewGame, 'quiet'),
+      button([element('span', { 'aria-hidden': 'true' }, '▱'), 'Cargar partida', element('span', { 'aria-hidden': 'true' }, '›')], () => showLoad(first), 'quiet')));
+  const desktopHome = element('section', { class: 'hero', 'aria-labelledby': 'home-title' }, cover(first.backdrop, { class: 'hero-art', fetchpriority: 'high' }),
       element('div', { class: 'hero-content' },
         element('p', { class: 'eyebrow' }, `${first.saga} · Libro ${first.number}`), element('h1', { id: 'home-title' }, first.title),
         element('p', { class: 'hero-copy' }, currentLabel),
@@ -330,12 +335,13 @@ function renderLibrary(section = 'start') {
           button('Cargar partida', () => showLoad(first), 'quiet'),
           stored ? button('Opciones del libro', () => showBook(first), 'quiet') :
             button('Guardar sin conexión', () => downloadOptions(first), 'quiet'),
-          mobileLayout.matches ? null : button('Instalar app', showInstall, 'quiet')))),
+          button('Instalar app', showInstall, 'quiet'))));
+  main.replaceChildren(element('div', { class: 'library-layout' }, mobileLayout.matches ? mobileHome : desktopHome,
     element('section', { class: 'catalog-section', 'aria-labelledby': 'books-heading' },
       element('div', { class: 'section-head' }, element('div', {}, element('h2', { id: 'books-heading', tabindex: '-1' }, 'Biblioteca'),
         element('p', {}, `${catalog.filter(item => installed.has(item.id)).length} de 12 volúmenes guardados`))),
       element('div', { class: 'book-grid' }, catalog.map(card)),
-      element('div', { class: 'actions library-tools' }, button('Importar libros', () => pick(), 'quiet')))));
+      mobileLayout.matches ? null : element('div', { class: 'actions library-tools' }, button('Importar libros', () => pick(), 'quiet')))));
   if (section === 'library') document.querySelector('#books-heading').focus();
   else window.scrollTo(0, 0);
 }
@@ -1122,11 +1128,18 @@ function renderReader(focus = false) {
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
       element('div', { class: 'actions end reader-next' }, button('Volver a la biblioteca', () => renderLibrary('library'), 'primary'), button('Reiniciar partida', () => confirmRestart(), 'quiet')));
   const downloadable = catalog.find(item => item.id === book.id && !installed.has(book.id));
-  main.replaceChildren(element('div', { class: 'reader-layout' },
-    element('div', { class: 'reader-top' }, button('← Biblioteca', () => renderLibrary('library'), 'quiet'),
+  const mobileTool = (icon, label, action, name = label) => element('button', {
+    type: 'button', class: 'quiet', 'aria-label': name, onclick: action
+  }, element('span', { 'aria-hidden': 'true' }, icon), label);
+  const mobileTools = element('nav', { class: 'reader-top mobile-reader-tools', 'aria-label': 'Herramientas de lectura' },
+    mobileTool('▥', 'Biblioteca', () => renderLibrary('library'), '← Biblioteca'),
+    mobileTool('▤', 'Ficha', showSheet), mobileTool('♪', 'Audio', showAudioSettings), mobileTool('Aa', 'Texto', showTextSettings));
+  const desktopTools = element('div', { class: 'reader-top desktop-reader-tools' }, button('← Biblioteca', () => renderLibrary('library'), 'quiet'),
       element('div', { class: 'actions' }, button(audioEnabled ? 'Silenciar' : 'Activar sonido', toggleSound, 'quiet'),
-        book.mode === 'manual' || book.reference?.length ? button('Guía', () => showReference(), 'quiet') : null, button('Ficha', showSheet, 'secondary'))),
-    element('article', { class: 'reading', 'data-scene': run.scene }, sceneTitle !== book.title ? element('p', { class: 'eyebrow' }, book.title) : null, title, last,
+        book.mode === 'manual' || book.reference?.length ? button('Guía', () => showReference(), 'quiet') : null, button('Ficha', showSheet, 'secondary')));
+  main.replaceChildren(element('div', { class: 'reader-layout story-layout' }, mobileTools, desktopTools,
+    element('article', { class: 'reading', 'data-scene': run.scene }, element('header', { class: 'reading-heading' },
+      sceneTitle !== book.title ? element('p', { class: 'eyebrow' }, book.title) : null, title), last,
       downloadable ? button('Guardar sin conexión', () => downloadOptions(downloadable), 'secondary reader-download') : null,
       run.last?.automatic ? element('p', { class: 'route-result' }, actionLabel(run.last.label)) : null,
       sceneArt,
@@ -1429,24 +1442,43 @@ function pickBackup() {
   picker.click();
 }
 
-function showSettings() {
-  const sliders = categories.map(category => element('label', { class: 'field' }, names[category],
+function audioSliders() {
+  return categories.map(category => element('label', { class: 'field' }, names[category],
     element('input', { type: 'range', min: 0, max: 1, step: 0.05, value: settings.volume[category], oninput: event => {
       settings.volume[category] = Number(event.target.value);
       updateAudio();
     }, onchange: () => save('settings', 'preferences', settings).catch(report) })));
+}
+
+function textSizeControl() {
+  return element('label', { class: 'field' }, 'Tamaño de lectura', element('select', { 'aria-label': 'Tamaño de lectura', onchange: event => {
+    settings.textSize = event.target.value;
+    document.documentElement.dataset.textSize = settings.textSize;
+    save('settings', 'preferences', settings).catch(report);
+  } }, Object.entries({ normal: 'Normal', grande: 'Grande', 'muy-grande': 'Muy grande' }).map(([value, label]) =>
+    element('option', { value, selected: settings.textSize === value }, label))));
+}
+
+function showAudioSettings() {
+  showDialog('Audio', button(audioEnabled ? 'Silenciar' : 'Activar sonido', () => {
+    toggleSound();
+    dialog.close();
+  }), element('fieldset', {}, element('legend', {}, 'Volumen'), audioSliders()));
+}
+
+function showTextSettings() {
+  showDialog('Texto', textSizeControl(), active.book.mode === 'manual' || active.book.reference?.length ?
+    button('Guía', () => showReference(), 'quiet') : null);
+}
+
+function showSettings() {
   const localBooks = [...installed.values()].map(({ book }) => element('div', { class: 'stored-row' }, element('span', {}, book.title), button('Quitar copia', () => confirmRemoval(book), 'quiet')));
-  showDialog('Ajustes', element('fieldset', {}, element('legend', {}, 'Volumen'), sliders),
+  showDialog('Ajustes', element('fieldset', {}, element('legend', {}, 'Volumen'), audioSliders()),
     element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', checked: settings.diceAnimation, onchange: event => {
       settings.diceAnimation = event.target.checked;
       save('settings', 'preferences', settings).catch(report);
     } }), 'Animar los dados'),
-    element('label', { class: 'field' }, 'Tamaño de lectura', element('select', { 'aria-label': 'Tamaño de lectura', onchange: event => {
-      settings.textSize = event.target.value;
-      document.documentElement.dataset.textSize = settings.textSize;
-      save('settings', 'preferences', settings).catch(report);
-    } }, Object.entries({ normal: 'Normal', grande: 'Grande', 'muy-grande': 'Muy grande' }).map(([value, label]) =>
-      element('option', { value, selected: settings.textSize === value }, label)))),
+    textSizeControl(),
     element('fieldset', {}, element('legend', {}, 'Respaldo personal'),
       element('p', {}, 'Guarda tus partidas, ajustes y recursos personales. Conserva también los archivos de los libros para restaurar la biblioteca.'),
       element('div', { class: 'actions' }, button('Exportar respaldo', exportBackup), button('Restaurar respaldo', pickBackup))),
