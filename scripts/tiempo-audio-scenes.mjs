@@ -12,7 +12,7 @@ export const tiempoAudioScenes = [
     effect: 'scree', times: [.18, .52, 1.21] },
   { id: 212, air: .70, ripple: .011, ticks: .062, base: 110, motifGap: .77, notes: [0, 2, 6, 10],
     effect: 'scree', times: [.27, .66, 1.09, 1.62] },
-  { id: 260, air: .21, ripple: .014, ticks: .041, base: 103.83, motifGap: .88, notes: [0, 1, 7, 8],
+  { id: 260, air: .21, ripple: .014, ticks: .041, base: 91.31, motifGap: .69, notes: [0, 5, 8, 11],
     effect: 'granite-door', times: [.22, .49, .87, 1.40] },
   { id: 297, air: .92, ripple: .044, ticks: .063, base: 82.41, motifGap: .69, notes: [0, 1, 8, 6],
     effect: 'thunder', times: [.32, .79, 1.49] }
