@@ -1,5 +1,5 @@
 import { advance } from './engine.js';
-import { castilloBowShot, castilloSphereCheck } from './castillo-rules.js';
+import { castilloBowShot, castilloClimbCheck, castilloSphereCheck } from './castillo-rules.js';
 import { junglaBrewCheck } from './jungla-rules.js';
 import { bowMasteryBonus, bowReady, spendArrow } from './magnakai-inventory.js';
 import { swampPhase } from './scene-rules.js';
@@ -143,6 +143,18 @@ export function scriptedChance(book, run) {
     const bonus = bowMasteryBonus(run);
     return { kind: 'castillo-bow', buttons: [{ bonus, label: bonus ? 'Disparar con Maestría en el Arco · +3' : 'Disparar una flecha' }] };
   }
+  const climb = castilloClimbCheck(book, run.scene);
+  if (climb === 'castillo-tree') {
+    const bonus = run.endurance >= 20 ? 2 : 0;
+    return { kind: climb, buttons: [{ bonus, label: bonus ? 'Frenar el tronco con Concentración · +2' : 'Frenar el tronco con Concentración' }] };
+  }
+  if (climb === 'castillo-climb') {
+    const buttons = [{ bonus: 2, label: 'Escalar por la pared · +2 al desgaste' }];
+    if ((run.disciplines?.length ?? 0) >= 4 && knows(run, /^arte de cazar$/iu)) {
+      buttons.push({ bonus: 0, label: 'Escalar con Arte de Cazar como Primado' });
+    }
+    return { kind: climb, buttons };
+  }
   if (castilloSphereCheck(book, run.scene)) {
     const buttons = [{ bonus: 0, label: 'Ordenar a la esfera que se detenga' }];
     if ((run.disciplines?.length ?? 0) >= 4) buttons.push({ bonus: 1, label: 'Usar el rango de Primado · +1' });
@@ -207,6 +219,21 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const success = rule.check.reverse || (rule.kind === 'kalte-check' && ['94', '96', '142'].includes(run.scene)) ? outcome === 0 : outcome === 1;
     return { run: { ...next, last: { ...next.last, automatic: true, roll: result, success,
       label: rule.check.outcomes[outcome] } }, raw };
+  }
+  if (rule.kind === 'castillo-tree') {
+    const result = raw + bonus;
+    // Project Aon's Castle Death errata corrects the middle range to 3–8.
+    const outcome = result <= 2 ? 0 : result < 9 ? 1 : 2;
+    const next = advance(book, run, outcome);
+    return next === run ? null : { run: { ...next, last: { ...next.last, automatic: true, roll: result, success: outcome === 2,
+      label: ['El tronco te golpea antes de caer', 'El tronco cae y arrastra las piedras', 'El tronco salva el boquete'][outcome] } }, raw };
+  }
+  if (rule.kind === 'castillo-climb') {
+    const loss = raw + bonus;
+    const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
+    const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
+    return { run: { ...next, last: { ...next.last, from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
+      label: loss ? 'La escalada te cuesta ' + loss + ' de resistencia' : 'Superas la escalada sin perder resistencia' } }, raw };
   }
   if (rule.kind === 'castillo-bow') {
     const result = raw + bonus;

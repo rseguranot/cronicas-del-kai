@@ -1,6 +1,6 @@
 import { mealCount, removeMealUnits } from './scene-meals.js';
 
-const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|arco)\b/iu;
+const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|arco|espad[ií]n)\b/iu;
 const arrows = /^(?:(\d+)\s+)?flechas?$/iu;
 const petards = /^(?:(\d+)\s+)?petardos?$/iu;
 const bottles = /^(?:(\d+)\s+)?jarritas? de boza$/iu;

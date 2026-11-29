@@ -863,8 +863,8 @@ function renderReader(focus = false) {
       soakedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
         if (!changing) applyTurn(discardSoakedObject(book, run, index));
       }, 'secondary'))) :
-    brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Arma rota' },
-      element('p', {}, 'Elige el arma que se rompió en la caída.'),
+    brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de arma' },
+      element('p', {}, book.id === 'ls-7' ? 'Elige el arma que perdiste entre las telarañas.' : 'Elige el arma que se rompió en la caída.'),
       brokenWeapons.map(item => button(`Descartar ${item}`, () => {
         if (!changing) applyTurn(discardBrokenWeapon(book, run, item));
       }, 'secondary'))) :

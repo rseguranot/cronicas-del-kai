@@ -10,7 +10,7 @@ const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.tx
 const archive = local ? await readFile('.private/books/07meec.zip') : null;
 const safari = process.argv.includes('--webkit');
 const engine = safari ? webkit : chromium;
-const sections = [1, 7, 10, 16, 21, 23, 30, 35, 41, 45, 54, 57, 61, 65, 70, 76, 82, 89, 91, 97, 104, 108, 112, 117, 121, 127, 135, 137, 143, 150, 158, 164, 170, 173, 177, 183, 190, 193, 196, 203, 217, 219, 221, 225, 229, 234, 239, 243, 246, 251, 258, 260, 265, 271, 274, 277, 283, 288, 289, 296, 301, 303, 317, 325, 331, 333, 336, 342, 348];
+const sections = [1, 7, 10, 11, 16, 21, 23, 30, 35, 41, 45, 49, 52, 54, 57, 61, 65, 70, 76, 79, 82, 85, 89, 91, 93, 95, 97, 101, 104, 108, 112, 117, 121, 123, 127, 131, 135, 137, 139, 143, 150, 154, 158, 164, 170, 173, 177, 183, 187, 190, 193, 196, 199, 203, 205, 208, 211, 214, 217, 219, 221, 225, 229, 234, 239, 243, 246, 251, 255, 258, 260, 262, 265, 271, 274, 277, 283, 288, 289, 296, 301, 303, 310, 317, 318, 325, 331, 333, 336, 342, 348];
 const assets = [...new Set(sections.flatMap(section => {
   const { image, ambient, music, effect, dialogue } = sceneProduction('ls-7', String(section));
   return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
@@ -334,6 +334,84 @@ try {
   await go(/continuar/iu, 170);
   await art(170);
   assert.equal((await saved()).endurance, beforeExplosion.endurance - 4);
+
+  // Restore explored junctions to exercise their other routes without another full trip down the coast.
+  const atJunction = async (id, state) => {
+    await button('← Biblioteca').click();
+    await page.evaluate(async ({ id, state }) => {
+      const { load, save } = await import('./src/storage.js');
+      const prior = await load('runs', 'ls-7');
+      await save('runs', 'ls-7', { ...prior, scene: id, turn: prior.turn + 1, dialogueStep: 0, tableRoll: null, last: null, ...state });
+    }, { id: String(id), state });
+    await button('Opciones de Muerte en el Castillo').click();
+    await button('Continuar', page.getByRole('dialog')).click();
+    await scene(id).waitFor();
+  };
+  const tunnelKit = ['Espada', 'Linterna', '3 Raciones', 'Llave mágica'];
+  await atJunction(348, { inventory: tunnelKit, disciplines: ['Sentido de Orientación', 'Adivinación', 'Concentración'] });
+  await go(/iluminar el pasadizo/iu, 49);
+  await art(49);
+  await go(/saltar por encima de la losa/iu, 127);
+  await go(/examinar m[aá]s detenidamente/iu, 199);
+  await art(199);
+  await button('Guardar la Cuerda').click();
+  await page.getByRole('button', { name: 'Guardar la Cuerda', exact: true }).waitFor({ state: 'detached' });
+  await go(/continuar avanzando/iu, 318);
+  await go(/investigar la puerta/iu, 262);
+  await art(262);
+  await button('Guardar el Escudo').click();
+  await page.getByRole('button', { name: 'Guardar el Escudo', exact: true }).waitFor({ state: 'detached' });
+  await go(/explorar la escalera/iu, 11);
+  await art(11);
+  await go(/interpretar el dibujo/iu, 306);
+  await button('Ver el dibujo del acertijo').click();
+  await page.getByRole('dialog').getByRole('img', { name: 'Dibujo para resolver el acertijo' }).evaluate(image => image.decode());
+  await button('Cerrar', page.getByRole('dialog')).click();
+
+  await atJunction(333, { inventory: tunnelKit, disciplines: ['Sentido de Orientación', 'Adivinación', 'Concentración'] });
+  await go(/leer los rastros/iu, 139);
+  await go(/t[uú]nel del este/iu, 101);
+  await go(/forzar y abrir/iu, 214);
+  await page.getByRole('group', { name: 'Combate', exact: true }).getByText('Puerta del túnel · Resistencia 50', { exact: true }).waitFor();
+  assert.equal(await page.getByText(/peso de la puerta/iu).count(), 0);
+  await go(/dejar|explorar/iu, 277);
+
+  await atJunction(187, { inventory: tunnelKit, disciplines: ['Sentido de Orientación', 'Adivinación', 'Concentración'] });
+  await go(/leer las intenciones/iu, 205);
+  await go(/prepararte para defenderte/iu, 95);
+  const mercenary = page.locator('.chat-message').first();
+  await mercenary.getByText('Mercenario', { exact: true }).waitFor();
+  await mercenary.locator('.chat-avatar').evaluate(image => image.decode());
+  await mercenary.getByRole('button', { name: 'Escuchar dramatización' }).waitFor();
+  assert.equal(await page.locator('.choice').count(), 0);
+  await page.locator('.chat-continue').click();
+  await choice(/correr tras el guerrero/iu).waitFor();
+
+  await atJunction(150, { inventory: tunnelKit, disciplines: ['Sentido de Orientación', 'Adivinación', 'Concentración'], endurance: 19 });
+  await go(/usar concentraci[oó]n/iu, 255);
+  await preference(.39);
+  await button('Frenar el tronco con Concentración').click();
+  await scene(208).waitFor();
+  await art(208);
+  assert.equal((await saved()).last.roll, 3);
+
+
+  await atJunction(127, { inventory: ['Espada', 'Daga', 'Escudo', '3 Raciones', 'Cuerda'], endurance: 23 });
+  await go(/subir la escalera/iu, 93);
+  await art(93);
+  await page.getByText('Telarañas · −4 de destreza en combate', { exact: true }).waitFor();
+  await preference(.99);
+  for (let number = 1; number <= 8 && !await choice(/vences en el combate/iu).count(); number++) {
+    await round.click();
+    await page.getByText(new RegExp('^Asalto ' + number + ' ', 'u')).waitFor();
+  }
+  await go(/vences en el combate/iu, 131);
+  await art(131);
+  assert.ok((await saved()).inventory.includes('2 Raciones'));
+  await button('Descartar Daga').click();
+  await choice(/continuar/iu).waitFor();
+  assert.ok(!(await saved()).inventory.includes('Daga'));
+
   assert.deepEqual(errors, []);
   console.log(`${engine.name()} · ${sections.length} escenas · ${assets.length} recursos verificados sin conexión · chat, equipo y ramas`);
 } finally {

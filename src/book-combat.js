@@ -113,7 +113,8 @@ export function combatEncounter(book, run) {
       (encounter.collapseAfter && !scene.text.some(line => /al final del tercero, los guardianes se desplomar[aá]n/iu.test(line))) ||
       (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape)) ||
-      (encounter.invisibleEscape && !scene.choices.some(choice => choice.to === encounter.invisibleEscape))) return null;
+      ([encounter.invisibleEscape, encounter.freeEscape].some(destination => destination &&
+        !scene.choices.some(choice => choice.to === destination)))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
   const magnakai = volume === castilloEncounters;

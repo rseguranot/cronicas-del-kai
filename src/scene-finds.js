@@ -379,9 +379,10 @@ export function hasBackpackItem(run) {
 }
 
 export function brokenWeaponOptions(book, run) {
-  if (book.id !== 'ls-1' || book.mode !== 'manual' || run.scene !== '277' || run.weaponLossTurn === run.turn ||
-      !book.scenes[run.scene]?.text.some(text => /el arma se ha partido en dos y es.+inservible/iu.test(text))) return [];
-  return run.inventory.filter(isWeapon);
+  if (book.mode !== 'manual' || run.weaponLossTurn === run.turn) return [];
+  const lost = book.id === 'ls-7' && run.scene === '131' ? /tacha el arma que elijas/iu :
+    book.id === 'ls-1' && run.scene === '277' ? /el arma se ha partido en dos y es.+inservible/iu : null;
+  return lost && book.scenes[run.scene]?.text.some(text => lost.test(text)) ? run.inventory.filter(isWeapon) : [];
 }
 
 export function discardBrokenWeapon(book, run, item) {
@@ -404,6 +405,17 @@ function shopFinds(prices, run) {
 }
 
 const castilloFinds = {
+  199: {
+    matches: /descubres 6 coronas de oro.*una cuerda y una t[uú]nica con capucha/iu,
+    items: [{ id: 'castillo:199:coronas', gold: 6, goldLimit: 50 },
+      { id: 'castillo:199:cuerda', label: 'Guardar la Cuerda', item: 'Cuerda', slots: 1, unique: true },
+      { id: 'castillo:199:tunica', label: 'Guardar la Túnica con capucha', item: 'Túnica con capucha', slots: 1, unique: true }]
+  },
+  262: {
+    matches: /reposa un espad[ií]n y a su lado un escudo circular/iu,
+    items: [{ id: 'castillo:262:espadin', label: 'Guardar el Espadín', item: 'Espadín', weapon: true },
+      { id: 'castillo:262:escudo', label: 'Guardar el Escudo', item: 'Escudo', special: true, unique: true }]
+  },
   333: {
     matches: /en un anaquel colgado del techo, hay una lanza y una estaca/iu,
     items: [{ id: 'castillo:333:lanza', label: 'Guardar la Lanza', item: 'Lanza', weapon: true },
@@ -443,7 +455,7 @@ function eligibleFinds(book, run) {
   if (scene.maxItems && scene.items.filter(item => run.collectedFinds?.includes(item.id)).length >= scene.maxItems) return [];
   const weapons = run.inventory.filter(isWeapon);
   const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) :
-    volume === junglaFinds || volume === calderoFinds ? backpackSlots(run.inventory) : 0;
+    volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ? backpackSlots(run.inventory) : 0;
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];

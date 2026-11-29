@@ -1,4 +1,4 @@
-import { bowReady, emptyQuiver, isWeapon, petardCount, spendPetard } from './magnakai-inventory.js';
+import { bowReady, emptyQuiver, isWeapon, loseBackpackPositions, petardCount, spendArrow, spendPetard } from './magnakai-inventory.js';
 import { mealCount } from './scene-meals.js';
 
 const initialKey = 'Llave mágica';
@@ -30,6 +30,7 @@ const injuries = {
   108: { loss: 5, text: /debido a la falta de ox[ií]geno, pierdes 5 puntos de resistencia/iu },
   112: { loss: 1, text: /una oleada de calor te abrasa el rostro.*pierdes 1 punto de resistencia/iu },
   190: { loss: 2, text: /la utilizaci[oó]n de la disciplina del magnakai te cuesta 2 puntos de resistencia/iu },
+  154: { loss: 3, text: /una rama puntiaguda.*pierdes 3 puntos/iu },
   170: { loss: 4, text: /el intenso calor te quema el rostro y el pelo.*pierdes 4 puntos/iu },
   219: { loss: 6, text: /el arma se te cae de los dedos insensibles.*pierdes 6 puntos/iu },
   265: { loss: 2, text: /te tira de espaldas al suelo.*pierdes 2 puntos de resistencia/iu }
@@ -47,9 +48,20 @@ export function castilloSphereCheck(book, id) {
     scene.text.some(line => /rango de primado del magnakai, puedes sumar 1/iu.test(line));
 }
 
+export function castilloClimbCheck(book, id) {
+  if (!isCastillo(book)) return null;
+  const scene = book.scenes[id];
+  const destinations = scene?.choices?.map(choice => choice.to).join(',');
+  if (id === '85' && destinations === '27' && scene.text.some(line => /rango de primado, puedes restar 2/iu.test(line))) return 'castillo-climb';
+  if (id === '255' && destinations === '154,208,52' && scene.text.some(line => /resistencia es 20 o m[aá]s, suma 2/iu.test(line))) return 'castillo-tree';
+  return null;
+}
+
 export const castilloEncounters = {
   45: { names: ['Ratas gigantes'], victories: ['283'], escape: '336', escapeAfter: 3,
     lightCircleBonus: 2 },
+  93: { names: ['Telas de araña'], victories: ['131'], psychicImmune: true, skillPenalty: 4, penaltyLabel: 'Telarañas' },
+  214: { names: ['Puerta del túnel'], victories: ['114'], freeEscape: '277', liftDoor: true },
   76: { names: ['Lekhor'], victories: ['296'], receivedMultiplier: 3, poisonLabel: 'Veneno del Lekhor', oneHanded: true },
   221: { names: ['Zagothal'], victories: ['271'], escape: '229', escapeAfter: 2, invisibleEscape: '70' },
   219: { names: ['Hactaraton gigante'], victories: ['21'], disarmedRounds: 2, hactaratonPoison: true },
@@ -71,7 +83,7 @@ export function castilloScene(book, run, scene) {
       ...scene.choices.slice(2)
     ] };
   }
-  if (castilloSphereCheck(book, run.scene)) return { ...scene, text: scene.text.filter(line => !/^elige al azar/iu.test(line)) };
+  if (castilloSphereCheck(book, run.scene) || castilloClimbCheck(book, run.scene)) return { ...scene, text: scene.text.filter(line => !/^elige al azar/iu.test(line)) };
   const destinations = scene.choices.map(choice => choice.to).join(',');
   if (run.scene === '342' && destinations === '217,35,143') {
     const defend = hasDiscipline(run, 'Pantalla Psíquica');
@@ -109,7 +121,33 @@ export function castilloScene(book, run, scene) {
       ...(!concentration && !rope ? [{ to: '211', label: 'Intentar cruzar el hueco' }] : [])
     ] };
   }
-  if (run.scene === '193' && destinations === '183,127,277' && !run.inventory.some(handWeapon)) {
+  if (run.scene === '333' && destinations === '139,187,101') {
+    const oriented = hasDiscipline(run, 'Sentido de Orientación');
+    scene = { ...scene, choices: oriented ? [{ to: '139', label: 'Leer los rastros con Sentido de Orientación' }] : scene.choices.slice(1) };
+  }
+  if (run.scene === '11' && destinations === '167,306,329') {
+    const divination = hasDiscipline(run, 'Adivinación');
+    const orientation = hasDiscipline(run, 'Sentido de Orientación');
+    return { ...scene, referenceArt: scene.image, choices: [
+      ...(divination ? [{ to: '167', label: 'Examinar el mecanismo con Adivinación' }] : []),
+      ...(orientation ? [{ to: '306', label: 'Interpretar el dibujo con Sentido de Orientación' }] : []),
+      ...(!divination && !orientation ? [{ to: '329', label: 'Examinar el dibujo y la palanca' }] : [])
+    ] };
+  }
+  if (run.scene === '187' && destinations === '205,79,95' && hasDiscipline(run, 'Adivinación')) {
+    return { ...scene, choices: [{ to: '205', label: 'Leer las intenciones del guerrero con Adivinación' }] };
+  }
+  if (['187', '205', '79'].includes(run.scene)) {
+    const ready = bowReady(run);
+    return { ...scene,
+      text: run.scene === '79' && !ready ? scene.text.map(line =>
+        line.replace(/\s*Colocas otra flecha en el Arco y apuntas hacia la oscuridad\./iu, '')) : scene.text,
+      choices: scene.choices.filter(choice => choice.to !== '205' && (!['79', '328'].includes(choice.to) || ready)) };
+  }
+  if (run.scene === '131') {
+    return { ...scene, text: scene.text.map(line => line.replace(/\s*\(tacha el arma que elijas y el segundo objeto de la lista de art[ií]culos de la mochila\)\.?/iu, '.')) };
+  }
+  if (['193', '49'].includes(run.scene) && destinations === '183,127,277' && !run.inventory.some(handWeapon)) {
     return { ...scene, choices: scene.choices.filter(choice => choice.to !== '183') };
   }
   if (['183', '333'].includes(run.scene)) {
@@ -160,6 +198,14 @@ export function applyCastilloEntry(book, run) {
   if (run.scene === '10' && text.some(line => /tacha un petardo/iu.test(line))) {
     return { ...run, inventory: spendPetard(run.inventory) };
   }
+  if (run.scene === '79' && text.some(line => /tu flecha silba cortando el aire/iu.test(line))) {
+    return spendArrow(run);
+  }
+  if (run.scene === '131' && text.some(line => /el segundo objeto de la lista de art[ií]culos de la mochila/iu.test(line))) {
+    const next = { ...run, inventory: loseBackpackPositions(run.inventory, [2]) };
+    const weapons = next.inventory.filter(isWeapon);
+    return weapons.length === 1 ? { ...next, inventory: next.inventory.filter(item => item !== weapons[0]), weaponLossTurn: run.turn } : next;
+  }
   if (run.scene === '7' && text.some(line => /tu carcaj est[aá] vac[ií]o/iu.test(line))) {
     return { ...run, inventory: emptyQuiver(run.inventory) };
   }
@@ -191,16 +237,22 @@ export function discardSoakedObject(book, run, index) {
 }
 
 export function castilloCombatSkill(run, encounter) {
-  const handWeapons = run.inventory.filter(item => /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|sommerswerd)\b/iu.test(item.trim()) &&
+  if (encounter.liftDoor) {
+    return { mastery: 0, skillBonus: 0, unarmed: true,
+      skillPenalty: hasDiscipline(run, 'Concentración') ? 0 : 4, penaltyLabel: 'Peso de la puerta' };
+  }
+  const handWeapons = run.inventory.filter(item => /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|espad[ií]n|sommerswerd)\b/iu.test(item.trim()) &&
     (!encounter.oneHanded || !twoHanded.test(item.trim())));
   const knowsMastery = run.disciplines?.some(name => /^maestr[ií]a en el manejo de armas$/iu.test(name.trim()));
   const mastered = knowsMastery && handWeapons.some(item => run.magnakaiMasteries?.some(weapon =>
     item.localeCompare(weapon, 'es', { sensitivity: 'base' }) === 0 ||
     /^sommerswerd$/iu.test(item.trim()) && /^espada$/iu.test(weapon)));
   const lightCircle = ['Control Animal', 'Medicina'].every(discipline => hasDiscipline(run, discipline));
-  return { mastery: mastered ? 3 : 0, skillBonus: lightCircle ? encounter.lightCircleBonus ?? 0 : 0,
+  const shield = carries(run.inventory, /^escudo$/iu) ? 2 : 0;
+  return { mastery: mastered ? 3 : 0, skillBonus: shield + (lightCircle ? encounter.lightCircleBonus ?? 0 : 0),
     ...(encounter.hactaratonPoison && !hasDiscipline(run, 'Medicina') ?
       { receivedMultiplier: 2, poisonLabel: 'Veneno del Hactaraton' } : {}),
     freeEscape: hasDiscipline(run, 'Invisibilidad') ? encounter.invisibleEscape : null,
-    ...(handWeapons.length ? {} : { unarmed: true, skillPenalty: 4 }) };
+    ...(handWeapons.length ? {} : { unarmed: true, skillPenalty: 4 + (encounter.skillPenalty ?? 0),
+      ...(encounter.penaltyLabel ? { penaltyLabel: encounter.penaltyLabel + ' y combate sin arma' } : {}) }) };
 }

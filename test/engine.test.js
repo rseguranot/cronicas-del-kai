@@ -7,7 +7,7 @@ import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
-import { availableFinds, collectFind, drinkHealingPotion } from '../src/scene-finds.js';
+import { availableFinds, collectFind, discardBrokenWeapon, drinkHealingPotion } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatStatus, drinkCombatAlether, resolveBookCombat, torchLit } from '../src/book-combat.js';
@@ -924,4 +924,65 @@ test('Castillo resuelve el ojo aun cuando la resistencia impide usar la Acometid
   const spent = advance(book, { ...run, endurance: 8 }, 0);
   assert.deepEqual(sceneForRun(book, spent).choices.map(choice => choice.to), ['121']);
   assert.equal(advance(book, spent, 0).scene, '121');
+});
+
+test('Castillo resuelve el tronco con la fe de erratas y el desgaste de la escalada', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '255', scenes: {
+    255: { text: ['Si tu puntuación actual de RESISTENCIA es 20 o más, suma 2.'], choices: [
+      { to: '154', label: 'Caída' }, { to: '208', label: 'Derrumbe' }, { to: '52', label: 'Puente' }
+    ] },
+    85: { text: ['Si has alcanzado el rango de Primado, puedes restar 2.'], choices: [{ to: '27', label: 'Continuar' }] },
+    154: { text: ['Una rama puntiaguda te golpea y pierdes 3 puntos.'], choices: [] },
+    208: { text: [], choices: [] }, 52: { text: [], choices: [] }, 27: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), endurance: 19 };
+  assert.equal(resolveScriptedRoll(book, run, 0, () => .29).run.endurance, 16);
+  for (const roll of [.39, .49, .89]) assert.equal(resolveScriptedRoll(book, run, 0, () => roll).run.scene, '208');
+  assert.equal(resolveScriptedRoll(book, { ...run, endurance: 20 }, 2, () => .79).run.scene, '52');
+  const climber = { ...run, scene: '85', disciplines: ['Arte de Cazar', 'Medicina', 'Invisibilidad', 'Concentración'] };
+  assert.equal(resolveScriptedRoll(book, { ...climber, disciplines: ['Arte de Cazar'] }, 0, () => .39), null);
+  assert.equal(resolveScriptedRoll(book, climber, 0, () => .39).run.endurance, 16);
+  const exhausted = resolveScriptedRoll(book, { ...climber, endurance: 2 }, 2, () => .39).run;
+  assert.equal(exhausted.scene, '85');
+  assert.equal(exhausted.endurance, 0);
+});
+
+test('Castillo levanta la puerta sin arma y aplica el escudo solo a una pelea', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '214', scenes: {
+    214: { text: ['Puerta del túnel: DESTREZA EN EL COMBATE 19 RESISTENCIA 50'], choices: [
+      { to: '277', label: 'Explorar el túnel' }, { to: '114', label: 'Levantar la puerta' }
+    ] },
+    93: { text: ['Telas de araña: DESTREZA EN EL COMBATE 14 RESISTENCIA 34'], choices: [{ to: '131', label: 'Vencer' }] }
+  } };
+  const run = { ...newRun(book), inventory: ['Escudo', 'Espadín'] };
+  const door = combatEncounter(book, run);
+  assert.equal(door.unarmed, true);
+  assert.equal(door.skillBonus, 0);
+  assert.equal(door.skillPenalty, 4);
+  assert.equal(door.freeEscape, '277');
+  assert.equal(combatEncounter(book, { ...run, disciplines: ['Concentración'] }).skillPenalty, 0);
+  const web = combatEncounter(book, { ...run, scene: '93' });
+  assert.equal(web.skillBonus, 2);
+  assert.equal(web.skillPenalty, 4);
+  assert.equal(web.psychicImmune, true);
+});
+
+test('Castillo descuenta la flecha de la pasarela y pierde una unidad de la segunda posición de mochila', () => {
+  const book = { id: 'ls-7', mode: 'manual', start: '187', scenes: {
+    187: { text: [], choices: [{ to: '205', label: 'Adivinación' }, { to: '79', label: 'Disparar' }, { to: '95', label: 'Defenderte' }] },
+    79: { text: ['Tu flecha silba cortando el aire.'], choices: [{ to: '328', label: 'Usar el arco' }, { to: '241', label: 'Escapar' }] },
+    131: { text: ['Tacha el arma que elijas y el segundo objeto de la lista de artículos de la mochila.'], choices: [{ to: '27', label: 'Continuar' }] },
+    205: { text: [], choices: [] }, 95: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Arco', 'Carcaj', '1 Flecha', 'Espada', 'Escudo', '3 Raciones', 'Cuerda'] };
+  const shot = advance(book, run, 0);
+  assert.deepEqual(sceneForRun(book, shot).choices.map(choice => choice.to), ['241']);
+  assert.ok(shot.inventory.includes('0 Flechas'));
+  const tangle = applySceneEntry(book, { ...shot, scene: '131', turn: shot.turn + 1 });
+  assert.ok(tangle.inventory.includes('2 Raciones'));
+  assert.ok(tangle.inventory.includes('Escudo'));
+  assert.equal(advance(book, tangle, 0), tangle);
+  const sword = discardBrokenWeapon(book, tangle, 'Arco');
+  assert.ok(sword.inventory.includes('Espada'));
+  assert.equal(advance(book, sword, 0).scene, '27');
 });

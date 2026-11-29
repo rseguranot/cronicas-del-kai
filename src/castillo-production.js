@@ -1,4 +1,26 @@
 const captions = {
+  11: 'El portón enrejado cierra un canal bajo una esfera con aguja de cobre',
+  49: 'La luz recorre una losa de mármol entre los cascotes de la cueva',
+  52: 'El tronco cae sobre el boquete y queda atravesado como un puente',
+  79: 'El viajero apunta a la arcada mientras las criaturas salen del humo',
+  85: 'La lluvia azota la pared casi vertical mientras el viajero asciende',
+  93: 'Los hilos tensos cubren los peldaños y cierran el paso a la trampilla',
+  95: 'El mercenario retrocede por la pasarela y grita al viajero',
+  101: 'La puerta de hierro cae mientras las cadenas resuenan en el túnel',
+  123: 'El panel del sarcófago se desliza y descubre unos peldaños',
+  131: 'Los últimos hilos cuelgan de la escalera que llega al almacén en ruinas',
+  139: 'El suelo del túnel norte está lleno de rastros y el oriental permanece limpio',
+  154: 'El tronco queda clavado de costado en la arena bajo la escalera',
+  187: 'Un mercenario llega corriendo al cruce entre las dos pasarelas',
+  199: 'Una hebilla con la estrella de Nikesa yace junto a monedas y ropa',
+  205: 'El humo sulfúreo oculta el fondo de la arcada mientras el guerrero duda',
+  208: 'Una avalancha de piedras y polvo sigue al tronco por la brecha',
+  211: 'El viajero busca apoyos en el muro empapado bajo el corte de la escalera',
+  214: 'Una franja de luz aparece bajo el borde de la pesada puerta',
+  255: 'Las raíces del árbol se desprenden de la roca sobre los peldaños',
+  262: 'Un escudo redondo y un espadín reposan en un banco entre las barricas',
+  310: 'La cuerda tensa une el borde de la escalera con un saliente al otro lado',
+  318: 'Una puerta pequeña y una escalera estrecha aparecen al doblar el túnel',
   7: 'Un carcaj vacío yace junto a las flechas enterradas en el nido',
   10: 'Unas chispas amarillas iluminan la fisura y la bolsa en la arena',
   21: 'Una luz roja atraviesa la rejilla más allá de los huevos gigantes',
@@ -76,7 +98,7 @@ export function castilloProduction(section) {
   const directory = 'media/scenes/ls-7';
   const quiet = section === '331';
   const base = `${directory}/${section}`;
-  const speeches = section === '1' ? ['Rimoah', 'Paido', 'Paido', 'Paido', 'Ardan', 'Ardan'] : [];
+  const speeches = section === '1' ? ['Rimoah', 'Paido', 'Paido', 'Paido', 'Ardan', 'Ardan'] : section === '95' ? ['Mercenario'] : [];
   return {
     description, image: `${base}.jpg`, quiet,
     ambient: quiet ? null : `${base}-ambient.mp3`,
