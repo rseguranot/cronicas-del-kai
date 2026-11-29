@@ -565,6 +565,51 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, destination);
         await assertOriginalSceneMedia(book.id, destination, { effect: book.number === 11 });
         await assertOriginalSceneMedia(book.id, 1, { visible: false });
+        const choices = page.locator('.choice');
+        async function restoreBranchPoint(saved) {
+          await page.evaluate(async ({ id, saved }) => {
+            const { save } = await import('./src/storage.js');
+            await save('runs', id, saved);
+          }, { id: book.id, saved });
+          await page.reload();
+          await button(`Opciones de ${book.title}`).click();
+          await button('Continuar', page.getByRole('dialog')).click();
+          await scene(destination).waitFor();
+        }
+
+        const branchPoint = await getRun(book.id);
+        if (book.number === 11) {
+          assert.equal(await choices.count(), 1);
+          await choices.first().click();
+          await assertOriginalSceneMedia(book.id, 297);
+          await restoreBranchPoint({
+            ...branchPoint, disciplines: [...branchPoint.disciplines, 'Adivinación', 'Concentración']
+          });
+          assert.equal(await choices.count(), 1);
+          await choices.first().click();
+          await assertOriginalSceneMedia(book.id, 145);
+          await choices.first().click();
+          await scene(297).waitFor();
+        } else {
+          async function continueToAudience() {
+            await readDialogue();
+            await choices.first().click();
+            await assertOriginalSceneMedia(book.id, 166);
+            await readDialogue();
+            assert.equal(await choices.count(), 1);
+          }
+
+          await continueToAudience();
+          await choices.first().click();
+          await assertOriginalSceneMedia(book.id, 229, { effect: false });
+          await restoreBranchPoint({ ...branchPoint, inventory: [...branchPoint.inventory, 'Sommerswerd'] });
+          await continueToAudience();
+          await choices.first().click();
+          await assertOriginalSceneMedia(book.id, 282);
+          await readDialogue();
+          await choices.first().click();
+          await scene(229).waitFor();
+        }
         await context.setOffline(false);
       } else {
         assert.ok(await page.locator('.choice').count(), book.title);
