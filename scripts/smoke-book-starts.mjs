@@ -676,6 +676,22 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await readDialogue();
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 267);
+        const warning = await getRun(book.id);
+        assert.ok(warning.disciplines.includes('Arte de Cazar'));
+        for (const [value, index, section] of [[1, 0, 208], [2, 1, 33]]) {
+          await restoreOfflineRun(book, warning);
+          await readDialogue();
+          await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, value);
+          await button('Tirar en la tabla de azar').click();
+          assert.equal((await getRun(book.id)).tableRoll, value);
+          assert.equal(await choices.count(), 2);
+          await choices.nth(index).click();
+          await assertTorgarMedia(section);
+          const arrived = await getRun(book.id);
+          assert.equal(arrived.last.roll, value);
+          await reopenSavedSection(book, section);
+          assert.deepEqual(await getRun(book.id), arrived);
+        }
         await restoreOfflineRun(book, { ...encounter, disciplines: [...encounter.disciplines, 'Invisibilidad'] });
         await readDialogue();
         assert.equal(await choices.count(), 1);
@@ -716,6 +732,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await assertTorgarMedia(313);
         await readDialogue();
         await followTorgarChoice(choices.first(), 291);
+        const captain = await getRun(book.id);
+        for (const [index, section] of [193, 60, 7].entries()) {
+          await restoreOfflineRun(book, captain);
+          await readDialogue();
+          assert.equal(await choices.count(), 3);
+          await followTorgarChoice(choices.nth(index), section);
+        }
         await enterTorgarValley();
         await choices.last().click();
         await assertTorgarMedia(18, { effect: false });
@@ -725,9 +748,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await restoreOfflineRun(book, { ...ravine, disciplines: [...ravine.disciplines, 'Concentración'] });
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 83, { effect: false });
+        await followTorgarChoice(choices.first(), 98);
         await restoreOfflineRun(book, { ...ravine, disciplines: [...ravine.disciplines, 'Medicina'] });
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 255, { effect: false });
+        await followTorgarChoice(choices.first(), 98);
         await context.setOffline(false);
       } else if (book.number >= 11) {
         const destination = book.number === 11 ? 20 : 94;
