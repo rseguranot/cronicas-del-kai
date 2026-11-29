@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 96 + index), 285];
+const batchSections = [...Array.from({ length: 15 }, (_, index) => 111 + index), 171, 173];
 const newestBatch = batchSections.map(section => sceneProduction('ls-1', String(section)))
   .flatMap(({ image, ambient, music, effect, dialogue }) => [image, ambient, music, effect, ...dialogue.map(line => line.portrait)].filter(Boolean));
 const assetHashes = await Promise.all(newestBatch.map(async path =>
@@ -135,19 +135,25 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
         const cache = await caches.open('kai-scene-media-v1');
         const compressed = (await cache.keys()).find(request => request.url.startsWith(path + '?'));
         const original = await cache.match(compressed);
+        const previousMp3 = path + '?kai-revision=previous';
         const legacy = path.replace('.mp3', '.wav') + '?kai-revision=legacy';
         const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
         await cache.put(legacy, new Response(bytes, { headers: { 'Content-Type': 'audio/wav' } }));
+        await cache.put(previousMp3, original.clone());
         await cache.delete(compressed);
         try {
+          const previous = await fetch(path, { headers: { Range: 'bytes=0-11' } });
+          await cache.delete(previousMp3);
           const response = await fetch(path, { headers: { Range: 'bytes=0-11' } });
-          return [response.status, response.headers.get('Content-Type'), new TextDecoder().decode(await response.arrayBuffer())];
+          return [previous.status, previous.headers.get('Content-Type'), response.status, response.headers.get('Content-Type'),
+            new TextDecoder().decode(await response.arrayBuffer())];
         } finally {
           await cache.put(compressed, original);
+          await cache.delete(previousMp3);
           await cache.delete(legacy);
         }
       }, master.toString('base64'));
-      assert.deepEqual(recovered, [206, 'audio/wav', master.subarray(0, 12).toString('utf8')]);
+      assert.deepEqual(recovered, [206, 'audio/mpeg', 206, 'audio/wav', master.subarray(0, 12).toString('utf8')]);
     }
     await main.getByRole('button', { name: 'Continuar', exact: true }).click();
     await page.locator('[data-scene="85"]').waitFor();
@@ -217,12 +223,35 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       await page.locator('.reader-next').waitFor();
       if (id === 82) assert.ok(await prose.count() > countBeforeContinuing);
     }
-    await resumeScene(98);
-    const originalImage = page.locator('[data-scene="98"] .scene-art img');
+    await resumeScene(173);
+    await page.locator('.choice').filter({ hasText: /seguir sin.*llave de plata/i }).waitFor();
+    assert.equal(await page.locator('.choice').filter({ hasText: /intentar abrir la puerta/i }).count(), 0);
+    await resumeScene(59);
+    await page.locator('.choice').filter({ hasText: /abrir la cajita/i }).click();
+    await page.locator('[data-scene="124"]').waitFor();
+    await button('Ficha').click();
+    const gold = page.getByLabel('Oro', { exact: true });
+    const beforeGold = Number(await gold.inputValue());
+    await button('Cerrar').click();
+    await button('Recoger 15 coronas').click();
+    await button('Recoger 15 coronas').waitFor({ state: 'hidden' });
+    await button('Guardar la llave de plata').click();
+    await page.getByRole('group', { name: 'Hallazgos' }).waitFor({ state: 'hidden' });
+    await resumeScene(124);
+    assert.equal(await page.getByRole('group', { name: 'Hallazgos' }).count(), 0);
+    await button('Ficha').click();
+    assert.equal(Number(await gold.inputValue()), beforeGold + 15);
+    assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /\bLlave de plata\b/);
+    await button('Cerrar').click();
+    await resumeScene(173);
+    await page.locator('.choice').filter({ hasText: /intentar abrir la puerta/i }).click();
+    await page.locator('[data-scene="158"]').waitFor();
+    await resumeScene(120);
+    const originalImage = page.locator('[data-scene="120"] .scene-art img');
     await originalImage.evaluate(image => image.decode());
-    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/98\.jpg$/);
+    assert.match(await originalImage.getAttribute('src'), /\/ls-1\/120\.jpg$/);
     const range = await page.evaluate(async () => {
-      const response = await fetch('./media/scenes/ls-1/98-effect.wav', { headers: { Range: 'bytes=0-31' } });
+      const response = await fetch('./media/scenes/ls-1/120-effect.wav', { headers: { Range: 'bytes=0-31' } });
       return [response.status, response.headers.get('Content-Range'), (await response.arrayBuffer()).byteLength, response.headers.get('Content-Type')];
     });
     assert.equal(range[0], 206);
@@ -230,7 +259,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.equal(range[2], 32);
     assert.match(range[3], /^audio\/mpeg\b/u);
     await button('Activar sonido').click();
-    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/98-${track}.mp3`)));
+    await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/120-${track}.mp3`)));
     await button('Inicio').click();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);

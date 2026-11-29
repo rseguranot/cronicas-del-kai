@@ -14,6 +14,7 @@ import { addAttachment } from './personal-media.js';
 import { jumpToSection, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
+import { availableFinds, collectFind } from './scene-finds.js';
 import { saveSceneMedia } from './offline-media.js';
 import { characterGuide, startingEquipment, startingSheet } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
@@ -327,6 +328,14 @@ function chance(rule) {
   return applyTurn(next, { dice: { value: next.tableRoll ?? next.last.roll, sides: 10 } });
 }
 
+async function claimFind(id) {
+  if (changing || !active) return;
+  const next = collectFind(active.book, run, id);
+  if (next === run) return;
+  await applyTurn(next);
+  if (run === next) notify('Hallazgo añadido a la ficha.');
+}
+
 async function showDice({ value, sides }) {
   const face = element('span', { class: 'dice-face' });
   const overlay = element('div', { class: 'dice-overlay', 'aria-hidden': 'true' },
@@ -532,6 +541,7 @@ function renderReader(focus = false) {
   const step = run.dialogueStep ?? 0;
   const visibleParts = visibleReadingParts(parts, step);
   const prose = visibleParts.flatMap(part => part.text == null ? [] : [readingParagraph(part.text)]).filter(Boolean);
+  const finds = availableFinds(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = ['manual', 'linked-special'].includes(route) ? button('Resolver acertijo', showPuzzle, 'secondary') : null;
   const next = rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
@@ -555,6 +565,8 @@ function renderReader(focus = false) {
         return text ? element('p', {}, text) : null;
       })),
       [ownArt && artwork, ...(scene.gallery ?? []).map(path => resolveMedia(path))].map(path => path ? cover(path, { class: 'reference-art', loading: 'lazy' }) : null),
+      step >= lines.length && finds.length ? element('div', { class: 'actions', role: 'group', 'aria-label': 'Hallazgos' },
+        finds.map(find => button(find.label, () => claimFind(find.id), 'secondary'))) : null,
       step >= lines.length ? next : null)));
   if (focus) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
 }

@@ -108,9 +108,26 @@ const pilot = [
   'Un rastrillo bajado al fondo de un pasaje subterráneo',
   'Tejas sueltas junto a un nido al borde de una azotea',
   'Una esquina de la alfombra levantada sobre tablas polvorientas',
-  'Una piedra entre hojas revueltas al borde de un sendero'
+  'Una piedra entre hojas revueltas al borde de un sendero',
+  'Una cabaña cerrada y un establo junto al sendero',
+  'Un gran peñasco desplazado en la boca de una cueva',
+  'Flores carmesí junto a una mata de musgo',
+  'Un caballo recostado entre ramas, con el lago detrás',
+  'Una olla sobre las brasas y una hogaza en la mesa',
+  'Una orilla de barro con un sendero entre los árboles',
+  'Las raíces de un gran roble junto al sendero',
+  'Las murallas y agujas de una ciudad vistas desde una calzada',
+  'Un jirón de tela verde prendido en las espinas',
+  'Una sombra alada sobre el camino, con un carro en la distancia',
+  'Una figura de espaldas con capa roja y un cuervo en el brazo',
+  'Un caballo tranquilo en un sendero a la sombra',
+  'Una gema junto a musgo marchito y un velo de niebla verdosa',
+  'Una caja de plata abierta con monedas y una llave',
+  'Huellas de garras en un claro con dos salidas'
 ];
 const branches = {
+  171: 'El lindero del bosque y una manta de montar abandonada',
+  173: 'Una cerradura en una puerta de madera junto al pasaje bloqueado',
   274: 'Una raíz al descubierto y un bastón roto en un camino polvoriento',
   277: 'Una mochila junto a un bastón partido al pie de la pendiente',
   285: 'Un fragmento de mármol entre polvo y escombros',
@@ -120,7 +137,7 @@ const branches = {
 };
 const speakers = { 82: 'Príncipe', 88: 'Soldado' };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
-  '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109']);
+  '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125']);
 
 export function sceneProduction(bookId, section) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;

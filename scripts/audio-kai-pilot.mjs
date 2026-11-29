@@ -73,7 +73,7 @@ const scenes = [
   { id: 64, air: .54, ripple: .014, ticks: .028, base: 110, notes: [0, 7, 6, 1], effect: 'caw-pack' },
   { id: 65, air: .13, ripple: .018, ticks: .013, base: 87.31, notes: [0, 1, 6, 7], musicLevel: .53 },
   { id: 66, air: .22, ripple: .009, ticks: .03, base: 146.83, notes: [0, 2, 7, 9], effect: 'hall-steps' },
-  { id: 67, air: .24, ripple: .08, ticks: .037, base: 123.47, notes: [0, 6, 7, 2] },
+  { id: 67, air: .24, ripple: .08, ticks: .037, base: 123.47, motifGap: .12, notes: [0, 6, 7, 4] },
   { id: 68, air: .32, ripple: .014, ticks: .019, base: 155.56, notes: [0, 4, 7, 2] },
   { id: 69, air: .36, ripple: .018, ticks: .024, base: 164.81, notes: [0, 7, 9, 12] },
   { id: 70, air: .33, ripple: .61, ticks: .04, base: 130.81, notes: [0, 5, 7, 9] },
@@ -83,7 +83,7 @@ const scenes = [
   { id: 74, air: .49, ripple: .011, ticks: .032, base: 98, notes: [0, 8, 5, 3], effect: 'wing-landing' },
   { id: 75, air: .52, ripple: .62, ticks: .027, base: 110, notes: [0, 2, 6, 5], effect: 'river-riders' },
   { id: 76, air: .27, ripple: .009, ticks: .018, base: 174.61, notes: [0, 3, 9, 7], effect: 'hot-stone' },
-  { id: 77, air: .38, ripple: .013, ticks: .012, base: 146.83, notes: [0, 2, 7, 12], effect: 'cloth', times: [.57, .7, 1.18] },
+  { id: 77, air: .38, ripple: .013, ticks: .012, base: 146.83, motifGap: .15, notes: [0, 2, 9, 12], effect: 'cloth', times: [.57, .7, 1.18] },
   { id: 78, air: .67, ripple: .006, ticks: .022, base: 103.83, notes: [0, 3, 8, 6], effect: 'carriage' },
   { id: 79, air: .41, ripple: .8, ticks: .037, base: 155.56, notes: [0, 7, 5, 9] },
   { id: 80, air: .34, ripple: .017, ticks: .07, base: 123.47, notes: [0, 1, 6, 8], effect: 'street-rush' },
@@ -92,14 +92,14 @@ const scenes = [
   { id: 83, air: .33, ripple: .55, ticks: .047, base: 116.54, notes: [0, 6, 5, 8], effect: 'rough-shout' },
   { id: 84, air: .58, ripple: .21, ticks: .059, base: 87.31, notes: [0, 1, 8, 5], effect: 'ditch' },
   { id: 85, air: .24, ripple: .012, ticks: .017, base: 92.5, notes: [0, 3, 6, 1], effect: 'wing-landing' },
-  { id: 86, air: .29, ripple: .018, ticks: .022, base: 174.61, notes: [0, 7, 12, 9] },
-  { id: 87, air: .16, ripple: .066, ticks: .032, base: 110, notes: [0, 2, 6, 1], effect: 'granite-door' },
+  { id: 86, air: .29, ripple: .018, ticks: .022, base: 174.61, motifGap: .18, notes: [0, 7, 12, 11] },
+  { id: 87, air: .16, ripple: .066, ticks: .032, base: 110, motifGap: .21, notes: [0, 2, 6, 4], effect: 'granite-door' },
   { id: 88, air: .19, ripple: .015, ticks: .018, base: 130.81, notes: [0, 3, 5, 7], musicLevel: .54 },
-  { id: 89, air: .78, ripple: .008, ticks: .022, base: 103.83, notes: [0, 3, 8, 6], effect: 'scree' },
+  { id: 89, air: .78, ripple: .008, ticks: .022, base: 103.83, motifGap: .24, notes: [0, 3, 8, 10], effect: 'scree' },
   { id: 90, air: .16, ripple: .006, ticks: .009, base: 146.83, notes: [0, 7, 3, 2], musicLevel: .55 },
   { id: 91, air: .12, ripple: .018, ticks: .029, base: 155.56, notes: [0, 3, 6, 8], effect: 'small-bark' },
   { id: 92, air: .48, ripple: .026, ticks: .037, base: 116.54, notes: [0, 8, 6, 3], effect: 'branch', times: [.13, .22, .32, .61, .9, 1.03, 1.23, 1.51] },
-  { id: 93, air: .27, ripple: .02, ticks: .04, base: 82.41, notes: [0, 1, 6, 3], effect: 'collapse' },
+  { id: 93, air: .27, ripple: .02, ticks: .04, base: 82.41, motifGap: .27, notes: [0, 1, 6, 4], effect: 'collapse' },
   { id: 94, air: .09, ripple: .009, ticks: .029, base: 146.83, notes: [0, 4, 7, 2], effect: 'coins', times: [.32, .39, .47, .59, .73, .85, 1.37] },
   { id: 95, air: .31, ripple: .057, ticks: .022, base: 164.81, notes: [0, 2, 5, 9] },
   { id: 96, air: .21, ripple: .072, ticks: .023, base: 98, notes: [0, 1, 5, 8], effect: 'forest-calls' },
@@ -117,12 +117,29 @@ const scenes = [
   { id: 108, air: .51, ripple: .01, ticks: .024, base: 73.42, notes: [0, 3, 1, 0], effect: 'roof-collapse', musicLevel: .38 },
   { id: 109, air: .07, ripple: .01, ticks: .024, base: 164.81, notes: [0, 4, 7, 9], musicLevel: .51 },
   { id: 110, air: .39, ripple: .011, ticks: .024, base: 123.47, notes: [0, 5, 8, 3], effect: 'stone-miss' },
-  { id: 274, air: .42, ripple: .018, ticks: .031, base: 98, notes: [0, 2, 5, 3], effect: 'tumble', times: [.27, .4, .81, 1.31, 1.56] },
+  { id: 111, air: .29, ripple: .021, ticks: .021, base: 138.59, notes: [0, 5, 7, 2] },
+  { id: 112, air: .14, ripple: .049, ticks: .027, base: 87.31, notes: [0, 1, 10, 6], effect: 'cave-disturbance' },
+  { id: 113, air: .23, ripple: .015, ticks: .036, base: 174.61, notes: [0, 4, 7, 12], effect: 'cloth', times: [.62, .84, 1.27] },
+  { id: 114, air: .45, ripple: .45, ticks: .022, base: 103.83, notes: [0, 5, 8, 7], effect: 'wings' },
+  { id: 115, air: .09, ripple: .009, ticks: .032, base: 155.56, notes: [0, 4, 9, 7], effect: 'embers', times: [.13, .32, .52, .88, 1.35, 1.59] },
+  { id: 116, air: .41, ripple: .67, ticks: .066, base: 98, notes: [0, 1, 6, 3], effect: 'river-escape' },
+  { id: 117, air: .19, ripple: .022, ticks: .014, base: 110, notes: [0, 3, 5, 2], musicLevel: .54 },
+  { id: 118, air: .54, ripple: .006, ticks: .024, base: 146.83, notes: [0, 5, 9, 12], effect: 'gallop', times: [.17, .27, .34, .68, .77, .83, 1.13, 1.22, 1.30, 1.62, 1.70, 1.78] },
+  { id: 119, air: .48, ripple: .015, ticks: .026, base: 123.47, notes: [0, 3, 6, 1], effect: 'branch', times: [.21, .32, .46, .73, 1.37, 1.56] },
+  { id: 120, air: .74, ripple: .008, ticks: .019, base: 92.5, notes: [0, 1, 5, 8], effect: 'wagon-and-wings' },
+  { id: 121, air: .27, ripple: .012, ticks: .016, base: 130.81, notes: [0, 2, 6, 9], musicLevel: .57 },
+  { id: 122, air: .22, ripple: .025, ticks: .032, base: 164.81, motifGap: .30, notes: [0, 2, 7, 11], effect: 'horse-breath' },
+  { id: 123, air: .22, ripple: .051, ticks: .034, base: 82.41, notes: [0, 1, 5, 6], effect: 'hot-stone' },
+  { id: 124, air: .08, ripple: .062, ticks: .062, base: 146.83, notes: [0, 4, 9, 11], effect: 'coins', times: [.37, .42, .54, .66, .97, 1.41] },
+  { id: 125, air: .47, ripple: .009, ticks: .023, base: 116.54, notes: [0, 3, 9, 6] },
+  { id: 171, air: .57, ripple: .012, ticks: .025, base: 98, motifGap: .33, notes: [0, 1, 6, 4], effect: 'wing-landing' },
+  { id: 173, air: .13, ripple: .064, ticks: .057, base: 87.31, notes: [0, 3, 6, 1], effect: 'collapse' },
+  { id: 274, air: .42, ripple: .018, ticks: .031, base: 98, notes: [0, 2, 7, 3], effect: 'tumble', times: [.27, .4, .81, 1.31, 1.56] },
   { id: 277, air: .46, ripple: .01, ticks: .022, base: 98, notes: [0, 2, 5, 3], effect: 'cloth', times: [.38, 1.06] },
-  { id: 285, air: .26, ripple: .013, ticks: .021, base: 103.83, notes: [0, 3, 7, 5], effect: 'marble-impact' },
-  { id: 316, air: .36, ripple: .012, ticks: .027, base: 110, notes: [0, 5, 7, 9], effect: 'branch', times: [.19, .32, .81, 1.18, 1.31] },
+  { id: 285, air: .26, ripple: .013, ticks: .021, base: 103.83, notes: [0, 3, 9, 5], effect: 'marble-impact' },
+  { id: 316, air: .36, ripple: .012, ticks: .027, base: 110, notes: [0, 5, 8, 9], effect: 'branch', times: [.19, .32, .81, 1.18, 1.31] },
   { id: 338, air: .61, ripple: .014, ticks: .034, base: 110, notes: [0, 5, 7, 2], effect: 'scree' },
-  { id: 339, air: .09, ripple: .016, ticks: .028, base: 123.47, notes: [0, 1, 6, 8], effect: 'glass' }
+  { id: 339, air: .09, ripple: .016, ticks: .028, base: 123.47, motifGap: .36, notes: [0, 1, 7, 8], effect: 'glass' }
 ];
 
 function noise(seed) {
@@ -179,7 +196,7 @@ function score(scene) {
   return t => {
     const pad = Math.sin(tau * scene.base * t / 2) * .072 + Math.sin(tau * scene.base * 0.749 * t) * .043;
     const motif = frequencies.reduce((mix, frequency, index) => {
-      const age = t - (0.6 + 2.8 * index + index * .04 * Math.min(35, scene.id));
+      const age = t - (0.6 + 2.8 * index + index * .04 * Math.min(35, scene.id) + index * (scene.motifGap ?? 0));
       if (age <= 0 || age > 5) return mix;
       const envelope = Math.min(1, age / .15) * Math.exp(-age * 1.04);
       return mix + ((Math.sin(tau * frequency * age) + .18 * Math.sin(tau * frequency * 2.003 * age)) * envelope * .16);
@@ -190,6 +207,36 @@ function score(scene) {
 
 function foley(scene) {
   const random = noise(4117 + scene.id * 513);
+  if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath'].includes(scene.effect)) {
+    let low = 0;
+    let mid = 0;
+    return t => {
+      const sample = random();
+      low += (sample - low) * .05;
+      mid += (sample - mid) * .19;
+      const grit = mid - low;
+      const puff = (at, width) => Math.exp(-(((t - at) / width) ** 2));
+      const knock = (at, pitch, decay) => {
+        const age = t - at;
+        return age < 0 ? 0 : Math.min(1, age * 190) * Math.exp(-decay * age) *
+          (.42 * Math.sin(tau * pitch * age) + .53 * grit);
+      };
+      switch (scene.effect) {
+        case 'cave-disturbance':
+          return .7 * grit * puff(.46, .31) + .43 * knock(.38, 63, 9) + .31 * knock(.61, 87, 12) +
+            .13 * puff(1.23, .31) * Math.sin(tau * (94 * t - 8 * t * t + .07 * Math.sin(tau * 6 * t)));
+        case 'river-escape':
+          return .6 * grit * (puff(.4, .18) + .72 * puff(.68, .13)) +
+            (sample - mid) * (.13 * puff(.93, .045) + .16 * puff(1.21, .047) + .077 * puff(1.45, .07));
+        case 'wagon-and-wings':
+          return .27 * knock(.26, 83, 12) + .23 * knock(.39, 108, 13) + .16 * knock(.62, 71, 15) +
+            (.65 * low + .25 * grit) * (puff(1.03, .13) + puff(1.4, .13) + .94 * puff(1.79, .19));
+        default:
+          return (.61 * low + .37 * grit) * (puff(.42, .17) + .72 * puff(1.27, .26)) +
+            .08 * puff(.49, .18) * Math.sin(tau * (121 * t - 32 * t * t));
+      }
+    };
+  }
   if (['bridge-clamor', 'gate-bell', 'grille', 'roof-collapse', 'stone-miss', 'marble-impact'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;

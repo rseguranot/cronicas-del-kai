@@ -6,6 +6,7 @@ import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
+import { availableFinds, collectFind } from '../src/scene-finds.js';
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
   validateBook(demo);
@@ -76,6 +77,19 @@ test('detiene la narración después de un diálogo hasta que el lector continú
   assert.equal(reading.lines.length, 1);
   assert.deepEqual(visibleReadingParts(reading.parts, 0), [{ text: 'La guardia dice:' }, { chat: [0] }]);
   assert.deepEqual(visibleReadingParts(reading.parts, 1), reading.parts);
+});
+
+test('guarda cada hallazgo una vez y respeta las partidas anteriores', () => {
+  const book = { id: 'ls-1', mode: 'manual', scenes: { 124: { text: ['La caja tiene 15 Coronas de oro y una Llave de plata.'] } } };
+  const olderRun = { scene: '124', gold: 8, inventory: [] };
+  const [coins, key] = availableFinds(book, olderRun);
+  const foundGold = collectFind(book, olderRun, coins.id);
+  assert.equal(foundGold.gold, 23);
+  assert.equal(collectFind(book, foundGold, coins.id), foundGold);
+  const foundKey = collectFind(book, foundGold, key.id);
+  assert.deepEqual(foundKey.inventory, ['Llave de plata']);
+  assert.deepEqual(availableFinds(book, JSON.parse(JSON.stringify(foundKey))), []);
+  assert.equal(collectFind({ ...book, id: 'ls-2' }, olderRun, coins.id), olderRun);
 });
 
 test('un grito audible gana al ambiente y el silencio suprime la mezcla automática', () => {

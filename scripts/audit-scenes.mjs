@@ -15,6 +15,7 @@ const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects',
   'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'automaticRoll', 'assistedRoll', 'automaticOutcomesWithOriginalMedia',
   'originalArt', 'originalAudio', 'originalMedia', 'pendingOriginalMedia', 'filteredWithEmptySheet', 'visiblePageDirections', ...routeKinds];
 const seenAssets = new Set();
+const originalHashes = new Map();
 
 function serverAddress(server) {
   return new Promise((resolve, reject) => {
@@ -141,6 +142,12 @@ try {
         if (!asset || seenAssets.has(asset)) continue;
         await access(join(root, 'dist', asset));
         seenAssets.add(asset);
+      }
+      for (const asset of [produced.image, produced.ambience, produced.music, produced.effect].filter(Boolean)) {
+        const hash = createHash('sha256').update(await readFile(join(root, 'dist', asset))).digest('hex');
+        const previous = originalHashes.get(hash);
+        if (previous && previous !== asset) throw new Error(`Recursos originales idénticos: ${previous} y ${asset}.`);
+        originalHashes.set(hash, asset);
       }
     }
     const report = { volume: slot.number, title: slot.title, source: { filename, sha256, download: slot.download }, totals: stats, setup };

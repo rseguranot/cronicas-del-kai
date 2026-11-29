@@ -69,7 +69,8 @@ self.addEventListener('fetch', event => {
       try { return await fetch(upgrade ? new Request(url, { headers: request.headers }) : request); }
       catch (error) {
         if (!mediaKey || !url.endsWith('.mp3')) throw error;
-        response = await cache.match(url.replace(/\.mp3$/, '.wav'), { ignoreSearch: true });
+        response = await cache.match(url, { ignoreSearch: true }) ??
+          await cache.match(url.replace(/\.mp3$/, '.wav'), { ignoreSearch: true });
         if (!response) throw error;
       }
     }
