@@ -526,7 +526,7 @@ function foley(scene) {
   if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath', 'growl', 'thunder', 'carriage-door',
     'gems', 'wagon-panic', 'unseated', 'farm-door', 'drawer', 'voices-fade', 'bolt-hit', 'bolt-miss',
     'bank-splash', 'bottles', 'crypt-wings', 'wagon-brakes', 'catch', 'stream-reveal', 'flee-critters',
-    'curved-blade', 'shelf', 'oar', 'pack-lift', 'wing-impact'].includes(scene.effect)) {
+    'curved-blade', 'shelf', 'oar', 'pack-lift', 'wing-impact', 'inn-bell', 'applause'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
     return t => {
@@ -557,6 +557,19 @@ function foley(scene) {
         case 'thunder':
           return .21 * knock(.27, 61, 6) + .23 * grit * puff(.36, .12) +
             .89 * low * (puff(.65, .42) + .35 * puff(1.49, .47));
+        case 'inn-bell': {
+          const age = Math.max(0, t - .19);
+          const bell = Math.min(1, age * 160) * Math.exp(-2.7 * age) *
+            (.22 * Math.sin(tau * 407 * age) + .16 * Math.sin(tau * 691 * age) + .09 * Math.sin(tau * 1027 * age));
+          return bell + .31 * knock(1.14, 119, 17) + .23 * knock(1.34, 147, 26);
+        }
+        case 'applause': {
+          const claps = [.23, .31, .34, .4, .46, .49, .54, .59, .61, .7, .78, .83, .86, .9, .94,
+            .99, 1.06, 1.09, 1.2, 1.31, 1.38, 1.45, 1.61, 1.67];
+          const strikes = claps.reduce((level, at, index) => level + (.06 + .014 * (index % 4)) *
+            puff(at, .012 + .003 * (index % 3)), 0);
+          return strikes * (2.2 * (sample - mid) + 1.1 * grit) + .12 * grit * puff(.94, .49);
+        }
         case 'carriage-door':
           return .63 * knock(.54, 99, 14) + .29 * knock(.62, 151, 18) +
             puff(1.27, .39) * (.21 * low + .049 * Math.sin(tau * (146 * t + 3 * t * t)));

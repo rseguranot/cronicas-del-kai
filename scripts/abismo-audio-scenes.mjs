@@ -11,5 +11,12 @@ export const abismoAudioScenes = [
     effect: 'branch', times: [.24, .39, .55, .76, 1.24] },
   { id: 37, air: .37, ripple: .015, ticks: .051, base: 107.3, motifGap: .76, notes: [0, 2, 7, 10], effect: 'carriage-door' },
   { id: 126, air: .40, ripple: .023, ticks: .031, base: 117.8, motifGap: .84, notes: [0, 2, 7, 11],
-    effect: 'embers', times: [.31, .42, .77, .98, 1.06, 1.28] }
+    effect: 'embers', times: [.31, .42, .77, .98, 1.06, 1.28] },
+  { id: 63, air: .36, ripple: .21, ticks: .056, base: 90.7, motifGap: .69, notes: [0, 2, 5, 10], effect: 'inn-bell' },
+  { id: 141, air: .75, ripple: .66, ticks: .067, base: 65.3, motifGap: .94, notes: [0, 1, 5, 7], effect: 'bank-splash' },
+  { id: 182, air: .16, ripple: .019, ticks: .04, base: 142.3, motifGap: .39, notes: [0, 4, 7, 12, 7, 5], effect: 'applause' },
+  { id: 247, air: .43, ripple: .032, ticks: .034, base: 92.5, motifGap: .76, notes: [0, 3, 7, 8],
+    effect: 'embers', times: [.18, .36, .69, .91, 1.53] },
+  { id: 290, air: .27, ripple: .49, ticks: .058, base: 81.6, motifGap: .88, notes: [0, 2, 6, 9],
+    effect: 'stone', times: [.36, .82, 1.21] }
 ];
