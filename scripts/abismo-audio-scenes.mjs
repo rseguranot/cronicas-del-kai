@@ -38,5 +38,12 @@ export const abismoAudioScenes = [
   { id: 195, air: .08, ripple: .17, ticks: .054, base: 110.5, motifGap: .75, notes: [0, 4, 5, 7], effect: 'farm-door' },
   { id: 222, air: .13, ripple: .02, ticks: .062, base: 95.4, motifGap: .59, notes: [0, 2, 3, 9], effect: 'cloth', times: [.21, .82, 1.39] },
   { id: 233, air: .65, ripple: .61, ticks: .084, base: 58.6, motifGap: .32, notes: [0, 1, 6, 10], effect: 'bolt-miss' },
-  { id: 339, air: .31, ripple: .26, ticks: .036, base: 83.3, motifGap: .92, notes: [0, 2, 5, 8], effect: 'stone', times: [.52, 1.09, 1.6] }
+  { id: 339, air: .31, ripple: .26, ticks: .036, base: 83.3, motifGap: .92, notes: [0, 2, 5, 8], effect: 'stone', times: [.52, 1.09, 1.6] },
+  { id: 30, air: .58, ripple: .015, ticks: .047, base: 74.1, motifGap: .50, notes: [0, 2, 3, 7], effect: 'gallop', times: [.17, .28, .38, .76, .86, .98, 1.38, 1.46, 1.61] },
+  { id: 211, air: .27, ripple: .03, ticks: .052, base: 115.3, motifGap: .72, notes: [0, 4, 7, 11], effect: 'horse-breath' },
+  { id: 239, air: .09, ripple: .19, ticks: .028, base: 78.4, motifGap: .91, notes: [0, 1, 5, 9] },
+  { id: 266, air: .08, ripple: .14, ticks: .026, base: 92.6, motifGap: .89, notes: [0, 2, 5, 10] },
+  { id: 284, air: .87, ripple: .012, ticks: .10, base: 54.4, motifGap: .31, notes: [0, 1, 6, 8], effect: 'gallop', times: [.15, .24, .29, .45, .54, .6, .76, .83, .9, 1.12, 1.19, 1.25, 1.53, 1.62, 1.68] },
+  { id: 312, air: .57, ripple: .43, ticks: .064, base: 80.2, motifGap: .43, notes: [0, 2, 7, 8], effect: 'curved-blade' },
+  { id: 324, air: .37, ripple: .21, ticks: .037, base: 68.9, motifGap: .49, notes: [0, 3, 6, 7], effect: 'inn-bell' }
 ];
