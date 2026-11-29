@@ -315,6 +315,42 @@ const scenes = [
   { id: 302, air: .41, ripple: .008, ticks: .036, base: 87.31, motifGap: .303, notes: [0, 1, 6, 8], effect: 'scree' },
   { id: 304, air: .31, ripple: .016, ticks: .041, base: 123.47, motifGap: .277, notes: [0, 1, 8, 12], effect: 'marsh-hiss' },
   { id: 305, air: .18, ripple: .006, ticks: .017, base: 92.5, motifGap: .304, notes: [0, 2, 5, 8] },
+  { id: 306, air: .39, ripple: .011, ticks: .018, base: 82, motifGap: .307, notes: [0, 1, 4, 6], effect: 'growl' },
+  { id: 307, air: .18, ripple: .039, ticks: .045, base: 174, motifGap: .308, notes: [0, 4, 9, 12] },
+  { id: 308, air: .47, ripple: .038, ticks: .03, base: 115, motifGap: .309, notes: [0, 2, 7, 11], effect: 'horse-breath' },
+  { id: 309, air: .41, ripple: .015, ticks: .016, base: 90, motifGap: .311, notes: [0, 1, 8, 14], effect: 'caw-pack' },
+  { id: 310, air: .38, ripple: .006, ticks: .055, base: 146, motifGap: .312, notes: [0, 3, 7, 10] },
+  { id: 311, air: .65, ripple: .015, ticks: .028, base: 125, motifGap: .313, notes: [0, 2, 5, 8], effect: 'scree' },
+  { id: 312, air: .37, ripple: .54, ticks: .033, base: 109, motifGap: .314, notes: [0, 3, 7, 9] },
+  { id: 313, air: .52, ripple: .019, ticks: .031, base: 98, motifGap: .315, notes: [0, 2, 7, 8], effect: 'scree' },
+  { id: 314, air: .5, ripple: .013, ticks: .073, base: 137, motifGap: .316, notes: [0, 1, 5, 12], effect: 'gate-cheers' },
+  { id: 315, air: .19, ripple: .009, ticks: .032, base: 163, motifGap: .317, notes: [0, 4, 7, 14] },
+  { id: 317, air: .12, ripple: .033, ticks: .007, base: 92, motifGap: .318, notes: [0, 2, 6, 11], effect: 'roof-collapse' },
+  { id: 318, air: .42, ripple: .34, ticks: .041, base: 155, motifGap: .319, notes: [0, 5, 7, 12], effect: 'bridge-clamor' },
+  { id: 319, air: .2, ripple: .077, ticks: .026, base: 85, motifGap: .321, notes: [0, 1, 7, 9], effect: 'growl' },
+  { id: 320, air: .49, ripple: .013, ticks: .051, base: 106, motifGap: .322, notes: [0, 3, 6, 11], effect: 'wing-impact' },
+  { id: 321, air: .44, ripple: .54, ticks: .028, base: 145, motifGap: .323, notes: [0, 2, 7, 13], effect: 'distant-clamor' },
+  { id: 322, air: .67, ripple: .012, ticks: .011, base: 97, motifGap: .324, notes: [0, 1, 7, 11], effect: 'caw-pack' },
+  { id: 323, air: .66, ripple: .009, ticks: .033, base: 140, motifGap: .325, notes: [0, 4, 7, 10] },
+  { id: 324, air: .17, ripple: .018, ticks: .012, base: 101, motifGap: .326, notes: [0, 2, 7, 10] },
+  { id: 325, air: .38, ripple: .005, ticks: .055, base: 114, motifGap: .327, notes: [0, 2, 6, 9], effect: 'distant-clamor' },
+  { id: 326, air: .14, ripple: .038, ticks: .009, base: 81, motifGap: .328, notes: [0, 1, 5, 7], effect: 'grille' },
+  { id: 327, air: .72, ripple: .011, ticks: .013, base: 70, motifGap: .329, notes: [0, 1, 3, 8], effect: 'wings' },
+  { id: 328, air: .26, ripple: .016, ticks: .017, base: 104, motifGap: .331, notes: [0, 2, 6, 13], effect: 'gems' },
+  { id: 329, air: .5, ripple: .082, ticks: .027, base: 94, motifGap: .332, notes: [0, 1, 4, 8], effect: 'horse-breath' },
+  { id: 330, air: .31, ripple: .019, ticks: .04, base: 131, motifGap: .333, notes: [0, 3, 6, 12] },
+  { id: 332, air: .13, ripple: .044, ticks: .019, base: 181, motifGap: .334, notes: [0, 4, 7, 11] },
+  { id: 334, air: .39, ripple: .52, ticks: .027, base: 118, motifGap: .335, notes: [0, 3, 7, 12] },
+  { id: 335, air: .29, ripple: .006, ticks: .078, base: 137, motifGap: .336, notes: [0, 5, 7, 13], effect: 'wings' },
+  { id: 336, air: .36, ripple: .012, ticks: .036, base: 105, motifGap: .337, notes: [0, 3, 6, 10], effect: 'curved-blade' },
+  { id: 337, air: .15, ripple: .037, ticks: .006, base: 83, motifGap: .338, notes: [0, 1, 5, 8], effect: 'granite-door' },
+  { id: 340, air: .51, ripple: .027, ticks: .029, base: 99, motifGap: .339, notes: [0, 2, 6, 11], effect: 'gallop', times: [.22, .39, .54, .76, .93, 1.12, 1.41, 1.58] },
+  { id: 341, air: .34, ripple: .009, ticks: .074, base: 143, motifGap: .341, notes: [0, 2, 7, 10], effect: 'voices-fade' },
+  { id: 342, air: .2, ripple: .018, ticks: .021, base: 73, motifGap: .342, notes: [0, 1, 5, 9], effect: 'hum' },
+  { id: 343, air: .31, ripple: .014, ticks: .055, base: 120, motifGap: .343, notes: [0, 3, 7, 12] },
+  { id: 345, air: .43, ripple: .022, ticks: .037, base: 100, motifGap: .344, notes: [0, 2, 6, 10], effect: 'wings' },
+  { id: 347, air: .34, ripple: .009, ticks: .051, base: 152, motifGap: .345, notes: [0, 3, 7, 14] },
+  { id: 349, air: .26, ripple: .012, ticks: .028, base: 172, motifGap: .346, notes: [0, 4, 7, 12] },
   { id: 331, air: .31, ripple: .094, ticks: .007, base: 87.31, motifGap: .206, notes: [0, 1, 7, 13] },
   { id: 339, air: .09, ripple: .016, ticks: .028, base: 123.47, motifGap: .36, notes: [0, 1, 7, 8], effect: 'glass' },
   { id: 344, air: .18, ripple: .006, ticks: .023, base: 73.42, motifGap: .207, notes: [0, 1, 3, 6], effect: 'scree' },
@@ -768,12 +804,21 @@ function foley(scene) {
   };
 }
 
-for (const scene of scenes) {
+const requested = new Set(process.argv.slice(2).map(Number));
+if ([...requested].some(id => !scenes.some(scene => scene.id === id))) {
+  throw new Error('Indica números de escena que tengan una mezcla definida.');
+}
+const selected = id => !requested.size || requested.has(id);
+for (const scene of scenes.filter(({ id }) => selected(id))) {
   await wav(`${scene.id}-ambient`, 11, ambience(scene), .32);
   await wav(`${scene.id}-music`, 13, score(scene), .38);
   if (scene.effect) await wav(`${scene.id}-effect`, 2.2, foley(scene), .05);
 }
-await wav('158-esquiva-effect', 2.2, foley({ id: 15801, effect: 'bolt-miss' }), .05);
-await wav('158-impacto-effect', 2.2, foley({ id: 15802, effect: 'bolt-hit' }), .05);
-await wav('188-mochila-effect', 2.2, foley({ id: 18801, effect: 'pack-lift' }), .05);
-await wav('188-herida-effect', 2.2, foley({ id: 18802, effect: 'wing-impact' }), .05);
+if (selected(158)) {
+  await wav('158-esquiva-effect', 2.2, foley({ id: 15801, effect: 'bolt-miss' }), .05);
+  await wav('158-impacto-effect', 2.2, foley({ id: 15802, effect: 'bolt-hit' }), .05);
+}
+if (selected(188)) {
+  await wav('188-mochila-effect', 2.2, foley({ id: 18801, effect: 'pack-lift' }), .05);
+  await wav('188-herida-effect', 2.2, foley({ id: 18802, effect: 'wing-impact' }), .05);
+}

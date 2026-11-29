@@ -2,7 +2,7 @@ import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, sceneForRun } from './scene-rules.js';
 import { characterGuide } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
-import { brokenWeaponOptions } from './scene-finds.js';
+import { brokenWeaponOptions, collectSceneRewards } from './scene-finds.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
 const frequencies = ['entrada', 'partida', 'siempre'];
@@ -88,11 +88,12 @@ export function advance(book, run, index, random = Math.random) {
   const roll = check ? Math.floor(random() * check.sides) + (check.zeroBased ? 0 : 1) : null;
   const success = check ? roll >= check.threshold : null;
   const outcome = check ? (success ? check.success : check.failure) : choice;
-  const inventory = [...new Set([...run.inventory, ...(outcome.take ?? [])])].filter(item => !(outcome.drop ?? []).includes(item));
+  const rewarded = collectSceneRewards(book, run);
+  const inventory = [...new Set([...rewarded.inventory, ...(outcome.take ?? [])])].filter(item => !(outcome.drop ?? []).includes(item));
   return applySceneEntry(book, {
-    ...run, scene: outcome.to, turn: run.turn + 1, inventory,
+    ...rewarded, scene: outcome.to, turn: run.turn + 1, inventory,
     endurance: Math.max(0, run.endurance + (outcome.endurance ?? 0)),
-    gold: Math.max(0, run.gold + (outcome.gold ?? (!check ? -(decision.payment ?? 0) : 0))),
+    gold: Math.max(0, rewarded.gold + (outcome.gold ?? (!check ? -(decision.payment ?? 0) : 0))),
     tableRoll: null,
     dialogueStep: 0,
     last: { label: choice.label, roll: roll ?? run.tableRoll ?? null, success, from: run.scene, ...(outcome.combatEffect ? { combatEffect: outcome.combatEffect } : {}) }

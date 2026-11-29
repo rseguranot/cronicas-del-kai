@@ -1,5 +1,5 @@
-const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|contesta|contestó|implora|imploró)\b/iu;
-const introducesUnattributedSpeech = /(?:se vuelve para saludarte|toma tu mano derecha entre las suyas|todas las voces se callan|se acerca a ti y reconoce tu capa)\.$/iu;
+const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|contesta|contestó|implora|imploró|vocifera)\b/iu;
+const introducesUnattributedSpeech = /(?:se vuelve para saludarte|toma tu mano derecha entre las suyas|todas las voces se callan|se acerca a ti y reconoce tu capa|te hace una reverencia|lo que va a decirte|te lo tiende|Banedon se despide de ti|pequeño medallón de la Estrella de Cristal)\.$/iu;
 const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|exclamas|murmuras|susurras)\b/iu;
 
 export function mentionsSpeech(scene) {
@@ -15,8 +15,8 @@ function directSpeech(paragraph, previous) {
   if (dash) return { text: dash[1].trim(), tail: dash[2]?.trim() };
   const hyphen = paragraph.match(/^\s*-(?=[\p{Lu}¿¡])(.+)$/u);
   if (!hyphen) return null;
-  const attribution = hyphen[1].match(/^(.+?)\s+-([^\n-]+)-([,.;:!?]?)(.*)$/u);
-  if (attribution && (speechAbbreviation.test(attribution[2]) || spokenByPlayer.test(attribution[2]))) {
+  const attribution = hyphen[1].match(/^(.+?)(?:\s+-|\s*[–—])([^\n–—-]+)[–—-]([,.;:!?]?)(.*)$/u);
+  if (attribution && (speechAbbreviation.test(attribution[2]) || spokenByPlayer.test(attribution[2]) || /^sigue \p{Lu}/u.test(attribution[2].trim()))) {
     const player = spokenByPlayer.test(attribution[2]);
     const punctuation = /[.!?…]$/u.test(attribution[1]) ? '' : attribution[3];
     return { text: `${attribution[1]}${punctuation}${attribution[4]}`.trim(), tail: attribution[2].trim() + '.',

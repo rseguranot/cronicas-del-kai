@@ -73,6 +73,16 @@ const finds = {
       { id: '291:daga', label: 'Guardar la daga', item: 'Daga', weapon: true, exclusive: '291:arma' },
       { id: '291:lanza', label: 'Guardar una lanza', item: 'Lanza', weapon: true, exclusive: '291:arma' }]
   },
+  307: {
+    matches: /hay suficiente para una comida.*el ermitaño saca también un magnífico martillo de guerra/iu,
+    items: [{ id: '307:fruta', meals: 1, automatic: true }],
+    barter: { item: 'Martillo de guerra', matches: /si la cambias por otra de las que t[uú] tengas/iu }
+  },
+  315: {
+    matches: /contiene 6 coronas de oro y una pastilla de jab[oó]n perfumado/iu,
+    items: [{ id: '315:coronas', label: 'Recoger 6 coronas', gold: 6 },
+      { id: '315:jabon', label: 'Guardar el jabón', item: 'Jabón perfumado' }]
+  },
   346: {
     matches: /entre las costillas del esqueleto hay una lanza/iu,
     items: [{ id: '346:lanza', label: 'Guardar la lanza', item: 'Lanza', weapon: true }]
@@ -81,6 +91,10 @@ const finds = {
     matches: /encuentras en su interior 20 coronas de oro/iu,
     items: [{ id: '319:coronas', label: 'Recoger 20 coronas', gold: 20 },
       { id: '319:daga', label: 'Guardar la daga', item: 'Daga', weapon: true }]
+  },
+  349: {
+    matches: /te pones la cadena alrededor del cuello y tapas el medall[oó]n de la estrella de cristal/iu,
+    items: [{ id: '349:medallon', item: 'Colgante de la Estrella de Cristal', special: true, automatic: true }]
   }
 };
 
@@ -105,26 +119,40 @@ export function discardBrokenWeapon(book, run, item) {
   return { ...run, inventory: run.inventory.filter((_, position) => position !== index), weaponLossTurn: run.turn };
 }
 
-export function availableFinds(book, run) {
+function eligibleFinds(book, run) {
   const scene = Object.hasOwn(finds, run.scene) ? finds[run.scene] : null;
   if (book.id !== 'ls-1' || book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   const weapons = run.inventory.filter(isWeapon);
-  return scene.items.filter(find => !run.collectedFinds?.includes(find.id) &&
+  const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
+    ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
+      label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
+  return [...scene.items, ...trades].filter(find => !run.collectedFinds?.includes(find.id) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (!find.backpack || run.backpackLost) &&
     (!run.backpackLost || find.gold || find.weapon || find.special || find.backpack) &&
-    (!find.weapon || (weapons.length < 2 && !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase()))));
+    (!find.weapon || ((find.trade || weapons.length < 2) && !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase()))));
+}
+
+export function availableFinds(book, run) {
+  return eligibleFinds(book, run).filter(find => !find.automatic);
 }
 
 export function collectFind(book, run, id) {
-  const find = availableFinds(book, run).find(candidate => candidate.id === id);
+  const find = eligibleFinds(book, run).find(candidate => candidate.id === id);
   if (!find) return run;
   const gold = run.gold + (find.gold ?? 0);
   if (!Number.isSafeInteger(gold)) return run;
   const hasItem = find.item && run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'));
-  const inventory = find.meals ? addMeals(run.inventory, find.meals) :
-    find.item && !hasItem ? [...run.inventory, find.item] : run.inventory;
+  const exchanged = find.trade ? run.inventory.indexOf(find.trade) : -1;
+  const carried = exchanged < 0 ? run.inventory : run.inventory.filter((_, index) => index !== exchanged);
+  const inventory = find.meals ? addMeals(carried, find.meals) :
+    find.item && !hasItem ? [...carried, find.item] : carried;
   return { ...run, gold, inventory, ...(find.backpack ? { backpackLost: false } : {}),
     collectedFinds: [...(run.collectedFinds ?? []), id, ...(find.exclusive ? [find.exclusive] : [])] };
+}
+
+export function collectSceneRewards(book, run) {
+  return eligibleFinds(book, run).filter(find => find.automatic)
+    .reduce((next, find) => collectFind(book, next, find.id), run);
 }

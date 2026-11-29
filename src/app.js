@@ -647,6 +647,7 @@ function renderReader(focus = false) {
   const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => {
     if (!choice.available || table === undefined) return false;
     if (!battle) return true;
+    if (encounter.afterRoll && rule?.routes) return false;
     const destination = scene.choices[choice.index].to;
     return battle.won ? encounter.victories.includes(destination) : battle.canEscape && destination === encounter.escape;
   }).map(({ index, label }) => button([
@@ -668,7 +669,7 @@ function renderReader(focus = false) {
     battle.last ? element('p', { role: 'status' }, `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
     encounter.skillPenalty ? element('p', {},
-      `${encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida'} · −${encounter.skillPenalty} de destreza en combate`) : null,
+      `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
     !battle.won && run.endurance ? (run.combatSkill == null
       ? button('Completar destreza en la ficha', showSheet, 'primary')
       : button('Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
@@ -682,7 +683,8 @@ function renderReader(focus = false) {
     route === 'ending' ? element('div', { class: 'actions end reader-next' },
       button('Reiniciar partida', confirmRestart, 'primary'),
       button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
-    combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
+    combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' },
+      battle.won && encounter.afterRoll && rule?.routes ? roll : null, choiceList)) :
     brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Arma rota' },
       element('p', {}, 'Elige el arma que se rompió en la caída.'),
       brokenWeapons.map(item => button(`Descartar ${item}`, () => {

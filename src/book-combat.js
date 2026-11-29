@@ -1,7 +1,17 @@
 import { weaponMasteryReady } from './character-setup.js';
 
 const encounters = {
+  17: { names: ['Kraan'], victories: ['53', '274', '316'], skillPenalty: 1, penaltyLabel: 'Desequilibrio', afterRoll: true },
+  29: { names: ['Vordak'], victories: ['270'], psychicPenalty: 2, psychicPenaltyStart: 0 },
+  34: { names: ['Vordak'], victories: ['328'], psychicPenalty: 2, psychicPenaltyStart: 0 },
+  43: { names: ['Oso negro'], victories: ['195'], escape: '106', escapeAfter: 3 },
+  55: { names: ['Giak'], victories: ['325'], skillBonus: 4 },
   63: { names: ['Loco'], victories: ['269'] },
+  72: { names: ['Giak + lobo fatídico'], victories: ['265'] },
+  112: { names: ['Giak 1', 'Giak 2'], victories: ['33', '248'] },
+  133: { names: ['Serpiente alada'], victories: ['266'], psychicImmune: true },
+  136: { names: ['Giak 1', 'Giak 2'], victories: ['313'], skillBonus: 1 },
+  138: { names: ['Giak 1', 'Giak 2'], victories: ['291'] },
   169: { names: ['Bichos de la cripta'], victories: ['137'], escape: '23', escapeAfter: 1 },
   170: { names: ['Alacrán zapador'], victories: ['319'], dark: true, psychicImmune: true },
   180: { names: ['Jefe', 'Soldado 1', 'Soldado 2'], victories: ['62'], escape: '22' },
@@ -15,7 +25,11 @@ const encounters = {
   253: { names: ['Lobo fatídico 1', 'Lobo fatídico 2', 'Lobo fatídico 3', 'Lobo fatídico 4'], victories: ['278'] },
   255: { names: ['Gourgaz'], victories: ['82'], psychicImmune: true },
   260: { names: ['Giak 1', 'Giak 2'], victories: ['156'], unarmed: true, skillPenalty: 4 },
-  283: { names: ['Vordak'], victories: ['123'], surpriseBonus: 2, psychicPenalty: 2 }
+  283: { names: ['Vordak'], victories: ['123'], surpriseBonus: 2, psychicPenalty: 2 },
+  336: { names: ['Giak 1', 'Giak 2'], victories: ['117'] },
+  339: { names: ['Salteador'], victories: ['94'], escape: '7', limitDestination: '203', roundLimit: 4 },
+  340: { names: ['Giak + lobo fatídico'], victories: ['193'] },
+  342: { names: ['Vordak'], victories: ['123'], psychicImmune: true, psychicPenalty: 2, psychicPenaltyStart: 0 }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
 
@@ -30,7 +44,7 @@ export function combatEncounter(book, run) {
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
       !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||
       (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination && /pierdes puntos de resistencia/iu.test(choice.label))) ||
-      (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos a[uú]n sigues combatiendo/iu.test(choice.label))) ||
+      (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
   return { ...encounter, enemies };
 }
@@ -66,9 +80,10 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const mind = !encounter.psychicImmune && run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim()));
   const defense = run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()));
   const surprise = status.round === 0 ? encounter.surpriseBonus ?? 0 : 0;
-  const influence = status.round > 0 && !defense ? encounter.psychicPenalty ?? 0 : 0;
+  const influence = status.round >= (encounter.psychicPenaltyStart ?? 1) && !defense ? encounter.psychicPenalty ?? 0 : 0;
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence;
-  const skill = run.combatSkill + (!encounter.unarmed && weaponMasteryReady(run) ? 2 : 0) + (mind ? 2 : 0) + surprise - penalty;
+  const skill = run.combatSkill + (encounter.skillBonus ?? 0) +
+    (!encounter.unarmed && weaponMasteryReady(run) ? 2 : 0) + (mind ? 2 : 0) + surprise - penalty;
   const difference = skill - status.enemy.skill;
   const value = Math.floor(random() * 10);
   const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];

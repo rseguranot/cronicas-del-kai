@@ -303,6 +303,26 @@ test('puedes guardar el oro y elegir una sola de las armas halladas', () => {
   assert.equal(collectFind(book, picked, '291:coronas').gold, 6);
 });
 
+test('el ermitaño cambia un arma y la ración se entrega una sola vez al marcharte', () => {
+  const book = { id: 'ls-1', mode: 'manual', start: '307', scenes: {
+    307: {
+      text: ['Hay suficiente para una comida. El ermitaño saca también un magnífico Martillo de guerra.',
+        'Puedes quedarte con el arma si la cambias por otra de las que tú tengas.'],
+      choices: [{ label: 'Salir de la cabaña', to: '213' }]
+    },
+    213: { text: ['Vuelves a la ladera.'], choices: [{ label: 'Regresar', to: '307' }] }
+  } };
+  const run = { ...newRun(book), inventory: ['Hacha', 'Daga'] };
+  const found = availableFinds(book, run);
+  assert.deepEqual(found.map(item => item.label), ['Cambiar Hacha por el martillo', 'Cambiar Daga por el martillo']);
+  const swapped = collectFind(book, run, found[1].id);
+  assert.deepEqual(swapped.inventory, ['Hacha', 'Martillo de guerra']);
+  assert.deepEqual(availableFinds(book, swapped), []);
+  const left = advance(book, swapped, 0);
+  assert.deepEqual(left.inventory, ['Hacha', 'Martillo de guerra', 'Comida']);
+  assert.deepEqual(advance(book, advance(book, left, 0), 0).inventory, left.inventory);
+});
+
 test('la huida conserva el equipo cuando venías de combatir en el camino', () => {
   const book = { id: 'ls-1', mode: 'manual', start: 'a', scenes: {
     a: { text: [], choices: [{ to: '205' }, { to: '22' }] },

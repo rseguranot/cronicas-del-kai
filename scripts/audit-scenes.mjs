@@ -12,6 +12,7 @@ const sourceDir = resolve(process.argv[2] ?? join(root, '.private/books'));
 const destination = resolve(process.argv[3] ?? join(root, '.private/scene-audit'));
 const routeKinds = ['linked', 'linked-special', 'manual', 'ending', 'unlinked'];
 const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'combat', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech',
+  'directLines', 'pendingDirectLines', 'scoredEncounters', 'automaticEncounters', 'pendingEncounters',
   'secondaryCues', 'multiSignal', 'review', 'withoutLinks', 'outsideLinkGraph', 'automaticRoll', 'assistedRoll', 'automaticOutcomesWithOriginalMedia',
   'originalArt', 'originalAudio', 'originalMedia', 'originalVoices', 'originalInlineOutcomes', 'pendingOriginalMedia', 'filteredWithEmptySheet', 'visiblePageDirections', ...routeKinds];
 const seenAssets = new Set();
@@ -54,6 +55,7 @@ try {
       const { tableRule } = await import('./src/table-roll.js');
       const { closesFirstVolume, sceneForRun, sceneTrial } = await import('./src/scene-rules.js');
       const { combatTable } = await import('./src/combat-table.js');
+      const { combatEncounter } = await import('./src/book-combat.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
       const data = await importBook(new File([bytes], filename), slot);
       const { book } = data;
@@ -83,6 +85,8 @@ try {
         const missingOutcomeMedia = rule?.routes ? targets.filter(target => !sceneProduction(book.id, target)) : null;
         const effectRequired = production ? Boolean(production.effect) : !profile.quiet && profile.signals.length > 0;
         const emptySheet = { scene: id, turn: 0, inventory: [], disciplines: [], gold: 0, endurance: 20 };
+        const scoredEncounter = scene.text.some(text => /^.+?:\s*destreza en el combate\s+\d+\s+resistencia\s+\d+$/iu.test(text));
+        const automaticEncounter = Boolean(combatEncounter(book, emptySheet));
         const visible = sceneForRun(book, emptySheet);
         const initial = readerChoices(visible.choices ?? [], emptySheet, guide.names);
         const visiblePageDirections = [...initial.map(choice => choice.label), ...visible.text.map(readingParagraph)]
@@ -99,6 +103,7 @@ try {
           navigation: { kind: navigation, targets, reachableByLinks: reached.has(id), roll: variants.length ? 'automatic-inline' :
             rule ? (rule.routes ? 'automatic' : 'assisted') : null,
             missingOutcomeMedia },
+          encounter: { scored: scoredEncounter, automatic: automaticEncounter },
           decisions: { filteredWithEmptySheet: initial.filter(choice => !choice.available).length, visiblePageDirections },
           review: [
             !production?.image && 'arte-original-por-producir',
@@ -107,6 +112,7 @@ try {
             effectRequired && !production?.effect && 'efecto-original-por-producir',
             dialogue > recordings.length && 'voces-por-producir',
             dialogue > portraits.length && 'retratos-por-producir',
+            scoredEncounter && !automaticEncounter && 'reglas-de-combate-por-integrar',
             reported && 'habla-narrada',
             !profile.quiet && profile.signals.length > 2 && 'mezcla-de-efectos',
             missingOutcomeMedia?.length > 0 && 'recursos-de-desenlaces-por-producir',
@@ -132,6 +138,11 @@ try {
       stats.growls += Number(entry.sound.primary?.endsWith('/event-growl.wav') ?? false);
       stats.quiet += Number(entry.sound.quiet);
       stats.dialogue += Number(entry.dialogue.turns > 0);
+      stats.directLines += entry.dialogue.turns;
+      stats.pendingDirectLines += Math.max(0, entry.dialogue.turns - entry.dialogue.recordings.length);
+      stats.scoredEncounters += Number(entry.encounter.scored);
+      stats.automaticEncounters += Number(entry.encounter.automatic);
+      stats.pendingEncounters += Number(entry.encounter.scored && !entry.encounter.automatic);
       stats.reportedSpeech += Number(entry.dialogue.reported);
       stats.secondaryCues += Number(!entry.sound.quiet && entry.sound.signals.length > 1);
       stats.multiSignal += Number(!entry.sound.quiet && entry.sound.signals.length > 2);

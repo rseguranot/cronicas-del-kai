@@ -10,7 +10,7 @@ const key = mock ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt
 const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
-const batchSections = [...Array.from({ length: 15 }, (_, index) => 291 + index), 110, 212, 232, 255, 267, 282, 288, 338, 348, 350];
+const batchSections = Array.from({ length: 350 }, (_, index) => index + 1);
 const variantScenes = [...['esquiva', 'impacto'].map(outcome => sceneProduction('ls-1', '158', outcome)),
   ...['mochila', 'herida'].map(outcome => sceneProduction('ls-1', '188', outcome)),
   sceneProduction('ls-1', '170', 'antorcha')];
@@ -651,6 +651,51 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       await button('Tirar y continuar').click();
       await page.locator(`[data-scene="${destination}"] img[src$="/${destination}.jpg"]`).evaluate(img => img.decode());
     }
+
+    await resumeScene(307, { backpackLost: false });
+    await setCombatStats(18, 'Hacha, Daga');
+    await page.getByText('Ermitaño', { exact: true }).waitFor();
+    await page.locator('.chat-continue').click();
+    await button('Cambiar Daga por el martillo').click();
+    await button('Cambiar Daga por el martillo').waitFor({ state: 'hidden' });
+    await page.locator('.choice').click();
+    await page.locator('[data-scene="213"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await page.getByLabel('Inventario (separado por comas)').inputValue(), 'Hacha, Martillo de guerra, Comida');
+    await button('Cerrar').click();
+
+    await resumeScene(17);
+    await setCombatStats(42, 'Hacha');
+    await page.evaluate(() => { Math.random = () => .99; });
+    assert.equal(await button('Tirar y continuar').count(), 0);
+    await nextRound.click();
+    await combat.getByText('Has vencido.').waitFor();
+    await page.evaluate(() => { Math.random = () => .15; });
+    await button('Tirar y continuar').click();
+    await page.locator('[data-scene="274"]').waitFor();
+
+    await resumeScene(136);
+    await setCombatStats(32, 'Hacha');
+    await page.locator('.chat-continue').click();
+    await page.evaluate(() => { Math.random = () => .99; });
+    await nextRound.click();
+    await combat.getByText('Giak 2 · Resistencia 10').waitFor();
+    await nextRound.click();
+    await combat.getByText('Has vencido.').waitFor();
+    await page.locator('.choice').click();
+    await page.locator('[data-scene="313"]').waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '19');
+    await button('Cerrar').click();
+
+    await resumeScene(349);
+    await page.getByText('Banedon', { exact: true }).waitFor();
+    for (let turn = 0; turn < 6; turn++) await page.locator('.chat-continue').click();
+    await page.locator('.choice').click();
+    await page.locator('[data-scene="293"]').waitFor();
+    await button('Ficha').click();
+    assert.match(await page.getByLabel('Inventario (separado por comas)').inputValue(), /Colgante de la Estrella de Cristal/iu);
+    await button('Cerrar').click();
 
     await resumeScene(208);
     await setCombatStats(32);

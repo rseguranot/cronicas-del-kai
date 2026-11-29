@@ -303,26 +303,65 @@ const pilot = [
   'Un fragmento de mármol sobresale entre los restos de un templo',
   'Un bosque que se abre hacia una ladera entre rocas',
   'Un viajero envuelve con su capa una gema que desprende calor',
-  'La puerta entreabierta de una cabaña muestra un hogar apagado'
+  'La puerta entreabierta de una cabaña muestra un hogar apagado',
+  'Tres sombras armadas cierran el paso bajo los árboles',
+  'El ermitaño ofrece fruta en una cabaña entre las ramas',
+  'Un caballo sale de la oscuridad del establo',
+  'Un cuervo se alza junto a una figura encapuchada',
+  'Una calle de piedra gira hacia la ciudadela',
+  'Dos figuras suben por una ladera de piedra suelta',
+  'Un camino embarrado se aleja del pantano',
+  'Un viajero desciende por una pendiente pedregosa',
+  'La multitud se agita al pie de la ciudadela',
+  'Un bolso de terciopelo contiene monedas y jabón',
+  'Un bastón intacto junto al sendero y una cumbre a lo lejos',
+  'Un bloque de granito ha caído junto a la escalera',
+  'Un sargento y dos soldados bajan sus ballestas junto a la empalizada',
+  'Una daga y varias monedas asoman junto a la criatura inmóvil',
+  'Una sombra alada se aparta del lindero del bosque',
+  'El río serpentea bajo una ladera escarpada',
+  'Una criatura alada se precipita hacia la cumbre',
+  'Una caja de madera descansa en el suelo de la atalaya',
+  'Una patrulla se aleja vista desde la boca de una cueva',
+  'El oficial de cota oscura grita entre las ruinas',
+  'Una llave y un alfiler quedan en la cerradura de la tumba',
+  'Una ladera abrupta se ve desde unas ramas espinosas',
+  'Una gema brilla junto a un rastro de vapor verde',
+  'La niebla cubre las piedras del cementerio',
+  'Un envoltorio descansa debajo de un árbol caído',
+  'Una entrada oscura se abre entre las raíces de un paso rocoso',
+  'Unas vestiduras blancas esperan sobre la mesa de mármol',
+  'Una silueta alada visible entre las ramas de los pinos',
+  'Soldados del Rey se asoman al camino por encima del arroyo',
+  'Un cuervo se pierde por encima de las copas',
+  'Dos figuras sorprendidas se separan en un claro',
+  'Un alfiler se alza de la cerradura mientras cae polvo del techo',
+  'Una mochila y un bastón intacto visibles cuesta arriba',
+  'Fragmentos de cristal sobre el mostrador frente a un biombo',
+  'Dos jinetes se acercan desde los extremos del camino',
+  'La multitud separa al viajero de los guardias de la ciudadela',
+  'Una figura encapuchada se vuelve entre los árboles',
+  'El follaje cede entre raíces y deja ver terreno firme',
+  'La puerta del comercio se pierde entre el polvo visto desde el suelo',
+  'Una criatura alada gira por encima del escondite',
+  'Una lanza descansa al pie de las costillas enormes',
+  'Una cabaña de troncos se alza debajo de un roble',
+  'Una víbora roja yace en el barro junto a terreno firme',
+  'Banedon se apoya junto a una columna caída',
+  'El Rey recibe al viajero junto a un mapa de la región'
 ];
-const branches = {
-  316: 'Un bastón intacto junto al sendero y una cumbre a lo lejos',
-  331: 'Una entrada oscura se abre entre las raíces de un paso rocoso',
-  333: 'Una silueta alada visible entre las ramas de los pinos',
-  338: 'Una mochila y un bastón intacto visibles cuesta arriba',
-  339: 'Fragmentos de cristal sobre el mostrador frente a un biombo',
-  344: 'La puerta del comercio se pierde entre el polvo visto desde el suelo',
-  346: 'Una lanza descansa al pie de las costillas enormes',
-  348: 'Una víbora roja yace en el barro junto a terreno firme',
-  350: 'El Rey recibe al viajero junto a un mapa de la región'
-};
-const speakers = { 82: 'Príncipe', 88: 'Soldado', 155: 'Refugiado', 212: 'Médico', 232: 'Jefe de los salteadores', 282: 'Tú', 288: 'Oficial', 350: 'Rey' };
+const speakers = { 24: 'Mercader', 82: 'Príncipe', 88: 'Soldado', 136: 'Giak', 155: 'Refugiado',
+  212: 'Médico', 232: 'Jefe de los salteadores', 241: 'Oficial giak', 282: 'Tú', 288: 'Oficial',
+  307: 'Ermitaño', 318: 'Sargento', 325: 'Oficial giak', 349: 'Banedon', 350: 'Rey' };
+const dialogueLengths = { 325: 2, 349: 6, 350: 2 };
+const sharedPortraits = { 241: 325 };
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',
   '189', '190', '195', '198', '199', '201', '204', '206', '208', '211', '214', '215',
   '216', '217', '222', '224', '228', '232', '240', '244', '248', '251', '254', '257',
-  '268', '272', '273', '287', '290', '292', '293', '296', '297', '299', '300', '301', '305', '331', '346', '348', '350']);
+  '268', '272', '273', '287', '290', '292', '293', '296', '297', '299', '300', '301', '305',
+  '307', '310', '312', '315', '323', '324', '330', '331', '332', '334', '343', '346', '347', '348', '349', '350']);
 
 const trialArt = {
   158: { esquiva: 'Un rayo se estrella contra la pared de la escalera', impacto: 'Un fogonazo azul envuelve al viajero en la escalera' },
@@ -331,7 +370,7 @@ const trialArt = {
 
 export function sceneProduction(bookId, section, outcome = null) {
   if (bookId !== 'ls-1' || !/^[1-9]\d*$/u.test(section)) return null;
-  const description = pilot[Number(section) - 1] ?? branches[section];
+  const description = pilot[Number(section) - 1];
   if (!description) return null;
   const base = `media/scenes/${bookId}/${section}`;
   const trial = trialArt[section];
@@ -341,8 +380,8 @@ export function sceneProduction(bookId, section, outcome = null) {
   return {
     image: `${frame}.jpg`, description: torch ? 'Una antorcha ilumina el túnel y su sombra sobre la piedra' : trial?.[variant] ?? description,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`, effect: withoutEffect.has(section) ? null : `${variant ? frame : base}-effect.mp3`,
-    dialogue: speakers[section] ? Array.from({ length: section === '350' ? 2 : 1 }, (_, index) => ({
-      speaker: speakers[section], portrait: `${base}-portrait.jpg`, voice: `${base}-voz-${index + 1}.mp3`
+    dialogue: speakers[section] ? Array.from({ length: dialogueLengths[section] ?? 1 }, (_, index) => ({
+      speaker: speakers[section], portrait: `media/scenes/${bookId}/${sharedPortraits[section] ?? section}-portrait.jpg`, voice: `${base}-voz-${index + 1}.mp3`
     })) : []
   };
 }

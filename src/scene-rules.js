@@ -146,7 +146,9 @@ const injuries = {
   166: { loss: 4, text: /después de ella pierdes 4 puntos de resistencia/iu },
   203: { loss: 10, text: /pierdes 10 puntos de resistencia\..*mago.*explosivo/iu },
   236: { loss: 6, text: /pierdes 6 puntos de resistencia y tu inicial destreza en el combate queda reducida en 1 punto/iu },
-  304: { loss: 2, text: /la gema despide un calor incre[ií]ble y te quema la mano\. pierdes 2 puntos de resistencia/iu }
+  304: { loss: 2, text: /la gema despide un calor incre[ií]ble y te quema la mano\. pierdes 2 puntos de resistencia/iu },
+  313: { loss: 1, text: /resta 1 punto de tu resistencia por las cortaduras y arañazos/iu },
+  320: { loss: 2, text: /te adentras en el bosque, pero has perdido 2 puntos de resistencia/iu }
 };
 
 export function sceneInjury(book, id) {
