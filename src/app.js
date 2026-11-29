@@ -3,9 +3,8 @@ import { categories, advance, newRun, validRun } from './engine.js';
 import { importBook } from './import.js';
 import { list, load, remove, save } from './storage.js';
 import { playScene, stopAudio, unlockAudio } from './audio.js';
-import { atmosphere } from './atmosphere.js';
 import { narrate, stopNarration } from './narration.js';
-import { sceneEffect } from './scene-effects.js';
+import { scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { readingContent } from './conversation.js';
 
@@ -192,17 +191,15 @@ function updateAudio() {
   const revision = viewRevision;
   const currentTurn = run.turn;
   const scene = active.book.scenes[run.scene];
-  const backdrop = atmosphere(active.book.id, scene)?.ambience;
-  const music = catalog.find(item => item.id === active.book.id)?.music;
+  const profile = scenePresentation(active.book.id, scene, run.last?.automatic ? run.last.label : '');
   const authored = scene.audio ?? [];
   const step = run.dialogueStep ?? 0;
   const spoken = readingContent(scene, active.book.mode === 'manual').lines[step];
   const voice = spoken?.audio ? [{ src: spoken.audio, category: 'voces', frequency: 'entrada', key: `dialogue-${step}` }] : [];
-  const layers = [[backdrop, 'ambiente'], [music, 'musica']].flatMap(([src, category]) =>
+  const layers = [[profile.ambient, 'ambiente'], [profile.music, 'musica']].flatMap(([src, category]) =>
     src && !authored.some(clip => clip.category === category) ? [{ src, category, loop: true }] : []);
   if (active.book.mode === 'manual' && !authored.some(clip => clip.category === 'efectos')) {
-    const event = readerEffect(scene);
-    if (event) layers.push({ src: event.sound, category: 'efectos', frequency: 'entrada' });
+    if (profile.effect) layers.push({ src: profile.effect, category: 'efectos', frequency: 'entrada' });
   }
   const audioScene = { ...scene, audio: [...authored, ...layers, ...voice] };
   playScene({ scene: audioScene, run, settings, resolveMedia: path => layers.some(clip => clip.src === path) ? path : resolveMedia(path),
@@ -217,10 +214,6 @@ function updateAudio() {
       run = { ...run, heard: [...new Set([...run.heard, key])] };
       try { await commit(run); } catch (error) { report(error); }
     } });
-}
-
-function readerEffect(scene) {
-  return sceneEffect(scene) ?? (run.last?.automatic ? sceneEffect({ text: [run.last.label] }) : null);
 }
 
 function readAloud(text) {
@@ -250,8 +243,8 @@ function showConversation(indices, lines, scene, step) {
 function renderReader(focus = false) {
   const { book } = active;
   const scene = book.scenes[run.scene];
-  const event = book.mode === 'manual' ? readerEffect(scene) : null;
-  const fallback = event?.image ?? atmosphere(book.id, scene)?.backdrop;
+  const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '');
+  const fallback = profile.image;
   const artwork = resolveMedia(scene.image);
   const art = artwork ?? fallback;
   const title = element('h1', { tabindex: '-1' }, scene.title || `Sección ${run.scene}`);

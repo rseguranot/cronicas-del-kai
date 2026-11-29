@@ -1,5 +1,9 @@
 const speechAbbreviation = /\b(?:dice|dijo|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|murmura|murmuró|contesta|contestó)\b/iu;
 
+export function mentionsSpeech(scene) {
+  return scene.text.some(text => speechAbbreviation.test(text) || /\b(?:te explic[aó]|te cuent[aó]|te adviert[eió]|te inform[aó]|te orden[aó]|le dices|le preguntas|le respondes|le cuentas)\b/iu.test(text));
+}
+
 function directSpeech(paragraph, previous) {
   const quoted = paragraph.match(/^\s*[‘«“](\s*[-–—])?\s*(.+?)[’»”](.*)$/su);
   if (quoted && (quoted[1] || speechAbbreviation.test(quoted[3]) || (previous?.endsWith(':') && speechAbbreviation.test(previous)))) {

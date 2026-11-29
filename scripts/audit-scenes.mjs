@@ -1,0 +1,99 @@
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createInterface } from 'node:readline';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { catalog } from '../src/catalog.js';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const sourceDir = resolve(process.argv[2] ?? join(root, '.private/books'));
+const destination = resolve(process.argv[3] ?? join(root, '.private/scene-audit'));
+const counts = ['sections', 'editionArt', 'contextArt', 'settingArt', 'effects', 'shouts', 'growls', 'quiet', 'dialogue', 'reportedSpeech', 'secondaryCues', 'review'];
+const seenAssets = new Set();
+
+function serverAddress(server) {
+  return new Promise((resolve, reject) => {
+    const lines = createInterface({ input: server.stdout });
+    const timer = setTimeout(() => reject(new Error('El servidor de auditoría no arrancó.')), 8000);
+    const finish = () => { clearTimeout(timer); lines.close(); };
+    lines.once('line', line => { finish(); resolve(line.trim()); });
+    server.once('error', error => { finish(); reject(error); });
+    server.once('exit', code => { finish(); reject(new Error(`El servidor de auditoría terminó con código ${code}.`)); });
+  });
+}
+
+await access(join(root, 'dist/src/import.js'));
+await mkdir(destination, { recursive: true });
+const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs'), '0'], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+let browser;
+try {
+  const url = await serverAddress(server);
+  const channel = process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium');
+  browser = await chromium.launch({ channel });
+  const page = await browser.newPage();
+  await page.goto(url);
+  const volumes = [];
+  for (const slot of catalog) {
+    const filename = slot.download.split('/').at(-1);
+    const bytes = await readFile(join(sourceDir, filename));
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const sections = await page.evaluate(async ({ slot, filename, encoded }) => {
+      const { importBook } = await import('./src/import.js');
+      const { scenePresentation } = await import('./src/scene-effects.js');
+      const { readingContent, mentionsSpeech } = await import('./src/conversation.js');
+      const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
+      const { book } = await importBook(new File([bytes], filename), slot);
+      return Object.entries(book.scenes).map(([id, scene]) => {
+        const profile = scenePresentation(book.id, scene);
+        const dialogue = readingContent(scene, true).lines.length;
+        const reported = !dialogue && mentionsSpeech(scene);
+        const illustrationCount = Number(Boolean(scene.image)) + (scene.gallery?.length ?? 0);
+        if (!scene.image && !profile.image) throw new Error(`La sección ${id} carece de recursos visuales.`);
+        if (!profile.quiet && (!profile.ambient || !profile.music)) throw new Error(`La sección ${id} carece de ambiente o música.`);
+        return {
+          section: id, setting: profile.setting,
+          visual: { kind: scene.image ? 'edition' : profile.effect ? 'context' : 'setting', editionIllustrations: illustrationCount, fallback: profile.image },
+          sound: { quiet: profile.quiet, ambient: profile.ambient, music: profile.music, primary: profile.effect, signals: profile.signals },
+          dialogue: { turns: dialogue, reported, voice: dialogue ? 'local-device' : null },
+          review: [
+            !scene.image && 'arte-especifico',
+            dialogue > 0 && 'voces-y-retratos',
+            reported && 'habla-narrada',
+            !profile.quiet && profile.signals.length > 1 && 'mezcla-de-efectos'
+          ].filter(Boolean)
+        };
+      });
+    }, { slot, filename, encoded: bytes.toString('base64') });
+    if (sections.length !== (slot.number === 5 ? 400 : 350)) throw new Error(`Número inesperado de secciones en ${slot.title}.`);
+    const stats = Object.fromEntries(counts.map(name => [name, 0]));
+    for (const entry of sections) {
+      stats.sections++;
+      stats[`${entry.visual.kind}Art`]++;
+      stats.effects += Number(Boolean(entry.sound.primary));
+      stats.shouts += Number(entry.sound.primary?.endsWith('/event-shout.wav') ?? false);
+      stats.growls += Number(entry.sound.primary?.endsWith('/event-growl.wav') ?? false);
+      stats.quiet += Number(entry.sound.quiet);
+      stats.dialogue += Number(entry.dialogue.turns > 0);
+      stats.reportedSpeech += Number(entry.dialogue.reported);
+      stats.secondaryCues += Number(!entry.sound.quiet && entry.sound.signals.length > 1);
+      stats.review += Number(entry.review.length > 0);
+      for (const asset of [entry.visual.fallback, entry.sound.ambient, entry.sound.music, entry.sound.primary]) {
+        if (!asset || seenAssets.has(asset)) continue;
+        await access(join(root, 'dist', asset));
+        seenAssets.add(asset);
+      }
+    }
+    const report = { volume: slot.number, title: slot.title, source: { filename, sha256, download: slot.download }, totals: stats };
+    await writeFile(join(destination, `vol-${String(slot.number).padStart(2, '0')}.json`), JSON.stringify({ ...report, sections }, null, 2) + '\n');
+    volumes.push(report);
+    console.log(`${slot.number} ${slot.title}: ${stats.sections} secciones; ${stats.effects} con efecto; ${stats.dialogue} con diálogo; ${stats.quiet} en silencio.`);
+  }
+  const totals = Object.fromEntries(counts.map(field => [field, volumes.reduce((sum, volume) => sum + volume.totals[field], 0)]));
+  await writeFile(join(destination, 'summary.json'), JSON.stringify({ version: 1, method: 'clasificación automática de indicios en copias locales', totals, volumes }, null, 2) + '\n');
+  console.log(JSON.stringify(totals));
+} finally {
+  await browser?.close();
+  server.kill();
+}

@@ -3,7 +3,8 @@ param(
   [string]$Region = 'us-east-1',
   [string]$Bucket,
   [switch]$IncludeBooks,
-  [switch]$IncludeImageSources
+  [switch]$IncludeImageSources,
+  [switch]$IncludeSceneAudit
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,3 +28,4 @@ function Restore-Prefix([string]$Prefix, [string]$Destination) {
 Restore-Prefix 'project/media' 'media'
 if ($IncludeImageSources) { Restore-Prefix 'project/image-sources' '.private/image-sources' }
 if ($IncludeBooks) { Restore-Prefix 'private/books' '.private/books' }
+if ($IncludeSceneAudit) { Restore-Prefix 'private/scene-audit' '.private/scene-audit' }

@@ -4,7 +4,7 @@ import { demo } from '../src/catalog.js';
 import { advance, cueKey, newRun, validateBook } from '../src/engine.js';
 import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
-import { sceneEffect } from '../src/scene-effects.js';
+import { sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent } from '../src/conversation.js';
 
 test('la demo guarda destinos, inventario y consecuencias distintos', () => {
@@ -69,4 +69,21 @@ test('el chat conserva el orden de las intervenciones y deja las descripciones c
   assert.deepEqual(content.lines.map(line => line.text), ['Espera aquí', 'Yo puedo esperar.']);
   assert.equal(readingContent({ text: [description] }, true).lines.length, 0);
   assert.equal(readingContent(demo.scenes.borde).lines[1].side, 'right');
+});
+
+test('un grito audible gana al ambiente y el silencio suprime la mezcla automática', () => {
+  const alarm = scenePresentation('ls-1', { text: ['Sobre el río el viento mueve las ramas. Oyes un grito.'] });
+  assert.equal(alarm.effect, 'media/event-shout.wav');
+  assert.match(alarm.ambient, /^media\/ambient-/);
+  const silence = scenePresentation('ls-1', { text: ['Todo está en silencio. Ves la puerta cerrada.'] });
+  assert.equal(silence.quiet, true);
+  assert.deepEqual([silence.effect, silence.ambient, silence.music], [null, null, null]);
+  assert.match(silence.image, /^media\/setting-/);
+});
+
+test('una condición hipotética y un sonido negado conservan el ambiente sin disparar el efecto', () => {
+  const cue = sceneCues({ text: ['Si gritas, alguien te escucharía.', 'El guardia no grita.'] });
+  assert.deepEqual(cue, { quiet: false, signals: [] });
+  const continuation = scenePresentation('ls-2', { text: ['Te quedas inmóvil.'] }, 'Resbalas en la pendiente.');
+  assert.equal(continuation.effect, 'media/event-fall.wav');
 });

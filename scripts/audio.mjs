@@ -133,7 +133,13 @@ const eventSounds = {
   wind: { seconds: 2.4, frequency: 94, damping: 12, hits: [0.5], wash: 0.49 },
   water: { seconds: 2, frequency: 480, damping: 16, hits: [0.25, 0.75, 1.15], wash: 0.35 },
   door: { seconds: 1.5, frequency: 148, damping: 14, hits: [0.18, 0.81], wash: 0.18 },
-  metal: { seconds: 1.5, frequency: 690, damping: 8, hits: [0.12, 0.46], wash: 0.04 }
+  metal: { seconds: 1.5, frequency: 690, damping: 8, hits: [0.12, 0.46], wash: 0.04 },
+  footstep: { seconds: 1.9, frequency: 85, damping: 18, hits: [0.15, 0.55, 0.95, 1.36], wash: 0.08 },
+  climb: { seconds: 1.8, frequency: 188, damping: 12, hits: [0.18, 0.48, 0.69, 1.06], wash: 0.18 },
+  fall: { seconds: 1.8, frequency: 67, damping: 10, hits: [0.55, 0.72, 0.82], wash: 0.32 },
+  hoof: { seconds: 2.2, frequency: 107, damping: 16, hits: [0.07, 0.21, 0.50, 0.63, 0.92, 1.04, 1.33, 1.46, 1.76], wash: 0.13 },
+  splash: { seconds: 1.9, frequency: 455, damping: 15, hits: [0.22, 0.33, 0.51, 0.88], wash: 0.36 },
+  ice: { seconds: 1.65, frequency: 530, damping: 21, hits: [0.12, 0.21, 0.29, 0.52, 0.66, 0.95], wash: 0.05 }
 };
 
 for (const [index, [name, { seconds, frequency, damping, hits, wash }]] of Object.entries(eventSounds).entries()) {
@@ -151,5 +157,32 @@ for (const [index, [name, { seconds, frequency, damping, hits, wash }]] of Objec
       const resonance = Math.sin(tau * tone * age) + 0.45 * Math.sin(tau * tone * 2.72 * age);
       return sum + attack * Math.exp(-damping * age) * (resonance * 0.15 + n * 0.14);
     }, 0);
+  });
+}
+
+for (const [name, length, base, vowel, seed] of [
+  ['shout', 1.35, 187, [760, 1250, 2520], 9127],
+  ['growl', 1.65, 80, [350, 800, 1550], 7313]
+]) {
+  const noise = noiseSource(seed);
+  let phase = 0;
+  let air = 0;
+  await wav(`event-${name}`, length, t => {
+    const x = t / length;
+    const pitch = base * (1 + 0.33 * Math.sin(Math.PI * x) - 0.2 * x + 0.035 * Math.sin(48 * t));
+    phase += tau * pitch / sampleRate;
+    const breath = noise();
+    air = air * 0.9 + breath * 0.1;
+    let voice = 0;
+    for (let harmonic = 1; harmonic <= 16; harmonic++) {
+      const center = pitch * harmonic;
+      const weight = vowel.reduce((sum, target, index) => {
+        const offset = (center - target) / (180 + 90 * index);
+        return sum + Math.exp(-(offset ** 2));
+      }, 0);
+      voice += Math.sin(harmonic * phase) * weight / (harmonic ** 0.65);
+    }
+    const envelope = Math.min(1, x * 13) * (1 - x) ** 1.5;
+    return envelope * (0.13 * voice + 0.27 * air + 0.021 * breath);
   });
 }

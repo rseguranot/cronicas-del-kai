@@ -54,7 +54,7 @@ El código se versiona en GitHub. El respaldo privado de S3 conserva los archivo
 pwsh -File scripts/restore-media.ps1 -Profile personal
 ```
 
-Para recuperar también el material de análisis, añade `-IncludeBooks -IncludeImageSources`. Los libros quedan en `.private/books` y los archivos de imagen fuente en `.private/image-sources`. El script puede recibir `-Bucket` si hay más de un respaldo en la cuenta. `media/` contiene las imágenes, el audio y los iconos que usa la compilación.
+Para recuperar también el material de análisis, añade `-IncludeBooks -IncludeImageSources -IncludeSceneAudit`. Los libros quedan en `.private/books`, los archivos de imagen fuente en `.private/image-sources` y el inventario en `.private/scene-audit`. El script puede recibir `-Bucket` si hay más de un respaldo en la cuenta. `media/` contiene las imágenes, el audio y los iconos que usa la compilación.
 
 ```powershell
 npm ci
@@ -78,3 +78,9 @@ Los doce ZIP españoles se validaron con el importador final. El resultado fue d
 La revisión de las doce ediciones identificó 88 secciones con tirada y salto automáticos, 229 con tirada asistida y 1.758 con un efecto contextual de entrada. De las 350 secciones de *Huida de la Oscuridad*, 15 tienen salto automático, 6 ofrecen tirada asistida y 107 activan uno de los seis efectos. Las seis imágenes nuevas son texturas originales generadas con la herramienta integrada y muestran brasas, lluvia, ramas con viento, agua, madera e impactos sobre metal. El sonido se sintetiza con `scripts/audio.mjs`.
 
 La versión publicada se probó con Chromium y WebKit en tamaños de móvil. Se verificaron la caché, la importación del primer ZIP, las imágenes de referencia, el audio y la navegación sin conexión. También se probaron ambos resultados de la soga y los efectos y cambios de partida asociados. La instalación desde el menú del sistema queda por comprobar en teléfonos físicos.
+
+### Inventario por sección
+
+`node scripts/audit-scenes.mjs` analiza los 12 ZIP después de `npm run build`. Usa Edge en Windows y Chromium en los demás sistemas. El navegador trabaja con los ZIP de `.private/books` y el servidor local. Puedes pasar la carpeta de entrada y de salida como argumentos. La salida predeterminada es `.private/scene-audit` y contiene un JSON por volumen y `summary.json`. Registra la huella SHA-256 de la edición, los recursos visuales, el ambiente, la música, el efecto principal, las señales secundarias, el diálogo directo, el habla descrita y los puntos de revisión. Los informes guardan metadatos y números de sección. Los términos y textos completos siguen en las copias privadas del lector.
+
+La biblioteca de ambiente incluye ocho nuevos pares de imágenes y sonidos reutilizables. Son detalles originales de fantasía para pasos sobre grava, cuerda, polvo de caída, cascos, gritos no verbales, gruñidos, salpicaduras y hielo. Las imágenes se generaron juntas en una lámina y se recortaron para la app. El lector aplica un efecto principal al entrar en una sección y reserva el silencio explícito para los pasajes donde el texto lo indica. Las coincidencias son orientativas y el inventario permite revisar las escenas con varias señales o con necesidades de retratos, voces e ilustraciones específicas.
