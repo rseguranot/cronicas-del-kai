@@ -22,8 +22,11 @@ import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {
+    9: { text: ['Diez Coronas de Oro le convertirán en un huésped bienvenido.'], choices: ['332', '261', '137'].map(choice) },
     72: { text: ['Si posees Control Animal suma 2 al número.'], choices: ['36', '166', '274'].map(choice) },
     166: { text: ['Tacha dos objetos de la mochila.'], choices: [choice('332')] },
+    187: { text: ['Pierdes 3 puntos de RESISTENCIA.'], choices: [choice('22')] },
+    261: { text: ['Si posees Control Animal, suma 3 al número.'], choices: ['99', '187', '22'].map(choice) },
     36: { text: [], choices: [] }, 274: { text: [], choices: [] }, 332: { text: [], choices: [] }
   } };
   const run = { scene: '72', turn: 4, endurance: 20, gold: 0, disciplines: [], inventory: ['Espada', 'Yelmo', '2 Comidas', 'Cuerda'] };
@@ -39,6 +42,13 @@ test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mo
   const withoutRope = discardQuarlenItem(book, withoutMeal, 2);
   assert.deepEqual(withoutRope.inventory, ['Espada', 'Yelmo', 'Comida']);
   assert.equal(advance(book, withoutRope, 0).scene, '332');
+  const offered = { ...run, scene: '9', gold: 9 };
+  assert.equal(advance(book, offered, 0), offered);
+  assert.equal(advance(book, { ...offered, gold: 10 }, 0).gold, 0);
+  const scraped = resolveScriptedRoll(book, { ...trained, scene: '261' }, 3, () => 0).run;
+  assert.equal(scraped.scene, '187');
+  assert.equal(scraped.endurance, 17);
+  assert.deepEqual(applySceneEntry(book, scraped), scraped);
 });
 
 test('el jinete de Barrakeesh mantiene las dos retiradas y los tres desenlaces del combate', () => {

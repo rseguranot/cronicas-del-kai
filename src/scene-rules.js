@@ -136,6 +136,11 @@ export function sceneForRun(book, run) {
   if (isCastillo(book)) return castilloScene(book, run, scene);
   if (isJungla(book)) return junglaScene(book, run, scene);
   if (isCaldero(book)) return calderoScene(run, scene);
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '9' &&
+      sectionContains(book, '9', /diez coronas de oro le convertir[aá]n/iu)) {
+    return { ...scene, choices: scene.choices.map(choice => choice.to === '332' ?
+      { ...choice, label: 'Pagar el soborno, paga diez coronas' } : choice) };
+  }
   if (book.id === 'ls-4' && run.scene === '67' && scene.choices?.map(choice => choice.to).join(',') === '292,242,263,278') {
     const hasSword = run.inventory.some(item => sunSword.test(item.trim()));
     return { ...scene, skipTableRoll: hasSword, choices: hasSword ?
@@ -810,6 +815,10 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '187' && run.quarlenInjuryTurn !== run.turn &&
+      sectionContains(book, '187', /pierdes 3 puntos de resistencia/iu)) {
+    return { ...run, endurance: Math.max(0, run.endurance - 3), quarlenInjuryTurn: run.turn };
+  }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '166' && run.quarlenPackTurn !== run.turn &&
       sectionContains(book, '166', /tacha dos objetos de la mochila/iu)) {
     return { ...run, quarlenPackTurn: run.turn, quarlenPackLosses: 2 };
