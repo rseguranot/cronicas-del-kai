@@ -83,5 +83,15 @@ export const abismoAudioScenes = [
   { id: 192, air: .08, ripple: .01, ticks: .031, base: 52.6, motifGap: .88, notes: [0, 1, 5, 6], effect: 'curved-blade' },
   { id: 269, air: .08, ripple: .064, ticks: .048, base: 82.3, motifGap: .64, notes: [0, 3, 7, 10], effect: 'scree', times: [.22, .76, 1.25] },
   { id: 315, air: .16, ripple: .51, ticks: .03, base: 89.2, motifGap: .82, notes: [0, 2, 7, 9] },
-  { id: 322, air: .10, ripple: .034, ticks: .02, base: 112.8, motifGap: .74, notes: [0, 4, 7, 11], effect: 'embers', times: [.31, .52, .84, 1.29] }
+  { id: 322, air: .10, ripple: .034, ticks: .02, base: 112.8, motifGap: .74, notes: [0, 4, 7, 11], effect: 'embers', times: [.31, .52, .84, 1.29] },
+  { id: 4, air: .13, ripple: .20, ticks: .019, base: 103.5, motifGap: .91, notes: [0, 2, 6, 9] },
+  { id: 54, air: .38, ripple: .19, ticks: .025, base: 87.1, motifGap: .74, notes: [0, 1, 7, 9] },
+  { id: 65, air: .40, ripple: .07, ticks: .091, base: 70.9, motifGap: .33, notes: [0, 2, 3, 8], effect: 'crypt-wings' },
+  { id: 117, air: .52, ripple: .13, ticks: .072, base: 57.4, motifGap: .41, notes: [0, 1, 6, 10],
+    effect: 'wood', times: [.17, .55, .74, 1.06, 1.58] },
+  { id: 129, air: .27, ripple: .23, ticks: .055, base: 96.1, motifGap: .71, notes: [0, 2, 5, 7],
+    effect: 'wood', times: [.32, .62, 1.24] },
+  { id: 201, air: .19, ripple: .032, ticks: .042, base: 65.9, motifGap: .55, notes: [0, 1, 6, 8], effect: 'cloth', times: [.24, .78, 1.30] },
+  { id: 214, air: .62, ripple: .16, ticks: .022, base: 77.3, motifGap: .44, notes: [0, 1, 5, 9], effect: 'marsh-hiss' },
+  { id: 309, air: .40, ripple: .11, ticks: .063, base: 68.7, motifGap: .59, notes: [0, 2, 7, 8], effect: 'wagon', times: [.26, .61, 1.02, 1.43] }
 ];
