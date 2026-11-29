@@ -15,12 +15,14 @@ export const piedraScenes = {
   137: { description: 'Dos carros esperan ante un portón de madera en la muralla' },
   166: { description: 'El costado de una carreta queda junto a la calle empedrada' },
   172: { description: 'Una fuente y una jarra esperan sobre la mesa del rincón' },
+  219: { description: 'La luz azul de la calle entra en el salón por la puerta entreabierta' },
   225: { description: 'Una lámpara ilumina el arco de piedra y el cerrojo del portón', effectAfterDialogue: 1 },
   232: { description: 'Una llave de hierro descansa sobre el mostrador, al pie de la escalera', effectAfterDialogue: 1 },
   248: { description: 'Un farol ilumina el patio de inspección junto a los arcos de piedra' },
   261: { description: 'El paso interior de piedra se estrecha entre dos barreras de madera' },
   274: { description: 'La calle adoquinada gira bajo los faroles hacia el río' },
   308: { description: 'Los surcos del barro se separan en una bifurcación ante la muralla', ambientOnly: true },
+  328: { description: 'Una fuente humea junto al pasillo central del mesón' },
   332: { description: 'Un mesón de entramado de madera se asoma al puente y a las barcazas' },
   346: { description: 'La lumbre ilumina tres tazas y los bancos junto al hogar' }
 };

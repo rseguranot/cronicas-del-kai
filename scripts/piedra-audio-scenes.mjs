@@ -35,5 +35,8 @@ export const piedraAudioScenes = [
   { id: 289, air: .38, ripple: .22, ticks: .075, base: 107.2, motifGap: .83, notes: [0, 2, 5, 9], effect: 'crowd', times: [.32, .69, 1.12, 1.49] },
   { id: 172, air: .14, ripple: .013, ticks: .058, base: 138.8, motifGap: .96, notes: [0, 3, 7, 10], effect: 'bottles' },
   { id: 232, air: .17, ripple: .018, ticks: .032, base: 96.4, motifGap: .81, notes: [0, 2, 7, 9],
-    times: [.45, .58, .67], effect: 'coins' }
+    times: [.45, .58, .67], effect: 'coins' },
+  { id: 219, air: .18, ripple: .016, ticks: .046, base: 81.3, motifGap: .51, notes: [0, 1, 6, 10], effect: 'farm-door' },
+  { id: 328, air: .15, ripple: .012, ticks: .041, base: 114.2, motifGap: .89, notes: [0, 3, 7, 9],
+    times: [.32, .61, 1.17], effect: 'wood' }
 ];
