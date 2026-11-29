@@ -8,7 +8,7 @@ import { narrate, stopNarration } from './narration.js';
 import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { acceptJunglaReward, junglaReward, junglaRewardName } from './jungla-rules.js';
-import { acceptCalderoInvitation, calderoInvitation } from './caldero-rules.js';
+import { acceptCalderoInvitation, calderoInvitation, calderoWagerOptions } from './caldero-rules.js';
 import { castilloWeaponChoices, leaveCastilloWeapon } from './castillo-labyrinth.js';
 import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
@@ -1169,7 +1169,11 @@ function renderReader(focus = false) {
       step >= lines.length && referenceArt ? button(puzzleSpec?.imageScene ? 'Ver el dibujo del acertijo' : 'Ver los símbolos de la puerta', () =>
         showDialog('Ilustración del acertijo', cover(referenceArt, { class: 'reference-art', alt: 'Dibujo para resolver el acertijo' })), 'secondary') : null,
       step >= lines.length && finds.length ? element('div', { class: 'actions', role: 'group', 'aria-label': 'Hallazgos' },
-        finds.map(find => button(find.label, () => claimFind(find.id), 'secondary'))) : null,
+        finds.map(find => button(find.label, () => {
+          if (!find.replacements) return claimFind(find.id);
+          showDialog('Hacer sitio para el premio', ...find.replacements.map(replacement =>
+            button(replacement.label, () => { dialog.close(); claimFind(replacement.id); }, 'secondary')));
+        }, 'secondary'))) : null,
       step >= lines.length && run.endurance > 0 && antidotes.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Tratar la herida' },
         antidotes.map(option => button(option.label, () => { if (!changing) applyTurn(useJunglaRemedy(book, run, option.id)); }, 'secondary'))) : null,
       step >= lines.length && templeRemedies.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Tratar el veneno del templo' },
@@ -1190,16 +1194,25 @@ function showReference(data = active) {
 
 function showPuzzle(puzzle) {
   const { book } = active;
+  const wager = puzzle.stake === 'khmar' ? calderoWagerOptions(run) : null;
+  const stakeGroup = (heading, options) => options.length ? element('fieldset', {},
+    element('legend', {}, heading), options.map(({ label, value }) => element('label', { class: 'gear-option' },
+      element('input', { name: 'stake', type: 'checkbox', value }), label))) : null;
   const form = element('form', { onsubmit: event => {
     event.preventDefault();
     if (changing || !active || active.book !== book) return;
-    const target = String(new FormData(event.currentTarget).get('answer')).trim();
-    const next = answerPuzzle(book, run, puzzle, target);
-    if (next === run) return notify('Revisa el resultado del acertijo.');
+    const fields = new FormData(event.currentTarget);
+    const target = event.submitter?.value === 'miss' ? puzzle.miss : String(fields.get('answer')).trim().replace(/^0+(?=\d)/u, '');
+    const next = answerPuzzle(book, run, puzzle, target, fields.getAll('stake'));
+    if (next === run) return notify(wager ? 'Apuesta un objeto especial o tres artículos de mochila.' : 'Revisa el resultado del acertijo.');
     dialog.close();
     applyTurn(next);
-  } }, element('label', { class: 'field' }, 'Tu resultado', element('input', { name: 'answer', type: 'text', inputmode: 'numeric', pattern: '[0-9]+', required: true })),
-  element('button', { class: 'primary' }, 'Aplicar respuesta'));
+  } }, wager ? element('p', {}, 'Apuesta un objeto especial o tres artículos de mochila.') : null,
+  wager ? stakeGroup('Objetos especiales', wager.special) : null,
+  wager ? stakeGroup('Mochila', wager.backpack) : null,
+  element('label', { class: 'field' }, 'Tu resultado', element('input', { name: 'answer', type: 'text', inputmode: 'numeric', pattern: '[0-9]+', required: true })),
+  element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Aplicar respuesta'),
+    wager ? element('button', { class: 'secondary', name: 'attempt', value: 'miss', formnovalidate: true }, 'Ceder la apuesta') : null));
   showDialog('Resolver acertijo', form);
 }
 
@@ -1229,7 +1242,7 @@ function showSheet() {
     const initial = values.get('initialEndurance');
     const updated = { ...run, endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       initialEndurance: initial ? Number(initial) : run.initialEndurance,
-      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: ['ls-4', 'ls-7', 'ls-8'].includes(book.id) ? listTerms('inventory') : terms('inventory') };
+      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: ['ls-4', 'ls-7', 'ls-8', 'ls-9'].includes(book.id) ? listTerms('inventory') : terms('inventory') };
     const next = run.initialEndurance == null && updated.initialEndurance != null && sceneRestoresEndurance(book, run.scene) ? applySceneEntry(book, updated) : updated;
     if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }

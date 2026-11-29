@@ -2,7 +2,7 @@ import { castilloWeaponChoices, leaveCastilloWeapon } from '../src/castillo-laby
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { demo } from './fixtures/branching-book.mjs';
-import { jumpToSection } from '../src/navigation.js';
+import { answerPuzzle, jumpToSection, readerPuzzle } from '../src/navigation.js';
 import { advance, applyCombatRound, cueKey, newRun, validateBook, validRun } from '../src/engine.js';
 import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
@@ -460,6 +460,77 @@ test('La Piedra de Ohrido recupera la resistencia cuando la instrucción forma p
   assert.equal(renewed.scene, '100');
   assert.equal(renewed.endurance, 24);
   assert.equal(renewed.combatLoss, 0);
+});
+
+test('En Chadi el viajero paga tres coronas y Banedon cubre la falta de dinero', () => {
+  const book = { id: 'ls-9', mode: 'manual', start: '145', scenes: {
+    145: { text: [], choices: [{ to: '34', label: 'Alquilar' }, { to: '132', label: 'Hablar con Banedon' }] },
+    34: { text: [], choices: [] },
+    132: { text: [], choices: [] }
+  } };
+  const hero = { ...newRun(book), gold: 4 };
+  const paid = advance(book, hero, 0);
+  assert.equal(paid.scene, '34');
+  assert.equal(paid.gold, 1);
+  const assisted = advance(book, { ...hero, gold: 2 }, 0);
+  assert.equal(assisted.scene, '132');
+  assert.equal(assisted.gold, 2);
+});
+
+test('La Adivinación cambia el segundo disparo de Sidara y el carcaj pierde una flecha al prepararlo', () => {
+  const book = { id: 'ls-9', mode: 'manual', start: '12', scenes: {
+    12: { text: [], choices: [{ to: '229', label: 'Disparar' }, { to: '57', label: 'Marcharte' }] },
+    229: { text: ['Si posees la disciplina de Adivinación, suma 3 al número escogido.'],
+      choices: [{ to: '330', label: 'Continuar' }, { to: '107', label: 'Continuar' }] },
+    57: { text: [], choices: [] }, 330: { text: [], choices: [] }, 107: { text: [], choices: [] }
+  } };
+  const hero = { ...newRun(book), inventory: ['Arco', 'Carcaj', '1 Flecha'], disciplines: ['Adivinación'] };
+  const shot = advance(book, hero, 0);
+  assert.equal(shot.scene, '229');
+  assert.deepEqual(shot.inventory, ['Arco', 'Carcaj', '0 Flechas']);
+  assert.equal(resolveScriptedRoll(book, shot, 3, () => .39).run.scene, '107');
+  assert.equal(resolveScriptedRoll(book, { ...shot, disciplines: [] }, 0, () => .39).run.scene, '330');
+});
+
+test('Khmar retiene tres artículos de mochila y los devuelve al acertar el segundo acertijo', () => {
+  const book = { id: 'ls-9', mode: 'manual', start: '115', scenes: {
+    115: { text: [], choices: [{ to: '204', label: 'No responder' }] },
+    5: { text: ['Has resuelto el acertijo.'], choices: [] },
+    204: { text: [], choices: [{ to: '302', label: 'No responder' }] },
+    50: { text: [], choices: [] }, 302: { text: [], choices: [] }
+  } };
+  const hero = { ...newRun(book), phase: 'story', inventory: ['Mapa de Anari', 'Arco', '3 Raciones especiales', '2 Jarritas de Boza', 'Manta'] };
+  const first = readerPuzzle(book, '115', book.scenes['115']);
+  const second = readerPuzzle(book, '204', book.scenes['204']);
+  const stake = ['backpack:1', 'backpack:3', 'backpack:4'];
+  assert.equal(answerPuzzle(book, hero, first, '7'), hero);
+  assert.equal(answerPuzzle(book, hero, first, '7', ['backpack:1', 'backpack:1', 'backpack:2']), hero);
+  const won = answerPuzzle(book, hero, first, '5', stake);
+  assert.equal(won.scene, '5');
+  assert.deepEqual(won.inventory, hero.inventory);
+  const lost = answerPuzzle(book, hero, first, '7', stake);
+  assert.equal(lost.scene, '204');
+  assert.deepEqual(lost.inventory, ['Mapa de Anari', 'Arco', 'Ración especial', 'Jarrita de Boza', 'Manta']);
+  assert.ok(validRun(book, lost));
+  const recovered = answerPuzzle(book, lost, second, '50');
+  assert.deepEqual(recovered.inventory, hero.inventory);
+  assert.equal(recovered.khmarWager, undefined);
+  const conceded = advance(book, lost, 0);
+  assert.deepEqual(conceded.inventory, lost.inventory);
+  assert.equal(conceded.khmarWager, undefined);
+});
+
+test('El premio del primer acertijo puede ocupar dos huecos liberados de una mochila llena', () => {
+  const book = { id: 'ls-9', mode: 'manual', start: '5', scenes: {
+    5: { text: ['Has resuelto el acertijo.'], choices: [] }
+  } };
+  const hero = { ...newRun(book), inventory: ['8 Comidas'] };
+  const first = collectFind(book, hero, 'caldero:5:premio:0:cambio:1');
+  assert.deepEqual(first.inventory, ['7 Comidas', 'Copa de Plata']);
+  assert.equal(collectFind(book, first, 'caldero:5:premio:0:cambio:1'), first);
+  const second = collectFind(book, first, 'caldero:5:premio:1:cambio:1');
+  assert.deepEqual(second.inventory, ['6 Comidas', 'Copa de Plata', 'Redoma de Oro en Polvo']);
+  assert.deepEqual(availableFinds(book, second), []);
 });
 
 test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {

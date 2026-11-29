@@ -22,7 +22,7 @@ const routes = [
   {
     id: 'ls-9', title: 'El Caldero del Miedo', archive: '09ecdm.zip',
     opening: ['Banedon', 'Banedon', 'Senador de Anari'],
-    added: [28, 52, 96, 163, 209, 235, 252, 318, 331],
+    added: [5, 9, 12, 15, 21, 28, 34, 40, 45, 50, 52, 57, 63, 69, 74, 82, 88, 96, 103, 107, 111, 115, 120, 132, 140, 145, 151, 156, 163, 172, 180, 187, 199, 204, 209, 216, 222, 229, 235, 240, 247, 252, 262, 268, 285, 296, 302, 310, 318, 325, 330, 331, 339, 348],
     branches: [
       { id: 126, label: /detenerte e interrogar/iu, speakers: ['Banedon', 'Lortha', 'Banedon', 'Capitán de Tahou', 'Banedon'] },
       { id: 274, label: /seguir adelante sin perder/iu, speakers: [] }
@@ -809,6 +809,91 @@ try {
         await button('Comer una ración').click();
         await go(/continuar/iu, 318);
         assert.ok((await saved()).inventory.includes('Ración especial'));
+
+        const restoreCaldero = async (id, state) => {
+          await button('← Biblioteca').click();
+          await page.evaluate(async ({ id, state }) => {
+            const { load, save } = await import('./src/storage.js');
+            const prior = await load('runs', 'ls-9');
+            await save('runs', 'ls-9', { ...prior, scene: String(id), turn: prior.turn + 1, dialogueStep: 0,
+              tableRoll: null, last: null, ...state });
+          }, { id, state });
+          await options();
+          await button('Continuar', page.getByRole('dialog')).click();
+          await scene(id).waitFor();
+        };
+
+        await restoreCaldero(145, { gold: 4, endurance: 20 });
+        await readDialogue(['Guyuk']);
+        await go(/pagar la habitación/iu, 34);
+        assert.equal((await saved()).gold, 1);
+        await restoreCaldero(145, { gold: 2 });
+        await readDialogue(['Guyuk']);
+        await go(/no te alcanza el dinero/iu, 132);
+        assert.equal((await saved()).gold, 2);
+        await readDialogue(['Banedon']);
+        await go(/cena/iu, 88);
+        assert.equal((await saved()).endurance, (await saved()).initialEndurance);
+
+        await restoreCaldero(120, { inventory: ['Espada', 'Arco', 'Carcaj', '2 Flechas'], disciplines: ['Adivinación'] });
+        await readDialogue(['Oficial giak', 'Oficial giak', 'Batidor giak']);
+        await go(/preparar una flecha/iu, 12);
+        assert.ok((await saved()).inventory.includes('1 Flecha'));
+        await readDialogue(['Batidor giak']);
+        await go(/preparar una flecha/iu, 229);
+        assert.ok((await saved()).inventory.includes('0 Flechas'));
+        await page.evaluate(() => { Math.random = () => .39; });
+        await button('Disparar hacia la callejuela · +3').click();
+        await scene(107).waitFor();
+        await art(107);
+        await go(/cadáveres/iu, 172);
+        await button('Guardar 6 Comidas').click();
+        await button('Guardar 6 Comidas').waitFor({ state: 'detached' });
+        assert.ok((await saved()).inventory.includes('6 Comidas'));
+
+        const backpack = ['3 Raciones especiales', '2 Jarritas de Boza', 'Manta'];
+        await restoreCaldero(115, { inventory: backpack });
+        await readDialogue(['Khmar']);
+        await button('Resolver acertijo').click();
+        const wager = page.getByRole('dialog');
+        for (const option of [
+          '3 Raciones especiales · unidad 1', '3 Raciones especiales · unidad 3', '2 Jarritas de Boza · unidad 1'
+        ]) await wager.getByRole('checkbox', { name: option, exact: true }).check();
+        await wager.getByLabel('Tu resultado').fill('7');
+        await button('Aplicar respuesta', wager).click();
+        await scene(204).waitFor();
+        assert.deepEqual((await saved()).inventory, ['Ración especial', 'Jarrita de Boza', 'Manta']);
+        await readDialogue(['Khmar']);
+        await button('Resolver acertijo').click();
+        await wager.getByLabel('Tu resultado').fill('50');
+        await button('Aplicar respuesta', wager).click();
+        await scene(50).waitFor();
+        assert.deepEqual((await saved()).inventory, backpack);
+
+        await restoreCaldero(115, { inventory: ['8 Comidas', 'Invitación'] });
+        await readDialogue(['Khmar']);
+        await button('Resolver acertijo').click();
+        await wager.getByRole('checkbox', { name: 'Invitación', exact: true }).check();
+        await wager.getByLabel('Tu resultado').fill('5');
+        await button('Aplicar respuesta', wager).click();
+        await scene(5).waitFor();
+        await button('Elegir Copa de Plata').click();
+        await button('Dejar 8 Comidas · unidad 1 y elegir Copa de Plata', wager).click();
+        await button('Elegir Copa de Plata').waitFor({ state: 'detached' });
+        await button('Elegir Redoma de Oro en Polvo').click();
+        await button('Dejar 7 Comidas · unidad 1 y elegir Redoma de Oro en Polvo', wager).click();
+        await button('Elegir Redoma de Oro en Polvo').waitFor({ state: 'detached' });
+        assert.deepEqual((await saved()).inventory, ['6 Comidas', 'Invitación', 'Copa de Plata', 'Redoma de Oro en Polvo']);
+
+        await restoreCaldero(15, { inventory: ['Arco', 'Carcaj', '1 Flecha', 'Espada'],
+          disciplines: ['Arte de Cazar'], endurance: 24, combatSkill: 44 });
+        await go(/preparar una flecha/iu, 216);
+        await page.evaluate(() => { Math.random = () => .69; });
+        await button('Disparar a la serpiente aérea · +1').click();
+        await scene(9).waitFor();
+        await go(/continuar/iu, 82);
+        await page.getByText(/veneno de la serpiente aérea.*×2/iu).waitFor();
+        assert.equal(await page.getByText(/rapidez de la serpiente/iu).count(), 0);
       }
 
       const assets = [...new Set([1, first.id, second.id, ...volume.added].flatMap(id => {

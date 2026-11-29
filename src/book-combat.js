@@ -1,5 +1,6 @@
 import { hasMagnakaiCircle, weaponMasteryReady } from './character-setup.js';
 import { castilloCombatSkill, castilloEncounters } from './castillo-rules.js';
+import { calderoEncounters } from './caldero-rules.js';
 import { junglaEncounters } from './jungla-rules.js';
 import { isWeapon } from './scene-finds.js';
 
@@ -116,7 +117,7 @@ const abismoEncounters = {
 export function combatEncounter(book, run) {
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
     book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-4' ? abismoEncounters :
-      book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : null;
+      book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : book.id === 'ls-9' ? calderoEncounters : null;
   if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
   const original = volume[run.scene];
   const lacksControl = original.animalPenalty && !run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));
@@ -140,7 +141,7 @@ export function combatEncounter(book, run) {
         !scene.choices.some(choice => choice.to === destination)))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
-  const magnakai = volume === castilloEncounters || volume === junglaEncounters;
+  const magnakai = volume === castilloEncounters || volume === junglaEncounters || volume === calderoEncounters;
   const context = magnakai ? castilloCombatSkill(run, encounter) : {};
   if (!context) return null;
   const shielded = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
@@ -152,7 +153,7 @@ export function combatEncounter(book, run) {
     !run.disciplines?.some(name => /^medicina$/iu.test(name.trim()));
   const penalties = [
     !shielded && encounter.unshieldedSkillPenalty ? [encounter.unshieldedSkillPenalty, 'Presión psíquica'] : null,
-    !hunting && encounter.withoutHuntingPenalty ? [encounter.withoutHuntingPenalty, 'Ataque del Xlorg'] : null,
+    !hunting && encounter.withoutHuntingPenalty ? [encounter.withoutHuntingPenalty, encounter.huntingPenaltyLabel ?? 'Ataque del Xlorg'] : null,
     !primate && !concentration && encounter.gasPenalty ? [encounter.gasPenalty, 'Gas de la ciénaga'] : null
   ].filter(Boolean);
   const basePenalty = unarmed ? encounter.unarmedPenalty : context.skillPenalty ?? encounter.skillPenalty ?? 0;

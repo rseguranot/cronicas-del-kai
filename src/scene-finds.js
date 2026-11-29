@@ -1,5 +1,5 @@
 import { addMeals, mealCount, removeMealUnits } from './scene-meals.js';
-import { addBoza, addQuiverArrows, arrowsInQuiver, backpackSlots, isWeapon, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
+import { addBoza, addQuiverArrows, arrowsInQuiver, backpackPositions, backpackSlots, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 export { isWeapon };
 
@@ -643,7 +643,27 @@ const junglaFinds = {
   }
 };
 
+const khmarPrizes = ['Copa de Plata', 'Redoma de Oro en Polvo', 'Sábana de Altar', 'Pergamino del Honor', 'Ajorca de Jadin'];
+const sidaraItems = ['Candelabro de Plata', 'Linterna', 'Silbato de Latón', 'Manta', 'Copa de Plata', 'Chaqueta de Seda', 'Antorcha', 'Garrafa de Cristal'];
+
 const calderoFinds = {
+  5: {
+    matches: /copa de plata|has resuelto el acertijo/iu,
+    maxItems: 2,
+    items: khmarPrizes.map((item, index) => ({ id: 'caldero:5:premio:' + index, label: 'Elegir ' + item, item, slots: 1, duplicate: true }))
+  },
+  172: {
+    matches: /alimentos suficientes para 6 comidas/iu,
+    items: [
+      ...Array.from({ length: 6 }, (_, index) => ({
+        id: 'caldero:172:comidas:' + (6 - index), label: 'Guardar ' + (6 - index) + (index === 5 ? ' Comida' : ' Comidas'),
+        meals: 6 - index, slots: 6 - index, exclusive: 'caldero:172:comidas'
+      })),
+      { id: 'caldero:172:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true },
+      { id: 'caldero:172:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true },
+      ...sidaraItems.map((item, index) => ({ id: 'caldero:172:objeto:' + index, label: 'Guardar ' + item, item, slots: 1 }))
+    ]
+  },
   331: {
     matches: /podr[aá]s adquirir dos comidas o una jarrita de boza/iu,
     items: [
@@ -761,7 +781,12 @@ function eligibleFinds(book, run) {
     ...scroll, id: scroll.id + ':' + index, tradeSpecial: index,
     label: 'Dejar ' + (count > 1 ? 'un Petardo' : item) + ' y guardar el Pergamino'
   })) : [];
-  return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades, ...templeArrows].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  const prizeTrades = volume === calderoFinds && run.scene === '5' && slots >= 8 ?
+    scene.items.flatMap(find => backpackPositions(run.inventory).map(({ label, position }) => ({
+      ...find, id: find.id + ':cambio:' + position, exclusive: find.id, slots: 0, tradeBackpack: position,
+      label: 'Dejar ' + label + ' y elegir ' + find.item
+    }))) : [];
+  return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades, ...templeArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!find.endurance || run.endurance > 0) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
     (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
@@ -779,7 +804,18 @@ function eligibleFinds(book, run) {
 }
 
 export function availableFinds(book, run) {
-  return eligibleFinds(book, run).filter(find => !find.automatic).map(find => {
+  const available = eligibleFinds(book, run).filter(find => !find.automatic);
+  if (book.id === 'ls-9' && run.scene === '5' && available.some(find => find.tradeBackpack != null)) {
+    const prizes = new Map();
+    for (const find of available) {
+      if (!prizes.has(find.exclusive)) prizes.set(find.exclusive, {
+        id: find.exclusive, label: 'Elegir ' + find.item, replacements: []
+      });
+      prizes.get(find.exclusive).replacements.push(find);
+    }
+    return [...prizes.values()];
+  }
+  return available.map(find => {
     if (find.tradeSpecial != null) return find.goldLimit == null ? find :
       { ...find, label: find.label.replace(/8 coronas$/u, Math.min(8, 50 - run.gold) + ' coronas') };
     if (find.goldLimit != null) {
@@ -802,7 +838,8 @@ export function collectFind(book, run, id) {
   const hasItem = find.item && run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'));
   const exchanged = find.trade ? run.inventory.indexOf(find.trade) : -1;
   const carried = find.tradeSpecial != null ? removeSpecialObject(run.inventory, find.tradeSpecial) :
-    exchanged < 0 ? run.inventory : run.inventory.filter((_, index) => index !== exchanged);
+    find.tradeBackpack != null ? loseBackpackPositions(run.inventory, [find.tradeBackpack]) :
+      exchanged < 0 ? run.inventory : run.inventory.filter((_, index) => index !== exchanged);
   const inventory = find.id === 'jungla:168:carcaj' && !carried.some(item => /^carcaj$/iu.test(item.trim())) ?
     [...carried, 'Carcaj', '0 Flechas'] : find.quiverArrows ? addQuiverArrows(carried, find.quiverArrows) :
     find.meals ? addMeals(carried, find.meals) : find.boza ? addBoza(carried) :

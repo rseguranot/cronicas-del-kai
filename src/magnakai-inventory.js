@@ -97,6 +97,19 @@ function backpackCount(item) {
   return stack ? quantity(stack) : mealCount(label) || 1;
 }
 
+export function backpackPositions(inventory) {
+  let position = 0;
+  return inventory.flatMap(item => {
+    const count = backpackCount(item);
+    const first = position + 1;
+    position += count;
+    return Array.from({ length: Math.max(0, Math.min(count, 9 - first)) }, (_, index) => ({
+      position: first + index,
+      label: count > 1 ? item + ' · unidad ' + (index + 1) : item
+    }));
+  });
+}
+
 export function backpackSlots(inventory) {
   return inventory.reduce((total, item) => total + backpackCount(item), 0);
 }
@@ -109,6 +122,18 @@ export function addBoza(inventory) {
   const index = inventory.findIndex(item => bottles.test(item.trim()));
   return index === -1 ? [...inventory, bozaLabel(1)] : inventory.map((item, position) =>
     position === index ? bozaLabel(quantity(bottles.exec(item.trim())) + 1) : item);
+}
+
+export function selectBackpackPositions(inventory, positions) {
+  let slot = 1;
+  return inventory.flatMap(item => {
+    const count = backpackCount(item);
+    const selected = positions.filter(position => position >= slot && position < slot + count).length;
+    slot += count;
+    if (!selected) return [];
+    if (selected === count) return [item];
+    return [mealCount(item) ? removeMealUnits(item, count - selected) : bozaLabel(selected)];
+  });
 }
 
 export function loseBackpackPositions(inventory, positions) {

@@ -1,3 +1,4 @@
+import { calderoWager } from './caldero-rules.js';
 import { asksForAnswer } from './reader-choices.js';
 import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
 import { applySceneEntry } from './scene-rules.js';
@@ -21,7 +22,7 @@ const kaiPuzzles = {
     141: { answers: ['59'], miss: '338' }, 338: { answers: ['7'], miss: '133' }
   },
   'ls-9': {
-    115: { answers: ['5'] }, 204: { answers: ['50'] },
+    115: { answers: ['5'], miss: '204', hideMiss: true, stake: 'khmar' }, 204: { answers: ['50'], miss: '302' },
     241: { answers: ['326', '6', '320'] }
   }
 };
@@ -72,7 +73,12 @@ export function jumpToSection(book, run, target) {
   });
 }
 
-export function answerPuzzle(book, run, puzzle, answer) {
+export function answerPuzzle(book, run, puzzle, answer, selected = []) {
   const target = !puzzle.answers || puzzle.answers.includes(answer) ? answer : puzzle.miss;
-  return target == null ? run : jumpToSection(book, run, target);
+  if (target == null) return run;
+  if (puzzle.stake !== 'khmar') return jumpToSection(book, run, target);
+  const wager = calderoWager(run, selected);
+  if (!wager) return run;
+  if (target !== puzzle.miss) return jumpToSection(book, run, target);
+  return jumpToSection(book, { ...run, inventory: wager.reduced, khmarWager: { ...wager, previous: run.inventory } }, target);
 }

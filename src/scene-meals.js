@@ -43,7 +43,11 @@ const junglaStops = {
   175: /debes tomar ahora una comida o perder[aá]s 3 puntos de resistencia/iu,
   226: /tomar una comida o perder[aá]s otros 3 puntos de resistencia/iu
 };
-const calderoStops = { 252: /has de tomar una comida o perder 3 puntos de resistencia/iu };
+const calderoStops = {
+  63: /tiempo de consumir una comida o de perder 3 puntos de resistencia/iu,
+  247: /has de consumir comida o perder 3 puntos de resistencia/iu,
+  252: /has de tomar una comida o perder 3 puntos de resistencia/iu
+};
 const mealStops = {
   'ls-1': stops, 'ls-2': fuegoStops, 'ls-3': kalteStops, 'ls-4': abismoStops,
   'ls-7': castilloStops, 'ls-8': junglaStops, 'ls-9': calderoStops

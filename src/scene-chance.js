@@ -1,3 +1,4 @@
+import { calderoShot } from './caldero-rules.js';
 import { advance } from './engine.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery } from './castillo-rules.js';
@@ -236,6 +237,8 @@ export function scriptedChance(book, run) {
   }
   const jungle = junglaTrial(book, run);
   if (jungle) return jungle;
+  const caldero = calderoShot(book, run);
+  if (caldero) return caldero;
   const check = book.id === 'ls-3' ? kalteChecks[run.scene] : null;
   if (check && choices.map(choice => choice.to).join(',') === check.targets && scene.text.some(text => check.edition.test(text))) {
     return { kind: 'kalte-check', buttons: check.buttons(run), check };
@@ -297,7 +300,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw };
   }
-  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'castillo-sphere'].includes(rule.kind)) {
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

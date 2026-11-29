@@ -3,7 +3,7 @@ import { wheelOffer } from './scene-wheel.js';
 import { castilloLabyrinthRecovery } from './castillo-labyrinth.js';
 import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.js';
 import { applyJunglaEntry, isJungla, junglaOhridoRecovery, junglaScene } from './jungla-rules.js';
-import { applyCalderoEntry, calderoScene, isCaldero } from './caldero-rules.js';
+import { applyCalderoEntry, calderoChadiRecovery, calderoScene, isCaldero } from './caldero-rules.js';
 import { catalog } from './catalog.js';
 import { addMeals, hasMeal, mealOptions } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
@@ -41,6 +41,7 @@ export function kalteDeflectsAltar(book, run) {
 export function sceneRestoresEndurance(book, id) {
   if (isCastillo(book)) return castilloLabyrinthRecovery(book, id);
   if (isJungla(book)) return junglaOhridoRecovery(book, id);
+  if (isCaldero(book)) return calderoChadiRecovery(book, id);
   if (isFuego(book)) return (id === '40' && sectionContains(book, id, /repone los puntos de resistencia que has perdido hasta ahora/iu)) ||
     (id === '240' && sectionContains(book, id, voyageRecovery));
   return isFirstVolume(book) && id === '212' &&
