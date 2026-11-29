@@ -3,6 +3,13 @@ import { applySceneEntry } from './scene-rules.js';
 
 const terminal = /(?:\baqu[ií] (?:acaba|termina|concluye|finaliza) (?:tu|la)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaba|termina|ha terminado|llega a su fin|finaliza)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) y tu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaban|terminan) aqu[ií](?=$|[\s.!?])|\bhas fracasado en tu misi[oó]n\b|\bfin de tu (?:misi[oó]n|aventura|vida|b[uú]squeda)\b|(?:^|[.!?]\s*)fin\s*[.!]?\s*$)/iu;
 const tragicEnding = /\btu (?:misi[oó]n y tu vida|vida y tu misi[oó]n) (?:encuentran|hallan)\b[^.!?]{0,65}\bun tr[aá]gico final[.!]?\s*$/iu;
+const narratedEndings = [
+  /\btu (?:vida(?: natural)?|aventura|b[uú]squeda|misi[oó]n|fuga)(?: y tu (?:vida|aventura|b[uú]squeda|misi[oó]n))?\s+(?:(?:ha|han) (?:terminado|fracasado)\b|(?:acaban?|terminan?|concluyen?|finalizan?)\s+(?:tr[aá]gicamente |de un modo tr[aá]gico )?(?:aqu[ií]|as[ií]|en)(?!\p{L}))/iu,
+  /\btu (?:vida|b[uú]squeda)(?: y (?:tu (?:vida|misi[oó]n|esperanza de salvar a tu pa[ií]s)|(?:la [uú]ltima esperanza|las esperanzas) de sommerlund))?\s+(?:hallan?|encuentran?|han encontrado)\b[^.!?]{0,65}\bfinal\b/iu,
+  /\baqu[ií] (?:acaban|terminan|concluyen|finalizan) tu (?:vida|aventura|misi[oó]n)\b/iu,
+  /\b(?:ha acabado con tu vida y con tu misi[oó]n|has perdido tr[aá]gicamente la vida|acaba tr[aá]gicamente tu vida|los monstruos te vencen y te despedazan)\b/iu,
+  /\bgran maestro lobo solitario, h[eé]roe y salvador de sommerlund[.]\s*\d*$/iu
+];
 
 // The Spanish editions confirm these destinations in their solution notes.
 const kaiPuzzles = {
@@ -31,7 +38,7 @@ export function routeStatus(scene) {
   const calculated = asksForAnswer(text);
   if (scene.choices?.length) return calculated ? 'linked-special' : 'linked';
   if (calculated) return 'manual';
-  if (terminal.test(text) || tragicEnding.test(text)) return 'ending';
+  if (terminal.test(text) || tragicEnding.test(text) || narratedEndings.some(pattern => pattern.test(text))) return 'ending';
   return 'unlinked';
 }
 

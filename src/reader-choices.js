@@ -21,7 +21,8 @@ export function withoutDestination(text) {
 }
 
 export function actionLabel(label, route, continuation = 'Continuar') {
-  const clean = withoutDestination(label).replace(page, '').replace(/\s*\((?:\s*\d{1,4})?\s*\)\s*$/, '').replace(/[\s,;:]+$/, '');
+  const clean = withoutDestination(label).replace(page, '').replace(/\b(Kikas)\d+\b/giu, '$1')
+    .replace(/\s*\((?:\s*\d{1,4})?\s*\)\s*$/, '').replace(/[\s,;:]+$/, '');
   if (!clean || /^(?:(?:al|la|el)\s+)?(?:(?:n[uú]mero|p[aá]gina|secci[oó]n)\s+)?\d+[.]?$/iu.test(clean)) return continuation;
   if (route?.label) return route.label;
   if (route?.kind === 'discipline' && /^si\s+(?:deseas|quieres)\s+utilizar\s+la disciplina\b/iu.test(clean)) return `Usar ${route.name}`;
@@ -40,12 +41,16 @@ export function actionLabel(label, route, continuation = 'Continuar') {
 }
 
 function normalizedItem(text) {
-  return fold(text).replace(/^(?:un|una|el|la|los|las|\d+)\s+/u, '').replace(/[^\p{L}\d]+/gu, ' ').trim();
+  return fold(text).replace(/^(?:un|una|el|la|los|las|\d+)\s+/u, '').replace(/[^\p{L}\d]+/gu, ' ').trim()
+    .replace(/^espada de sommer$/u, 'sommerswerd');
 }
 
 function disciplineKey(text) {
-  return fold(text).replace(/\bmanejo de las armas\b/u, 'manejo de armas');
+  return fold(text).replace(/\bmanejo de las armas\b/u, 'manejo de armas')
+    .replace(/\bsentido de la orientacion\b/u, 'sentido de orientacion');
 }
+
+const inventoryRule = (name, negated = false) => ({ kind: 'item', name, negated });
 
 function condition(label, disciplines, previous) {
   const text = fold(label);
@@ -71,7 +76,26 @@ function condition(label, disciplines, previous) {
     if (alternatives.length) return { kind: 'none', alternatives, label: 'Seguir sin salvoconducto' };
   }
   if (/^si tienes billete para el viaje a port bax\b/u.test(text)) return { kind: 'item', name: 'Billete para Port Bax' };
-  if (/^si tienes hierbas de laumspur\b/u.test(text)) return { kind: 'item', name: 'Laumspur' };
+  const clauses = label.match(/^(Si .+?),?\s+pero\s+((?:no\s+)?(?:tienes|posees|llevas|dispones de|dominas)\s+.+)$/iu);
+  if (clauses) {
+    const requirements = [condition(clauses[1], disciplines, []), condition(`Si ${clauses[2]}`, disciplines, [])];
+    if (requirements.every(Boolean)) return { kind: 'all', alternatives: requirements };
+  }
+  if (/^si (?:no )?tienes una esfera de fuego de kalte, una linterna o una antorcha y yesca\b/u.test(text)) {
+    return { kind: 'any', negated, alternatives: [inventoryRule('Esfera de fuego de Kalte'), inventoryRule('Linterna'),
+      { kind: 'all', alternatives: [inventoryRule('Antorcha'), inventoryRule('Yesca')] }] };
+  }
+  const remedies = /^si (?:no )?(?:tienes|posees|llevas)\s+(?:(?:algo de|una?)\s+)?(?:(?:poci[oó]n|hierbas?) de )?(?:laumspur|laumwort|hierbas? (?:de )?oede)\b[^,.!?:;]*(?:,\s*(?:elixir de rendalim|laumwort)\s+o (?:de )?hierbas? (?:de )?oede)?/iu.exec(label)?.[0];
+  if (remedies) {
+    const names = ['Laumspur', 'Laumwort', 'Rendalim', 'Oede'].filter(name => fold(remedies).includes(fold(name)));
+    return { kind: 'item', name: names.join(' o '), names, any: true, negated };
+  }
+  if (/^si (?:no )?(?:tienes|posees|llevas) algunas kikas\d*\b/u.test(text)) {
+    return { kind: 'quantity', name: 'Kika', value: 1, negated };
+  }
+  if (/^si (?:no )?(?:tienes|posees|llevas) otr[ao]\s+arma(?: de mano)?\b/u.test(text)) {
+    return inventoryRule(/\barma de mano\b/u.test(text) ? 'Arma de mano' : 'Arma', negated);
+  }
   const rankText = text.match(/\b(?:rango|nivel (?:de (?:entrenamiento|adiestramiento) )?)\b[^.!?]{0,95}/u)?.[0];
   const rankName = rankText && Object.keys(ranks).find(name => new RegExp(`\\b${name}\\b`, 'u').test(rankText));
   const rankCount = rankText?.match(/\b(\d+|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+disciplinas\b/u)?.[1];
@@ -101,22 +125,24 @@ function condition(label, disciplines, previous) {
     }
   }
   if (rank) return { ...rank, label: 'Usar tu rango' };
-  const quantity = text.match(/^si\s+(?:tienes|posees|llevas)\s+(?:al menos|un minimo de)\s+(\d+|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(flechas?|comidas?)\b/u);
-  if (quantity) return { kind: 'quantity', name: quantity[2].replace(/s$/u, ''), value: Number(quantity[1]) || counts[quantity[1]] };
-  const object = label.match(/^si\s+(?:no\s+)?(?:tienes|posees|llevas|dispones de)\s+(?:un|una|el|la|ning[uú]n|ninguna)\s+(\p{L}[^,.!?:;]{1,80}?)(?=\s+(?:puedes|(?:y|pero)\s+(?:no\s+)?(?:quieres|deseas|decides)|pasa(?:ndo)?\b)|[,.!?:;]|$)/iu);
-  if (object && (/^[A-ZÁÉÍÓÚÜÑ]/u.test(object[1]) || /^(?:salvoconducto|gema|llave|mapa|arma|cuerda|arco|yesca|antorcha|espada|hacha|poci[oó]n)\b/iu.test(object[1])) &&
-      !/\b(?:disciplina[s]?|coronas|resistencia|valor|deseo|intenci[oó]n)\b/u.test(fold(object[1]))) {
-    const pieces = object[1].split(/\s+(?:o|y)\s+(?:un|una|el|la)\s+/iu).map(name => name.trim());
-    return { kind: 'item', name: object[1].trim(), names: pieces, any: /\s+o\s+/iu.test(object[1]), negated };
+  const quantity = text.match(/^si\s+(?:no\s+)?(?:tienes|posees|llevas)\s+(?:(?:al menos|un minimo de)\s+)?(\d+|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|otra)\s+(flechas?|comidas?)\b/u);
+  if (quantity) return { kind: 'quantity', name: quantity[2].replace(/s$/u, ''), value: Number(quantity[1]) || counts[quantity[1]] || 1, negated };
+  const object = label.match(/^si\s+(?:no\s+)?(?:tienes|posees|llevas|dispones de)\s+(?:un|una|el|la|los|las|ning[uú]n|ninguna|alg[uú]n|alguna|otr[oa])\s+(\p{L}[^,.!?:;]{1,80}?)(?=\s+(?:puedes|(?:y|pero)\s+(?:no\s+)?(?:quieres|deseas|decides)|pasa(?:ndo)?\b)|[,.!?:;]|$)/iu);
+  const item = object?.[1].replace(/\s+\d+\s+en (?:tu|la) mochila$|\s+en (?:tu|la) mochila$/iu, '');
+  if (item && (/^[A-ZÁÉÍÓÚÜÑ]/u.test(item) || /^(?:salvoconducto|gema|llaves?|mapa|arma|cuerda|arco|yesca|antorcha|espada|hacha|poci[oó]n|petardo|anillo|espejo|invitaci[oó]n|redoma|daga|medalla|linterna|esfera)\b/iu.test(item)) &&
+      !/\b(?:disciplina[s]?|coronas|resistencia|valor|deseo|intenci[oó]n)\b/u.test(fold(item))) {
+    const pieces = item.split(/\s+(?:o|y)\s+(?:un|una|el|la)\s+/iu).map(name => name.trim());
+    return { kind: 'item', name: item, names: pieces, any: /\s+o\s+/iu.test(item), negated };
   }
   return null;
 }
 
 function eligible(rule, run) {
   if (!rule) return true;
-  if (rule.kind === 'none' || rule.kind === 'any') {
-    const found = rule.alternatives.some(alternative => eligible(alternative, run));
-    const passes = rule.kind === 'any' ? found : !found;
+  if (rule.kind === 'none' || rule.kind === 'any' || rule.kind === 'all') {
+    const accepts = alternative => eligible(alternative, run);
+    const passes = rule.kind === 'all' ? rule.alternatives.every(accepts) :
+      rule.alternatives.some(accepts) === (rule.kind === 'any');
     return passes !== Boolean(rule.negated);
   }
   if (rule.kind === 'gold') return rule.negated ? run.gold < rule.value : run.gold >= rule.value;
@@ -126,8 +152,9 @@ function eligible(rule, run) {
   }
   if (rule.kind === 'rank') return ((run.disciplines?.length ?? 0) >= rule.value) !== Boolean(rule.negated);
   if (rule.kind === 'quantity') {
+    const counter = new RegExp(`^(?:(\\d+)\\s+)?${fold(rule.name)}s?\\b`, 'u');
     const amount = run.inventory.reduce((total, item) => {
-      const match = fold(item).match(new RegExp(`^(?:(\\d+)\\s+)?${rule.name}s?\\b`, 'u'));
+      const match = fold(item).match(counter);
       return total + (match ? Number(match[1] ?? 1) : 0);
     }, 0);
     return (amount >= rule.value) !== Boolean(rule.negated);
@@ -137,8 +164,9 @@ function eligible(rule, run) {
     if (rule.kind === 'discipline') return disciplineKey(value) === disciplineKey(name);
     const item = normalizedItem(value);
     const needed = normalizedItem(name);
-    return item === needed || (needed === 'arma' && /^(?:arco|espada|espadon|hacha|daga|punal|maza|lanza|martillo|estaca)\b/u.test(item)) ||
-      (needed === 'laumspur' && /\blaumspur\b/u.test(item)) ||
+    return item === needed || (needed === 'arma' && /^arco\b/u.test(item)) ||
+      (['arma', 'arma de mano'].includes(needed) && /^(?:espada|espadon|sommerswerd|hacha|daga|punal|maza|lanza|martillo|estaca)\b/u.test(item)) ||
+      (['laumspur', 'laumwort', 'rendalim', 'oede'].includes(needed) && item.split(' ').includes(needed)) ||
       (needed === 'billete para port bax' && /\bbillete\b.*\bport bax\b/u.test(item));
   });
   const names = rule.names ?? [rule.name];

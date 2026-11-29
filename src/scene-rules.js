@@ -1,5 +1,6 @@
 import { brokenWeaponOptions, collectFind, discardBrokenWeapon, hasBackpackItem, isWeapon } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
+import { catalog } from './catalog.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
@@ -30,7 +31,11 @@ export function completedVolume(book, id) {
   if (isFuego(book) && id === '350' &&
       sectionContains(book, id, /un nuevo reto os espera a ti y a la espada del sol/iu) &&
       sectionContains(book, id, /^las cavernas de kalte$/iu)) return 'ls-3';
-  return null;
+  const volume = book.mode === 'manual' && Number(book.id.match(/^ls-(\d+)$/u)?.[1]);
+  if (!(volume >= 3 && volume < catalog.length) || id !== (volume === 5 ? '400' : '350')) return null;
+  const next = catalog[volume];
+  return book.scenes[id]?.text.at(-1)?.replace(/[.]$/u, '').localeCompare(next.title, 'es', { sensitivity: 'base' }) === 0
+    ? next.id : null;
 }
 
 export function swampPhase(run) {
@@ -316,6 +321,7 @@ export function sceneForRun(book, run) {
     return { ...scene, text: scene.text.filter(text => !/^las cavernas de kalte$/iu.test(text)).map(text =>
       text.replace(/\s*Un nuevo reto os espera a ti y a la Espada del Sol en el tercer libro[^:]*:$/iu, '')) };
   }
+  if (nextVolume) return { ...scene, text: scene.text.slice(0, -1) };
   if (isFirstVolume(book) && run.scene === '247' &&
       scene.choices?.some(choice => choice.to === '159' && /objetos que llevas en la mochila/iu.test(choice.label))) {
     return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '159' ? [choice] :

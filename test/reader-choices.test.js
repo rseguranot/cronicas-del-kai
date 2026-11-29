@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { actionLabel, readerChoices, readingParagraph } from '../src/reader-choices.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from '../src/navigation.js';
+import { completedVolume } from '../src/scene-rules.js';
 
 test('oculta el destino interno sin borrar números que sirven de pista', () => {
   assert.equal(readingParagraph('El número 65 está grabado. Pasa al número 90.'), 'El número 65 está grabado.');
@@ -115,4 +116,44 @@ test('revisa rango junto con la disciplina y distingue las rutas complementarias
     .filter(choice => choice.available).map(choice => choice.index);
   assert.deepEqual(options(['Adivinación', 'Concentración', 'Control Animal']), [1]);
   assert.deepEqual(options(['Adivinación', 'Concentración', 'Control Animal', 'Medicina', 'Invisibilidad'], ['4 Comidas']), [0, 2]);
+});
+
+test('las variantes de equipo de los libros se resuelven con lo que llevas', () => {
+  const available = (labels, inventory, disciplines = []) => readerChoices(labels.map(label => ({ label })),
+    { inventory, disciplines, gold: 0, endurance: 20 }, ['Sentido de Orientación'])
+    .filter(option => option.available).map(option => option.index);
+  const keys = ['Si tienes las Llaves de Carcelero, pasa al 136.', 'Si no tienes este Objeto Especial, pasa al 26.'];
+  assert.deepEqual(available(keys, []), [1]);
+  assert.deepEqual(available(keys, ['Llaves de Carcelero']), [0]);
+  const vault = ['Si posees la Esfinge, pasa inmediatamente al 34.',
+    'Si no posees una Esfinge, pero dispones de la Espada de Sommer, pasa al 164.',
+    'Si no tienes ninguna de estas dos cosas, pasa al 200.'];
+  assert.deepEqual(available(vault, []), [2]);
+  assert.deepEqual(available(vault, ['Sommerswerd']), [1]);
+  assert.deepEqual(available(vault, ['Sommerswerd', 'Esfinge']), [0]);
+  const opening = ['Si tienes una esfera de fuego de Kalte, una linterna o una antorcha y yesca, pasa al 61.',
+    'Si no posees ninguno de estos objetos, pasa al 277.'];
+  assert.deepEqual(available(opening, ['Antorcha']), [1]);
+  assert.deepEqual(available(opening, ['Antorcha', 'Yesca']), [0]);
+  assert.deepEqual(available(opening, ['Linterna']), [0]);
+  const equipment = ['Si tienes algún Petardo, pasa al 10.', 'Si tienes dos Flechas por lo menos y deseas disparar, pasa al 259.',
+    'Si tienes poción de Laumspur, elixir de Rendalim o hierbas de Oede pasa al 349.',
+    'Si tienes algunas Kikas9 y se las quieres ofrecer, pasa al 43.',
+    'Si posees la Disciplina del Magnakai de Sentido de la Orientación, pasa al 327.'];
+  assert.deepEqual(available(equipment, []), []);
+  assert.deepEqual(available(equipment, ['Petardo', 'Flecha', 'Elixir de Rendalim', '3 Kikas']), [0, 2, 3]);
+  assert.deepEqual(available(equipment, ['2 Flechas', 'Hierba Oede'], ['Sentido de Orientación']), [1, 2, 4]);
+});
+
+test('los finales navegan al volumen siguiente y distinguen los desenlaces de la partida', () => {
+  const last = { text: ['Tu búsqueda ha terminado.', 'La Piedra de la Ciencia'] };
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 350: last, 400: last } };
+  assert.equal(completedVolume(book, '350'), null);
+  assert.equal(completedVolume(book, '400'), 'ls-6');
+  assert.equal(completedVolume({ ...book, id: 'ls-12' }, '350'), null);
+  for (const text of [
+    'Tu vida y tu búsqueda concluyen trágicamente aquí, ante la ciudad de Thas.',
+    'Aquí terminan tu aventura y tu vida.',
+    'Tu vida y las esperanzas de Sommerlund hallan aquí un trágico final.'
+  ]) assert.equal(routeStatus({ text: [text], choices: [] }), 'ending');
 });
