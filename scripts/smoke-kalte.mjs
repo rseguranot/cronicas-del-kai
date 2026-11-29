@@ -24,14 +24,20 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
   const browser = await engine.launch(options);
   const context = await browser.newContext(device);
   try {
-    if (local) await context.route('https://*.lambda-url.*.on.aws/**', route => {
-      const request = route.request();
-      const headers = { 'Access-Control-Allow-Origin': site.origin, 'Access-Control-Allow-Headers': 'x-kai-key',
-        'Access-Control-Allow-Methods': 'GET' };
-      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-      if (request.headers()['x-kai-key'] !== key) return route.fulfill({ status: 401, headers });
-      return route.fulfill({ status: 200, headers, body: new URL(request.url()).pathname === '/ls-3' ? archive : 'OK' });
-    });
+    if (local) {
+      // Use the real local ZIP without relying on browser-specific CORS interception.
+      await context.addInitScript(({ encoded, key }) => {
+        const fetchFromBrowser = window.fetch.bind(window);
+        window.fetch = (resource, options) => {
+          if (resource instanceof URL && resource.hostname.endsWith('.on.aws')) {
+            if (options?.headers?.['x-kai-key'] !== key) return Promise.resolve(new Response(null, { status: 401 }));
+            const body = resource.pathname.endsWith('/ls-3') ? Uint8Array.from(atob(encoded), char => char.charCodeAt(0)) : 'OK';
+            return Promise.resolve(new Response(body));
+          }
+          return fetchFromBrowser(resource, options);
+        };
+      }, { encoded: archive.toString('base64'), key });
+    }
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
