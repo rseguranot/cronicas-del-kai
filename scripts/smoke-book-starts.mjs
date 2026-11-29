@@ -474,6 +474,23 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       } else if (book.number === 10) {
         const assertTorgarMedia = (section, options) => assertOriginalSceneMedia(book.id, section, options);
         const choices = page.locator('.choice');
+        async function restartTorgar() {
+          await button('← Biblioteca').click();
+          await button(`Opciones de ${book.title}`).click();
+          await button('Nueva partida', page.getByRole('dialog')).click();
+          await button('Reiniciar').click();
+          await enterStory(book);
+        }
+        async function enterTorgarValley() {
+          await restartTorgar();
+          await choices.first().click();
+          await scene(176).waitFor();
+          await choices.last().click();
+          await scene(75).waitFor();
+          await choices.first().click();
+          await scene(102).waitFor();
+        }
+
         assert.equal(await choices.count(), 2);
         await choices.first().click();
         await scene(176).waitFor();
@@ -487,11 +504,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await choices.first().click();
         await assertTorgarMedia(129);
         await assertTorgarMedia(102, { effect: false, visible: false });
-        await button('← Biblioteca').click();
-        await button(`Opciones de ${book.title}`).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
-        await button('Reiniciar').click();
-        await enterStory(book);
+        await restartTorgar();
         await assertTorgarMedia(1);
         await choices.last().click();
         await scene(308).waitFor();
@@ -503,6 +516,25 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await choices.first().click();
         await assertTorgarMedia(53, { effect: false });
         await assertTorgarMedia(218, { visible: false });
+
+        await restartTorgar();
+        await choices.last().click();
+        await scene(308).waitFor();
+        await choices.first().click();
+        await scene(244).waitFor();
+        await readDialogue();
+        await choices.last().click();
+        await assertTorgarMedia(171);
+        await readDialogue();
+        await choices.first().click();
+        await assertTorgarMedia(29, { effect: false });
+
+        await enterTorgarValley();
+        await choices.first().click();
+        await assertTorgarMedia(313);
+        await enterTorgarValley();
+        await choices.last().click();
+        await assertTorgarMedia(18, { effect: false });
         await context.setOffline(false);
       } else if (book.number >= 11) {
         const destination = book.number === 11 ? 20 : 94;
