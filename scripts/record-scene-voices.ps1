@@ -208,6 +208,16 @@ if ($Volume -eq 'ls-3') {
     @{ File = '291-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '105%'; Body = '¡Qué mañana tan clara!' }
     @{ File = '291-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'Si mantenemos el paso, llegaremos a La Roca antes del anochecer.' }
     @{ File = '291-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '88%'; Body = 'Acamparemos allí. Nos protegerá si se levanta otra ventisca. <break time="270ms"/> He conocido hombres a los que el viento arrastró kilómetros por no ponerse a cubierto.' }
+    @{ File = '56-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '89%'; Body = '¡Por los dioses, un Señor del Kai! <break time="290ms"/> Llevaba tanto tiempo esperando salir de aquí. Jamás imaginé que vendríais vos.' }
+    @{ File = '56-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '81%'; Body = 'Me llamo Loi-Kymar. Soy uno de los ancianos del Gremio de Toran.' }
+    @{ File = '56-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '83%'; Body = 'Vonotar traicionó al Kai para aprender los poderes de la muerte. Cuando fracasó, sus propios amos quisieron matarlo. <break time="330ms"/> Quiso robarme la Cruz del Gremio para refugiarse en Ikaya. Como no sabía manejarla, me obligó a traerlo con amenazas contra mi familia.' }
+    @{ File = '56-voz-4'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '79%'; Body = 'Me tiene preso desde entonces. <break time="285ms"/> La Cruz está en el salón del trono. Aún ignora cómo se usa. Mientras siga ignorándolo, tengo alguna posibilidad de salir vivo.' }
+    @{ File = '67-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '83%'; Body = '¿Quién anda ahí? <break time="375ms"/> ¿Hay alguien, o ya estoy oyendo voces?' }
+    @{ File = '67-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '92%'; Body = '¡Alabados sean los dioses! Soy Tygon, mercader de Ragadorn. Los bárbaros me robaron y me encerraron aquí. Voy a comparecer ante Vonotar. <break time="250ms"/> Si me sacáis de esta celda, haré lo que pueda por ayudaros.' }
+    @{ File = '70-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '126%'; Body = '¡Rápido! ¡Recoged todo, tenemos que irnos ya!' }
+    @{ File = '70-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '106%'; Body = 'Los Kalkoths nunca cazan solos. Habrá más cerca y huelen la sangre desde muy lejos.' }
+    @{ File = '307-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '102%'; Body = 'Son exploradores de un convoy.' }
+    @{ File = '307-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '96%'; Body = 'Las banderas azules son de una caravana de trineos. Probablemente vuelven de la factoría de Ljuk. El convoy debe de estar cerca.' }
   )
 }
 

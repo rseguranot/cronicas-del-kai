@@ -564,9 +564,12 @@ function renderPreparation(focus) {
   const { book } = active;
   const guide = characterGuide(book);
   const equipment = startingEquipment(book, guide);
-  const previousRun = book.id === 'ls-2' ? progress.get('ls-1') : null;
-  const previousStar = previousRun?.scene === '350' && previousRun.endurance > 0 ? previousRun.inventory?.find(item =>
+  const firstRun = progress.get('ls-1');
+  const secondRun = progress.get('ls-2');
+  const previousStar = book.id === 'ls-2' && firstRun?.scene === '350' && firstRun.endurance > 0 ? firstRun.inventory?.find(item =>
     /^(?:colgante|medall[oó]n) de la estrella de cristal$/iu.test(item.trim())) : null;
+  const previousSword = book.id === 'ls-3' && secondRun?.scene === '350' && secondRun.endurance > 0 ? secondRun.inventory?.find(item =>
+    /^(?:sommerswerd|espada del sol|espada de sommer)$/iu.test(item.trim())) : null;
   const intro = run.phase === 'intro';
   const title = element('h1', { tabindex: '-1' }, intro ? 'Introducción' : 'Prepara tu personaje');
   const story = element('div', { class: 'story-text' }, guide.intro.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text)));
@@ -589,14 +592,17 @@ function renderPreparation(focus) {
     if (equipment && !equipment.randomItem && (gear.length > equipment.limit || (!equipment.optional && gear.length !== equipment.limit))) {
       return notify(equipment.optional ? `Puedes elegir hasta ${equipment.limit} objetos.` : `Elige ${equipment.limit} objetos.`);
     }
-    if (gear.filter(item => item.weapon).length > 2) return notify('Puedes llevar hasta dos armas.');
+    const carrySword = previousSword && values.has('keepSunSword') ? previousSword : null;
+    if (gear.filter(item => item.weapon).length + Number(Boolean(carrySword)) > 2) return notify('Puedes llevar hasta dos armas.');
     const sheet = equipment ? startingSheet(equipment, gear) : {
       combatSkill: Number(values.get('combatSkill')), endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       inventory: [...new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))] };
     if (changing) return;
     const mastery = startingWeapon(book, selected);
-    const inventory = previousStar && values.has('keepStar') ? [...new Set([...sheet.inventory, previousStar])] : sheet.inventory;
-    const next = { ...run, ...sheet, inventory, initialEndurance: sheet.endurance, phase: 'story', disciplines: selected, weaponMastery: mastery?.weapon ?? null };
+    const extras = [previousStar && values.has('keepStar') ? previousStar : null, carrySword].filter(Boolean);
+    const inventory = extras.length ? [...new Set([...sheet.inventory, ...extras])] : sheet.inventory;
+    const next = { ...run, ...sheet, inventory, initialEndurance: sheet.endurance, phase: 'story', disciplines: selected, weaponMastery: mastery?.weapon ?? null,
+      ...(book.id === 'ls-3' && firstRun?.visitedCemetery ? { visitedCemetery: true } : {}) };
     if (validRun(book, next)) applyTurn(next, { dice: mastery ? { value: mastery.value, sides: 10 } : null })
       .then(() => { if (mastery && run === next) notify(`Arma que dominas: ${mastery.weapon}.`); });
   } },
@@ -611,6 +617,8 @@ function renderPreparation(focus) {
     equipment.included.length ? element('p', {}, `Recibes ${equipment.included.join(', ')}.`) : null,
     previousStar ? element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'keepStar' }),
       'Llevar la Estrella de Cristal que conseguiste en Huida de la Oscuridad') : null,
+    previousSword ? element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'keepSunSword' }),
+      'Llevar la Espada del Sol que conseguiste en Fuego sobre el Agua') : null,
     equipment.randomItem ? element('p', {}, 'La tabla de azar determina el objeto adicional que encuentras.') : element('div', {},
       element('p', {}, `Elige ${equipment.optional ? 'hasta ' : ''}${equipment.limit} objetos. Puedes llevar hasta dos armas.`),
       element('div', { class: 'discipline-options' }, equipment.options.map((item, index) =>

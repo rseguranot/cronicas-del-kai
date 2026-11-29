@@ -12,6 +12,7 @@ import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutco
 import { combatDestination, combatEncounter, combatStatus, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
+import { resolveScriptedRoll } from '../src/scene-chance.js';
 
 test('el chat conserva el nombre compuesto cuando el narrador se intercala en el diálogo', () => {
   const scene = { text: ['-Sígueme -dice Loi-Kymar-. Conozco la salida.',
@@ -440,6 +441,24 @@ test('Kalte pesa los suministros y el Kalkoth detiene el combate al herir al via
   const injury = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [4, 1]));
   const round = resolveBookCombat(attacked, encounter, injury);
   assert.equal(combatDestination(round, encounter), '66');
+});
+
+test('Kalte suma tres al abrir el frasco con una disciplina y guarda el desenlace', () => {
+  const book = { id: 'ls-3', mode: 'manual', start: '54', scenes: {
+    54: { text: ['Si dominas la Disciplina Kai de Poder Mental sobre la Materia o de Ataque Psíquico, suma 3 al número que obtengas.'],
+      choices: [{ to: '250', label: 'Si el total es entre 0 y 4' }, { to: '268', label: 'Si el total es entre 5 y 12' }] },
+    250: { text: [], choices: [{ to: '77', label: 'Si has visitado anteriormente el Cementerio de los Ancianos' }, { to: '10', label: 'Continuar' }] },
+    268: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story' };
+  assert.equal(resolveScriptedRoll(book, run, 3, () => .39), null);
+  const failed = resolveScriptedRoll(book, run, 0, () => .29);
+  assert.deepEqual([failed.run.scene, failed.run.last.success], ['250', false]);
+  const trained = { ...run, disciplines: ['Ataque Psíquico'] };
+  const succeeded = resolveScriptedRoll(book, trained, 3, () => .29);
+  assert.deepEqual([succeeded.run.scene, succeeded.run.last.roll, succeeded.run.last.success], ['268', 5, true]);
+  assert.equal(sceneForRun(book, failed.run).choices[0].to, '10');
+  assert.equal(sceneForRun(book, { ...failed.run, visitedCemetery: true }).choices[0].to, '77');
 });
 
 test('la recompensa se entrega una vez y la caída quita solo las armas', () => {

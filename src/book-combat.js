@@ -69,6 +69,7 @@ const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
 const kalteEncounters = {
   14: { names: ['Bárbaro de los Hielos'], victories: ['309'] },
   32: { names: ['Primer Kalkoth', 'Segundo Kalkoth', 'Tercer Kalkoth'], victories: ['25'], damageDestination: '66' },
+  68: { names: ['Bárbaro de los Hielos'], victories: ['186'] },
   78: { names: ['Baknar'], victories: ['245'] }
 };
 

@@ -30,6 +30,12 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu.test(text))) {
     return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
   }
+  if (book.id === 'ls-3' && run.scene === '54' && choices.map(choice => choice.to).join(',') === '250,268' &&
+      scene.text.some(text => /de poder mental sobre la materia o de ataque ps[ií]quico, suma 3/iu.test(text))) {
+    const trained = run.disciplines?.some(name => /^(?:poder mental sobre la materia|ataque ps[ií]quico)$/iu.test(name.trim()));
+    return { kind: 'flask', buttons: [{ bonus: trained ? 3 : 0,
+      label: trained ? 'Abrir el frasco con disciplina · +3' : 'Intentar abrir el frasco' }] };
+  }
   return null;
 }
 
@@ -45,6 +51,13 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...run, tableRoll: raw, gold: Math.max(0, run.gold - (raw || 10)) }, raw };
   }
   if (rule.kind === 'cup-game') return { run: { ...run, tableRoll: raw, gold: Math.min(Number.MAX_SAFE_INTEGER, run.gold + raw + 5) }, raw };
+  if (rule.kind === 'flask') {
+    const result = raw + bonus;
+    const success = result >= 5;
+    const next = advance(book, run, success ? 1 : 0);
+    return { run: { ...next, last: { ...next.last, automatic: true, roll: result, success,
+      label: success ? 'Abres el frasco sin romperlo' : 'El cuello del frasco se rompe' } }, raw };
+  }
   if (rule.kind === 'samor') {
     const result = raw + bonus;
     const choice = result <= 3 ? 0 : result <= 6 ? 1 : 2;

@@ -129,6 +129,20 @@ export function sceneForRun(book, run) {
     return { ...scene, choices: [run.inventory.some(item => kalteRedPotion.test(item.trim())) ?
       { to: '116', label: 'Aplicar la Poción Roja de Laumspur' } : { to: '239', label: 'Seguir con la piedra maldita' }] };
   }
+  if (isKalte(book) && run.scene === '54' && sectionContains(book, '54', /no romper el cuello del frasco/iu)) {
+    return { ...scene, text: scene.text.filter(line => !/^elige al azar/iu.test(line)) };
+  }
+  if (isKalte(book) && ['250', '268'].includes(run.scene) &&
+      scene.choices?.some(choice => /cementerio de los ancianos/iu.test(choice.label))) {
+    const recollect = run.scene === '250' ? '77' : '177';
+    return { ...scene, choices: [run.visitedCemetery ? { to: recollect, label: 'Recordar el olor del cementerio' } :
+      { to: '10', label: 'Dejar la poción y examinar otro frasco' }] };
+  }
+  if (isKalte(book) && run.scene === '70' && scene.choices?.map(choice => choice.to).join(',') === '209,339' &&
+      scene.choices[0].label.includes('aceite de Baknar')) {
+    return { ...scene, choices: [run.baknarOil ? { to: '209', label: 'Seguir con la protección del aceite de Baknar' } :
+      { to: '339', label: 'Adentrarte en la ventisca' }] };
+  }
   if (isKalte(book) && run.scene === '29' && scene.choices?.map(choice => choice.to).join(',') === '43,121,226,266,312' &&
       sectionContains(book, '29', /tu pie izquierdo ha quedado aprisionado entre las cuerdas/iu)) {
     const sword = run.inventory.some(item => /^(?:sommerswerd|espada de sommer|espada del sol)$/iu.test(item.trim()));
@@ -498,6 +512,13 @@ export function applySceneEntry(book, run) {
     if (scene === '27' && !run.baknarOil && sectionContains(book, scene, /grasa de baknar, pierdes 2 puntos/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2) };
     }
+    if (scene === '62' && sectionContains(book, scene, /tus ropas est[aá]n heladas y tiesas\. pierdes 3 puntos/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 3) };
+    }
+    if (scene === '331' && sectionContains(book, scene, /a menos que domines la disciplina kai de curaci[oó]n, perder[aá]s 4 puntos/iu) &&
+        !run.disciplines?.some(name => /^curaci[oó]n$/iu.test(name.trim()))) {
+      return { ...run, endurance: Math.max(0, run.endurance - 4) };
+    }
   }
   if (isFuego(book) && scene === '240' && sectionContains(book, scene, voyageRecovery) && run.initialEndurance != null) {
     const healing = run.disciplines?.some(name => /^curaci[oó]n$/iu.test(name.trim()));
@@ -540,6 +561,9 @@ export function applySceneEntry(book, run) {
     return loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
   }
   if (!isFirstVolume(book)) return run;
+  if (scene === '284' && sectionContains(book, scene, /atravesar el cementerio no va a ser f[aá]cil/iu)) {
+    return { ...run, visitedCemetery: true };
+  }
   const loss = sceneInjury(book, scene);
   const next = loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
   if ((scene === '76' || scene === '304') && loss && !next.inventory.some(item => /^gema vordak$/iu.test(item.trim()))) {
