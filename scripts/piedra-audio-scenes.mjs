@@ -26,5 +26,11 @@ export const piedraAudioScenes = [
   { id: 55, air: .36, ripple: .078, ticks: .032, base: 105.3, motifGap: .76, notes: [0, 3, 7, 9],
     times: [.34, .67, .97, 1.28, 1.60], effect: 'hall-steps' },
   { id: 261, air: .26, ripple: .024, ticks: .065, base: 92.2, motifGap: .43, notes: [0, 2, 6, 11],
-    times: [.17, .27, .38, .56, .64, .75, .98, 1.08], effect: 'gallop' }
+    times: [.17, .27, .38, .56, .64, .75, .98, 1.08], effect: 'gallop' },
+  { id: 99, air: .16, ripple: .04, ticks: .067, base: 57.8, motifGap: .71, notes: [0, 1, 6, 8], effect: 'tumble', times: [.31, .59, 1.12] },
+  { id: 187, air: .21, ripple: .07, ticks: .058, base: 77.4, motifGap: .41, notes: [0, 2, 6, 9], effect: 'cloth', times: [.28, .62, .93] },
+  { id: 22, air: .36, ripple: .045, ticks: .061, base: 103.6, motifGap: .51, notes: [0, 2, 7, 10], effect: 'wood', times: [.27, .38, .85] },
+  { id: 41, air: .28, ripple: .09, ticks: .032, base: 83.9, motifGap: .76, notes: [0, 1, 5, 10], effect: 'hum' },
+  { id: 151, air: .42, ripple: .18, ticks: .066, base: 91.7, motifGap: .50, notes: [0, 3, 6, 9], effect: 'march', times: [.29, .51, .73, 1.08, 1.31] },
+  { id: 289, air: .38, ripple: .22, ticks: .075, base: 107.2, motifGap: .83, notes: [0, 2, 5, 9], effect: 'crowd', times: [.32, .69, 1.12, 1.49] }
 ];
