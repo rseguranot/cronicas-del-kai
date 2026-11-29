@@ -8,8 +8,10 @@ const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la e
 const isFirstVolume = book => book.id === 'ls-1' && book.mode === 'manual';
 const isFuego = book => book.id === 'ls-2' && book.mode === 'manual';
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
+const portBaxPassword = /responder[aá] con la palabra [«“‘]ocaso[»”’]/iu;
 
 export function sceneRestoresEndurance(book, id) {
+  if (isFuego(book)) return id === '40' && sectionContains(book, id, /repone los puntos de resistencia que has perdido hasta ahora/iu);
   return isFirstVolume(book) && id === '212' &&
     sectionContains(book, id, /restituye los puntos de resistencia que hab[ií]as perdido, hasta recuperar la cantidad original/iu);
 }
@@ -83,6 +85,41 @@ export function resolveSceneTrial(rule, run, random = Math.random) {
 
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
+  if (isFuego(book)) {
+    if (run.scene === '47' && scene.choices?.map(choice => choice.to).join(',') === '111,307' &&
+        sectionContains(book, '47', /santo y seña, extranjero/iu)) {
+      return { ...scene, text: scene.text.map(text => text.replace(/(santo y seña, extranjero!)3$/iu, '$1')),
+        choices: run.knowsPortBaxPassword ? [{ to: '111', label: 'Responder con el santo y seña' }] :
+        [{ to: '307', label: 'Responder que no lo sabes' }] };
+    }
+    if (run.scene === '311') return { ...scene, text: scene.text.map(text => text.replace(/(lobo solitario\.)\s*27\s+(contra ellos)/iu, '$1 $2')) };
+    if (run.scene === '168' && scene.choices?.map(choice => choice.to).join(',') === '314,25' &&
+        sectionContains(book, '168', /habitaci[oó]n por una noche cuesta 1 corona/iu)) {
+      return { ...scene, choices: run.gold >= 1 ? [{ to: '314', label: 'Pagar 1 corona por la habitación', gold: -1 }] :
+        [{ to: '25', label: 'Entrar en la taberna' }] };
+    }
+    if (run.scene === '307' && scene.choices?.some(choice => choice.to === '140' && /si a[uú]n lo tienes/iu.test(choice.label))) {
+      return { ...scene, choices: scene.choices.map(choice => choice.to === '140' ? {
+        ...choice, label: 'Mostrar el Sello de Hammerdal', requires: ['Sello de Hammerdal']
+      } : choice) };
+    }
+    if (run.scene === '346' && scene.choices?.map(choice => choice.to).join(',') === '280,205' &&
+        sectionContains(book, '346', /comida que te cuesta 1 corona/iu)) {
+      return { ...scene, choices: run.gold >= 1 ? [{ to: '280', label: 'Pagar 1 corona por la habitación', gold: -1 }] :
+        [{ to: '205', label: 'Seguir sin habitación' }] };
+    }
+    if (run.scene === '41' && scene.choices?.some(choice => choice.to === '194' && /recupera 1 punto de resistencia/iu.test(choice.label))) {
+      return { ...scene, choices: scene.choices.map(choice => choice.to === '194' ? {
+        ...choice, label: 'Dormir a bordo', endurance: Number(run.initialEndurance == null || run.endurance < run.initialEndurance)
+      } : choice) };
+    }
+    if (run.scene === '314' && scene.choices?.map(choice => choice.to).join(',') === '290,36,178' &&
+        sectionContains(book, '314', /ahora debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu)) {
+      const hunter = run.disciplines?.some(discipline => /^caza$/iu.test(discipline.trim()));
+      return { ...scene, choices: hunter ? [{ to: '290', label: 'Examinar la comida con Caza' }] :
+        [{ to: '36', label: 'Comer lo que te han servido' }, { to: '178', label: 'Dejar la bandeja sin comer', endurance: -3 }] };
+    }
+  }
   if (isFuego(book) && run.scene === '21' && scene.choices?.[0]?.to === '314' &&
       scene.text.some(text => /0\s*=\s*10 en vez de cero.*multiplica ese n[uú]mero por 3/iu.test(text))) {
     const rolled = run.tableRoll != null;
@@ -126,7 +163,8 @@ export function sceneForRun(book, run) {
   }
   if (sceneRestoresEndurance(book, run.scene) && run.initialEndurance != null) {
     return { ...scene, text: scene.text.map(text => text.replace(
-      /Restituye los puntos de RESISTENCIA que hab[ií]as perdido, hasta recuperar la cantidad original\./iu, 'Recuperas tu resistencia inicial.')) };
+      /(?:Restituye los puntos de RESISTENCIA que hab[ií]as perdido, hasta recuperar la cantidad original\.|Te repone los puntos de RESISTENCIA que has perdido hasta ahora en tu aventura y te da)/iu,
+      match => match.startsWith('Te') ? 'Recuperas tu resistencia inicial. Te da' : 'Recuperas tu resistencia inicial.')) };
   }
   const nextVolume = completedVolume(book, run.scene);
   if (nextVolume === 'ls-2') {
@@ -195,6 +233,7 @@ export function sceneInjury(book, id) {
   if (isFuego(book)) {
     if (id === '17' && sectionContains(book, id, /pierdes 5 puntos de resistencia y caes en el interior de la bodega/iu)) return 5;
     if (id === '29' && sectionContains(book, id, /cara quemada\. pierdes 2 puntos de resistencia/iu)) return 2;
+    if (id === '145' && sectionContains(book, id, /sigues encontr[aá]ndote terriblemente mal\. pierdes 5 puntos de resistencia/iu)) return 5;
     if (id === '258' && sectionContains(book, id, /el hedor del barco te sofoca\. pierdes 1 punto de resistencia/iu)) return 1;
     return 0;
   }
@@ -216,16 +255,18 @@ function withoutEquipment(run) {
 
 export function applySceneEntry(book, run) {
   const { scene } = run;
+  if (sceneRestoresEndurance(book, scene) && run.initialEndurance != null && run.endurance < run.initialEndurance) {
+    return { ...run, endurance: run.initialEndurance };
+  }
   if (isFuego(book)) {
+    if (run.last?.from === '15' && scene === '244' && sectionContains(book, '15', portBaxPassword)) return { ...run, knowsPortBaxPassword: true };
     if (scene === '10') return collectFind(book, run, 'fuego:10:billete');
     if (scene === '58' || scene === '329') return collectFind(book, run, `fuego:${scene}:apuesta`);
+    if (scene === '194' && sectionContains(book, scene, /te han robado las coronas de oro, la mochila, las armas/iu)) return withoutEquipment(run);
     const loss = sceneInjury(book, scene);
     return loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
   }
   if (!isFirstVolume(book)) return run;
-  if (sceneRestoresEndurance(book, scene) && run.initialEndurance != null && run.endurance < run.initialEndurance) {
-    return { ...run, endurance: run.initialEndurance };
-  }
   const loss = sceneInjury(book, scene);
   const next = loss ? { ...run, endurance: Math.max(0, run.endurance - loss) } : run;
   if ((scene === '76' || scene === '304') && loss && !next.inventory.some(item => /^gema vordak$/iu.test(item.trim()))) {

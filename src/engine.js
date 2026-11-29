@@ -65,6 +65,7 @@ export function validRun(book, run) {
     (run.swamp == null || (nonnegative(run.swamp.turn) && run.swamp.turn <= run.turn && [1, 2, 3].includes(run.swamp.step))) &&
     (run.weaponLossTurn == null || (nonnegative(run.weaponLossTurn) && run.weaponLossTurn <= run.turn)) &&
     (run.backpackLost == null || typeof run.backpackLost === 'boolean') &&
+    (run.knowsPortBaxPassword == null || typeof run.knowsPortBaxPassword === 'boolean') &&
     (run.lightning == null || (nonnegative(run.lightning.turn) && run.lightning.turn <= run.turn &&
       nonnegative(run.lightning.value) && run.lightning.value <= 9)) &&
     (run.combat == null || (Object.hasOwn(book.scenes, run.combat.scene) && [run.combat.enemy, run.combat.received, run.combat.dealt].every(nonnegative))) &&

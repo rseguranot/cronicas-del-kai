@@ -8,7 +8,7 @@ import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
-import { combatDestination, combatEncounter, combatStatus, resolveBookCombat, torchLit } from './book-combat.js';
+import { combatDestination, combatEncounter, combatStatus, drinkCombatLaumspur, resolveBookCombat, torchLit } from './book-combat.js';
 import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
@@ -680,6 +680,7 @@ function renderReader(focus = false) {
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = ['manual', 'linked-special'].includes(route) ? button('Resolver acertijo', showPuzzle, 'secondary') : null;
   const referenceArt = resolveMedia(scene.referenceArt);
+  const recovered = battle?.won ? drinkCombatLaumspur(book, run, encounter) : run;
   const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': 'Combate' },
     element('p', {}, battle.enemy ? `${battle.enemy.name} · Resistencia ${battle.enemyEndurance}` : 'Has vencido.'),
     element('p', {}, `Tu resistencia: ${run.endurance}`),
@@ -687,6 +688,7 @@ function renderReader(focus = false) {
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
     encounter.skillPenalty ? element('p', {},
       `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
+    recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
     !battle.won && run.endurance ? (run.combatSkill == null
       ? button('Completar destreza en la ficha', showSheet, 'primary')
       : button('Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;

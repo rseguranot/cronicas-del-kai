@@ -49,10 +49,23 @@ if ($Volume -eq 'ls-2') {
     @{ File = '26-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '74%'; Body = 'Envaina esa hoja. <break time="440ms"/> Si la bajas, este tormento terminará.' }
     @{ File = '29-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '128%'; Body = '¡Arde la bodega! ¡Traed cubos!' }
     @{ File = '29-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Acompañadme al camarote. Tengo algo que deciros a solas.' }
+    @{ File = '37-voz-1'; Voice = 'Lupe'; Language = 'es-US'; Rate = '96%'; Body = 'Si el camino sigue así, estaremos en Ragadorn dentro de seis horas. <break time="210ms"/> Sentaos aquí, os haré sitio.' }
+    @{ File = '37-voz-2'; Voice = 'Lupe'; Language = 'es-US'; Rate = '91%'; Body = 'Desde que murió Killean, su hijo Lachlan manda allí como un pirata. Sus mercenarios nos cobran hasta por respirar. <break time="290ms"/> Cuando lleguéis, buscad la próxima diligencia.' }
+    @{ File = '47-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '118%'; Body = '¡Deteneos! Antes de dar un paso más, decid la contraseña.' }
+    @{ File = '49-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '90%'; Body = 'No hemos visto al enemigo, y ya hemos perdido dos barcos. Hay enfermos y heridos en cada cubierta. <break time="270ms"/> Si la suerte no cambia, llegaremos a Holmgard sin fuerzas para romper el cerco.' }
+    @{ File = '119-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '78%'; Body = 'Fueron... <break time="250ms"/> piratas.' }
+    @{ File = '119-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '93%'; Body = 'Conozco ese modo de atacar. Son los piratas de Lakuri. <break time="270ms"/> Algo valioso debió traerlos tan lejos de sus islas.' }
+    @{ File = '311-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '95%'; Body = 'Retiraos conmigo, caballero. <break time="180ms"/> Contra esos seres una espada corriente apenas sirve. Quedaos entre los helechos.' }
+    @{ File = '314-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '88%'; Body = 'Al fondo de la galería. Vuestra puerta es la roja, con el dos.' }
+    @{ File = '314-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '98%'; Body = 'Conviene que hablemos del camino de mañana.' }
+    @{ File = '314-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '100%'; Body = '¿Os parece bien volver a la barra dentro de una hora? Decidiremos entonces.' }
+    @{ File = '314-voz-4'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '88%'; Body = 'Nos han traicionado. <break time="320ms"/> El enemigo ya está haciendo lo que puede para que no lleguéis a Durenor.' }
+    @{ File = '314-voz-5'; Voice = 'Pedro'; Language = 'es-US'; Rate = '90%'; Body = 'La cena corre por cuenta de un amigo vuestro.' }
     @{ File = '58-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '94%'; Body = 'Habéis jugado con valor, viajero. <break time="220ms"/> Mirad dónde queda vuestra pieza si muevo la mía aquí.' }
     @{ File = '58-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '95%'; Body = 'Si mañana os queda ánimo, podemos probar otra partida. Os daré ocasión de recuperar la apuesta.' }
     @{ File = '58-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '92%'; Body = 'Puede ser, capitán.' }
     @{ File = '136-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '101%'; Body = 'Si vais a Port Bax, son veinte coronas por el asiento. El carruaje sale de esta misma puerta.' }
+    @{ File = '156-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '116%'; Body = 'Pues tendremos que dejaros aquí, forastero. El resto del viaje os toca hacerlo a pie.' }
     @{ File = '167-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '98%'; Body = 'Confieso que no esperaba esa maniobra. Aun así, creo que puedo cerraros el paso con esta pieza.' }
     @{ File = '167-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '101%'; Body = 'Entonces quedamos en empate.' }
     @{ File = '167-voz-3'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = '¡Habéis encontrado una salida que yo no veía! Cada vez aprendo algo distinto de un caballero del Kai.' }

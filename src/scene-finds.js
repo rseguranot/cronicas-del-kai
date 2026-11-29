@@ -117,6 +117,10 @@ const fuegoFinds = {
     matches: /puedes quedarte con la daga del tramposo/iu,
     items: [{ id: 'fuego:21:daga', label: 'Recoger la daga', item: 'Daga', weapon: true, afterRoll: true }]
   },
+  40: {
+    matches: /te da una poderosa poci[oó]n de laumspur/iu,
+    items: [{ id: 'fuego:40:laumspur', item: 'Poción de Laumspur', automatic: true }]
+  },
   58: {
     matches: /dominio que tiene del samor y le das 10 coronas de oro/iu,
     items: [{ id: 'fuego:58:apuesta', gold: -10, automatic: true }]
@@ -124,6 +128,12 @@ const fuegoFinds = {
   196: {
     matches: /toma la espada del sol, lobo solitario/iu,
     items: [{ id: 'fuego:196:sommerswerd', item: 'Sommerswerd', special: true, automatic: true }]
+  },
+  231: {
+    matches: /encuentras 5 coronas de oro, una daga/iu,
+    items: [{ id: 'fuego:231:coronas', label: 'Recoger 5 coronas', gold: 5 },
+      { id: 'fuego:231:daga', label: 'Recoger la daga', item: 'Daga', weapon: true },
+      { id: 'fuego:231:sello', label: 'Recuperar el Sello de Hammerdal', item: 'Sello de Hammerdal', special: true }]
   },
   329: {
     matches: /te entrega una bolsita con 10 coronas de oro/iu,

@@ -8,7 +8,11 @@ const stops = {
   235: /\bdebes tomar una comida mientras cabalgas\b/iu,
   300: /\bahora est[aá]s hambriento y debes tomar una comida\b/iu
 };
-const fuegoStops = { 32: /debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu };
+const fuegoStops = {
+  32: /debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu,
+  37: /durante el viaje debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu,
+  346: /debes tomar aqu[ií] una comida que te cuesta 1 corona/iu
+};
 
 function foodItem(item, index) {
   const match = item.trim().match(foodName);
@@ -36,17 +40,20 @@ export function mealOptions(book, run) {
   const meal = volume?.[run.scene];
   if (!meal || book.mode !== 'manual' || run.mealTurn === run.turn ||
       !book.scenes[run.scene]?.text.some(text => meal.test(text))) return [];
-  if (run.disciplines?.some(name => name.trim().toLowerCase() === 'caza')) return [{ id: 'hunt', label: 'Cazar para comer' }];
+  const inn = book.id === 'ls-2' && run.scene === '346';
+  if (!inn && run.disciplines?.some(name => name.trim().toLowerCase() === 'caza')) return [{ id: 'hunt', label: 'Cazar para comer' }];
   const food = run.inventory.map(foodItem).filter(Boolean);
-  if (!food.length) return [{ id: 'skip', label: 'Seguir sin comer (−3 resistencia)' }];
   const types = [...new Set(food.map(item => item.type))];
-  return types.map(id => ({ id, label: id === 'laumspur' ? 'Comer Laumspur' : 'Comer una ración' }));
+  const options = types.map(id => ({ id, label: id === 'laumspur' ? 'Comer Laumspur' : 'Comer una ración' }));
+  if (inn && run.gold >= 1) options.push({ id: 'buy', label: 'Comprar una comida · 1 corona' });
+  return options.length ? options : [{ id: 'skip', label: 'Seguir sin comer (−3 resistencia)' }];
 }
 
 export function takeMeal(book, run, id) {
   if (!mealOptions(book, run).some(option => option.id === id)) return run;
   const next = { ...run, mealTurn: run.turn };
   if (id === 'hunt') return next;
+  if (id === 'buy') return { ...next, gold: run.gold - 1 };
   if (id === 'skip') return { ...next, endurance: Math.max(0, run.endurance - 3) };
   const meal = run.inventory.map(foodItem).find(item => item?.type === id);
   const remaining = meal.count - 1;
@@ -55,5 +62,7 @@ export function takeMeal(book, run, id) {
     if (!remaining) return [];
     return [remaining === 1 ? meal.label : `${remaining} ${meal.plural}`];
   });
-  return { ...next, inventory };
+  const endurance = book.id === 'ls-2' && id === 'laumspur' ?
+    Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Number.MAX_SAFE_INTEGER)) : run.endurance;
+  return { ...next, inventory, endurance };
 }

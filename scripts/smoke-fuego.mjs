@@ -71,6 +71,9 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     for (let index = 0; index < 2; index++) await gear.nth(index).check();
     await button('Comenzar aventura').click();
     await scene(1).waitFor();
+    await button('Ficha').click();
+    assert.match(await inventory.inputValue(), /Sello de Hammerdal/iu);
+    await button('Cerrar').click();
     assert.equal(await page.locator('.choice').count(), 0);
     await page.getByText('Cochero', { exact: true }).waitFor();
     await skipChat(2);
@@ -99,6 +102,48 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     assert.equal(await choice(/Ataque Psíquico|Afinidad Animal|Poder Mental/iu).count(), 0);
     await choice(/Curación/iu).click();
     await scene(16).waitFor();
+
+    await resume(47, { knowsPortBaxPassword: false });
+    await skipChat(1);
+    await choice(/no lo sabes/iu).waitFor();
+    assert.equal(await choice(/responder con el santo/iu).count(), 0);
+    await choice(/no lo sabes/iu).click();
+    await scene(307).waitFor();
+    await choice(/mostrar el sello/iu).waitFor();
+    await resume(307, { inventory: ['Hacha'] });
+    assert.equal(await choice(/mostrar el sello/iu).count(), 0);
+    await resume(15);
+    await skipChat(2);
+    await page.locator('.choice').click();
+    await scene(244).waitFor();
+    await choice(/cruzar el puente/iu).click();
+    await scene(47).waitFor();
+    await skipChat(1);
+    await choice(/responder con el santo/iu).click();
+    await scene(111).waitFor();
+
+    await resume(45);
+    await page.evaluate(() => { Math.random = () => .79; });
+    await button('Tirar y continuar').click();
+    await scene(311).waitFor();
+    await page.locator('.scene-art img[src$="/311.jpg"]').waitFor();
+    await resume(45);
+    await page.evaluate(() => { Math.random = () => .8; });
+    await button('Tirar y continuar').click();
+    await scene(159).waitFor();
+    await page.locator('.scene-art img[src$="/159.jpg"]').waitFor();
+    await button('Reiniciar partida').waitFor();
+
+    await resume(39, { gold: 2, inventory: ['Billete para Port Bax'], disciplines: ['Caza'] });
+    await page.locator('.choice').click();
+    await scene(346).waitFor();
+    assert.equal(await button('Cazar para comer').count(), 0);
+    await button('Comprar una comida · 1 corona').click();
+    await choice(/pagar 1 corona/iu).click();
+    await scene(280).waitFor();
+    await button('Ficha').click();
+    assert.equal(await money.inputValue(), '0');
+    await button('Cerrar').click();
 
     await resume(21, { gold: 5, inventory: ['Hacha'] });
     await page.evaluate(() => { Math.random = () => 0; });
@@ -130,6 +175,32 @@ await Promise.all(devicesToTest.map(async ({ engine, profile, launch }) => {
     await page.getByText('Has vencido.', { exact: true }).waitFor();
     await page.locator('.choice').click();
     await scene(258).waitFor();
+
+    await resume(123, { endurance: 13, initialEndurance: 24, disciplines: [] });
+    await skipChat(1);
+    await page.locator('.choice').click();
+    await scene(40).waitFor();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '24');
+    await button('Cerrar').click();
+    await page.locator('.choice').click();
+    await scene(242).waitFor();
+    await button('Ficha').click();
+    assert.match(await inventory.inputValue(), /Poción de Laumspur/iu);
+    await button('Cerrar').click();
+
+    await resume(345, { endurance: 20, combatSkill: 50, inventory: ['Sommerswerd', 'Poción de Laumspur'] });
+    await page.evaluate(() => { Math.random = () => .99; });
+    await button('Tirar para el próximo asalto').click();
+    const anotherRound = button('Tirar para el próximo asalto');
+    const potion = button('Tomar la poción de Laumspur');
+    await page.getByRole('status').filter({ hasText: /Asalto 1/iu }).waitFor();
+    if (await anotherRound.isVisible()) await anotherRound.click();
+    await potion.click();
+    await button('Ficha').click();
+    assert.equal(await stamina.inputValue(), '24');
+    assert.doesNotMatch(await inventory.inputValue(), /Poción de Laumspur/iu);
+    await button('Cerrar').click();
 
     await resume(342, { gold: 0 });
     await skipChat(1);

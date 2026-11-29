@@ -48,7 +48,7 @@ export function characterGuide(book) {
 
 const provisions = [
   ['Hacha', 'Comida', 'Mapa de Sommerlund'],
-  [],
+  ['Sello de Hammerdal'],
   ['Mapa de Kalte'],
   ['Mapa', 'Insignia'],
   ['Mapa de Vassagonia'],

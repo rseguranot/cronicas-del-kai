@@ -393,6 +393,29 @@ const fuegoBranches = {
   33: 'Los pasajeros se vuelven hacia la guardia en la entrada de la taberna',
   34: 'Los giaks irrumpen en el camarote',
   35: 'El sendero se divide junto a un roble enano',
+  36: 'La lámpara se apaga junto a la cama y el plato vacío',
+  37: 'La viajera hace sitio en la diligencia mientras llueve afuera',
+  38: 'La lanza sale disparada hacia el Helghast',
+  39: 'La diligencia se detiene frente a la posada al anochecer',
+  40: 'La flota de Durenor se prepara en el puerto de Hammerdal',
+  41: 'Un pesquero de Ragadorn se acerca entre las olas',
+  43: 'La Espada del Sol ilumina la cubierta que se llena de zombis',
+  44: 'Los buitres planean sobre una orilla desierta',
+  45: 'Un jinete encapotado alza su vara frente al camino',
+  46: 'Una puerta anaranjada destaca en la calle',
+  47: 'Un guardia levanta la lanza a la entrada del puente',
+  48: 'La jarra se eleva por encima de la barra',
+  49: 'Lord Axim observa la flota bajo la luna del amanecer',
+  111: 'El viajero se aleja del puente mientras los guardias hablan en voz baja',
+  119: 'La tripulación iza a un náufrago aferrado a la escotilla rota',
+  156: 'El cochero cierra la puerta y solo queda el establo para pasar la noche',
+  159: 'El viajero se desploma al pie de un abeto',
+  307: 'Los guardias cierran el paso en el puente del Rymerift',
+  311: 'Lobo Solitario y Rhygar se ocultan entre los helechos',
+  314: 'El posadero entrega la llave de la habitación',
+  341: 'Los restos del naufragio se alejan por la estela del barco',
+  345: 'Los giaks irrumpen en la cubierta del Cetro Verde',
+  346: 'El cochero devuelve el billete junto al fuego de la posada',
   51: 'La diligencia se detiene junto a la capilla de Kalanane',
   58: 'El capitán realiza la jugada decisiva del samor',
   136: 'El cochero ofrece un billete en la puerta oriental',
@@ -409,14 +432,17 @@ const fuegoBranches = {
   342: 'El mesonero espera detrás de la barra iluminada por un farol',
   350: 'Un haz dorado atraviesa la llanura desde la atalaya de Holmgard'
 };
-const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 58: 'Capitán Kelman', 136: 'Cochero de Ragadorn',
+const fuegoSpeakers = { 1: 'Cochero', 15: 'Guardia fronterizo', 22: 'Vigía', 26: 'Capitán muerto', 29: 'Marinero', 37: 'Viajera de Ragadorn',
+  47: 'Guardia del puente', 49: 'Lord Axim', 58: 'Capitán Kelman', 119: 'Náufrago', 136: 'Cochero de Ragadorn', 156: 'Cochero de Ragadorn',
   160: 'Ronan', 167: 'Capitán Kelman', 168: 'Sacerdote', 195: 'Cochero de Ragadorn', 273: 'Ronan', 329: 'Capitán Kelman',
-  342: 'Mesonero', 350: 'Habitante de Holmgard' };
-const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 58: 3, 160: 2, 167: 3, 168: 5 };
-const fuegoPortraits = { 58: 12, 167: 12, 195: 136, 273: 160, 329: 12 };
+  311: 'Rhygar', 314: 'Posadero', 342: 'Mesonero', 350: 'Habitante de Holmgard' };
+const fuegoDialogueLengths = { 1: 2, 15: 2, 29: 2, 37: 2, 58: 3, 119: 2, 160: 2, 167: 3, 168: 5, 314: 5 };
+const fuegoPortraits = { 58: 12, 156: 136, 167: 12, 195: 136, 273: 160, 329: 12 };
 const fuegoPlayerLine = { 58: 2, 167: 1 };
-const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']] };
-const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '136', '160', '342']);
+const fuegoCast = { 29: [null, ['Capitán Kelman', 12]], 119: [null, ['Capitán Kelman', 12]],
+  168: [null, ['Halvorc', '168-halvorc'], null, ['Dorier', '168-dorier'], ['Ganon', '168-ganon']],
+  314: [null, ['Dorier', '168-dorier'], ['Dorier', '168-dorier'], ['Capitán Kelman', 12]] };
+const fuegoWithoutEffect = new Set(['8', '13', '14', '15', '22', '24', '27', '36', '40', '46', '136', '160', '342', '346']);
 const withoutEffect = new Set(['8', '10', '13', '15', '19', '20', '23', '26', '28', '31', '32', '35', '37', '40', '42', '45', '46', '48', '57', '60', '65', '67', '68', '69', '70', '73', '79',
   '86', '88', '90', '95', '101', '102', '103', '104', '105', '106', '109', '111', '117', '121', '125', '130', '134', '135', '138', '140',
   '141', '142', '147', '149', '150', '151', '153', '160', '167', '176', '177', '178', '179', '180', '183',

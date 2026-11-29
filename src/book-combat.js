@@ -32,11 +32,12 @@ const encounters = {
   342: { names: ['Vordak'], victories: ['123'], psychicImmune: true, psychicPenalty: 2, psychicPenaltyStart: 0 }
 };
 const fuegoEncounters = {
-  5: { names: ['Helghast herido'], victories: ['166'], psychicImmune: true, sunSword: true },
+  5: { names: ['Helghast herido'], victories: ['166'], psychicImmune: true, undead: true },
   7: { names: ['Dorier y Ganon'], victories: ['33'], psychicImmune: true, surpriseBonus: 2 },
-  17: { names: ['Helghast'], victories: ['166'], psychicImmune: true, sunSword: true },
-  30: { names: ['Marineros zombis'], victories: ['258'], psychicImmune: true, sunSword: true },
-  34: { names: ['Giaks'], victories: ['345'] }
+  17: { names: ['Helghast'], victories: ['166'], psychicImmune: true, undead: true },
+  30: { names: ['Marineros zombis'], victories: ['258'], psychicImmune: true, undead: true },
+  34: { names: ['Giaks'], victories: ['345'] },
+  345: { names: ['Drakkar'], victories: ['243'] }
 };
 const columns = [-Infinity, -10, -8, -6, -4, -2, 0, 1, 3, 5, 7, 9, 11];
 
@@ -54,7 +55,7 @@ export function combatEncounter(book, run) {
       (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination && /pierdes puntos de resistencia/iu.test(choice.label))) ||
       (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
-  return { ...encounter, enemies };
+  return { ...encounter, enemies, sunSword: volume === fuegoEncounters };
 }
 
 export function torchLit(run) {
@@ -72,6 +73,14 @@ export function combatStatus(run, encounter) {
     round, last: saved?.last, won: !enemy,
     canEscape: Boolean(run.endurance > 0 && enemy && encounter.escape && (encounter.escapeAfter == null || round === encounter.escapeAfter))
   };
+}
+
+export function drinkCombatLaumspur(book, run, encounter) {
+  if (book.id !== 'ls-2' || !encounter || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
+  const potion = run.inventory.indexOf('Poción de Laumspur');
+  const restored = Math.min(5, (run.initialEndurance ?? Number.MAX_SAFE_INTEGER) - run.endurance);
+  if (potion < 0 || restored <= 0) return run;
+  return { ...run, endurance: run.endurance + restored, inventory: run.inventory.filter((_, index) => index !== potion) };
 }
 
 export function combatDestination(round, encounter) {
@@ -101,7 +110,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   if (!result) return run;
   const [enemyLoss, kaiLoss] = result;
   const received = Math.min(run.endurance, kaiLoss ?? run.endurance);
-  const dealt = escape ? 0 : Math.min(status.enemyEndurance, (enemyLoss ?? status.enemyEndurance) * (sunSword ? 2 : 1));
+  const dealt = escape ? 0 : Math.min(status.enemyEndurance, (enemyLoss ?? status.enemyEndurance) * (sunSword && encounter.undead ? 2 : 1));
   const remaining = status.enemyEndurance - dealt;
   const current = status.current + Number(remaining === 0);
   return { ...run, endurance: run.endurance - received,
