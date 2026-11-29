@@ -385,8 +385,9 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     await art(223);
     assert.equal(await page.locator('.chat-message').count(), 0);
     await button('Guardar 4 comidas').click();
+    await button('Guardar 4 comidas').waitFor({ state: 'detached' });
     await button('Guardar la Tienda de Campaña · 3 espacios').click();
-    assert.equal(await button('Guardar la Cuerda · 2 espacios').count(), 0);
+    await button('Guardar la Cuerda · 2 espacios').waitFor({ state: 'detached' });
     await button('Dejar el trineo y seguir a pie').click();
     const scouts = scene(223).locator('img[src$="/223-exploradores.jpg"]');
     await scouts.evaluate(image => image.decode());
@@ -402,6 +403,7 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
 
     await resume(210, { disciplines: ['Sexto sentido', 'Defensa Psíquica'], inventory: ['Cuerda'], endurance: 20 });
     await button('Guardar la Espada de Hueso').click();
+    await button('Guardar la Espada de Hueso').waitFor({ state: 'detached' });
     await button('Examinar el Brazalete con Sexto Sentido').click();
     await art(316);
     await choice(/llevarte el brazalete/iu).click();
@@ -417,8 +419,22 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
     await art(237);
     assert.equal(await button('Cazar para comer').count(), 0);
     await button('Comer una ración').click();
-    await choice(/este/iu).click();
+    await choice(/\beste\b/iu).click();
     await art(92);
+
+    for (const endurance of [20, 9]) {
+      await resume(256, { disciplines: [], endurance });
+      await choice(/prepararte para luchar/iu).click();
+      await art(217);
+      if (endurance === 9) {
+        await page.getByText('Tu resistencia llegó a cero.').waitFor();
+        assert.equal(await scene(217).locator('.choice').count(), 0);
+      } else {
+        await button('Ficha').click();
+        assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '10');
+        await button('Cerrar').click();
+      }
+    }
 
     await resume(252, { disciplines: [], endurance: 20 });
     await art(252);
