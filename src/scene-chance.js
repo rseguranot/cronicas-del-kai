@@ -259,6 +259,13 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (!run.endurance || mealOptions(book, run).length || !rule?.buttons.some(button => button.bonus === bonus)) return null;
   const raw = Math.floor(random() * 10);
+  if (rule.kind === 'caldero-wound') {
+    const loss = (raw || 10) + bonus;
+    const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
+    const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
+    return { run: { ...next, last: { ...next.last, from: run.scene, automatic: true, roll: raw,
+      success: Boolean(next.endurance), label: 'La flecha te cuesta ' + loss + ' puntos de resistencia' } }, raw };
+  }
   if (rule.kind === 'jungla-wound') {
     const weakened = { ...run, endurance: Math.max(0, run.endurance - raw) };
     const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
@@ -304,7 +311,9 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
-    const next = terminal ? { ...run, endurance: 0 } : advance(book, run, outcome);
+    const target = rule.check.outcomeChoices?.[outcome];
+    const index = target ? sceneForRun(book, run).choices.findIndex(choice => choice.to === target) : outcome;
+    const next = terminal ? { ...run, endurance: 0 } : advance(book, run, index);
     if (next === run) return null;
     const success = rule.check.reverse || (rule.kind === 'kalte-check' && ['94', '96', '142'].includes(run.scene)) ?
       outcome === 0 : outcome === rule.check.outcomes.length - 1;

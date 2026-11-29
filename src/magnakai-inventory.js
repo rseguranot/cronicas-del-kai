@@ -92,7 +92,7 @@ export function removeSpecialObject(inventory, index) {
 
 function backpackCount(item) {
   const label = item.trim();
-  if (isWeapon(label) || special.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b(?! de tharro$)/iu.test(label)) return 0;
+  if (isWeapon(label) || special.test(label) || /^recibo$/iu.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b(?! de tharro$)/iu.test(label)) return 0;
   const stack = bottles.exec(label);
   return stack ? quantity(stack) : mealCount(label) || 1;
 }

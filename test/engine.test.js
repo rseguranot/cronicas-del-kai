@@ -549,6 +549,37 @@ test('El premio del primer acertijo puede ocupar dos huecos liberados de una moc
   assert.deepEqual(availableFinds(book, second), []);
 });
 
+test('En la emboscada de Tahou la tirada conserva ambos destinos aunque el viajero carezca de arco', () => {
+  const edges = ['183', '244', '293', '257'].map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-9', mode: 'manual', start: '314', scenes: {
+    314: { text: ['Si el número que has elegido se halla entre el 0 y 3, vuelve al camino.'], choices: edges },
+    183: { text: [], choices: [] }, 244: { text: [], choices: [] },
+    293: { text: [], choices: [] }, 257: { text: [], choices: [] }
+  } };
+  const hero = { ...newRun(book), phase: 'story', inventory: ['Espada'] };
+  assert.deepEqual(sceneForRun(book, hero).choices.map(({ to }) => to), ['244', '293', '257']);
+  assert.deepEqual(scriptedChance(book, hero).directChoices, ['183', '244']);
+  assert.equal(resolveScriptedRoll(book, hero, 0, () => .39).run.scene, '293');
+  assert.equal(resolveScriptedRoll(book, hero, 0, () => .49).run.scene, '257');
+});
+
+test('La guardia de Tahou confisca el equipo después de la herida y conserva el inventario para su devolución', () => {
+  const book = { id: 'ls-9', mode: 'manual', start: '72', scenes: {
+    72: { text: ['Elige un número de la Tabla de la Suerte y añade 2.'], choices: [{ to: '312', label: 'Rendirte' }] },
+    312: { text: ['Te despojan de todas tus armas y objetos.'], choices: [] }
+  } };
+  const hero = { ...newRun(book), phase: 'story', gold: 8,
+    inventory: ['Daga', 'Carcaj', '4 Flechas', '2 Comidas', 'Recibo'] };
+  const captured = resolveScriptedRoll(book, hero, 2, () => 0).run;
+  assert.equal(captured.scene, '312');
+  assert.equal(captured.endurance, 8);
+  assert.equal(captured.gold, 8);
+  assert.deepEqual(captured.inventory, []);
+  assert.deepEqual(captured.calderoSeized, hero.inventory);
+  assert.ok(validRun(book, captured));
+  assert.equal(applySceneEntry(book, captured), captured);
+});
+
 test('El Caldero cuenta las raciones en la capacidad y conserva el orden ante el robo', () => {
   const book = { id: 'ls-9', mode: 'manual', start: '331', scenes: {
     331: { text: ['Podrás adquirir dos comidas o una Jarrita de Boza.'], choices: [] },

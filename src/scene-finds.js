@@ -419,6 +419,10 @@ export function brokenWeaponOptions(book, run) {
     /tacha esa arma en tu carta de acci[oó]n/iu.test(text))) {
     return [...new Set(run.inventory.filter(item => /^(?:maza|martillo|estaca|arco)\b/iu.test(item.trim())))];
   }
+  if (book.id === 'ls-9' && run.scene === '24' && book.scenes[run.scene]?.text.some(text =>
+    /borrar un arma de tu carta de acci[oó]n/iu.test(text))) {
+    return [...new Set(run.inventory.filter(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim())))];
+  }
   const lost = book.id === 'ls-8' && run.scene === '258' ? /tacha esa arma en la lista de tu carta de acci[oó]n/iu :
     book.id === 'ls-7' && run.scene === '131' ? /tacha el arma que elijas/iu :
     book.id === 'ls-1' && run.scene === '277' ? /el arma se ha partido en dos y es.+inservible/iu : null;
@@ -646,6 +650,13 @@ const junglaFinds = {
 const khmarPrizes = ['Copa de Plata', 'Redoma de Oro en Polvo', 'Sábana de Altar', 'Pergamino del Honor', 'Ajorca de Jadin'];
 const sidaraItems = ['Candelabro de Plata', 'Linterna', 'Silbato de Latón', 'Manta', 'Copa de Plata', 'Chaqueta de Seda', 'Antorcha', 'Garrafa de Cristal'];
 
+const shelterFinds = section => ({
+  matches: /objetos de la mochila/iu,
+  items: ['Peine', 'Cuerda', 'Linterna', 'Manta'].map((item, index) => ({
+    id: 'caldero:' + section + ':cabaña:' + index, label: 'Guardar ' + item, item, slots: 1
+  }))
+});
+
 const calderoFinds = {
   5: {
     matches: /copa de plata|has resuelto el acertijo/iu,
@@ -664,6 +675,8 @@ const calderoFinds = {
       ...sidaraItems.map((item, index) => ({ id: 'caldero:172:objeto:' + index, label: 'Guardar ' + item, item, slots: 1 }))
     ]
   },
+  190: shelterFinds(190),
+  265: shelterFinds(265),
   331: {
     matches: /podr[aá]s adquirir dos comidas o una jarrita de boza/iu,
     items: [

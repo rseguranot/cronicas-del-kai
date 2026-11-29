@@ -831,7 +831,11 @@ export function applySceneEntry(book, run) {
     const weapons = brokenWeaponOptions(book, next);
     return weapons.length === 1 ? discardBrokenWeapon(book, next, weapons[0]) : next;
   }
-  if (isCaldero(book)) return applyCalderoEntry(book, run);
+  if (isCaldero(book)) {
+    const next = applyCalderoEntry(book, run);
+    const weapons = brokenWeaponOptions(book, next);
+    return weapons.length === 1 ? discardBrokenWeapon(book, next, weapons[0]) : next;
+  }
   if (book.id === 'ls-4' && book.mode === 'manual') {
     const recovery = { 157: 1, 322: 2 }[run.scene];
     if (recovery && run.endurance && run.abismoRestTurn !== run.turn &&

@@ -639,7 +639,7 @@ export function castilloCombatSkill(run, encounter) {
     ...(encounter.concentrationBurns && !hasDiscipline(run, 'Concentración') ? { receivedMultiplier: 2, poisonLabel: 'Quemaduras' } : {}),
     ...(encounter.medicinePoison && !hasDiscipline(run, 'Medicina') ?
       { receivedMultiplier: 2, poisonLabel: encounter.medicinePoison } : {}),
-    ...(encounter.openingPenalty && hasDiscipline(run, 'Arte de Cazar') ? { openingPenalty: 0 } : {}),
+    ...(encounter.openingPenalty && !encounter.openingPenaltyUnavoidable && hasDiscipline(run, 'Arte de Cazar') ? { openingPenalty: 0 } : {}),
     freeEscape: encounter.needsPetard && !petardCount(run.inventory) ? null :
       encounter.freeEscape ?? (hasDiscipline(run, 'Invisibilidad') ? encounter.invisibleEscape : null),
     ...(handWeapons.length ? {} : { unarmed: true, skillPenalty: 4 + whipPenalty + (encounter.skillPenalty ?? 0),

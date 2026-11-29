@@ -1,3 +1,4 @@
+import { hasMeal, mealCount, removeMealUnits } from './scene-meals.js';
 import { addQuiverArrows, arrowsInQuiver, backpackPositions, bowMasteryBonus, bowReady, loseBackpackPositions, selectBackpackPositions, spendArrow, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 const invitation = /anota esta invitaci[oó]n.*objeto especial/iu;
@@ -11,6 +12,11 @@ export const calderoEncounters = {
   82: { names: ['Serpiente aérea anariana'], victories: ['247'], psychicImmune: true, withoutHuntingPenalty: 2,
     huntingPenaltyLabel: 'Rapidez de la serpiente', receivedMultiplier: 2, poisonLabel: 'Veneno de la serpiente aérea',
     limitDestination: '151', roundLimit: 4, limitText: /combate no se ha concluido tras cuatro asaltos/iu },
+  85: { names: ['Batidores anarianos'], victories: ['176'], animalSkillBonus: 2 },
+  148: { names: ['6 Lobos Malignos y sus jinetes Giaks'], victories: ['66'], openingPenalty: 2,
+    openingPenaltyRounds: 2, openingPenaltyUnavoidable: true, openingPenaltyLabel: 'Caída del caballo' },
+  244: { names: ['Lobo maligno'], victories: ['306', '148'], victoryDeadline: 3,
+    deadlineGoal: 'para seguir a Banedon a caballo', animalSkillBonus: 2 },
   285: { names: ['Batidores Giaks'], victories: ['21'], freeRounds: 2 }
 };
 
@@ -70,6 +76,11 @@ export function calderoWager(run, selected) {
 }
 
 const calderoShots = {
+  92: { targets: '293,257', edition: /entre 0 y 4/iu, bonus: () => 0, threshold: 5, reverse: true,
+    label: 'Intentar escapar de la emboscada', outcomes: ['Dejáis atrás a los jinetes', 'Los lobos os alcanzan'] },
+  314: { targets: '183,244,293,257', edition: /entre el 0 y 3/iu, bonus: () => 0, threshold: 4, reverse: true,
+    label: 'Galopar hacia el puerto', outcomes: ['Dejáis atrás a los jinetes', 'Los lobos os alcanzan'],
+    directChoices: ['183', '244'], outcomeChoices: ['293', '257'] },
   216: { targets: '9,310', edition: /maestr[ií]a en el manejo de las armas con arco, suma 3/iu,
     bonus: run => bowMasteryBonus(run) + Number(Boolean(knows(run, /^arte de cazar$/iu))), threshold: 8,
     label: 'Disparar a la serpiente aérea', outcomes: ['La flecha pasa bajo la serpiente', 'La flecha detiene a la serpiente'] },
@@ -79,17 +90,68 @@ const calderoShots = {
 };
 
 export function calderoShot(book, run) {
-  if (!isCaldero(book) || !Object.hasOwn(calderoShots, run.scene)) return null;
-  const check = calderoShots[run.scene];
+  if (!isCaldero(book)) return null;
   const source = book.scenes[run.scene];
-  if (source?.choices.map(({ to }) => to).join(',') !== check.targets ||
-      !source.text.some(line => check.edition.test(line))) return null;
+  if (run.scene === '72' && source?.choices.map(({ to }) => to).join(',') === '312' &&
+      source.text.some(line => /tabla de la suerte y a[ñn]ade 2/iu.test(line))) {
+    return { kind: 'caldero-wound', buttons: [{ bonus: 2, label: 'Resolver la herida de la flecha · +2' }] };
+  }
+  if (!Object.hasOwn(calderoShots, run.scene)) return null;
+  const check = calderoShots[run.scene];
+  if (source?.choices.map(({ to }) => to).join(',') !== check.targets) return null;
+  if (!source.text.some(line => check.edition.test(line)) &&
+      !source.choices.some(({ label }) => check.edition.test(label))) return null;
   const bonus = check.bonus(run);
-  return { kind: 'caldero-shot', buttons: [{ bonus, label: check.label + (bonus ? ' · +' + bonus : '') }], check };
+  return { kind: 'caldero-shot', buttons: [{ bonus, label: check.label + (bonus ? ' · +' + bonus : '') }],
+    directChoices: check.directChoices, check };
 }
 
 export function calderoScene(run, scene) {
   const destinations = scene.choices.map(choice => choice.to).join(',');
+  if (run.scene === '78' && destinations === '167,290') {
+    return { ...scene, choices: knows(run, /^control animal$/iu) ? [{ to: '167', label: 'Calmar a tu caballo' }] :
+      [{ to: '290', label: 'Intentar contener a tu caballo' }] };
+  }
+  if (run.scene === '18' && destinations === '143,265,123') {
+    return { ...scene, choices: [
+      ...(knows(run, /^adivinaci[oó]n$/iu) ? [{ to: '143', label: 'Examinar la cabaña con Adivinación' }] : []),
+      { to: '265', label: 'Registrar la cabaña' }, { to: '123', label: 'Seguir hacia Tahou' }
+    ] };
+  }
+  if (run.scene === '154' && destinations === '232,206') {
+    return { ...scene, choices: run.collectedFinds?.some(id => id.startsWith('caldero:265:')) ?
+      [{ to: '232', label: 'Esperar a que salga la persona escondida' }] :
+      [{ to: '206', label: 'Ayudar a salir a la persona escondida' }] };
+  }
+  if (run.scene === '206' && destinations === '271,123') {
+    return { ...scene, choices: [
+      ...(!run.backpackLost && hasMeal(run.inventory) ? [{ to: '271', label: 'Ofrecer una comida al anciano' }] : []),
+      { to: '123', label: 'Despedirte del anciano' }
+    ], text: scene.text.map(line => line.replace(/^(\s*-Nada tienes que temer de m[ií], anciano)-\./iu, '$1.')) };
+  }
+  if (run.scene === '196' && destinations === '42,109') {
+    return { ...scene, choices: knows(run, /^invisibilidad$/iu) ? [{ to: '42', label: 'Imitar el habla de Tahou' }] :
+      [{ to: '109', label: 'Escuchar la pregunta del comandante' }] };
+  }
+  if ((run.scene === '193' || run.scene === '240') && destinations === '279,136,343') {
+    return { ...scene, choices: scene.choices.filter(choice => choice.to !== '136' ||
+      run.inventory.some(item => /^invitaci[oó]n$/iu.test(item.trim())))
+      .map(choice => choice.to === '136' ? { ...choice, label: 'Mostrar la Invitación de Lortha' } : choice) };
+  }
+  if (run.scene === '100' && destinations === '321,196,60') {
+    return { ...scene, choices: scene.choices.filter(choice => choice.to !== '321' ||
+      run.inventory.some(item => /^invitaci[oó]n$/iu.test(item.trim())))
+      .map(choice => choice.to === '321' ? { ...choice, label: 'Mostrar la Invitación de Lortha' } : choice) };
+  }
+  if (run.scene === '314' && destinations === '183,244,293,257') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '183', label: 'Abrir paso con una flecha' }] : []),
+      { to: '244', label: 'Enfrentarte a los jinetes con un arma de mano' }, ...scene.choices.slice(2)
+    ] };
+  }
+  if (run.scene === '312') {
+    return { ...scene, text: scene.text.filter(line => !/^coloca una [«“]x[»”]/iu.test(line)) };
+  }
   if (run.scene === '187' && destinations === '140,74') {
     return { ...scene, choices: principalHunter(run) ? [{ to: '140', label: 'Examinar el horizonte con Arte de Cazar' }] :
       [{ to: '74', label: 'Pedir a Banedon que examine el horizonte' }] };
@@ -147,6 +209,19 @@ export function applyCalderoEntry(book, run) {
     const hasQuiver = run.inventory.some(item => /^carcaj$/iu.test(item.trim()));
     const inventory = addQuiverArrows([...run.inventory, ...wager.lost, ...(hasQuiver ? [] : ['0 Flechas'])], wager.arrows);
     return { ...resolved, inventory };
+  }
+  if (run.scene === '271' && run.last?.from === '206') {
+    const meal = run.inventory.findIndex(item => mealCount(item) > 0);
+    return { ...run, inventory: run.inventory.map((item, index) => index === meal ? removeMealUnits(item, 1) : item).filter(Boolean) };
+  }
+  if (run.scene === '183' && run.last?.from === '314') return spendArrow(run);
+  if (['113', '321'].includes(run.scene) && book.scenes[run.scene]?.text.some(line =>
+      /(?:guarda|guardas) tu recibo/iu.test(line)) && !run.inventory.some(item => /^recibo$/iu.test(item.trim()))) {
+    return { ...run, inventory: [...run.inventory, 'Recibo'] };
+  }
+  if (run.scene === '312' && run.inventory.length && book.scenes[run.scene]?.text.some(line =>
+      /te despojan de todas tus armas/iu.test(line))) {
+    return { ...run, inventory: [], calderoSeized: [...(run.calderoSeized ?? []), ...run.inventory] };
   }
   if (run.scene === '34' && run.last?.from === '145') return { ...run, gold: Math.max(0, run.gold - 3) };
   if (run.scene === '111' && book.scenes[run.scene]?.text.some(line => /pierdes 3 puntos de resistencia/iu.test(line))) {

@@ -995,7 +995,8 @@ function renderReader(focus = false) {
     trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
     rule ? button(rule.routes ? scene.rollAction ?? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
   const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => {
-    if (!choice.available || table === undefined || scripted) return false;
+    if (!choice.available || table === undefined ||
+      (scripted && !scripted.directChoices?.includes(scene.choices[choice.index].to))) return false;
     if (puzzleSpec?.hideMiss && scene.choices[choice.index].to === puzzleSpec.miss) return false;
     if (!battle) return true;
     if (encounter.afterRoll && rule?.routes) return false;
@@ -1046,7 +1047,7 @@ function renderReader(focus = false) {
     encounter.skillPenalty ? element('p', {},
       `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
     encounter.openingPenalty && battle.round < encounter.openingPenaltyRounds ?
-      element('p', {}, 'Ataque sorpresa · −' + encounter.openingPenalty + ' de destreza durante los primeros ' +
+      element('p', {}, (encounter.openingPenaltyLabel ?? 'Ataque sorpresa') + ' · −' + encounter.openingPenalty + ' de destreza durante los primeros ' +
         encounter.openingPenaltyRounds + ' asaltos') : null,
     encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
     encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos ${encounter.deadlineGoal}.`) : null,
@@ -1113,6 +1114,7 @@ function renderReader(focus = false) {
       }, 'secondary'))) :
     brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de arma' },
       element('p', {}, book.id === 'ls-7' ? 'Elige el arma que perdiste entre las telarañas.' :
+        book.id === 'ls-9' ? 'Elige el arma que soltaste.' :
         book.id === 'ls-8' ? (run.scene === '187' ? 'Elige el arma que aplastó el Korkuna.' : 'Elige el arma que desintegró la esfera.') : 'Elige el arma que se rompió en la caída.'),
       brokenWeapons.map(item => button(`Descartar ${item}`, () => {
         if (!changing) applyTurn(discardBrokenWeapon(book, run, item));
@@ -1265,6 +1267,7 @@ function showSheet() {
     book.id === 'ls-8' && run.junglaInfected ? element('p', {}, 'Herida infectada por korovax') : null,
     run.junglaBurnLoss != null ? element('p', {}, `Quemaduras · −${run.junglaBurnLoss} de destreza en combate`) : null,
     book.id === 'ls-7' && run.castilloGreenClue ? element('p', {}, 'Advertencia de Tavig · El verde significa muerte') : null,
+    book.id === 'ls-9' && run.calderoSeized?.length ? element('p', {}, 'Equipo confiscado · ' + run.calderoSeized.join(', ')) : null,
     book.id === 'ls-7' && run.castilloConfiscated?.length ? element('p', {}, 'Equipo confiscado · ' + run.castilloConfiscated.join(', ')) : null,
     book.id === 'ls-7' && run.castilloSerpentClue ? element('p', {}, 'Pista de la serpiente · 123') : null,
     run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,

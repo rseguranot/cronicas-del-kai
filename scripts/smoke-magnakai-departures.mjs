@@ -22,7 +22,7 @@ const routes = [
   {
     id: 'ls-9', title: 'El Caldero del Miedo', archive: '09ecdm.zip',
     opening: ['Banedon', 'Banedon', 'Senador de Anari'],
-    added: [5, 9, 12, 15, 21, 28, 34, 40, 45, 50, 52, 57, 63, 69, 74, 82, 88, 96, 103, 107, 111, 115, 120, 132, 140, 145, 151, 156, 163, 172, 180, 187, 199, 204, 209, 216, 222, 229, 235, 240, 247, 252, 262, 268, 285, 296, 302, 310, 318, 325, 330, 331, 339, 348],
+    added: [5, 9, 12, 15, 18, 21, 24, 28, 34, 40, 42, 45, 50, 52, 57, 60, 63, 66, 69, 72, 74, 78, 80, 82, 85, 88, 92, 96, 100, 103, 107, 109, 111, 113, 115, 120, 123, 132, 134, 136, 140, 143, 145, 148, 151, 154, 156, 160, 163, 167, 172, 176, 180, 183, 187, 190, 193, 196, 199, 204, 206, 209, 213, 216, 222, 225, 229, 232, 235, 240, 242, 244, 247, 252, 257, 262, 265, 268, 271, 279, 285, 290, 293, 296, 302, 306, 310, 312, 314, 318, 321, 325, 330, 331, 335, 339, 343, 348],
     branches: [
       { id: 126, label: /detenerte e interrogar/iu, speakers: ['Banedon', 'Lortha', 'Banedon', 'Capitán de Tahou', 'Banedon'] },
       { id: 274, label: /seguir adelante sin perder/iu, speakers: [] }
@@ -894,6 +894,55 @@ try {
         await go(/continuar/iu, 82);
         await page.getByText(/veneno de la serpiente aérea.*×2/iu).waitFor();
         assert.equal(await page.getByText(/rapidez de la serpiente/iu).count(), 0);
+
+        await restoreCaldero(100, { inventory: ['Invitación', '12 Petardos'], endurance: 24 });
+        await readDialogue(['Vigía de Tahou', 'Guardia de la poterna', 'Guardia de la poterna']);
+        await go(/mostrar la invitación/iu, 321);
+        await readDialogue(['Comandante', 'Guardia de la poterna', 'Guardia de la poterna']);
+        assert.equal((await saved()).inventory.filter(item => item === 'Recibo').length, 1);
+        await go(/continuar/iu, 242);
+
+        await restoreCaldero(72, { disciplines: [], endurance: 24, gold: 8, calderoSeized: [],
+          inventory: ['Daga', 'Carcaj', '4 Flechas', '2 Comidas'] });
+        await page.evaluate(() => { Math.random = () => 0; });
+        await button('Resolver la herida de la flecha · +2').click();
+        await scene(312).waitFor();
+        assert.equal((await saved()).endurance, 12);
+        assert.equal((await saved()).gold, 8);
+        assert.deepEqual((await saved()).inventory, []);
+        assert.deepEqual((await saved()).calderoSeized, ['Daga', 'Carcaj', '4 Flechas', '2 Comidas']);
+        await go(/continuar/iu, 134);
+
+        await restoreCaldero(314, { inventory: ['Espada'], disciplines: [], endurance: 24 });
+        assert.equal(await choice(/abrir paso con una flecha/iu).count(), 0);
+        assert.equal(await choice(/enfrentarte a los jinetes/iu).count(), 1);
+        await page.evaluate(() => { Math.random = () => .39; });
+        await button('Galopar hacia el puerto').click();
+        await scene(293).waitFor();
+        await art(293);
+
+        await restoreCaldero(314, { inventory: ['Arco', 'Carcaj', '2 Flechas'], endurance: 24 });
+        await go(/abrir paso con una flecha/iu, 183);
+        assert.ok((await saved()).inventory.includes('1 Flecha'));
+
+        await restoreCaldero(265, { inventory: ['Comida'], collectedFinds: [] });
+        await button('Guardar Linterna').click();
+        await button('Guardar Linterna').waitFor({ state: 'detached' });
+        await go(/abrir la trampilla/iu, 154);
+        await go(/esperar a que salga/iu, 232);
+        await readDialogue(['Ermitaño']);
+
+        await restoreCaldero(206, { inventory: ['2 Comidas'] });
+        await readDialogue(['Ermitaño', 'Tú']);
+        await go(/ofrecer una comida/iu, 271);
+        assert.deepEqual((await saved()).inventory, ['Comida']);
+
+        await restoreCaldero(24, { inventory: ['Daga', 'Espada'] });
+        await readDialogue(['Banedon']);
+        await button('Descartar Daga').click();
+        await button('Descartar Daga').waitFor({ state: 'detached' });
+        assert.deepEqual((await saved()).inventory, ['Espada']);
+        await go(/continuar/iu, 213);
       }
 
       const assets = [...new Set([1, first.id, second.id, ...volume.added].flatMap(id => {
