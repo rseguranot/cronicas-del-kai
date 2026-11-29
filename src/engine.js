@@ -1,4 +1,4 @@
-import { junglaLodestone } from './jungla-rules.js';
+import { isJungla, junglaReward } from './jungla-rules.js';
 import { calderoInvitation } from './caldero-rules.js';
 import { castilloWeaponChoices } from './castillo-labyrinth.js';
 import { isCastillo, soakedPackOptions } from './castillo-rules.js';
@@ -67,6 +67,7 @@ export function validRun(book, run) {
       (run.adgana.roll == null || (nonnegative(run.adgana.roll) && run.adgana.roll <= 9 && nonnegative(run.adgana.loss) && run.adgana.loss <= 4)))) &&
     (run.adganaKnown == null || typeof run.adganaKnown === 'boolean') &&
     (run.combatLoss == null || nonnegative(run.combatLoss)) &&
+    (run.aletherBonus == null || [2, 4].includes(run.aletherBonus)) &&
     (run.aletherTurn == null || (nonnegative(run.aletherTurn) && run.aletherTurn <= run.turn)) &&
     validPortholes(run.portholes, run.turn) &&
     (run.wheel == null || (typeof run.wheel.tokenUsed === 'boolean' && nonnegative(run.wheel.earnings) && run.wheel.earnings <= 40 &&
@@ -79,8 +80,9 @@ export function validRun(book, run) {
     (run.combatSkill == null || (Number.isSafeInteger(run.combatSkill) && run.combatSkill >= 0)) &&
     (run.disciplines == null || (Array.isArray(run.disciplines) && run.disciplines.every(item => typeof item === 'string'))) &&
     (run.weaponMastery == null || (typeof run.weaponMastery === 'string' && run.weaponMastery.trim().length > 0)) &&
-    (run.magnakaiMasteries == null || (Array.isArray(run.magnakaiMasteries) && run.magnakaiMasteries.length === 3 &&
-      new Set(run.magnakaiMasteries).size === 3 && run.magnakaiMasteries.every(weapon => magnakaiWeapons.includes(weapon)))) &&
+    (run.magnakaiMasteries == null || (Array.isArray(run.magnakaiMasteries) && run.magnakaiMasteries.length >= 3 &&
+      run.magnakaiMasteries.length <= (['ls-8', 'ls-9'].includes(book.id) ? magnakaiWeapons.length : 3) &&
+      new Set(run.magnakaiMasteries).size === run.magnakaiMasteries.length && run.magnakaiMasteries.every(weapon => magnakaiWeapons.includes(weapon)))) &&
     (run.collectedFinds == null || (Array.isArray(run.collectedFinds) && run.collectedFinds.every(id => typeof id === 'string'))) &&
     (run.mealTurn == null || (nonnegative(run.mealTurn) && run.mealTurn <= run.turn)) &&
     (run.sledDepartureTurn == null || (nonnegative(run.sledDepartureTurn) && run.sledDepartureTurn <= run.turn)) &&
@@ -94,6 +96,8 @@ export function validRun(book, run) {
     (run.castilloLabLaumspur == null || typeof run.castilloLabLaumspur === 'boolean') &&
     (run.castilloLoreRestored == null || typeof run.castilloLoreRestored === 'boolean') &&
     (run.castilloLabSword == null || typeof run.castilloLabSword === 'boolean') &&
+    (run.junglaMoons == null || (nonnegative(run.junglaMoons) && run.junglaMoons < 4)) &&
+    (run.junglaInfected == null || typeof run.junglaInfected === 'boolean') &&
     (run.junglaJakoReferral == null || typeof run.junglaJakoReferral === 'boolean') &&
     (run.junglaToll == null || (nonnegative(run.junglaToll.turn) && run.junglaToll.turn <= run.turn &&
       (run.junglaToll.item === null || typeof run.junglaToll.item === 'string'))) &&
@@ -122,7 +126,7 @@ export function validRun(book, run) {
 
 export function advance(book, run, index, random = Math.random) {
   if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || calderoInvitation(book, run) ||
-      junglaLodestone(book, run)) return run;
+      junglaReward(book, run)) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];
@@ -134,11 +138,11 @@ export function advance(book, run, index, random = Math.random) {
   const rewarded = collectSceneRewards(book, run);
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
-  const castillo = isCastillo(book);
+  const preserveDuplicates = isCastillo(book) || isJungla(book);
   const drops = outcome.drop ?? [];
-  const inventory = castillo ? [...existing, ...additions.filter(item => !existing.includes(item))] :
+  const inventory = preserveDuplicates ? [...existing, ...additions.filter(item => !existing.includes(item))] :
     [...new Set([...existing, ...additions])].filter(item => !drops.includes(item));
-  if (castillo) for (const item of drops) {
+  if (preserveDuplicates) for (const item of drops) {
     const index = inventory.indexOf(item);
     if (index >= 0) inventory.splice(index, 1);
   }

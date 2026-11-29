@@ -13,7 +13,7 @@ const routes = [
   {
     id: 'ls-8', title: 'La Jungla de los Horrores', archive: '08ljdlh.zip',
     opening: ['Adamas', 'Adamas'], item: 'Pase',
-    added: [3, 7, 8, 12, 16, 26, 33, 49, 53, 55, 59, 61, 68, 70, 76, 84, 92, 95, 98, 101, 104, 112, 115, 119, 122, 126, 133, 135, 137, 141, 145, 149, 151, 163, 173, 176, 188, 196, 202, 210, 215, 218, 221, 228, 232, 240, 249, 253, 257, 262, 269, 275, 280, 284, 288, 294, 302, 306, 314, 318, 334, 338, 341],
+    added: [3, 7, 8, 12, 14, 16, 22, 23, 26, 33, 35, 37, 42, 49, 53, 55, 59, 61, 65, 68, 70, 73, 76, 78, 84, 85, 92, 95, 98, 101, 104, 107, 112, 115, 119, 120, 122, 126, 130, 133, 135, 137, 139, 141, 145, 149, 151, 152, 156, 163, 166, 168, 173, 176, 180, 181, 188, 193, 196, 202, 204, 210, 215, 218, 221, 224, 226, 228, 232, 236, 240, 242, 244, 249, 253, 257, 262, 264, 266, 269, 275, 280, 282, 284, 288, 294, 297, 299, 302, 306, 314, 316, 318, 322, 325, 327, 329, 334, 338, 341, 348],
     branches: [
       { id: 109, label: /gran ruta del norte/iu, speakers: ['Tú', 'Paido'] },
       { id: 271, label: /viaje a tharro en barcaza/iu, speakers: Array(3).fill('Capitán de la barcaza') }
@@ -307,6 +307,78 @@ try {
         await button('Guardar la Caja de plata').waitFor({ state: 'detached' });
         assert.ok((await saved()).inventory.includes('Caja de plata'));
 
+        await restoreJungla(204, { inventory: ['Mapa de Tharro', 'Pase'], disciplines: [], gold: 15, endurance: 20 });
+        await go(/consultar.*mapa/iu, 22);
+        await go(/caballo hasta la atalaya/iu, 14);
+        await readDialogue(['Guardia de Tharro', 'Paido']);
+        await go(/mostrar.*pase/iu, 180);
+        await readDialogue(['Guardia de Tharro', 'Paido']);
+        await go(/continuar/iu, 78);
+        await readDialogue(['Monje del Templo']);
+        assert.equal(await choice(/mochila/iu).count(), 0);
+
+        await restoreJungla(107, { inventory: [], disciplines: [], endurance: 20 });
+        await go(/pasar la noche|afuera|al aire libre/iu, 226);
+        assert.equal((await saved()).endurance, 17);
+        await button('Seguir sin comer (−3 resistencia)').click();
+        await page.waitForFunction(async () => (await (await import('./src/storage.js')).load('runs', 'ls-8')).endurance === 14);
+        await go(/continuar.*viaje/iu, 152);
+        await button('Seguir sin comer (−3 resistencia)').waitFor();
+
+        await restoreJungla(299, { gold: 10, inventory: ['Piedra Imán'] });
+        await readDialogue(['Capitán']);
+        await go(/tomar la barcaza/iu, 266);
+        assert.equal((await saved()).gold, 0);
+
+        await restoreJungla(316, { gold: 30, inventory: ['Piedra Imán', 'Espada'] });
+        await go(/comprar el anillo/iu, 139);
+        assert.equal((await saved()).gold, 0);
+        assert.ok((await saved()).inventory.includes('Anillo de Cristal Gris'));
+        await button('Vender Piedra Imán · 8 coronas').click();
+        await button('Vender Piedra Imán · 8 coronas').waitFor({ state: 'detached' });
+        assert.equal((await saved()).gold, 8);
+
+        await restoreJungla(316, { gold: 29, inventory: ['Yelmo de Plata'] });
+        await go(/preguntar por un trueque/iu, 242);
+        await button('Cambiar Yelmo de Plata por el Anillo de Cristal Gris').click();
+        await button('Cambiar Yelmo de Plata por el Anillo de Cristal Gris').waitFor({ state: 'detached' });
+        assert.deepEqual((await saved()).inventory, ['Anillo de Cristal Gris']);
+
+        await restoreJungla(168, { gold: 5, inventory: ['Carcaj', '6 Flechas'], junglaMoons: 0 });
+        assert.equal(await button('Comprar una Flecha · 2 lunas').count(), 0);
+        await button('Comprar un Carcaj vacío · 12 lunas').click();
+        await button('Comprar una Flecha · 2 lunas').waitFor();
+        await button('Comprar una Flecha · 2 lunas').click();
+        await page.waitForFunction(async () => (await (await import('./src/storage.js')).load('runs', 'ls-8')).junglaMoons === 2);
+        await go(/salir de la tienda/iu, 264);
+        assert.equal((await saved()).inventory.filter(item => item === 'Carcaj').length, 2);
+        assert.ok((await saved()).inventory.includes('7 Flechas'));
+
+        await restoreJungla(181, { disciplines: ['Pantalla Psíquica', 'Arte de Cazar', 'Adivinación', 'Concentración', 'Invisibilidad'], endurance: 20 });
+        await readDialogue(['Tripulante']);
+        await go(/cubierta/iu, 73);
+        await go(/bloquear el sondeo/iu, 23);
+        assert.equal((await saved()).endurance, 20);
+        await readDialogue(['Paido']);
+        await go(/continuar/iu, 166);
+        await readDialogue(['Trost', 'Trost']);
+        await go(/no|rehusar|negar|prefieres/iu, 224);
+        await readDialogue(['Trost', 'Trost', 'Trost', 'Paido']);
+
+        await restoreJungla(73, { disciplines: ['Pantalla Psíquica'], endurance: 20 });
+        await go(/apartar la mirada/iu, 325);
+        assert.equal((await saved()).endurance, 17);
+
+        await restoreJungla(130, { junglaJakoReferral: true, inventory: [] });
+        await readDialogue(['Madre de Tadia']);
+        await go(/envía jako/iu, 329);
+        await readDialogue(['Tú', 'Madre de Tadia', 'Tadia']);
+        await go(/continuar/iu, 42);
+        await readDialogue(['Tadia', 'Tadia', 'Tadia', 'Tadia']);
+        await button('Guardar la Tintura de Oxidín').click();
+        await button('Guardar la Tintura de Oxidín').waitFor({ state: 'detached' });
+        assert.ok((await saved()).inventory.includes('Tintura de Oxidín'));
+
       } else {
         await go(/examinar esos artículos/iu, 331);
         await button('Comprar una Jarrita de Boza · 1 corona').click();
@@ -341,6 +413,43 @@ try {
         return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
       })), assets);
       assert.deepEqual(cached, expected);
+      const previousId = volume.id === 'ls-8' ? 'ls-7' : 'ls-8';
+      const priorDisciplines = ['Maestría en el Manejo de Armas', 'Arte de Cazar', 'Invisibilidad',
+        ...(volume.id === 'ls-9' ? ['Concentración'] : [])];
+      const priorWeapons = ['Espada', 'Arco', 'Estaca', ...(volume.id === 'ls-9' ? ['Lanza'] : [])];
+      await page.evaluate(async ({ id, previousId, priorDisciplines, priorWeapons }) => {
+        const { save } = await import('./src/storage.js');
+        await save('runs', previousId, { scene: '350', phase: 'story', turn: 44, endurance: 24,
+          initialEndurance: 27, combatSkill: 21, gold: 21, ...(id === 'ls-9' ? { magnakaiSequel: id } : {}),
+          disciplines: priorDisciplines, magnakaiMasteries: priorWeapons, inventory: ['Piedra Imán', 'Espada', 'Cuerda'],
+          notes: '', heard: [], dialogueStep: 0 });
+      }, { id: volume.id, previousId, priorDisciplines, priorWeapons });
+      await page.reload();
+      if (await page.locator('[data-scene]').count()) await button('← Biblioteca').click();
+      await options();
+      await button('Nueva partida', page.getByRole('dialog')).click();
+      await button('Reiniciar', page.getByRole('dialog')).click();
+      await button('Preparar personaje').click();
+      const keep = page.locator('input[name="continueMagnakai"]');
+      await keep.check();
+      assert.equal(await page.locator('input[name="discipline"]:checked:disabled').count(), priorDisciplines.length);
+      await page.getByRole('checkbox', { name: 'Medicina', exact: true }).check();
+      assert.equal(await page.locator('input[name="magnakaiWeapon"]:checked:disabled').count(), priorWeapons.length);
+      await page.getByRole('checkbox', { name: 'Daga', exact: true }).check();
+      for (const label of [/^Arco · arma$/u, /^Cuerda$/iu, /^Poción de Laumspur$/iu, /^3 raciones(?: especiales)?$/iu,
+        volume.id === 'ls-8' ? /^Carcaj$/iu : /^Linterna$/iu]) {
+        await page.locator('label').filter({ hasText: label }).locator('input[name="gear"]').check();
+      }
+      await button('Comenzar aventura').click();
+      await scene(1).waitFor();
+      const continued = await saved();
+      assert.equal(continued.combatSkill, 21);
+      assert.equal(continued.endurance, 24);
+      assert.deepEqual(new Set(continued.disciplines), new Set([...priorDisciplines, 'Medicina']));
+      assert.deepEqual(new Set(continued.magnakaiMasteries), new Set([...priorWeapons, 'Daga']));
+      assert.ok(continued.inventory.includes('Piedra Imán'));
+      assert.ok(continued.inventory.includes('Espada'));
+      assert.equal(volume.id === 'ls-8' ? continued.gold >= 31 : continued.gold < 20, true);
       assert.deepEqual(errors, []);
       console.log(engine.name() + ' · ' + volume.title + ' · ' + (3 + volume.added.length) + ' escenas y ' + assets.length + ' recursos sin conexión');
     } finally {

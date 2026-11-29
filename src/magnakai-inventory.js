@@ -4,7 +4,7 @@ const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|
 const arrows = /^(?:(\d+)\s+)?flechas?$/iu;
 const petards = /^(?:(\d+)\s+)?petardos?$/iu;
 const bottles = /^(?:(\d+)\s+)?jarritas? de boza$/iu;
-const special = /^(?:carcaj|piedra im[aá]n|silbato de plata|pase|invitaci[oó]n|llave m[aá]gica|llave de oro|llave de hueso|llave de energ[ií]a|amuleto de platino|piedra de la ciencia de herdos|diamante|pergamino|sello de hammerdal|sommerswerd|espada del sol|espada de sommer|escudo|cota de (?:mallas?|cuero)|casco(?: de plata)?|yelmo(?: de plata)?|colgante de la estrella de cristal|esfera de fuego(?: de kalte)?|piedra centelleante|disco azul de piedra|tri[aá]ngulo azul de piedra|brazalete de oro|efigie de piedra)$/iu;
+const special = /^(?:carcaj|piedra im[aá]n|anillo de cristal gris|maza enjoyada|arco de plata de duadon|silbato de plata|pase|invitaci[oó]n|llave m[aá]gica|llave de oro|llave de hueso|llave de energ[ií]a|amuleto de platino|piedra de la ciencia de herdos|diamante|pergamino|sello de hammerdal|sommerswerd|espada del sol|espada de sommer|escudo|cota de (?:mallas?|cuero)|casco(?: de plata)?|yelmo(?: de plata)?|colgante de la estrella de cristal|esfera de fuego(?: de kalte)?|piedra centelleante|disco azul de piedra|tri[aá]ngulo azul de piedra|brazalete de oro|efigie de piedra)$/iu;
 
 export function isWeapon(item) {
   return weapon.test(item.trim()) && !/^daga de tavig \(mochila\)$/iu.test(item.trim());
@@ -13,7 +13,7 @@ export function isWeapon(item) {
 const carries = (inventory, pattern) => inventory.some(item => pattern.test(item.trim()));
 const quantity = match => Number(match[1] ?? 1);
 
-function arrowsInQuiver(inventory) {
+export function arrowsInQuiver(inventory) {
   const counts = inventory.flatMap(item => {
     const match = arrows.exec(item.trim());
     return match ? [quantity(match)] : [];
@@ -54,7 +54,7 @@ export function startingArrows(inventory) {
 }
 
 export function bowReady(run) {
-  return carries(run.inventory, /^arco$/iu) && carries(run.inventory, /^carcaj$/iu) && arrowsInQuiver(run.inventory) > 0;
+  return carries(run.inventory, /^arco(?: de plata de duadon)?$/iu) && carries(run.inventory, /^carcaj$/iu) && arrowsInQuiver(run.inventory) > 0;
 }
 
 export function bowMasteryBonus(run) {
@@ -78,13 +78,16 @@ export function specialObjects(inventory) {
 
 export function removeSpecialObject(inventory, index) {
   const losesQuiver = /^carcaj$/iu.test(inventory[index]?.trim() ?? '');
-  return inventory.flatMap((item, position) => {
+  const remainingArrows = losesQuiver ? Math.min(arrowsInQuiver(inventory), 6 * (inventory.filter(item => /^carcaj$/iu.test(item.trim())).length - 1)) : null;
+  const hasOtherQuiver = losesQuiver && inventory.some((item, position) => position !== index && /^carcaj$/iu.test(item.trim()));
+  const remainingInventory = inventory.flatMap((item, position) => {
     if (losesQuiver && arrows.test(item.trim())) return [];
     if (position !== index) return [item];
     const stack = petards.exec(item.trim());
     const remaining = stack ? quantity(stack) - 1 : 0;
     return remaining > 0 ? [remaining === 1 ? '1 Petardo' : remaining + ' Petardos'] : [];
   });
+  return hasOtherQuiver ? [...remainingInventory, remainingArrows === 1 ? '1 Flecha' : remainingArrows + ' Flechas'] : remainingInventory;
 }
 
 function backpackCount(item) {

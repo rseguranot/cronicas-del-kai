@@ -8,7 +8,8 @@ import { atmosphere } from '../src/atmosphere.js';
 import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
-import { availableFinds, collectFind, discardBrokenWeapon, drinkHealingPotion } from '../src/scene-finds.js';
+import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-setup.js';
+import { availableFinds, collectFind, discardBrokenWeapon, drinkHealingPotion, useJunglaRemedy } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatStatus, drinkCombatAlether, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
@@ -58,6 +59,69 @@ test('La Jungla conserva dos tragos de Larnuma y cobra la ronda del posadero al 
   const last = drinkHealingPotion(book, dose);
   assert.equal(last.endurance, 24);
   assert.deepEqual(last.inventory, []);
+});
+
+test('Tharro conserva el cambio en Lunas y admite un segundo carcaj', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '168', scenes: {
+    168: { text: ['De la pared detrás del mostrador cuelga un cartel.'],
+      choices: [{ to: '304', label: 'Mostrar el arco' }, { to: '264', label: 'Salir' }] },
+    264: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), gold: 5, inventory: ['Carcaj', '6 Flechas'] };
+  assert.equal(collectFind(book, run, 'jungla:168:flecha'), run);
+  const purchased = collectFind(book, run, 'jungla:168:carcaj');
+  const loaded = collectFind(book, purchased, 'jungla:168:flecha');
+  assert.deepEqual([loaded.gold, loaded.junglaMoons], [1, 2]);
+  assert.deepEqual(advance(book, loaded, 0).inventory, ['Carcaj', 'Carcaj', '7 Flechas']);
+  const first = collectFind(book, { ...run, inventory: [] }, 'jungla:168:carcaj');
+  assert.deepEqual(first.inventory, ['Carcaj', '0 Flechas']);
+});
+
+test('El vivac de Tharro distingue el frío de la comida pendiente', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '226', scenes: {
+    226: { text: ['Pierdes 3 puntos de Resistencia. Debes ahora tomar una Comida o perderás otros 3 puntos de Resistencia.'],
+      choices: [{ to: '152', label: 'Seguir camino' }] },
+    152: { text: ['Debes tomar ahora una Comida o perderás 3 puntos de Resistencia.'], choices: [] }
+  } };
+  const cold = applySceneEntry(book, newRun(book));
+  assert.equal(cold.endurance, 17);
+  assert.deepEqual(mealOptions(book, cold).map(option => option.id), ['skip']);
+  const noMeal = takeMeal(book, cold, 'skip');
+  assert.equal(noMeal.endurance, 14);
+  const valley = advance(book, noMeal, 0);
+  assert.equal(valley.scene, '152');
+  assert.deepEqual(mealOptions(book, valley).map(option => option.id), ['skip']);
+});
+
+test('El tratamiento de korovax cambia el desenlace del bosque y consume una dosis', () => {
+  const book = { id: 'ls-8', mode: 'manual', start: '156', scenes: {
+    156: { text: ['Debes reducir tu RESISTENCIA en otros 6 puntos.'], choices: [{ to: '31', label: 'Continuar' }] },
+    31: { text: [], choices: [{ to: '237', label: 'Herida' }, { to: '91', label: 'Camino' }] },
+    237: { text: [], choices: [] },
+    91: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), inventory: ['Tintura de Oxidín', 'Tintura de Oxidín'], initialEndurance: 20 };
+  const infected = applySceneEntry(book, run);
+  assert.equal(infected.endurance, 14);
+  assert.equal(advance(book, advance(book, infected, 0), 0).scene, '237');
+  const treated = useJunglaRemedy(book, infected, 'oxidin');
+  assert.deepEqual(treated.inventory, ['Tintura de Oxidín']);
+  assert.equal(treated.endurance, 14);
+  assert.equal(advance(book, advance(book, treated, 0), 0).scene, '91');
+});
+
+test('La continuidad del Magnakai aplica cada bonificación de círculo una vez', () => {
+  const previous = { combatSkill: 16, endurance: 19, gold: 46,
+    disciplines: ['Control Animal', 'Medicina', 'Adivinación'],
+    inventory: ['Piedra Imán', 'Espada', 'Comida', 'Carcaj', '2 Flechas'] };
+  const carried = magnakaiCarryItems(previous).map(({ item }) => item);
+  assert.deepEqual(carried, ['Piedra Imán', 'Espada', 'Carcaj', '2 Flechas']);
+  const selected = [...previous.disciplines, 'Sentido de Orientación'];
+  const issued = { inventory: ['Mapa', 'Carcaj', '6 Flechas'], gold: 11 };
+  const jungla = continuingMagnakaiSheet({ id: 'ls-8' }, previous, issued, selected, carried, 2);
+  assert.deepEqual(jungla, { combatSkill: 16, endurance: 21, initialEndurance: 21, gold: 50,
+    inventory: ['Piedra Imán', 'Espada', 'Carcaj', '2 Flechas', 'Mapa'] });
+  assert.equal(continuingMagnakaiSheet({ id: 'ls-9' }, previous, issued, selected, carried, 0).gold, 11);
 });
 
 test('La Jungla aplica el rango de Primado al probar la Bor Brew', () => {

@@ -170,11 +170,11 @@ export function drinkCombatLaumspur(book, run, encounter) {
 }
 
 export function drinkCombatAlether(book, run, encounter) {
-  if (book.id !== 'ls-3' || run.scene === '304' || !encounter || run.endurance <= 0 ||
+  if ((book.id !== 'ls-3' && book.id !== 'ls-8') || (book.id === 'ls-3' && run.scene === '304') || !encounter || run.endurance <= 0 ||
       run.aletherTurn === run.turn || combatStatus(run, encounter).round > 0) return run;
-  const potion = run.inventory.findIndex(item => /^poci[oó]n de alether$/iu.test(item.trim()));
+  const potion = run.inventory.findIndex(item => /^poci[oó]n de aleth?er$/iu.test(item.trim()));
   if (potion < 0) return run;
-  return { ...run, aletherTurn: run.turn, inventory: run.inventory.filter((_, index) => index !== potion) };
+  return { ...run, aletherTurn: run.turn, aletherBonus: book.id === 'ls-8' ? 2 : 4, inventory: run.inventory.filter((_, index) => index !== potion) };
 }
 
 export function prepareCombatAdgana(book, run, encounter) {
@@ -236,7 +236,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const masteredWeapon = encounter.forcedLance ? lanceMastery : weaponMasteryReady(run);
   const mastery = encounter.magnakai ? (sunSword ? 8 : 0) + (disarmed ? 0 : encounter.mastery) :
     sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
-  const alether = run.aletherTurn === run.turn ? 4 : 0;
+  const alether = run.aletherTurn === run.turn ? (run.aletherBonus ?? 4) : 0;
   const adgana = run.adgana?.turn === run.turn && run.adgana.roll == null ? (run.adgana.doses === 1 ? 6 : 3) : 0;
   const skill = run.combatSkill + (encounter.skillBonus ?? 0) + mastery + (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) + surprise + alether + adgana - penalty;
   const difference = skill - status.enemy.skill;

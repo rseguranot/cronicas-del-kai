@@ -1,4 +1,4 @@
-import { startingArrows } from './magnakai-inventory.js';
+import { isWeapon, specialObjects, startingArrows } from './magnakai-inventory.js';
 
 const amounts = { una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
 const kaiWeapons = ['Daga', 'Lanza', 'Maza', 'Espada corta', 'Martillo de guerra', 'Espada', 'Hacha', 'Espada', 'Estaca', 'Espadón'];
@@ -105,6 +105,29 @@ export function startingEquipment(book, guide) {
   if (!options.length || (index === 0 && new Set(options.map(item => item.die)).size !== 10)) return null;
   return { randomItem: index === 0, goldBase: index === 0 ? 0 : 10, included: provisions[index],
     limit: equipmentLimits[index], optional: index === 3 || index >= 10, options, ...(book.mode === 'manual' && [6, 7, 8].includes(index) ? { quiverArrows: true } : {}) };
+}
+
+export function magnakaiCarryItems(previous) {
+  const special = new Set(specialObjects(previous.inventory).map(({ index }) => index));
+  return previous.inventory.flatMap((item, index) =>
+    special.has(index) || isWeapon(item) || /^(?:\d+\s+)?flechas?$/iu.test(item.trim()) ? [{ item, index }] : []);
+}
+
+export function continuingMagnakaiSheet(book, previous, sheet, disciplines, carried, equipmentEndurance) {
+  const oldBonuses = magnakaiBonuses(previous.disciplines);
+  const newBonuses = magnakaiBonuses(disciplines);
+  const endurance = Math.max(1, previous.endurance - oldBonuses.endurance) + newBonuses.endurance + equipmentEndurance;
+  const currentQuiver = carried.some(item => /^carcaj$/iu.test(item.trim()));
+  const isArrows = item => /^(?:\d+\s+)?flechas?$/iu.test(item.trim());
+  const inventory = [...carried.filter(item => currentQuiver || !isArrows(item)),
+    ...sheet.inventory.filter(item => !carried.includes(item) && (!currentQuiver || !isArrows(item)))];
+  return {
+    inventory,
+    combatSkill: Math.max(0, previous.combatSkill - oldBonuses.combatSkill) + newBonuses.combatSkill,
+    endurance,
+    initialEndurance: endurance,
+    gold: Math.min(50, sheet.gold + (book.id === 'ls-8' ? previous.gold : 0))
+  };
 }
 
 export function startingSheet(equipment, selected, roll = () => Math.floor(Math.random() * 10), startingItemRoll = null) {

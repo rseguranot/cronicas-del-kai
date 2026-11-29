@@ -1,5 +1,5 @@
 import { addMeals, mealCount, removeMealUnits } from './scene-meals.js';
-import { addBoza, addQuiverArrows, backpackSlots, isWeapon } from './magnakai-inventory.js';
+import { addBoza, addQuiverArrows, arrowsInQuiver, backpackSlots, isWeapon, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 export { isWeapon };
 
@@ -568,7 +568,40 @@ const castilloFinds = {
   }
 };
 
+const junglaShop = [
+  { id: 'jungla:168:flecha', label: 'Comprar una Flecha · 2 lunas', moons: 2, quiverArrows: 1 },
+  { id: 'jungla:168:arco', label: 'Comprar el Arco · 32 lunas', item: 'Arco', moons: 32, weapon: true },
+  { id: 'jungla:168:carcaj', label: 'Comprar un Carcaj vacío · 12 lunas', item: 'Carcaj', moons: 12, special: true, duplicate: true },
+  { id: 'jungla:168:protecciones', label: 'Comprar Muñequeras y Dediles · 8 lunas', item: 'Muñequeras y Dediles', moons: 8, slots: 1, duplicate: true },
+  { id: 'jungla:168:madera', label: 'Comprar un Estuche de madera · 20 lunas', item: 'Estuche de Arco de madera', moons: 20, slots: 1, duplicate: true },
+  { id: 'jungla:168:cuero', label: 'Comprar un Estuche de cuero · 12 lunas', item: 'Estuche de Arco de cuero', moons: 12, slots: 1, duplicate: true },
+  { id: 'jungla:168:cuerda', label: 'Comprar una Cuerda de Arco · 4 lunas', item: 'Cuerda de Arco', moons: 4, slots: 1, duplicate: true }
+].map(item => ({ ...item, repeatable: true }));
+
 const junglaFinds = {
+  42: {
+    matches: /la profetisa te ofrece una serie de pociones y armas/iu,
+    items: [
+      { id: 'jungla:42:aleter', label: 'Guardar la Poción de Aleter', item: 'Poción de Aleter', slots: 1, duplicate: true },
+      { id: 'jungla:42:laumspur', label: 'Guardar la Poción de Laumspur', item: 'Poción de Laumspur', slots: 1, duplicate: true },
+      { id: 'jungla:42:espadon', label: 'Coger el Espadón', item: 'Espadón', weapon: true },
+      { id: 'jungla:42:estaca', label: 'Coger la Estaca', item: 'Estaca', weapon: true },
+      { id: 'jungla:42:rendalim', label: 'Guardar el Elixir de Rendalim', item: 'Elixir de Rendalim', slots: 1, duplicate: true },
+      { id: 'jungla:42:oxidin', label: 'Guardar la Tintura de Oxidín', item: 'Tintura de Oxidín', slots: 1, duplicate: true }
+    ]
+  },
+  139: {
+    matches: /el comerciante te pagar[aá] por cada uno 8 coronas/iu,
+    items: []
+  },
+  168: {
+    matches: /la pared detr[aá]s del mostrador cuelga un cartel/iu,
+    items: junglaShop
+  },
+  242: {
+    matches: /aceptar[ií]a a cambio del anillo una piedra im[aá]n/iu,
+    items: []
+  },
   7: {
     matches: /te entrega la bonita caja de plata/iu,
     items: [{ id: 'jungla:7:caja', label: 'Guardar la Caja de plata', item: 'Caja de plata', slots: 1, unique: true }]
@@ -637,12 +670,27 @@ function eligibleFinds(book, run) {
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
-  return [...scene.items, ...trades, ...shopFinds(scene.shop, run)].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  const special = volume === junglaFinds ? specialObjects(run.inventory) : [];
+  const lunas = 4 * run.gold + (run.junglaMoons ?? 0);
+  const quivers = run.inventory.filter(item => /^carcaj$/iu.test(item.trim())).length;
+  const ring = 'Anillo de Cristal Gris';
+  const hasRing = special.some(({ item }) => item.toLocaleLowerCase('es') === ring.toLocaleLowerCase('es'));
+  const ringDeals = volume !== junglaFinds ? [] : run.scene === '139' && hasRing ?
+    special.filter(({ item }) => item.toLocaleLowerCase('es') !== ring.toLocaleLowerCase('es'))
+      .map(({ item, index }) => ({ id: 'jungla:139:venta:' + index, label: 'Vender ' + item + ' · 8 coronas',
+        gold: 8, goldLimit: 50, tradeSpecial: index, repeatable: true })) :
+    run.scene === '242' && !hasRing ? special.filter(({ item }) => /^(?:piedra im[aá]n|maza enjoyada|yelmo de plata)$/iu.test(item.trim()))
+      .map(({ item, index }) => ({ id: 'jungla:242:trueque:' + index, label: 'Cambiar ' + item + ' por el Anillo de Cristal Gris',
+        item: ring, special: true, tradeSpecial: index, repeatable: true })) : [];
+  return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!find.endurance || run.endurance > 0) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
     (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
     (find.goldLimit == null || run.gold < find.goldLimit) &&
     (!find.afterRoll || run.tableRoll != null) &&
+    (find.moons == null || find.moons <= lunas) &&
+    (!find.moons || !find.quiverArrows || (quivers > 0 && arrowsInQuiver(run.inventory) < 6 * quivers)) &&
+    (!find.moons || !find.special || special.reduce((count, item) => count + item.count, 0) < 12) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (find.slots == null || slots + find.slots <= 8) &&
     (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&
@@ -653,6 +701,8 @@ function eligibleFinds(book, run) {
 
 export function availableFinds(book, run) {
   return eligibleFinds(book, run).filter(find => !find.automatic).map(find => {
+    if (find.tradeSpecial != null) return find.goldLimit == null ? find :
+      { ...find, label: find.label.replace(/8 coronas$/u, Math.min(8, 50 - run.gold) + ' coronas') };
     if (find.goldLimit != null) {
       const amount = Math.min(find.gold, find.goldLimit - run.gold);
       return { ...find, label: `Recoger ${amount} ${amount === 1 ? 'corona' : 'coronas'}` };
@@ -666,15 +716,21 @@ export function availableFinds(book, run) {
 export function collectFind(book, run, id) {
   const find = eligibleFinds(book, run).find(candidate => candidate.id === id);
   if (!find) return run;
-  const gold = Math.min(find.goldLimit ?? Infinity, Math.max(0, run.gold + (find.gold ?? 0)));
+  const remainingMoons = find.moons == null ? null : run.gold * 4 + (run.junglaMoons ?? 0) - find.moons;
+  const gold = remainingMoons == null ? Math.min(find.goldLimit ?? Infinity, Math.max(0, run.gold + (find.gold ?? 0))) :
+    Math.floor(remainingMoons / 4);
   if (!Number.isSafeInteger(gold)) return run;
   const hasItem = find.item && run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'));
   const exchanged = find.trade ? run.inventory.indexOf(find.trade) : -1;
-  const carried = exchanged < 0 ? run.inventory : run.inventory.filter((_, index) => index !== exchanged);
-  const inventory = find.quiverArrows ? addQuiverArrows(carried, find.quiverArrows) :
+  const carried = find.tradeSpecial != null ? removeSpecialObject(run.inventory, find.tradeSpecial) :
+    exchanged < 0 ? run.inventory : run.inventory.filter((_, index) => index !== exchanged);
+  const inventory = find.id === 'jungla:168:carcaj' && !carried.some(item => /^carcaj$/iu.test(item.trim())) ?
+    [...carried, 'Carcaj', '0 Flechas'] : find.quiverArrows ? addQuiverArrows(carried, find.quiverArrows) :
     find.meals ? addMeals(carried, find.meals) : find.boza ? addBoza(carried) :
     find.item && (!hasItem || find.duplicate) ? [...carried, find.item] : carried;
   return { ...run, gold, inventory,
+    ...(remainingMoons != null ? { junglaMoons: remainingMoons % 4 } :
+      run.junglaMoons && gold === 50 ? { junglaMoons: 0 } : {}),
     ...(find.endurance ? { endurance: run.endurance + find.endurance,
       ...(run.initialEndurance != null ? { initialEndurance: run.initialEndurance + find.endurance } : {}) } : {}),
     ...(find.backpack ? { backpackLost: false } : {}),
@@ -688,23 +744,49 @@ export function collectSceneRewards(book, run) {
 
 export const kalteRedPotion = /^poci[oó]n (?:(?:roja|concentrada) )?de laumspur$/iu;
 
+const junglaRemedies = [
+  { id: 'larnuma', item: /^licor de larnuma · ([12]) tragos?$/iu, label: 'Beber el Licor de Larnuma', points: 3 },
+  { id: 'laumspur', item: /^poci[oó]n de laumspur$/iu, label: 'Beber la Poción de Laumspur', points: 4 },
+  { id: 'rendalim', item: /^elixir de rendalim$/iu, label: 'Beber el Elixir de Rendalim', points: 6 },
+  { id: 'oxidin', item: /^tintura de oxid[ií]n$/iu, label: 'Usar la Tintura de Oxidín', points: 2, antidote: true },
+  { id: 'oede', item: /^hierbas? de oede$/iu, label: 'Usar la hierba de Oede', points: 0, antidote: true }
+];
+
+export function junglaRemedyOptions(book, run) {
+  if (book.id !== 'ls-8' || book.mode !== 'manual' || !run.endurance) return [];
+  const missing = Math.max(0, (run.initialEndurance ?? run.endurance) - run.endurance);
+  return junglaRemedies.flatMap(remedy => {
+    const index = run.inventory.findIndex(item => remedy.item.test(item.trim()));
+    const antidote = remedy.antidote && run.junglaInfected;
+    const restored = antidote ? 0 : Math.min(missing, remedy.points);
+    return index >= 0 && (antidote || restored) ?
+      [{ ...remedy, index, antidote, restored, label: remedy.label + (antidote ? ' · curar la infección' : ' · +' + restored + ' resistencia') }] : [];
+  });
+}
+
+export function useJunglaRemedy(book, run, id) {
+  const medicine = junglaRemedyOptions(book, run).find(option => option.id === id);
+  if (!medicine) return run;
+  const { index, item, restored, antidote } = medicine;
+  const remainingDose = id === 'larnuma' && item.exec(run.inventory[index].trim())?.[1] === '2';
+  const inventory = run.inventory.flatMap((item, position) => position !== index ? [item] :
+    remainingDose ? ['Licor de Larnuma · 1 trago'] : []);
+  return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory,
+    ...(antidote ? { junglaInfected: false } : {}) };
+}
+
 export function drinkHealingPotion(book, run) {
-  if (!['ls-2', 'ls-3', 'ls-7', 'ls-8'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
+  if (book.id === 'ls-8') return useJunglaRemedy(book, run, 'larnuma');
+  if (!['ls-2', 'ls-3', 'ls-7'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
       run.initialEndurance == null || run.endurance >= run.initialEndurance) return run;
   const kalte = book.id === 'ls-3';
   if (kalte && (['170', '175'].includes(run.scene) || (run.scene === '304' &&
       (run.bookCombat?.turn !== run.turn || run.bookCombat.scene !== run.scene || !run.bookCombat.round)))) return run;
-  const larnuma = book.id === 'ls-8';
   const castillo = book.id === 'ls-7';
-  const potionName = kalte ? kalteRedPotion : larnuma ? /^licor de larnuma · ([12]) tragos?$/iu :
-    castillo ? /^poci[oó]n de laumspur$/iu : /^poci[oó]n curativa$/iu;
+  const potionName = kalte ? kalteRedPotion : castillo ? /^poci[oó]n de laumspur$/iu : /^poci[oó]n curativa$/iu;
   const potion = run.inventory.findIndex(item => potionName.test(item.trim()));
   if (potion < 0) return run;
   const restored = Math.min(kalte ? 5 : castillo ? 4 : 3, run.initialEndurance - run.endurance);
-  const remainingDose = larnuma && potionName.exec(run.inventory[potion].trim())?.[1] === '2';
-  const inventory = run.inventory.flatMap((item, index) => {
-    if (index !== potion) return [item];
-    return remainingDose ? ['Licor de Larnuma · 1 trago'] : [];
-  });
+  const inventory = run.inventory.filter((_, index) => index !== potion);
   return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory };
 }

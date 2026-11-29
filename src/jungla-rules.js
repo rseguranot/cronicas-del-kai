@@ -1,5 +1,5 @@
 import { backpackSlots, bowReady, loseBackpackPositions, petardCount, removeSpecialObject, specialObjects, spendArrow, spendPetard } from './magnakai-inventory.js';
-import { mealCount, removeMealUnits } from './scene-meals.js';
+import { hasMeal, mealCount, removeMealUnits } from './scene-meals.js';
 
 const lodestone = 'Piedra Imán';
 const lodestoneReward = /anota esta piedra im[aá]n.*como un objeto especial/iu;
@@ -7,6 +7,11 @@ const sunSword = /^(?:sommerswerd|espada del sol|espada de sommer)$/iu;
 const knows = (run, discipline) => run.disciplines?.some(name => discipline.test(name.trim()));
 const has = (run, item) => run.inventory.some(name => item.test(name.trim()));
 const divination = /^adivinaci[oó]n$/iu;
+const orientation = /^sentido de (?:la )?orientaci[oó]n$/iu;
+const tutor = run => (run.disciplines?.length ?? 0) >= 5;
+const gatePass = /^pase$/iu;
+const tharroMap = /^mapa de tharro$/iu;
+const greyRing = 'Anillo de Cristal Gris';
 const primate = run => (run.disciplines?.length ?? 0) >= 4;
 
 const vordaks = { names: ['Vordaks'], victories: ['202'], undead: true, mindBlastImmune: true, animalPenalty: 3 };
@@ -37,22 +42,104 @@ export function junglaCrossbowCheck(book, run) {
 }
 
 export function junglaLodestone(book, run) {
-  if (!isJungla(book) || run.scene !== '202' || run.inventory.includes(lodestone) ||
-      !book.scenes['202']?.text.some(line => lodestoneReward.test(line))) return null;
+  if (junglaRewardName(book, run) !== lodestone) return null;
+  return junglaReward(book, run);
+}
+
+export function junglaRewardName(book, run) {
+  if (!isJungla(book)) return null;
+  const text = book.scenes[run.scene]?.text ?? [];
+  if (run.scene === '202' && !run.inventory.includes(lodestone) && text.some(line => lodestoneReward.test(line))) return lodestone;
+  if (run.scene === '139' && !run.inventory.includes(greyRing) &&
+      text.some(line => /anota este anillo como un objeto especial/iu.test(line))) return greyRing;
+  return null;
+}
+
+export function junglaReward(book, run) {
+  if (!junglaRewardName(book, run)) return null;
   const objects = specialObjects(run.inventory);
   return objects.reduce((total, { count }) => total + count, 0) >= 12 ? objects : [];
 }
 
 export function acceptJunglaLodestone(book, run, index) {
-  const options = junglaLodestone(book, run);
+  return junglaLodestone(book, run) ? acceptJunglaReward(book, run, index) : run;
+}
+
+export function acceptJunglaReward(book, run, index) {
+  const reward = junglaRewardName(book, run);
+  const options = junglaReward(book, run);
   if (!options || (options.length && !options.some(option => option.index === index))) return run;
   const inventory = options.length ? removeSpecialObject(run.inventory, index) : run.inventory;
   const shortened = { ...run, inventory };
-  return junglaLodestone(book, shortened)?.length ? shortened : { ...shortened, inventory: [...inventory, lodestone] };
+  return junglaReward(book, shortened)?.length ? shortened : { ...shortened, inventory: [...inventory, reward] };
 }
 
 export function junglaScene(book, run, scene) {
   const destinations = scene.choices.map(choice => choice.to).join(',');
+  if (run.scene === '14' && destinations === '180,204') {
+    return { ...scene, choices: [
+      ...(has(run, gatePass) ? [{ to: '180', label: 'Mostrar el Pase' }] : []),
+      { to: '204', label: 'Regresar a las calles de Tharro' }
+    ] };
+  }
+  if (['22', '204'].includes(run.scene) && scene.choices.some(choice => choice.to === '327')) {
+    const choices = run.scene === '22' && knows(run, orientation) ? [{ to: '327', label: 'Interpretar las señales del templo' }] :
+      scene.choices.filter(choice => (choice.to !== '327' || knows(run, orientation)) &&
+        (choice.to !== '22' || has(run, tharroMap))).map(choice => ({
+          ...choice, label: { 14: 'Subir a caballo hasta la atalaya', 22: 'Consultar el Mapa de Tharro',
+            78: 'Entrar en el Templo de la Espada', 327: 'Interpretar las señales del templo' }[choice.to] ?? choice.label
+        }));
+    return { ...scene, choices };
+  }
+  if (run.scene === '31' && destinations === '237,91') {
+    return { ...scene, choices: [run.junglaInfected ?
+      { to: '237', label: 'Continuar por el bosque con la herida infectada' } : { to: '91', label: 'Adentrarse en la niebla' }] };
+  }
+  if (run.scene === '73' && destinations === '23,325') {
+    return { ...scene, choices: [tutor(run) && knows(run, /^pantalla ps[ií]quica$/iu) ?
+      { to: '23', label: 'Bloquear el sondeo con Pantalla Psíquica' } : { to: '325', label: 'Apartar la mirada' }] };
+  }
+  if (run.scene === '78' && destinations === '336,217,174') {
+    return { ...scene, choices: scene.choices.filter(choice => choice.to !== '217' || hasMeal(run.inventory)) };
+  }
+  if (run.scene === '85' && destinations === '94,298') {
+    return { ...scene, choices: [knows(run, divination) ?
+      { to: '94', label: 'Examinar la choza con Adivinación' } : { to: '298', label: 'Entrar en la choza' }] };
+  }
+  if (run.scene === '166' && destinations === '65,224') {
+    return { ...scene, choices: [
+      { to: '65', label: 'Ayudar a Trost a apresar a Kezoor' },
+      { to: '224', label: 'Negarse a ayudar a Trost' }
+    ] };
+  }
+  if (run.scene === '168' && destinations === '304,264') {
+    return { ...scene, choices: [has(run, /^arco de plata de duadon$/iu) ?
+      { to: '304', label: 'Mostrar el Arco de Plata de Duadon' } : { to: '264', label: 'Salir de la tienda de flecheros' }] };
+  }
+  if (run.scene === '236') {
+    return { ...scene, text: scene.text.map(line => /^no quiero de ninguna manera ofenderos/iu.test(line) ? '-' + line : line) };
+  }
+  if (run.scene === '244' && scene.choices.some(choice => choice.to === '20')) {
+    return { ...scene, choices: scene.choices.map(choice => choice.to === '20' ?
+      { ...choice, label: 'Pagar por la consulta, paga 20 coronas' } : choice) };
+  }
+  if (run.scene === '299' && destinations === '266,348') {
+    return { ...scene, choices: [
+      { to: '266', label: 'Tomar la barcaza, paga 10 coronas' },
+      { to: '348', label: 'Dejar marchar la barcaza' }
+    ] };
+  }
+  if (run.scene === '316' && destinations === '139,242,204') {
+    return { ...scene, choices: [
+      ...(has(run, /^anillo de cristal gris$/iu) ? [] : run.gold >= 30 ?
+        [{ to: '139', label: 'Comprar el anillo, paga 30 coronas' }] : [{ to: '242', label: 'Preguntar por un trueque' }]),
+      { to: '204', label: 'Salir de la tienda de Rath Radis' }
+    ] };
+  }
+  if (run.scene === '348' && destinations === '29,170') {
+    return { ...scene, choices: [has(run, /^piedra im[aá]n$/iu) ?
+      { to: '29', label: 'Seguir hacia Topham con la Piedra Imán' } : { to: '170', label: 'Cabalgar hacia Topham' }] };
+  }
   if (run.scene === '188' && destinations === '145,232,26') {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '145' ?
       { ...choice, label: 'Comprar comida y cerveza, paga 4 coronas' } : choice) };
@@ -124,7 +211,10 @@ export function junglaScene(book, run, scene) {
 
 const injuries = {
   104: { loss: 2, confirm: /pierdes 2 puntos de resistencia/iu },
-  115: { loss: 8, confirm: /pierdes 8 puntos de resistencia/iu }
+  115: { loss: 8, confirm: /pierdes 8 puntos de resistencia/iu },
+  156: { loss: 6, confirm: /reducir tu resistencia en otros 6 puntos/iu },
+  226: { loss: 3, confirm: /pierdes 3 puntos de resistencia/iu },
+  325: { loss: 3, confirm: /pierdes 3 puntos de resistencia/iu }
 };
 const prizes = {
   16: { gain: 5, confirm: /20 lunas equivalen a 5 coronas/iu },
@@ -146,7 +236,7 @@ export function applyJunglaEntry(book, run) {
   if (run.scene === '262' && text.some(line => /te env[ií]a su hermano jako/iu.test(line))) {
     return { ...run, junglaJakoReferral: true };
   }
-  if (run.scene === '202' && junglaLodestone(book, run)?.length === 0) return acceptJunglaLodestone(book, run);
+  if (junglaReward(book, run)?.length === 0) return acceptJunglaReward(book, run);
   if (run.scene === '269' && text.some(line => /el cuarto de la lista de tu carta de acci[oó]n/iu.test(line))) {
     if (run.junglaToll?.turn === run.turn) return run;
     const objects = specialObjects(run.inventory);
@@ -158,12 +248,17 @@ export function applyJunglaEntry(book, run) {
       changed && mealCount(changed) ? 'una Comida' : changed ?? null;
     return { ...run, inventory, junglaToll: { turn: run.turn, item } };
   }
-  if (run.scene === '294' && text.some(line => /debes d[aá]rsela a paido/iu.test(line))) {
+  if (run.scene === '174' && run.last?.from === '78') {
+    return { ...run, endurance: Math.max(0, run.endurance - 3) };
+  }
+  if (run.scene === '217' && run.last?.from === '78' ||
+      run.scene === '294' && text.some(line => /debes d[aá]rsela a paido/iu.test(line))) {
     const meal = run.inventory.findIndex(item => mealCount(item) > 0);
     return { ...run, inventory: run.inventory.map((item, index) => index === meal ? removeMealUnits(item, 1) : item).filter(Boolean) };
   }
   const injury = injuries[run.scene];
-  if (injury && text.some(line => injury.confirm.test(line))) return { ...run, endurance: Math.max(0, run.endurance - injury.loss) };
+  if (injury && text.some(line => injury.confirm.test(line))) return { ...run, endurance: Math.max(0, run.endurance - injury.loss),
+    ...(run.scene === '156' ? { junglaInfected: true } : {}) };
   const prize = prizes[run.scene];
   if (prize && text.some(line => prize.confirm.test(line))) return { ...run, gold: run.gold + Math.min(prize.gain, Math.max(0, 50 - run.gold)) };
   return run;

@@ -1,4 +1,5 @@
 import { catalog } from './catalog.js';
+import { backpackSlots, isWeapon, specialObjects } from './magnakai-inventory.js';
 import { categories, advance, applyCombatRound, newRun, validRun } from './engine.js';
 import { collectionFile, importBook, unpackCollection } from './import.js';
 import { bookCheckpoints, list, load, remove, restoreRecords, save, saveCheckpoint, savedRuns } from './storage.js';
@@ -6,7 +7,7 @@ import { playScene, playEffect, stopAudio, unlockAudio } from './audio.js';
 import { narrate, stopNarration } from './narration.js';
 import { sceneComposition, scenePresentation } from './scene-effects.js';
 import { tableRule, rollTable } from './table-roll.js';
-import { acceptJunglaLodestone, junglaLodestone } from './jungla-rules.js';
+import { acceptJunglaReward, junglaReward, junglaRewardName } from './jungla-rules.js';
 import { acceptCalderoInvitation, calderoInvitation } from './caldero-rules.js';
 import { castilloWeaponChoices, leaveCastilloWeapon } from './castillo-labyrinth.js';
 import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
@@ -20,14 +21,14 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, drinkHealingPotion, kalteSledSuppliesPending } from './scene-finds.js';
+import { availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, useJunglaRemedy } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { spinWheel, wheelOffer } from './scene-wheel.js';
 import { playPortholes, portholesOffer } from './scene-portholes.js';
 import { saveSceneMedia } from './offline-media.js';
-import { characterGuide, disciplineDescription, hasMagnakaiMastery, magnakaiBonuses, magnakaiWeapons, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
+import { characterGuide, continuingMagnakaiSheet, disciplineDescription, hasMagnakaiMastery, magnakaiBonuses, magnakaiCarryItems, magnakaiWeapons, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
 
 const main = document.querySelector('#main');
@@ -383,9 +384,11 @@ async function openBook(id, restart = false) {
 }
 
 function commit(next) {
-  const id = active.book.id;
+  const { book } = active;
+  const id = book.id;
   const edition = next.edition ?? run.edition;
-  const stored = { ...next, edition };
+  const sequel = ['ls-7', 'ls-8'].includes(id) && next.endurance > 0 ? completedVolume(book, next.scene) : null;
+  const stored = { ...next, edition, ...(sequel ? { magnakaiSequel: sequel } : {}) };
   const write = saveQueue.then(() => save('runs', id, stored)).then(() => { progress.set(id, stored); });
   saveQueue = write.catch(() => {});
   return write;
@@ -736,84 +739,123 @@ function renderPreparation(focus) {
     /^(?:colgante|medall[oó]n) de la estrella de cristal$/iu.test(item.trim())) : null;
   const previousSword = book.id === 'ls-3' && secondRun?.scene === '350' && secondRun.endurance > 0 ? secondRun.inventory?.find(item =>
     /^(?:sommerswerd|espada del sol|espada de sommer)$/iu.test(item.trim())) : null;
+  const magnakaiPreviousId = book.id === 'ls-8' ? 'ls-7' : book.id === 'ls-9' ? 'ls-8' : null;
+  const prior = magnakaiPreviousId ? progress.get(magnakaiPreviousId) : null;
+  const priorBook = magnakaiPreviousId ? findBook(magnakaiPreviousId)?.book : null;
+  const previousDisciplines = guide.names.filter(name => prior?.disciplines?.some(item =>
+    name.localeCompare(item, 'es', { sensitivity: 'base' }) === 0));
+  const completed = prior && (priorBook ? completedVolume(priorBook, prior.scene) :
+    prior.magnakaiSequel ?? (prior.scene === '350' ? book.id : null));
+  const previous = equipment && prior?.endurance > 0 && Number.isSafeInteger(prior.combatSkill) &&
+    completed === book.id && previousDisciplines.length >= 3 &&
+    previousDisciplines.length < guide.names.length ? prior : null;
+  const inheritedMasteries = previous?.magnakaiMasteries ?? [];
+  const carryItems = previous ? magnakaiCarryItems(previous) : [];
+  const continuing = previous ? element('input', { type: 'checkbox', name: 'continueMagnakai' }) : null;
+  const carriedField = previous ? element('fieldset', { hidden: true, disabled: true },
+    element('legend', {}, 'Equipo de la aventura anterior'),
+    element('div', { class: 'discipline-options' }, carryItems.map(({ item, index }) =>
+      element('label', { class: 'checkbox-field' },
+        element('input', { type: 'checkbox', name: 'carryItem', value: index, checked: true }), item)))) : null;
   const intro = run.phase === 'intro';
   const title = element('h1', { tabindex: '-1' }, intro ? 'Introducción' : 'Prepara tu personaje');
   const story = element('div', { class: 'story-text' }, guide.intro.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text)));
   const disciplineCount = guide.count ? element('p', { 'aria-live': 'polite' }, `0 de ${guide.count} seleccionadas`) : null;
-  const disciplineInstruction = guide.count ? element('p', {}, `Elige ${guide.count} disciplinas.`) : null;
+  const disciplineHelp = guide.count ? element('p', {}, 'Elige ' + guide.count + ' disciplinas.') : null;
+  const masteryHelp = element('p', {}, 'Elige las tres armas que dominas.');
   const masteryField = guide.names.some(name => hasMagnakaiMastery([name])) ? element('fieldset', { hidden: true, disabled: true },
     element('legend', {}, 'Maestría en el manejo de armas'),
-    element('p', {}, 'Elige las tres armas que dominas.'),
+    masteryHelp,
     element('div', { class: 'discipline-options' }, magnakaiWeapons.map(weapon =>
       element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'magnakaiWeapon', value: weapon }), weapon)))) : null;
   const number = (name, label, initial) => element('label', { class: 'field' }, label,
     element('input', { type: 'number', name, min: 0, required: true, value: initial, inputmode: 'numeric' }));
   const form = element('form', { class: 'character-setup', onchange: event => {
-    const boxes = [...event.currentTarget.querySelectorAll('input[name="discipline"]')];
-    const inherited = campaign?.checked ? learned : [];
-    const limit = campaign?.checked ? campaignCount : guide.count;
-    if (event.target === campaign) {
+    const carry = Boolean(continuing?.checked);
+    const form = event.currentTarget;
+    const boxes = [...form.querySelectorAll('input[name="discipline"]')];
+    const keepKai = Boolean(campaign?.checked);
+    const inherited = carry ? previousDisciplines : keepKai ? learned : [];
+    const limit = carry ? previousDisciplines.length + 1 : keepKai ? campaignCount : guide.count;
+    const weaponLimit = carry ? limit : 3;
+    if (continuing === event.target || campaign === event.target) {
       for (const box of boxes) box.checked = inherited.includes(box.value);
-      disciplineInstruction.textContent = campaign.checked ? (campaignCount > learned.length ?
-        'Conservas tus disciplinas. Elige una más.' : 'Ya dominas todas las disciplinas del Kai.') : `Elige ${limit} disciplinas.`;
+      if (carriedField) carriedField.hidden = carriedField.disabled = !carry;
+      if (masteryField) for (const box of masteryField.querySelectorAll('input')) box.checked = carry && inheritedMasteries.includes(box.value);
     }
     const selected = boxes.filter(box => box.checked);
     if (disciplineCount) {
-      disciplineCount.textContent = `${selected.length} de ${limit} seleccionadas`;
+      disciplineHelp.textContent = inherited.length ? (limit > inherited.length ?
+        'Añade una disciplina a las que ya dominas.' : 'Ya dominas todas las disciplinas del Kai.') : 'Elige ' + guide.count + ' disciplinas.';
+      disciplineCount.textContent = selected.length + ' de ' + limit + ' seleccionadas';
       for (const box of boxes) box.disabled = inherited.includes(box.value) || (!box.checked && selected.length >= limit);
     }
     if (masteryField) {
       masteryField.hidden = masteryField.disabled = !hasMagnakaiMastery(selected.map(box => box.value));
       const weapons = [...masteryField.querySelectorAll('input')];
       const count = weapons.filter(box => box.checked).length;
-      for (const box of weapons) box.disabled = !box.checked && count >= 3;
+      masteryHelp.textContent = carry ? 'Completa la lista con ' + weaponLimit + ' armas dominadas.' : 'Elige las tres armas que dominas.';
+      for (const box of weapons) box.disabled = carry && inheritedMasteries.includes(box.value) || !box.checked && count >= weaponLimit;
     }
   }, onsubmit: event => {
     event.preventDefault();
     if (changing) return;
     const values = new FormData(event.currentTarget);
-    const disciplines = guide.names.length ? values.getAll('discipline') : String(values.get('discipline')).split(',');
-    const continuing = campaign?.checked;
-    const selected = [...new Set([...(continuing ? learned : []), ...disciplines.map(item => item.trim()).filter(Boolean)])];
-    const limit = continuing ? campaignCount : guide.count;
-    if (limit && selected.length !== limit) return notify(continuing ? `Completa la selección de ${limit} disciplinas.` :
+    const carry = Boolean(continuing?.checked);
+    const keepKai = Boolean(campaign?.checked);
+    const inherited = carry ? previousDisciplines : keepKai ? learned : [];
+    const limit = carry ? previousDisciplines.length + 1 : keepKai ? campaignCount : guide.count;
+    const weaponLimit = carry ? limit : 3;
+    const disciplines = guide.names.length ? [...values.getAll('discipline'), ...inherited] :
+      String(values.get('discipline')).split(',');
+    const selected = [...new Set(disciplines.map(item => item.trim()).filter(Boolean))];
+    if (limit && selected.length !== limit) return notify(carry || keepKai ? `Completa la selección de ${limit} disciplinas.` :
       `Elige ${limit} disciplinas para iniciar la partida.`);
-    const masteries = values.getAll('magnakaiWeapon');
-    if (masteryField && hasMagnakaiMastery(selected) && masteries.length !== 3) return notify('Elige las tres armas que dominas.');
+    const masteries = hasMagnakaiMastery(selected) ? [...new Set([...values.getAll('magnakaiWeapon'), ...(carry ? inheritedMasteries : [])])] : [];
+    if (masteryField && hasMagnakaiMastery(selected) && masteries.length !== weaponLimit) return notify('Elige las armas que dominas.');
+    const carried = carry ? values.getAll('carryItem').map(index => prior.inventory[Number(index)]) : [];
     const gear = equipment ? values.getAll('gear').map(index => equipment.options[Number(index)]) : [];
     if (equipment && !equipment.randomItem && (gear.length > equipment.limit || (!equipment.optional && gear.length !== equipment.limit))) {
       return notify(equipment.optional ? `Puedes elegir hasta ${equipment.limit} objetos.` : `Elige ${equipment.limit} objetos.`);
     }
     if (equipment?.randomItem && run.startingItemRoll == null) return notify('Pulsa «Sortear objeto» para preparar el equipo.');
     const carrySword = previousSword && values.has('keepSunSword') ? previousSword : null;
-    if (gear.filter(item => item.weapon).length + Number(Boolean(carrySword)) > 2) return notify('Puedes llevar hasta dos armas.');
+    const carriedWeapons = carried.filter(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
+    if (gear.filter(item => item.weapon && !carriedWeapons.includes(item.label)).length + carriedWeapons.length + Number(Boolean(carrySword)) > 2) return notify('Puedes llevar hasta dos armas.');
     const sheet = equipment ? startingSheet(equipment, gear, undefined, run.startingItemRoll) : {
       combatSkill: Number(values.get('combatSkill')), endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       inventory: [...new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))] };
     if (changing) return;
-    const inheritedWeapon = continuing && learned.some(name => /^dominio en el manejo de armas$/iu.test(name)) ? previousRun.weaponMastery : null;
+    const inheritedWeapon = keepKai && learned.some(name => /^dominio en el manejo de armas$/iu.test(name)) ? previousRun.weaponMastery : null;
     const mastery = inheritedWeapon ? null : startingWeapon(book, selected);
     const extras = [previousStar && values.has('keepStar') ? previousStar : null, carrySword].filter(Boolean);
     const inventory = extras.length ? [...new Set([...sheet.inventory, ...extras])] : sheet.inventory;
     const bonuses = masteryField ? magnakaiBonuses(selected) : { combatSkill: 0, endurance: 0 };
     const endurance = sheet.endurance + bonuses.endurance;
-    const next = applySceneEntry(book, { ...run, ...sheet, inventory, combatSkill: sheet.combatSkill + bonuses.combatSkill,
-      endurance, initialEndurance: endurance, phase: 'story', disciplines: selected, weaponMastery: inheritedWeapon ?? mastery?.weapon ?? null,
+    const initial = carry ? continuingMagnakaiSheet(book, previous, sheet, selected, carried,
+      gear.reduce((total, item) => total + (carried.includes(item.label) ? 0 : item.endurance), 0)) :
+      { ...sheet, inventory, combatSkill: sheet.combatSkill + bonuses.combatSkill, endurance, initialEndurance: endurance };
+    if (carry && (backpackSlots(initial.inventory) > 8 || specialObjects(initial.inventory).reduce((count, item) => count + item.count, 0) >
+        (book.id === 'ls-8' && !initial.inventory.includes('Pase') ? 11 : 12))) {
+      return notify('Ajusta el equipo para respetar el espacio de la mochila y los objetos especiales.');
+    }
+    const next = applySceneEntry(book, { ...run, ...initial, phase: 'story', disciplines: selected, weaponMastery: inheritedWeapon ?? mastery?.weapon ?? null,
       ...(masteries.length ? { magnakaiMasteries: masteries } : {}),
       ...(book.id === 'ls-3' && firstRun?.visitedCemetery ? { visitedCemetery: true } : {}),
       ...(book.id === 'ls-3' && secondRun?.visitedRagadorn ? { visitedRagadorn: true } : {}) });
     if (validRun(book, next)) applyTurn(next, { dice: mastery ? { value: mastery.value, sides: 10 } : null })
       .then(() => { if (mastery && run === next) notify(`Arma que dominas: ${mastery.weapon}.`); });
   } },
-  element('fieldset', {}, element('legend', {}, 'Disciplinas'),
-    campaign ? element('label', { class: 'checkbox-field' }, campaign, 'Conservar las disciplinas de la aventura anterior') : null,
-    disciplineInstruction, disciplineCount,
+  campaign ? element('label', { class: 'checkbox-field' }, campaign, 'Conservar las disciplinas de la aventura anterior') : null,
+  continuing ? element('label', { class: 'checkbox-field' }, continuing, 'Continuar desde ' + catalog.find(slot => slot.id === magnakaiPreviousId).title) : null,
+  element('fieldset', {}, element('legend', {}, 'Disciplinas'), disciplineHelp, disciplineCount,
     guide.names.length ? element('div', { class: 'discipline-options' }, guide.names.map(name =>
       element('label', { class: 'checkbox-field discipline-card' },
         element('input', { type: 'checkbox', name: 'discipline', value: name, 'aria-label': name }),
         element('span', {}, name, disciplineDescription(name) ? element('small', {}, disciplineDescription(name)) : null)))) :
       element('label', { class: 'field' }, 'Disciplinas separadas por comas', element('input', { name: 'discipline', maxlength: 2000 }))),
   masteryField,
+  carriedField,
   equipment ? element('fieldset', {}, element('legend', {}, 'Equipo inicial'),
     equipment.included.length ? element('p', {}, `Recibes ${equipment.included.join(', ')}.`) : null,
     previousStar ? element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'keepStar' }),
@@ -955,14 +997,16 @@ function renderReader(focus = false) {
   const visibleParts = visibleReadingParts(parts, step);
   const prose = visibleParts.flatMap(part => part.text == null ? [] : [readingParagraph(part.text)]).filter(Boolean);
   const finds = availableFinds(book, run);
+  const antidotes = junglaRemedyOptions(book, run).filter(option => option.antidote);
   const extraWeapons = castilloWeaponChoices(book, run);
   const brokenWeapons = brokenWeaponOptions(book, run);
   const soakedPack = soakedPackOptions(book, run);
   const crushedPack = crushedKaltePackOptions(book, run);
-  const lodestone = junglaLodestone(book, run);
-  const specialReward = lodestone ?? calderoInvitation(book, run);
-  const rewardName = lodestone ? 'Piedra Imán' : 'Invitación';
-  const claimSpecialReward = lodestone ? acceptJunglaLodestone : acceptCalderoInvitation;
+  const junglaObject = junglaReward(book, run);
+  const specialReward = junglaObject ?? calderoInvitation(book, run);
+  const rewardName = junglaObject ? junglaRewardName(book, run) : 'Invitación';
+  const rewardLabel = (rewardName === 'Anillo de Cristal Gris' ? 'el ' : 'la ') + rewardName;
+  const claimSpecialReward = junglaObject ? acceptJunglaReward : acceptCalderoInvitation;
   const meal = mealOptions(book, run);
   const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = puzzleSpec ? button('Resolver acertijo', () => showPuzzle(puzzleSpec), 'secondary') : null;
@@ -988,12 +1032,12 @@ function renderReader(focus = false) {
         encounter.openingPenaltyRounds + ' asaltos') : null,
     encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
     encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos ${encounter.deadlineGoal}.`) : null,
-    prepared !== run ? button('Beber Alether · +4 de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
+    prepared !== run ? button('Beber ' + (book.id === 'ls-8' ? 'Aleter · +2' : 'Alether · +4') + ' de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
     adgana !== run ? button('Tomar adgana · +' + adganaBonus + ' de destreza', () => { if (!changing) applyTurn(adgana); }, 'secondary') : null,
     adganaResult?.roll != null ? element('p', { role: 'status' }, 'Adgana · Tirada ' + adganaResult.roll + ' · ' +
       (adganaResult.loss ? 'Pierdes ' + adganaResult.loss + ' de resistencia básica' : 'Conservas tu resistencia básica')) :
       adganaResult ? element('p', {}, 'Adgana · +' + adganaBonus + ' de destreza durante el combate') : null,
-    run.aletherTurn === run.turn ? element('p', {}, 'Alether · +4 de destreza durante el combate') : null,
+    run.aletherTurn === run.turn ? element('p', {}, (book.id === 'ls-8' ? 'Aleter · +2' : 'Alether · +4') + ' de destreza durante el combate') : null,
     encounter.poisonLabel ? element('p', {}, encounter.poisonLabel + ' · Daño recibido en combate ×' + encounter.receivedMultiplier) : null,
     battle.round < (encounter.disarmedRounds ?? 0) && !encounter.unarmed ?
       element('p', {}, 'Arma caída · −4 de destreza durante los dos primeros asaltos') : null,
@@ -1018,9 +1062,9 @@ function renderReader(focus = false) {
     combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' },
       battle.won && encounter.afterRoll && rule?.routes ? roll : null, choiceList)) :
     specialReward ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': rewardName },
-      specialReward.length ? element('p', {}, 'Para guardar la ' + rewardName + ', deja un objeto especial.') : null,
+      specialReward.length ? element('p', {}, 'Para guardar ' + rewardLabel + ', deja un objeto especial.') : null,
       (specialReward.length ? specialReward : [{ item: null, index: null }]).map(({ item, index, count }) =>
-        button(item ? 'Dejar ' + (count > 1 ? 'un Petardo' : item) + ' por la ' + rewardName : 'Guardar la ' + rewardName, () => {
+        button(item ? 'Dejar ' + (count > 1 ? 'un Petardo' : item) + ' por ' + rewardLabel : 'Guardar ' + rewardLabel, () => {
           if (!changing) applyTurn(claimSpecialReward(book, run, index));
         }, 'secondary'))) :
     soakedPack.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Mochila mojada' },
@@ -1090,6 +1134,8 @@ function renderReader(focus = false) {
         showDialog('Ilustración del acertijo', cover(referenceArt, { class: 'reference-art', alt: 'Dibujo para resolver el acertijo' })), 'secondary') : null,
       step >= lines.length && finds.length ? element('div', { class: 'actions', role: 'group', 'aria-label': 'Hallazgos' },
         finds.map(find => button(find.label, () => claimFind(find.id), 'secondary'))) : null,
+      step >= lines.length && run.endurance > 0 && antidotes.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Tratar la herida' },
+        antidotes.map(option => button(option.label, () => { if (!changing) applyTurn(useJunglaRemedy(book, run, option.id)); }, 'secondary'))) : null,
       step >= lines.length ? next : null)));
   if (focus) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
 }
@@ -1145,7 +1191,7 @@ function showSheet() {
     const initial = values.get('initialEndurance');
     const updated = { ...run, endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       initialEndurance: initial ? Number(initial) : run.initialEndurance,
-      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: book.id === 'ls-7' ? listTerms('inventory') : terms('inventory') };
+      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: ['ls-7', 'ls-8'].includes(book.id) ? listTerms('inventory') : terms('inventory') };
     const next = run.initialEndurance == null && updated.initialEndurance != null && sceneRestoresEndurance(book, run.scene) ? applySceneEntry(book, updated) : updated;
     if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }
@@ -1161,6 +1207,8 @@ function showSheet() {
       button('Exportar partida', exportRun, 'quiet')));
   showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
+    book.id === 'ls-8' && run.junglaMoons ? element('p', {}, 'Cambio suelto · ' + run.junglaMoons + (run.junglaMoons === 1 ? ' luna' : ' lunas')) : null,
+    book.id === 'ls-8' && run.junglaInfected ? element('p', {}, 'Herida infectada por korovax') : null,
     book.id === 'ls-7' && run.castilloGreenClue ? element('p', {}, 'Advertencia de Tavig · El verde significa muerte') : null,
     book.id === 'ls-7' && run.castilloConfiscated?.length ? element('p', {}, 'Equipo confiscado · ' + run.castilloConfiscated.join(', ')) : null,
     book.id === 'ls-7' && run.castilloSerpentClue ? element('p', {}, 'Pista de la serpiente · 123') : null,
@@ -1169,7 +1217,14 @@ function showSheet() {
     run.magnakaiMasteries?.length && hasMagnakaiMastery(run.disciplines ?? []) ?
       element('p', {}, `Armas que dominas: ${run.magnakaiMasteries.join(', ')}.`) : null,
     form,
-    healed !== run ? button(`Beber ${book.id === 'ls-8' ? 'el Licor de Larnuma' : book.id === 'ls-7' ? 'la Poción de Laumspur' : 'la poción curativa'} · +${healed.endurance - run.endurance} resistencia`, async () => {
+    ...(book.id === 'ls-8' ? junglaRemedyOptions(book, run).map(option => button(option.label, async () => {
+      if (changing) return;
+      const next = useJunglaRemedy(book, run, option.id);
+      if (next === run) return;
+      await applyTurn(next);
+      if (run === next) dialog.close();
+    }, 'secondary')) : []),
+    book.id !== 'ls-8' && healed !== run ? button(`Beber ${book.id === 'ls-7' ? 'la Poción de Laumspur' : 'la poción curativa'} · +${healed.endurance - run.endurance} resistencia`, async () => {
       if (changing) return;
       const next = drinkHealingPotion(book, run);
       if (next === run) return;
