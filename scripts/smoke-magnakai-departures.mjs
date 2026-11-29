@@ -22,7 +22,7 @@ const routes = [
   {
     id: 'ls-9', title: 'El Caldero del Miedo', archive: '09ecdm.zip',
     opening: ['Banedon', 'Banedon', 'Senador de Anari'],
-    added: [3, 5, 8, 9, 12, 15, 18, 21, 24, 26, 28, 31, 34, 36, 37, 40, 42, 45, 47, 49, 50, 52, 54, 57, 60, 63, 65, 66, 69, 72, 74, 76, 78, 80, 82, 84, 85, 86, 88, 92, 95, 96, 98, 100, 102, 103, 105, 107, 109, 111, 113, 115, 117, 119, 120, 123, 127, 129, 132, 134, 136, 140, 142, 143, 145, 146, 148, 151, 154, 156, 160, 163, 165, 167, 169, 170, 172, 174, 176, 177, 178, 180, 183, 185, 187, 190, 193, 196, 197, 199, 202, 204, 206, 208, 209, 213, 215, 216, 219, 222, 223, 225, 227, 229, 232, 235, 240, 242, 244, 247, 248, 252, 255, 257, 259, 260, 262, 265, 267, 268, 269, 271, 276, 279, 282, 285, 287, 290, 292, 293, 294, 296, 299, 300, 302, 306, 308, 310, 312, 314, 316, 318, 321, 325, 328, 330, 331, 333, 335, 339, 341, 343, 347, 348],
+    added: [3, 4, 5, 8, 9, 12, 14, 15, 18, 21, 23, 24, 26, 28, 31, 32, 34, 36, 37, 39, 40, 42, 44, 45, 47, 49, 50, 52, 53, 54, 55, 57, 58, 60, 62, 63, 65, 66, 68, 69, 72, 74, 76, 78, 80, 82, 84, 85, 86, 88, 90, 92, 94, 95, 96, 98, 100, 102, 103, 105, 107, 109, 111, 113, 114, 115, 117, 119, 120, 121, 123, 124, 125, 127, 129, 132, 134, 136, 137, 139, 140, 141, 142, 143, 145, 146, 148, 149, 151, 154, 156, 158, 160, 162, 163, 165, 167, 169, 170, 172, 174, 176, 177, 178, 180, 182, 183, 185, 187, 189, 190, 193, 196, 197, 199, 201, 202, 204, 205, 206, 208, 209, 212, 213, 215, 216, 219, 221, 222, 223, 225, 226, 227, 229, 232, 234, 235, 236, 238, 240, 242, 244, 247, 248, 250, 251, 252, 253, 255, 257, 259, 260, 262, 265, 266, 267, 268, 269, 271, 273, 276, 278, 279, 282, 284, 285, 287, 289, 290, 292, 293, 294, 296, 299, 300, 302, 306, 308, 309, 310, 312, 314, 316, 318, 319, 321, 325, 327, 328, 330, 331, 333, 334, 335, 337, 339, 341, 343, 345, 347, 348],
     branches: [
       { id: 126, label: /detenerte e interrogar/iu, speakers: ['Banedon', 'Lortha', 'Banedon', 'Capitán de Tahou', 'Banedon'] },
       { id: 274, label: /seguir adelante sin perder/iu, speakers: [] }
@@ -976,6 +976,41 @@ try {
         await button('Esperar el voto del Presidente').click();
         await scene(58).waitFor();
         assert.equal((await saved()).last.success, true);
+        await readDialogue(['Zilaris', 'Chil', 'Chil']);
+        await button('Guardar el Carcaj').click();
+        await button('Guardar el Carcaj').waitFor({ state: 'detached' });
+        await button('Guardar 6 Flechas').click();
+        await button('Guardar 6 Flechas').waitFor({ state: 'detached' });
+        assert.deepEqual((await saved()).inventory, ['Carcaj', '6 Flechas']);
+
+        await restoreCaldero(137, { disciplines: ['Arte de Cazar', 'Maestría en el Manejo de Armas'],
+          inventory: ['Espada'], endurance: 20 });
+        await readDialogue(['Chil']);
+        await page.evaluate(() => { Math.random = () => .19; });
+        await button('Esquivar la red del Senado · +3').click();
+        await scene(236).waitFor();
+        await art(236);
+        await readDialogue(['Guardias del Senado']);
+        assert.equal((await saved()).endurance, 20);
+
+        await restoreCaldero(201, { disciplines: [], inventory: ['Escudo', 'Carcaj', '4 Flechas', 'Comida'] });
+        await page.evaluate(() => { Math.random = () => .69; });
+        await button('Comprobar qué se ha llevado el carterista').click();
+        await choice(/perseguirle/iu).waitFor();
+        assert.deepEqual((await saved()).inventory, ['Escudo', 'Comida']);
+        assert.deepEqual((await saved()).calderoStolen.items, ['Carcaj', '4 Flechas']);
+        await go(/perseguirle/iu, 62);
+
+        await restoreCaldero(189, { gold: 8, calderoMoons: 12 });
+        await readDialogue(['Tú', 'Mercenario barbudo']);
+        await go(/sobornar con lunas/iu, 253);
+        await choice(/entregar diez lunas/iu).click();
+        await scene(19).waitFor();
+        assert.equal((await saved()).gold, 8);
+        assert.equal((await saved()).calderoMoons, 2);
+
+        await restoreCaldero(14, { disciplines: ['Control Animal', 'Adivinación', 'Concentración', 'Invisibilidad'] });
+        await go(/ordenar al roctopus/iu, 345);
       }
 
       const assets = [...new Set([1, first.id, second.id, ...volume.added].flatMap(id => {

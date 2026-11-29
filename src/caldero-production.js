@@ -388,5 +388,132 @@ export const calderoScenes = {
     speakers: [
       ["Banedon","banedon"]
     ]
-  }
+  },
+  4: { description: "La corriente fría arrastra al Kai hacia la oscuridad" },
+  14: { description: "La luz revela huellas en una galería de piedra" },
+  23: { description: "Un indicador en forma de lanza marca la bifurcación" },
+  32: { description: "El Roctopus corta la galería iluminada" },
+  39: { description: "El gentío oculta la huida en los pasadizos del Senado" },
+  44: { description: "Nuevos jinetes salen de la torre para cerrar la huida" },
+  53: { description: "La plataforma se inclina cuando vibra la cuerda" },
+  55: {
+    description: "Dieciocho arcos apuntan desde la Vereda oriental",
+    deviceVoice: true,
+    speakers: [
+      ["Sargento de Tahou","sargento-tahou"]
+    ]
+  },
+  58: {
+    description: "El fanal de llamas verdes anuncia la aprobación",
+    deviceVoice: true,
+    speakers: [
+      ["Zilaris","zilaris-tahou"], ["Chil","chil-tahou"],
+      ["Chil","chil-tahou"]
+    ]
+  },
+  62: { description: "La silueta del carterista dobla otra esquina" },
+  68: {
+    description: "El Kai aguarda hasta que los mercenarios se alejan de la puerta",
+    deviceVoice: true,
+    speakers: [
+      ["Mercenario barbudo","mercenario-cuartel"]
+    ]
+  },
+  90: { description: "El viajero deja la escalera y alcanza el pasillo frontal del Anarium" },
+  94: { description: "La callejuela pierde el rastro en la negrura" },
+  114: { description: "El Kai sale a respirar de las aguas negras" },
+  121: { description: "La aglomeración del vestíbulo ahoga los pasos" },
+  124: { description: "El torno se instala ante la boca del Caldero de Tahou" },
+  125: { description: "El pasillo se apaga tras la descarga de flechas" },
+  137: {
+    description: "El fanal rojo da la señal al guardia de la red",
+    deviceVoice: true,
+    speakers: [
+      ["Chil","chil-tahou"]
+    ]
+  },
+  139: {
+    description: "Sogh alcanza la palanca junto al techo",
+    deviceVoice: true,
+    speakers: [
+      ["Sogh","sogh"], ["Sogh","sogh"]
+    ]
+  },
+  141: { description: "El viajero cae en un torbellino negro" },
+  149: { description: "La ventana atrancada parece ofrecer la única salida" },
+  158: {
+    description: "El falso soldado tropieza entre los reclutas",
+    deviceVoice: true,
+    speakers: [
+      ["Carterista","carterista-tahou"]
+    ]
+  },
+  162: { description: "El sargento interroga al viajero ante el calabozo" },
+  182: {
+    description: "La red deja atrapada una pierna en las escaleras",
+    deviceVoice: true,
+    speakers: [
+      ["Guardias del Senado","guardia-senado"]
+    ]
+  },
+  189: {
+    description: "El viajero se cubre mientras negocia con dos mercenarios",
+    deviceVoice: true,
+    speakers: [
+      ["Tú","kai"], ["Mercenario barbudo","mercenario-cuartel"]
+    ]
+  },
+  201: { description: "El viajero advierte que un objeto ha desaparecido" },
+  205: {
+    description: "Zilaris ayuda al Kai a subir a la plataforma",
+    deviceVoice: true,
+    speakers: [
+      ["Zilaris","zilaris-tahou"], ["Zilaris","zilaris-tahou"]
+    ]
+  },
+  212: { description: "Los villanos llenan el interior de la taberna" },
+  221: { description: "El camino del norte conduce hacia el barrio de Chiban" },
+  226: { description: "La plataforma baja entre muros de piedra rojiza" },
+  234: { description: "La calle se abre a la plaza de los edificios públicos" },
+  236: {
+    description: "La red pasa de largo mientras el Kai se pone en pie",
+    deviceVoice: true,
+    speakers: [
+      ["Guardias del Senado","guardia-senado"]
+    ]
+  },
+  238: {
+    description: "Sogh se une al Kai frente a las tres parejas de guardias",
+    deviceVoice: true,
+    speakers: [
+      ["Sargento de Tahou","sargento-tahou"]
+    ]
+  },
+  250: { description: "El viajero se mantiene apartado de los umbrales" },
+  251: { description: "La percepción del Kai recorre el pozo sin luz" },
+  253: { description: "Los mercenarios piden diez Lunas ante el cuartel" },
+  266: { description: "La capa cubre al viajero antes de cruzar el ventanal" },
+  273: { description: "El viajero descubre el hurto al llegar a la segunda plaza" },
+  278: { description: "La torre de la puerta meridional reaparece frente al camino" },
+  284: { description: "Una taberna verde asoma junto a la curva de la muralla" },
+  289: { description: "El agua helada cierra el paso bajo la superficie" },
+  309: {
+    description: "El Kai se reincorpora ante los primeros dos guardias",
+    deviceVoice: true,
+    speakers: [
+      ["Sargento de Tahou","sargento-tahou"]
+    ]
+  },
+  319: {
+    description: "El mercenario regresa con un grupo de soldados",
+    deviceVoice: true,
+    speakers: [
+      ["Mercenario barbudo","mercenario-cuartel"], ["Mercenario barbudo","mercenario-cuartel"],
+      ["Mercenario barbudo","mercenario-cuartel"]
+    ]
+  },
+  327: { description: "El Roctopus se adivina en la oscuridad" },
+  334: { description: "La plaza de los Vidrieros refleja las primeras luces" },
+  337: { description: "La Vereda de la Muralla Oriental señala los cuarteles" },
+  345: { description: "El Roctopus se retira de la galería" }
 };

@@ -1,7 +1,7 @@
 const speechAbbreviation = /\b(?:dice|dijo|diciéndote|balbucea|pregunta|preguntó|responde|respondió|exclama|exclamó|grita|gritó|susurra|susurró|vocea|voceó|murmura|murmuró|musita|musitó|contesta|contestó|implora|imploró|vociferan?|informa|informó|comenta|comentó|replica|replicó|declara|declaró|ordena|ordenó|retumba|retumbó|anuncia|anunció|interrumpe|interrumpió|saluda|saludó|farfulla|farfulló|gruñe|gruñó)\b/iu;
 const additionalAttribution = /\b(?:exclaman|gritan|interviene|intervino|aconseja|aconsejó|añade|añadió|explica|explicó|llama|llamó|presume|presumió|comienza|comenzó|afirma|afirmó|chilla|chilló|prorrumpe|prorrumpió|atruena|atronó|protesta|protestó|rezonga|rezongó|brama|bramó|inquiere|inquirió|dicen|suplica|suplicó|truena|tronó|se burla|se burló|increpa|increpó|acusa|acusó)\b/iu;
 const isAttribution = text => speechAbbreviation.test(text) || additionalAttribution.test(text);
-const spokenByPlayer = /^(?:dices|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras|comentas|sugieres|interrumpes)\b/iu;
+const spokenByPlayer = /^(?:dices|declaras|gritas|preguntas|respondes|replicas|exclamas|murmuras|susurras|comentas|sugieres|interrumpes)\b/iu;
 
 export function mentionsSpeech(scene) {
   return scene.text.some(text => speechAbbreviation.test(text) || /\b(?:te explic[aó]|te cuent[aó]|te adviert[eió]|te inform[aó]|te orden[aó]|le dices|le preguntas|le respondes|le cuentas)\b/iu.test(text));
