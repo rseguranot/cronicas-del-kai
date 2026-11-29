@@ -93,6 +93,33 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.ok(readable, `Faltan recursos del volumen ${volume} en la sección ${section}.`);
     }
 
+    async function reopenSavedSection(book, section) {
+      await page.reload();
+      await button(`Opciones de ${book.title}`).click();
+      await button('Continuar', page.getByRole('dialog')).click();
+      await scene(section).waitFor();
+    }
+
+    async function restoreOfflineRun(book, saved) {
+      await page.evaluate(async ({ id, saved }) => {
+        const { save } = await import('./src/storage.js');
+        await save('runs', id, saved);
+      }, { id: book.id, saved });
+      await reopenSavedSection(book, saved.scene);
+    }
+
+    async function followSavedChoice(book, choice, section, media) {
+      const before = await getRun(book.id);
+      await choice.click();
+      await assertOriginalSceneMedia(book.id, section, media);
+      const after = await getRun(book.id);
+      const fields = ['endurance', 'initialEndurance', 'combatSkill', 'gold', 'inventory', 'disciplines', 'magnakaiMasteries', 'notes'];
+      for (const field of fields) assert.deepEqual(after[field], before[field], `${book.title}, sección ${section}, ${field}`);
+      assert.equal(after.turn, before.turn + 1);
+      await reopenSavedSection(book, section);
+      assert.deepEqual(await getRun(book.id), after);
+    }
+
     const activate = new URL(url);
     activate.hash = `acceso=${key}`;
     await page.goto(activate.href);
@@ -530,6 +557,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.ok(run.inventory.includes('Pase'));
       } else if (book.number === 10) {
         const assertTorgarMedia = (section, options) => assertOriginalSceneMedia(book.id, section, options);
+        const followTorgarChoice = (choice, section, media) => followSavedChoice(book, choice, section, media);
         const choices = page.locator('.choice');
         async function restartTorgar() {
           await button('← Biblioteca').click();
@@ -561,6 +589,14 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await choices.first().click();
         await assertTorgarMedia(129);
         await assertTorgarMedia(102, { effect: false, visible: false });
+        const encounter = await getRun(book.id);
+        await readDialogue();
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 267);
+        await restoreOfflineRun(book, { ...encounter, disciplines: [...encounter.disciplines, 'Invisibilidad'] });
+        await readDialogue();
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 331);
         await restartTorgar();
         await assertTorgarMedia(1);
         await choices.last().click();
@@ -573,6 +609,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await choices.first().click();
         await assertTorgarMedia(53, { effect: false });
         await assertTorgarMedia(218, { visible: false });
+        await readDialogue();
+        await followTorgarChoice(choices.first(), 94, { effect: false });
 
         await restartTorgar();
         await choices.last().click();
@@ -587,13 +625,26 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await assertTorgarMedia(29, { effect: false });
         await choices.first().click();
         await assertTorgarMedia(280);
+        await readDialogue();
+        await followTorgarChoice(choices.first(), 150);
 
         await enterTorgarValley();
         await choices.first().click();
         await assertTorgarMedia(313);
+        await readDialogue();
+        await followTorgarChoice(choices.first(), 291);
         await enterTorgarValley();
         await choices.last().click();
         await assertTorgarMedia(18, { effect: false });
+        const ravine = await getRun(book.id);
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 167);
+        await restoreOfflineRun(book, { ...ravine, disciplines: [...ravine.disciplines, 'Concentración'] });
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 83, { effect: false });
+        await restoreOfflineRun(book, { ...ravine, disciplines: [...ravine.disciplines, 'Medicina'] });
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 255, { effect: false });
         await context.setOffline(false);
       } else if (book.number >= 11) {
         const destination = book.number === 11 ? 20 : 94;
@@ -607,33 +658,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await assertOriginalSceneMedia(book.id, destination, { effect: book.number === 11 });
         await assertOriginalSceneMedia(book.id, 1, { visible: false });
         const choices = page.locator('.choice');
-        async function reopenSavedSection(section) {
-          await page.reload();
-          await button(`Opciones de ${book.title}`).click();
-          await button('Continuar', page.getByRole('dialog')).click();
-          await scene(section).waitFor();
-        }
-
-        async function restoreBranchPoint(saved) {
-          await page.evaluate(async ({ id, saved }) => {
-            const { save } = await import('./src/storage.js');
-            await save('runs', id, saved);
-          }, { id: book.id, saved });
-          await reopenSavedSection(saved.scene);
-        }
-
-        async function followWithSheet(choice, section, media) {
-          const before = await getRun(book.id);
-          await choice.click();
-          await assertOriginalSceneMedia(book.id, section, media);
-          const after = await getRun(book.id);
-          const fields = ['endurance', 'initialEndurance', 'combatSkill', 'gold', 'inventory', 'disciplines', 'magnakaiMasteries', 'notes'];
-          for (const field of fields) assert.deepEqual(after[field], before[field], `${book.title}, sección ${section}, ${field}`);
-          assert.equal(after.turn, before.turn + 1);
-          await reopenSavedSection(section);
-          assert.deepEqual(await getRun(book.id), after);
-        }
-
+        const restoreBranchPoint = saved => restoreOfflineRun(book, saved);
+        const followWithSheet = (choice, section, media) => followSavedChoice(book, choice, section, media);
         const branchPoint = await getRun(book.id);
         if (book.number === 11) {
           assert.equal(await choices.count(), 1);
