@@ -61,7 +61,7 @@ try {
       const { reachableSections, readerPuzzle, routeStatus, routeTargets } = await import('./src/navigation.js');
       const { tableRule } = await import('./src/table-roll.js');
       const { completedVolume, sceneForRun } = await import('./src/scene-rules.js');
-      const { scriptedChance } = await import('./src/scene-chance.js');
+      const { scriptedChance, resolveScriptedRoll } = await import('./src/scene-chance.js');
       const { wheelOffer } = await import('./src/scene-wheel.js');
       const { portholesOffer } = await import('./src/scene-portholes.js');
       const { combatTable } = await import('./src/combat-table.js');
@@ -100,7 +100,6 @@ try {
         const quiet = production ? Boolean(production.quiet) : profile.quiet;
         const effectRequired = production ? Boolean(production.effect) : !quiet && profile.signals.length > 0;
         const scoredEncounter = scene.text.some(text => /^.+?:{1,2}\s*destreza en el combate\s+\d+\s+resistencia\s+\d+$/iu.test(text));
-        const automaticEncounter = Boolean(combatEncounter(book, emptySheet));
         const puzzle = readerPuzzle(book, id, visible);
         const navigation = completedVolume(book, id) ? 'ending' :
           puzzle ? (visible.choices?.length ? 'linked-special' : 'manual') : routeStatus(scene);
@@ -108,7 +107,10 @@ try {
         const rollSheet = book.id === 'ls-7' && id === '225' ?
           { ...emptySheet, inventory: ['Arco', 'Carcaj', '6 Flechas'] } : emptySheet;
         const scripted = scriptedChance(book, rollSheet) || wheelOffer(book, emptySheet) || portholesOffer(book, emptySheet);
-        const missingOutcomeMedia = rule?.routes || scripted ? targets.filter(target => !sceneProduction(book.id, target)) : null;
+        const preparatoryRoll = scripted?.kind === 'maaken-breath';
+        const encounterSheet = preparatoryRoll ? resolveScriptedRoll(book, rollSheet, 0, () => 0)?.run : emptySheet;
+        const automaticEncounter = Boolean(encounterSheet && combatEncounter(book, encounterSheet));
+        const missingOutcomeMedia = preparatoryRoll ? null : rule?.routes || scripted ? targets.filter(target => !sceneProduction(book.id, target)) : null;
         const initial = readerChoices(visible.choices ?? [], emptySheet, guide.names);
         const visiblePageDirections = [...initial.map(choice => choice.label), ...[...visible.text, ...spoken].map(readingParagraph)]
           .filter(text => /\b(?:p[aá]gina|secci[oó]n|apartado)\b.{0,15}\d+|\b(?:vas|pasar|contin[uú][ae]|dir[ií]gete|pasa|ve|regresa|vuelve)\s+(?:a|al|por|en)\s+(?:(?:el|la)\s+)?\d+\b/iu.test(text)).length;
