@@ -26,6 +26,13 @@ const speakers = {
   306: ['Explorador']
 };
 
+const portraits = {
+  Anciano: '84-anciano',
+  Explorador: '306-explorador',
+  Juglaresa: '37-juglaresa',
+  Yesu: '37-yesu'
+};
+
 export function abismoProduction(section) {
   const description = captions[section];
   if (!description) return null;
@@ -34,6 +41,9 @@ export function abismoProduction(section) {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
     effect: section === '1' ? null : `${base}-effect.mp3`,
-    dialogue: (speakers[section] ?? []).map(speaker => ({ speaker }))
+    dialogue: (speakers[section] ?? []).map(speaker => ({
+      speaker,
+      portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null
+    }))
   };
 }

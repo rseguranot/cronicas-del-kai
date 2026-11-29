@@ -526,7 +526,7 @@ function foley(scene) {
   if (['cave-disturbance', 'river-escape', 'wagon-and-wings', 'horse-breath', 'growl', 'thunder', 'carriage-door',
     'gems', 'wagon-panic', 'unseated', 'farm-door', 'drawer', 'voices-fade', 'bolt-hit', 'bolt-miss',
     'bank-splash', 'bottles', 'crypt-wings', 'wagon-brakes', 'catch', 'stream-reveal', 'flee-critters',
-    'curved-blade', 'shelf', 'oar', 'pack-lift', 'wing-impact', 'inn-bell', 'applause'].includes(scene.effect)) {
+    'curved-blade', 'shelf', 'oar', 'pack-lift', 'wing-impact', 'inn-bell', 'applause', 'clay-break'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
     return t => {
@@ -570,6 +570,9 @@ function foley(scene) {
             puff(at, .012 + .003 * (index % 3)), 0);
           return strikes * (2.2 * (sample - mid) + 1.1 * grit) + .12 * grit * puff(.94, .49);
         }
+        case 'clay-break':
+          return .43 * knock(.34, 220, 28) + .2 * knock(.38, 570, 39) + .19 * knock(.45, 381, 40) +
+            .17 * knock(.59, 593, 51) + .21 * (sample - mid) * puff(.43, .084) + .18 * grit * puff(.76, .19);
         case 'carriage-door':
           return .63 * knock(.54, 99, 14) + .29 * knock(.62, 151, 18) +
             puff(1.27, .39) * (.21 * low + .049 * Math.sin(tau * (146 * t + 3 * t * t)));

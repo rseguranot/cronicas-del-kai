@@ -18,5 +18,18 @@ export const abismoAudioScenes = [
   { id: 247, air: .43, ripple: .032, ticks: .034, base: 92.5, motifGap: .76, notes: [0, 3, 7, 8],
     effect: 'embers', times: [.18, .36, .69, .91, 1.53] },
   { id: 290, air: .27, ripple: .49, ticks: .058, base: 81.6, motifGap: .88, notes: [0, 2, 6, 9],
-    effect: 'stone', times: [.36, .82, 1.21] }
+    effect: 'stone', times: [.36, .82, 1.21] },
+  { id: 44, air: .52, ripple: .25, ticks: .037, base: 78.2, motifGap: .41, notes: [0, 1, 5, 7], effect: 'curved-blade' },
+  { id: 58, air: .33, ripple: .028, ticks: .016, base: 77.6, motifGap: .71, notes: [0, 2, 3, 10],
+    effect: 'cloth', times: [.28, .66, .92, 1.27] },
+  { id: 78, air: .19, ripple: .42, ticks: .036, base: 119.4, motifGap: .86, notes: [0, 5, 7, 12],
+    effect: 'wood', times: [.38, .58, 1.21] },
+  { id: 95, air: .26, ripple: .47, ticks: .06, base: 95.2, motifGap: .67, notes: [0, 2, 6, 10] },
+  { id: 102, air: .34, ripple: .31, ticks: .025, base: 80.4, motifGap: .57, notes: [0, 1, 7, 8], effect: 'clay-break' },
+  { id: 165, air: .19, ripple: .031, ticks: .04, base: 139.3, motifGap: .56, notes: [0, 2, 4, 7, 9],
+    effect: 'embers', times: [.21, .56, .64, 1.01, 1.41] },
+  { id: 253, air: .68, ripple: .093, ticks: .041, base: 63.3, motifGap: .46, notes: [0, 1, 7, 9],
+    effect: 'gallop', times: [.21, .33, .43, .67, .77, .85, 1.14, 1.26, 1.34, 1.61, 1.69, 1.75] },
+  { id: 259, air: .36, ripple: .53, ticks: .033, base: 74.7, motifGap: .83, notes: [0, 2, 5, 7], effect: 'farm-door' },
+  { id: 332, air: .32, ripple: .034, ticks: .017, base: 79.7, motifGap: .55, notes: [0, 1, 5, 8], effect: 'carriage-door' }
 ];

@@ -157,10 +157,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
-            const assets = ids.flatMap(id => {
-              const { image, ambient, music, effect } = sceneProduction('ls-4', String(id));
-              return [image, ambient, music, effect].filter(Boolean);
-            });
+            const assets = [...new Set(ids.flatMap(id => {
+              const { image, ambient, music, effect, dialogue } = sceneProduction('ls-4', String(id));
+              return [image, ambient, music, effect, ...dialogue.map(turn => turn.portrait)].filter(Boolean);
+            }))];
             return await Promise.all(assets.map(async path => {
               const response = await fetch(path);
               if (!response.ok) throw new Error(path);
@@ -171,7 +171,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 59);
+        assert.equal(cachedResources.length, 63);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
