@@ -641,8 +641,18 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           const storm = await getRun(book.id);
           assert.equal(await choices.count(), 2);
           await followWithSheet(choices.first(), 212);
+          const shelter = await getRun(book.id);
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 44, { effect: false });
+          await followWithSheet(choices.first(), 260);
+          await restoreBranchPoint({
+            ...shelter, disciplines: shelter.disciplines.filter(name => name !== 'Sentido de Orientación')
+          });
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 260);
           await restoreBranchPoint(storm);
           await followWithSheet(choices.last(), 89);
+          await followWithSheet(choices.first(), 126);
         } else {
           async function continueToAudience() {
             await readDialogue();
@@ -659,6 +669,17 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await followWithSheet(choices.first(), 325);
           assert.equal(await choices.count(), 1);
           await followWithSheet(choices.first(), 256);
+          const unprepared = await getRun(book.id);
+          async function followAutomaticRoll(value, section) {
+            await readDialogue();
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, value);
+            await followWithSheet(button('Tirar y continuar'), section);
+            assert.equal((await getRun(book.id)).last.roll, value);
+          }
+
+          await followAutomaticRoll(1, 20);
+          await restoreBranchPoint(unprepared);
+          await followAutomaticRoll(2, 180);
           await restoreBranchPoint({ ...branchPoint, inventory: [...branchPoint.inventory, 'Sommerswerd'] });
           await continueToAudience();
           await choices.first().click();
@@ -676,6 +697,20 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await restoreBranchPoint({ ...atSea, disciplines: veteran });
           assert.equal(await choices.count(), 1);
           await followWithSheet(choices.first(), 47, { effect: false });
+          const sighting = await getRun(book.id);
+          async function followAssistedRoll(value, index, section) {
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, value);
+            await button('Tirar en la tabla de azar').click();
+            assert.equal((await getRun(book.id)).tableRoll, value);
+            assert.equal(await choices.count(), 2);
+            await followWithSheet(choices.nth(index), section);
+          }
+
+          await followAssistedRoll(5, 0, 204);
+          await followAutomaticRoll(2, 20);
+          await restoreBranchPoint(sighting);
+          await followAssistedRoll(6, 1, 129);
+          await followAutomaticRoll(7, 180);
         }
         await context.setOffline(false);
       } else {
