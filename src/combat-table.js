@@ -14,15 +14,16 @@ const samples = [
   [242, 12], [246, 16], [248, 18], [260, 18], [262, null], [268, 14], [270, 16]
 ];
 
-// The book tables are non-interlaced, four-bit indexed PNGs. Reading their samples
-// directly also works in browsers that return blank buffers from an offscreen canvas.
-function indexedTablePixels(bytes) {
+// Read the two PNG formats used by the editions when the canvas cannot expose pixels.
+function pngTablePixels(bytes) {
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
   const png = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const indexed = bytes[24] === 4 && bytes[25] === 3;
+  const grayscale = bytes[24] === 8 && bytes[25] === 0;
   if (bytes.length < 33 || !signature.every((value, index) => bytes[index] === value) ||
       png.getUint32(8) !== 13 || png.getUint32(12) !== 0x49484452 ||
       png.getUint32(16) !== width || png.getUint32(20) !== height ||
-      bytes[24] !== 4 || bytes[25] !== 3 || bytes[26] || bytes[27] || bytes[28]) return null;
+      !(indexed || grayscale) || bytes[26] || bytes[27] || bytes[28]) return null;
   let palette;
   const parts = [];
   let size = 0;
@@ -40,7 +41,7 @@ function indexedTablePixels(bytes) {
     if (type === 0x49454e44) break; // IEND
     offset = end;
   }
-  if (!palette?.length || palette.length > 48 || palette.length % 3 || !size) return null;
+  if (!size || (indexed && (!palette?.length || palette.length > 48 || palette.length % 3))) return null;
   const compressed = new Uint8Array(size);
   let offset = 0;
   for (const part of parts) {
@@ -48,7 +49,7 @@ function indexedTablePixels(bytes) {
     offset += part.length;
   }
 
-  const stride = Math.ceil(width / 2);
+  const stride = indexed ? Math.ceil(width / 2) : width;
   const capacity = (stride + 1) * height;
   const filtered = unzlibSync(compressed, { out: new Uint8Array(capacity + 1) });
   if (filtered.length !== capacity) return null;
@@ -67,14 +68,20 @@ function indexedTablePixels(bytes) {
       if (filter === 2) samples[column] += above;
       if (filter === 3) samples[column] += (left + above) >>> 1;
       if (filter === 4) samples[column] += paeth(left, above, upperLeft);
-      const first = (samples[column] >>> 4) * 3;
-      const second = (samples[column] & 0x0f) * 3;
-      if (first >= palette.length || second >= palette.length) return null;
-      const pixel = row * width + column * 2;
-      red[pixel] = palette[first];
-      red[pixel + 1] = palette[second];
     }
     previous = samples;
+    if (grayscale) {
+      red.set(samples, row * width);
+    } else {
+      for (let column = 0; column < stride; column++) {
+        const first = (samples[column] >>> 4) * 3;
+        const second = (samples[column] & 0x0f) * 3;
+        if (first >= palette.length || second >= palette.length) return null;
+        const pixel = row * width + column * 2;
+        red[pixel] = palette[first];
+        red[pixel + 1] = palette[second];
+      }
+    }
   }
   return red;
 }
@@ -90,8 +97,8 @@ function paeth(left, above, upperLeft) {
 
 async function pixels(asset) {
   if (asset.type === 'image/png') {
-    const indexed = indexedTablePixels(asset.bytes);
-    if (indexed) return indexed;
+    const decoded = pngTablePixels(asset.bytes);
+    if (decoded) return decoded;
   }
   const image = new Image();
   const url = URL.createObjectURL(new Blob([asset.bytes], { type: asset.type }));
