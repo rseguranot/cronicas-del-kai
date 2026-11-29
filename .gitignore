@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.aws-deploy.json
+.private/
+.playwright/
+media/

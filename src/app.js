@@ -1,0 +1,452 @@
+import { catalog, demo } from './catalog.js';
+import { categories, advance, newRun, validRun } from './engine.js';
+import { importBook } from './import.js';
+import { list, load, remove, save } from './storage.js';
+import { playScene, stopAudio, unlockAudio } from './audio.js';
+import { atmosphere } from './atmosphere.js';
+import { narrate, stopNarration } from './narration.js';
+import { sceneEffect } from './scene-effects.js';
+import { tableRule, rollTable } from './table-roll.js';
+
+const main = document.querySelector('#main');
+const dialog = document.querySelector('#dialog');
+const dialogContent = document.querySelector('#dialog-content');
+const status = document.querySelector('#status');
+const installed = new Map();
+const objectUrls = new Map();
+const initialSettings = { sound: false, volume: { ambiente: 0.4, musica: 0.27, efectos: 0.72, voces: 0.86 } };
+const names = { ambiente: 'Ambiente', musica: 'Música', efectos: 'Efectos', voces: 'Voces' };
+const filePicker = document.createElement('input');
+filePicker.type = 'file';
+filePicker.accept = '.json,.zip,.xhtml,.htm,.html';
+filePicker.hidden = true;
+document.body.append(filePicker);
+let settings = structuredClone(initialSettings);
+let installPrompt;
+let selectedSlot;
+let active;
+let run;
+let viewRevision = 0;
+let statusTimer;
+let changing = false;
+let offlineReady = false;
+let audioEnabled = false;
+let saveQueue = Promise.resolve();
+
+function element(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value == null || value === false) continue;
+    if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? '' : value);
+  }
+  node.append(...children.flat().filter(child => child != null && child !== false));
+  return node;
+}
+
+const button = (label, handler, className = 'secondary', attrs = {}) => element('button', { type: 'button', class: className, onclick: handler, ...attrs }, label);
+const cover = (source, attrs = {}) => source ? element('img', { src: source, alt: '', ...attrs }) : null;
+
+function notify(message) {
+  clearTimeout(statusTimer);
+  status.textContent = message;
+  status.hidden = false;
+  const dialogNote = dialogContent.querySelector('.dialog-note');
+  if (dialog.open && dialogNote) { dialogNote.textContent = message; dialogNote.hidden = false; }
+  statusTimer = setTimeout(() => { status.hidden = true; }, 4300);
+}
+
+function report(error) {
+  notify(error?.name === 'QuotaExceededError' ? 'No hay espacio suficiente en este dispositivo.' : error?.message || 'No se pudo completar la operación.');
+}
+
+function updateMode(reader) {
+  const control = document.querySelector('#library');
+  if (reader) control.removeAttribute('aria-current');
+  else control.setAttribute('aria-current', 'page');
+}
+
+function pick(slot) {
+  selectedSlot = slot;
+  filePicker.value = '';
+  filePicker.click();
+}
+
+function showDialog(title, ...children) {
+  dialogContent.replaceChildren(element('div', { class: 'dialog-head' }, element('h2', { id: 'dialog-title' }, title), button('Cerrar', () => dialog.close(), 'quiet')),
+    ...children, element('p', { role: 'status', class: 'dialog-note', hidden: true }));
+  dialog.setAttribute('aria-labelledby', 'dialog-title');
+  if (!dialog.open) dialog.showModal();
+}
+
+function sources(slot) {
+  const source = element('a', { href: slot.source, target: '_blank', rel: 'noopener noreferrer' }, 'Ver en Proyecto Aon ↗');
+  const download = element('a', { class: 'secondary link-button', href: slot.download, target: '_blank', rel: 'noopener noreferrer' }, 'Descargar ZIP en español ↗');
+  const license = element('a', { href: 'https://www.projectaon.org/en/Main/License', target: '_blank', rel: 'noopener noreferrer' }, 'Licencia de Proyecto Aon');
+  showDialog(slot.title, cover(slot.backdrop, { class: 'source-art' }),
+    element('p', {}, 'Descarga el ZIP de Proyecto Aon y selecciónalo desde Archivos para guardar el libro en este dispositivo.'),
+    element('div', { class: 'actions' }, download, button('Importar archivo', () => pick(slot), 'primary')),
+    element('div', { class: 'actions source-links' }, source, license));
+}
+
+function card(item) {
+  const stored = installed.has(item.id);
+  const indicator = element('span', { class: `book-state${stored ? ' ready' : ''}` }, stored ? 'Disponible sin conexión' : 'Por importar');
+  return element('article', { class: 'book-card' },
+    element('button', { class: 'cover-button', type: 'button', onclick: () => stored ? openBook(item.id) : sources(item), 'aria-label': `${stored ? 'Abrir' : 'Importar'} ${item.title}` },
+      cover(item.image, { loading: 'lazy' }), element('span', { class: 'volume' }, `${item.saga} · ${String(item.number).padStart(2, '0')}`),
+      element('span', { class: 'book-info' }, element('strong', {}, item.title), indicator)));
+}
+
+function renderLibrary() {
+  viewRevision++;
+  stopAudio();
+  stopNarration();
+  active = undefined;
+  run = undefined;
+  for (const url of objectUrls.values()) URL.revokeObjectURL(url);
+  objectUrls.clear();
+  updateMode(false);
+  const extras = [...installed.values()].filter(({ book }) => !catalog.some(item => item.id === book.id));
+  const demoButton = button('Abrir aventura', () => openBook('demo'), 'primary');
+  main.replaceChildren(element('div', { class: 'library-layout' },
+    element('section', { class: 'hero', 'aria-label': 'Aventura destacada' }, cover('media/hero.jpg', { class: 'hero-art', fetchpriority: 'high' }),
+      element('div', { class: 'hero-content' }, element('p', { class: 'eyebrow' }, 'AVENTURA ORIGINAL'), element('h1', {}, 'El paso del viento'),
+        element('p', { class: 'hero-copy' }, 'Cruza el barranco. Cada decisión cambia lo que ves y escuchas.'),
+        element('div', { class: 'actions' }, demoButton, button('Instalar app', showInstall, 'secondary')))),
+    element('section', { class: 'catalog-section', 'aria-labelledby': 'books-heading' },
+      element('div', { class: 'section-head' }, element('div', {}, element('h2', { id: 'books-heading' }, 'Biblioteca'),
+        element('p', {}, `${catalog.filter(item => installed.has(item.id)).length} de 12 volúmenes guardados`)), button('Importar libro', () => pick(), 'secondary')),
+      element('div', { class: 'book-grid' }, catalog.map(card)),
+      extras.length ? element('div', { class: 'extra-books' }, element('h3', {}, 'Otros libros importados'), extras.map(({ book }) => button(book.title, () => openBook(book.id)))) : null)));
+  window.scrollTo(0, 0);
+}
+
+function resolveMedia(path) {
+  if (!path || !active) return null;
+  if (active.book.original) return path;
+  if (!Object.hasOwn(active.media, path)) return null;
+  if (!objectUrls.has(path)) {
+    const record = active.media[path];
+    const media = record instanceof Blob ? record : new Blob([record.bytes], { type: record.type });
+    objectUrls.set(path, URL.createObjectURL(media));
+  }
+  return objectUrls.get(path);
+}
+
+async function openBook(id) {
+  if (changing) return;
+  const revision = ++viewRevision;
+  try {
+    const packageData = id === 'demo' ? { book: demo, media: {} } : installed.get(id);
+    if (!packageData) return;
+    const saved = await load('runs', id);
+    if (revision !== viewRevision) return;
+    stopAudio();
+    stopNarration();
+    for (const url of objectUrls.values()) URL.revokeObjectURL(url);
+    objectUrls.clear();
+    active = packageData;
+    run = validRun(active.book, saved) ? saved : newRun(active.book);
+    updateMode(true);
+    if (dialog.open) dialog.close();
+    renderReader(true);
+    updateAudio();
+  } catch (error) { report(error); }
+}
+
+function commit(next) {
+  const id = active.book.id;
+  const write = saveQueue.then(() => save('runs', id, next));
+  saveQueue = write.catch(() => {});
+  return write;
+}
+
+async function choose(index) {
+  if (changing || !active) return;
+  await applyTurn(advance(active.book, run, index));
+}
+
+async function applyTurn(next) {
+  if (next === run) return;
+  changing = true;
+  const revision = viewRevision;
+  for (const option of main.querySelectorAll('.choice')) option.disabled = true;
+  try {
+    await commit(next);
+    if (revision !== viewRevision) return;
+    if (next.turn !== run.turn) stopNarration();
+    run = next;
+    renderReader(true);
+    changing = false;
+    updateAudio();
+  } catch (error) { report(error); if (revision === viewRevision) renderReader(); }
+  finally { changing = false; }
+}
+
+function updateAudio() {
+  if (!active) return;
+  if (!audioEnabled) { stopAudio(); return; }
+  const revision = viewRevision;
+  const currentTurn = run.turn;
+  const scene = active.book.scenes[run.scene];
+  const backdrop = atmosphere(active.book.id, scene)?.ambience;
+  const music = catalog.find(item => item.id === active.book.id)?.music;
+  const authored = scene.audio ?? [];
+  const layers = [[backdrop, 'ambiente'], [music, 'musica']].flatMap(([src, category]) =>
+    src && !authored.some(clip => clip.category === category) ? [{ src, category, loop: true }] : []);
+  if (active.book.mode === 'manual' && !authored.some(clip => clip.category === 'efectos')) {
+    const event = readerEffect(scene);
+    if (event) layers.push({ src: event.sound, category: 'efectos', frequency: 'entrada' });
+  }
+  const audioScene = { ...scene, audio: [...authored, ...layers] };
+  playScene({ scene: audioScene, run, settings, resolveMedia: path => layers.some(clip => clip.src === path) ? path : resolveMedia(path),
+    onBlocked: () => {
+      audioEnabled = false;
+      stopAudio();
+      renderReader();
+      notify('Toca Activar sonido para escuchar esta escena.');
+    },
+    onHeard: async key => {
+      if (revision !== viewRevision || currentTurn !== run.turn || changing) return;
+      run = { ...run, heard: [...new Set([...run.heard, key])] };
+      try { await commit(run); } catch (error) { report(error); }
+    } });
+}
+
+function readerEffect(scene) {
+  return sceneEffect(scene) ?? (run.last?.automatic ? sceneEffect({ text: [run.last.label] }) : null);
+}
+
+function renderReader(focus = false) {
+  const { book } = active;
+  const scene = book.scenes[run.scene];
+  const event = book.mode === 'manual' ? readerEffect(scene) : null;
+  const fallback = event?.image ?? atmosphere(book.id, scene)?.backdrop;
+  const artwork = resolveMedia(scene.image);
+  const art = artwork ?? fallback;
+  const title = element('h1', { tabindex: '-1' }, scene.title || `Sección ${run.scene}`);
+  const sceneArt = art ? element('div', { class: artwork && !book.original ? 'scene-art edition-art' : 'scene-art' }, cover(art, { fetchpriority: 'high' })) : null;
+  const result = run.tableRoll ?? run.last?.roll;
+  const qualifier = run.tableRoll != null || run.last?.success == null ? '' : run.last.success ? 'Éxito · ' : 'Fallo · ';
+  const last = result == null ? null : element('p', { class: `result${qualifier ? run.last.success ? ' success' : ' failure' : ''}`, role: 'status' }, `${qualifier}Tirada ${result}`);
+  const rule = book.mode === 'manual' ? tableRule(scene) : null;
+  const roll = rule ? button(rule.routes ? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => {
+    if (!changing) applyTurn(rollTable(book, run, rule));
+  }, 'primary') : null;
+  const choiceList = (scene.choices ?? []).map((choice, index) => button([
+    element('span', {}, choice.label), element('span', { 'aria-hidden': 'true' }, '↗')
+  ], () => choose(index), 'choice', { disabled: !(choice.requires ?? []).every(item => run.inventory.includes(item)) }));
+  const lines = Array.isArray(scene.dialogue) ? scene.dialogue : scene.dialogue ? [scene.dialogue] : [];
+  main.replaceChildren(element('div', { class: 'reader-layout' },
+    element('div', { class: 'reader-top' }, button('← Biblioteca', renderLibrary, 'quiet'),
+      element('div', { class: 'actions' }, button(audioEnabled ? 'Silenciar' : 'Activar sonido', toggleSound, 'quiet'),
+        book.reference?.length ? button('Guía', showReference, 'quiet') : null, button('Ficha', showSheet, 'secondary'))),
+    sceneArt, element('article', { class: 'reading' }, element('p', { class: 'eyebrow' }, book.title), title, last,
+      run.last?.automatic ? element('p', { class: 'route-result' }, run.last.label) : null,
+      book.mode === 'manual' && scene.text.length ? element('div', { class: 'actions narration-tools' },
+        button('Escuchar escena', () => {
+          if (!narrate(scene, settings.volume.voces, () => notify('La voz del dispositivo se interrumpió.'))) notify('Para narrar la escena se necesita una voz local en español.');
+        }, 'quiet'), button('Detener lectura', stopNarration, 'quiet')) : null,
+      element('div', { class: 'story-text' }, scene.text.map(line => element('p', {}, line))),
+      (scene.gallery ?? []).map(path => cover(resolveMedia(path), { class: 'reference-art', loading: 'lazy' })),
+      lines.map(line => element('aside', { class: 'dialogue' }, cover(resolveMedia(line.image ?? scene.character)), element('div', {}, element('strong', {}, line.speaker), element('p', {}, line.text)))),
+      rule?.routes ? element('div', { class: 'actions end' }, roll) : choiceList.length || roll ? element('div', { class: 'choices', 'aria-label': 'Decisiones' }, roll, choiceList) : element('div', { class: 'actions end' }, button('Volver a la biblioteca', renderLibrary, 'primary'), button('Reiniciar partida', confirmRestart, 'quiet')))));
+  if (focus) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
+}
+
+function showReference() {
+  showDialog('Guía del libro', ...active.book.reference.map(section => element('details', { class: 'reference-section' },
+    element('summary', {}, section.title), ...section.text.map(line => element('p', {}, line)),
+    ...section.images.map(path => cover(resolveMedia(path), { class: 'reference-art', alt: section.title })) )));
+}
+
+function toggleSound() {
+  audioEnabled = !audioEnabled;
+  if (audioEnabled) unlockAudio();
+  else stopNarration();
+  settings = { ...settings, sound: audioEnabled };
+  updateAudio();
+  if (active) renderReader();
+  save('settings', 'preferences', settings).catch(report);
+}
+
+function showSheet() {
+  const { book } = active;
+  const field = (title, key, type = 'text') => element('label', { class: 'field' }, title,
+    element('input', { name: key, type, min: type === 'number' ? 0 : null, value: run[key], maxlength: type === 'text' ? 120 : null }));
+  const form = element('form', { onsubmit: async event => {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    const next = { ...run, endurance: Number(values.get('endurance')), gold: Number(values.get('gold')), notes: String(values.get('notes')), inventory: Array.from(new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))) };
+    if (![next.endurance, next.gold].every(value => Number.isSafeInteger(value) && value >= 0)) return notify('Usa números enteros en la ficha.');
+    try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }
+  } }, element('div', { class: 'stats' }, field('Resistencia', 'endurance', 'number'), field('Oro', 'gold', 'number')),
+    element('label', { class: 'field' }, 'Inventario (separado por comas)', element('input', { name: 'inventory', value: run.inventory.join(', '), maxlength: 3000 })),
+    element('label', { class: 'field' }, 'Notas', element('textarea', { name: 'notes', rows: 4, maxlength: 8000 }, run.notes)),
+    element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Guardar ficha'), button('Exportar partida', exportRun, 'secondary'), button('Restaurar partida', pickRun, 'secondary')));
+  showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
+    form, run.inventory.includes('Soga de cáñamo') ? cover('media/rope.jpg', { class: 'inventory-art', alt: 'Soga de cáñamo enrollada' }) : null,
+    book.mode === 'manual' ? button('Número al azar (0 a 9)', () => {
+      if (changing) return;
+      dialog.close();
+      applyTurn(rollTable(book, run, { routes: null }));
+    }, 'quiet') : null,
+    book.original ? null : button('Personalizar escena', editSceneMedia, 'secondary'),
+    book.license ? element('details', {}, element('summary', {}, 'Licencia de la edición'), element('p', {}, book.license)) : null, button('Reiniciar partida', confirmRestart, 'quiet'));
+}
+
+function editSceneMedia() {
+  const { book, media } = active;
+  const id = run.scene;
+  const form = element('form', { onsubmit: async event => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const files = ['image', ...categories].map(key => [key, formData.get(key)]).filter(([, file]) => file?.size);
+    if (!files.length) return notify('Selecciona una imagen o un audio.');
+    const pathFor = key => `personal/${id}/${key}`;
+    const scene = { ...book.scenes[id], audio: [...(book.scenes[id].audio ?? [])] };
+    const nextMedia = { ...media };
+    for (const [key, file] of files) {
+      const allowed = key === 'image' ? ['image/avif', 'image/webp', 'image/jpeg', 'image/png'] : ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/ogg', 'audio/wav', 'audio/x-wav'];
+      if (!allowed.includes(file.type) || file.size > 32 * 1024 * 1024) return notify('Usa imágenes PNG/JPEG/WebP/AVIF o audio MP3/M4A/OGG/WAV de hasta 32 MiB por archivo.');
+      const path = pathFor(key);
+      try { nextMedia[path] = { bytes: new Uint8Array(await file.arrayBuffer()), type: file.type }; }
+      catch (error) { report(error); return; }
+      if (key === 'image') scene.image = path;
+      else {
+        scene.audio = scene.audio.filter(clip => clip.src !== path);
+        const loop = key === 'ambiente' || key === 'musica';
+        scene.audio.push({ src: path, category: key, loop, frequency: String(formData.get('frequency')) });
+      }
+    }
+    const updated = { book: { ...book, scenes: { ...book.scenes, [id]: scene } }, media: nextMedia };
+    try {
+      await save('books', book.id, updated);
+      installed.set(book.id, updated);
+      await openBook(book.id);
+      notify('Escena personalizada en este dispositivo.');
+    } catch (error) { report(error); }
+  } }, ...['image', ...categories].map(key => element('label', { class: 'field' }, key === 'image' ? 'Ilustración' : names[key],
+    element('input', { name: key, type: 'file', accept: key === 'image' ? '.avif,.webp,.png,.jpg,.jpeg' : '.mp3,.m4a,.ogg,.wav' }))),
+  element('label', { class: 'field' }, 'Repetición de voces y efectos', element('select', { name: 'frequency' },
+    element('option', { value: 'entrada' }, 'Una vez por entrada'), element('option', { value: 'partida' }, 'Una vez por partida'), element('option', { value: 'siempre' }, 'Cada vez'))),
+  element('button', { class: 'primary' }, 'Guardar recursos'));
+  showDialog('Personalizar escena', form);
+}
+
+function exportRun() {
+  const blob = new Blob([JSON.stringify({ version: 1, book: active.book.id, run }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  element('a', { download: `${active.book.id}-partida.json`, href: url }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function pickRun() {
+  const book = active.book;
+  const picker = element('input', { type: 'file', accept: '.json' });
+  picker.addEventListener('change', async () => {
+    const [file] = picker.files;
+    if (!file) return;
+    try {
+      if (file.size > 1024 * 1024) throw new Error('El archivo de partida excede 1 MiB.');
+      const backup = JSON.parse(await file.text());
+      if (backup.version !== 1 || backup.book !== book.id || !validRun(book, backup.run)) throw new Error('La partida no corresponde a esta edición o tiene un formato inválido.');
+      showDialog('¿Restaurar esta partida?', element('p', {}, 'La copia seleccionada reemplazará el progreso guardado para este libro.'), button('Restaurar', async () => {
+        try {
+          await commit(backup.run);
+          stopAudio();
+          run = backup.run;
+          dialog.close();
+          renderReader(true);
+          updateAudio();
+        } catch (error) { report(error); }
+      }, 'primary'));
+    } catch (error) { report(error); }
+  }, { once: true });
+  picker.click();
+}
+
+function confirmRestart() {
+  showDialog('¿Reiniciar esta partida?', element('p', {}, 'Volverás al comienzo y se borrará el progreso de esta partida.'), button('Reiniciar', async () => {
+    try {
+      const next = newRun(active.book);
+      await commit(next);
+      stopAudio();
+      run = next;
+      dialog.close();
+      renderReader(true);
+      updateAudio();
+    } catch (error) { report(error); }
+  }, 'primary'));
+}
+
+function showSettings() {
+  const sliders = categories.map(category => element('label', { class: 'field' }, names[category],
+    element('input', { type: 'range', min: 0, max: 1, step: 0.05, value: settings.volume[category], oninput: event => {
+      settings.volume[category] = Number(event.target.value);
+      updateAudio();
+    }, onchange: () => save('settings', 'preferences', settings).catch(report) })));
+  const localBooks = [...installed.values()].map(({ book }) => element('div', { class: 'stored-row' }, element('span', {}, book.title), button('Quitar copia', () => confirmRemoval(book), 'quiet')));
+  showDialog('Ajustes', element('fieldset', {}, element('legend', {}, 'Volumen'), sliders),
+    element('p', {}, offlineReady ? 'La app está preparada para abrirse sin conexión.' : 'Abre la app con conexión para preparar la copia local.'),
+    localBooks.length ? element('div', { class: 'stored-books' }, element('h3', {}, 'Archivos en este dispositivo'), localBooks) : null,
+    button('Instalar app', showInstall, 'secondary'));
+}
+
+function confirmRemoval(book) {
+  showDialog('¿Quitar la copia local?', element('p', {}, `Se eliminarán los archivos de «${book.title}». Tu partida quedará guardada en este dispositivo.`),
+    button('Quitar copia', async () => {
+      try {
+        await remove('books', book.id);
+        installed.delete(book.id);
+        dialog.close();
+        renderLibrary();
+      } catch (error) { report(error); }
+    }, 'primary'));
+}
+
+async function showInstall() {
+  if (installPrompt) {
+    const prompt = installPrompt;
+    installPrompt = undefined;
+    try { await prompt.prompt(); } catch (error) { report(error); }
+    return;
+  }
+  showDialog('Instalar Senderos del Kai',
+    element('p', {}, 'En iPhone, abre esta dirección en Safari y toca Compartir → Añadir a pantalla de inicio.'),
+    element('p', {}, 'En Android, abre el menú del navegador y toca Instalar aplicación o Añadir a pantalla de inicio.'));
+}
+
+window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; });
+document.querySelector('#home').addEventListener('click', renderLibrary);
+document.querySelector('#library').addEventListener('click', renderLibrary);
+document.querySelector('#options').addEventListener('click', showSettings);
+filePicker.addEventListener('change', async () => {
+  const [file] = filePicker.files;
+  if (!file) return;
+  const detected = catalog.find(item => item.download.split('/').at(-1) === file.name.toLowerCase());
+  const slot = selectedSlot || detected;
+  selectedSlot = undefined;
+  notify('Comprobando el archivo…');
+  try {
+    if (detected && detected.id !== slot.id) throw new Error(`Este ZIP es de «${detected.title}». Abre su ficha para importarlo.`);
+    const data = await importBook(file, slot);
+    await save('books', data.book.id, data);
+    installed.set(data.book.id, data);
+    try { navigator.storage?.persist?.()?.catch(() => {}); } catch { /* Some browsers handle persistence automatically. */ }
+    await openBook(data.book.id);
+    notify('Libro guardado en este dispositivo.');
+  } catch (error) { report(error); }
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { offlineReady = true; }).catch(() => {});
+}
+
+try {
+  const [books, preferences] = await Promise.all([list('books'), load('settings', 'preferences')]);
+  for (const data of books) installed.set(data.book.id, data);
+  if (preferences) settings = { sound: Boolean(preferences.sound), volume: { ...initialSettings.volume, ...preferences.volume } };
+} catch (error) { report(error); }
+renderLibrary();

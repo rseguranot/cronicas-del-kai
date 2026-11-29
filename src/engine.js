@@ -1,0 +1,67 @@
+export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
+const frequencies = ['entrada', 'partida', 'siempre'];
+
+export function validateBook(book) {
+  if (!book || typeof book.id !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,64}$/i.test(book.id) || typeof book.title !== 'string' || !book.title.trim() || !book.scenes || typeof book.scenes !== 'object' || Array.isArray(book.scenes)) {
+    throw new Error('El paquete necesita identificador, título y escenas.');
+  }
+  const scenes = Object.entries(book.scenes);
+  if (!scenes.length || scenes.length > 5000 || !Object.hasOwn(book.scenes, book.start)) throw new Error('La escena inicial no existe o el paquete supera el límite de escenas.');
+  for (const [id, scene] of scenes) {
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id) || !scene || !Array.isArray(scene.text) || !scene.text.every(line => typeof line === 'string')) throw new Error(`Texto inválido en ${id}.`);
+    if (scene.choices && !Array.isArray(scene.choices)) throw new Error(`Opciones inválidas en ${id}.`);
+    for (const choice of scene.choices ?? []) {
+      if (!choice || typeof choice.label !== 'string' || !choice.label.trim()) throw new Error(`Opción sin título en ${id}.`);
+      const outcomes = choice.check ? [choice.check.success, choice.check.failure] : [choice];
+      if (choice.check && (!Number.isInteger(choice.check.sides) || choice.check.sides < 2 || choice.check.sides > 100 || !Number.isInteger(choice.check.threshold))) throw new Error(`Tirada inválida en ${id}.`);
+      for (const outcome of outcomes) {
+        if (!outcome || typeof outcome.to !== 'string' || !Object.hasOwn(book.scenes, outcome.to)) throw new Error(`Destino inválido en ${id}.`);
+        for (const list of [outcome.take, outcome.drop, choice.requires]) {
+          if (list !== undefined && (!Array.isArray(list) || !list.every(item => typeof item === 'string' && item.trim()))) throw new Error(`Inventario inválido en ${id}.`);
+        }
+        for (const points of [outcome.endurance, outcome.gold]) {
+          if (points !== undefined && !Number.isSafeInteger(points)) throw new Error(`Cambio de ficha inválido en ${id}.`);
+        }
+      }
+    }
+    if (scene.audio && (!Array.isArray(scene.audio) || scene.audio.some(clip => !clip || typeof clip.src !== 'string' || !categories.includes(clip.category) || (clip.frequency && !frequencies.includes(clip.frequency))))) throw new Error(`Audio inválido en ${id}.`);
+    const dialogue = Array.isArray(scene.dialogue) ? scene.dialogue : scene.dialogue ? [scene.dialogue] : [];
+    if (dialogue.some(line => !line || typeof line.text !== 'string' || typeof line.speaker !== 'string')) throw new Error(`Diálogo inválido en ${id}.`);
+  }
+  return book;
+}
+
+export function newRun(book) {
+  return { scene: book.start, turn: 0, inventory: [], endurance: 20, gold: 0, notes: '', last: null, heard: [] };
+}
+
+export function validRun(book, run) {
+  return Boolean(run && typeof run.scene === 'string' && Object.hasOwn(book.scenes, run.scene) &&
+    [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
+    typeof run.notes === 'string' && Array.isArray(run.inventory) && run.inventory.every(item => typeof item === 'string') &&
+    Array.isArray(run.heard) && run.heard.every(item => typeof item === 'string') &&
+    (run.tableRoll == null || (Number.isInteger(run.tableRoll) && run.tableRoll >= 0 && run.tableRoll <= 9)) &&
+    (!run.last || (typeof run.last.label === 'string' && (run.last.roll === null || Number.isSafeInteger(run.last.roll)))));
+}
+
+export function advance(book, run, index, random = Math.random) {
+  const choice = book.scenes[run.scene]?.choices?.[index];
+  if (!choice || !(choice.requires ?? []).every(item => run.inventory.includes(item))) return run;
+  const check = choice.check;
+  const roll = check ? Math.floor(random() * check.sides) + (check.zeroBased ? 0 : 1) : null;
+  const success = check ? roll >= check.threshold : null;
+  const outcome = check ? (success ? check.success : check.failure) : choice;
+  const inventory = [...new Set([...run.inventory, ...(outcome.take ?? [])])].filter(item => !(outcome.drop ?? []).includes(item));
+  return {
+    ...run, scene: outcome.to, turn: run.turn + 1, inventory,
+    endurance: Math.max(0, run.endurance + (outcome.endurance ?? 0)),
+    gold: Math.max(0, run.gold + (outcome.gold ?? 0)),
+    tableRoll: null,
+    last: { label: choice.label, roll: roll ?? run.tableRoll ?? null, success, from: run.scene }
+  };
+}
+
+export function cueKey(scene, turn, clip, index) {
+  if (clip.loop || clip.frequency === 'siempre') return null;
+  return `${scene}:${index}:${clip.frequency === 'partida' ? 'partida' : turn}`;
+}

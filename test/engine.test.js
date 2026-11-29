@@ -1,0 +1,62 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { demo } from '../src/catalog.js';
+import { advance, cueKey, newRun, validateBook } from '../src/engine.js';
+import { atmosphere } from '../src/atmosphere.js';
+import { tableRule, rollTable } from '../src/table-roll.js';
+import { sceneEffect } from '../src/scene-effects.js';
+
+test('la demo guarda destinos, inventario y consecuencias distintos', () => {
+  validateBook(demo);
+  const run = newRun(demo);
+  const success = advance(demo, run, 0, () => 0.4);
+  const failure = advance(demo, run, 0, () => 0.3);
+  assert.equal(success.scene, 'sujeta');
+  assert.deepEqual(success.inventory, ['Soga de cáñamo']);
+  assert.equal(success.last.roll, 5);
+  assert.equal(failure.scene, 'pierdes');
+  assert.equal(failure.endurance, 18);
+  assert.equal(run.scene, 'borde');
+  assert.equal(advance(demo, run, 25), run);
+});
+
+test('las dos ramas deben apuntar a escenas existentes', () => {
+  const broken = structuredClone(demo);
+  broken.scenes.borde.choices[0].check.failure.to = 'desconocida';
+  assert.throws(() => validateBook(broken), /Destino inválido/);
+});
+
+test('la frecuencia de audio distingue partida y entrada', () => {
+  assert.equal(cueKey('puente', 4, { frequency: 'partida' }, 1), cueKey('puente', 8, { frequency: 'partida' }, 1));
+  assert.notEqual(cueKey('puente', 4, { frequency: 'entrada' }, 1), cueKey('puente', 8, { frequency: 'entrada' }, 1));
+  assert.equal(cueKey('puente', 4, { loop: true }, 1), null);
+});
+
+test('el entorno responde al texto local y conserva el ambiente del volumen como base', () => {
+  assert.equal(atmosphere('ls-3', { text: ['Te detienes en el camino.'] }).number, 3);
+  assert.equal(atmosphere('ls-3', { text: ['El barco cruje. En la cubierta, la tripulación mira al mar.'] }).number, 2);
+  assert.equal(atmosphere('demo', { text: ['Ves un glaciar.'] }), undefined);
+});
+
+test('la tabla automática usa cero y nueve y aplica solo intervalos exhaustivos', () => {
+  const scene = { text: ['Elige al azar un número de la tabla de azar.'], choices: [
+    { to: 'b', label: 'Si te sale un número entre el 0 y el 3, continúa a la terraza.' },
+    { to: 'c', label: 'Si sacas un número entre el 4 y el 9, entra al taller.' }
+  ] };
+  const book = { start: 'a', scenes: { a: scene } };
+  const run = newRun(book);
+  const rule = tableRule(scene);
+  assert.equal(rollTable(book, run, rule, () => 0).scene, 'b');
+  const high = rollTable(book, run, rule, () => 0.99);
+  assert.deepEqual([high.scene, high.last.roll, high.last.success], ['c', 9, null]);
+  scene.choices[1].label = 'Si sacas un número entre el 5 y el 9, entra al taller.';
+  assert.equal(rollTable(book, run, tableRule(scene), () => 0.44).tableRoll, 4);
+});
+
+test('las reglas con ajustes de ficha dejan la aplicación de las instrucciones al lector', () => {
+  const choices = [{to: 'b', label: 'Si el número está entre el 0 y el 5, pierdes dos puntos.'},
+    {to: 'c', label: 'Si el número está entre el 6 y el 9, sigue por el pasillo.'}];
+  assert.equal(tableRule({ text: ['Baja por la escalera.'], choices }), null);
+  assert.deepEqual(tableRule({ text: ['Escoge al azar un número.'], choices }), { routes: null });
+  assert.match(sceneEffect({ text: ['Una ráfaga de viento mueve la tela.'] }).sound, /event-wind/);
+});

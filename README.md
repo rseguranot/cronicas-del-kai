@@ -1,0 +1,78 @@
+# Senderos del Kai
+
+Lector personal e instalable de librojuegos. La app guarda el libro, los recursos incorporados y la partida en el dispositivo. La biblioteca enlaza a las ediciones españolas de Proyecto Aon y ofrece una aventura original con dos desenlaces ilustrados, voces y efectos.
+
+## Leer en el móvil
+
+1. Abre la dirección HTTPS de la app. En iPhone, usa Safari y elige **Compartir → Añadir a pantalla de inicio**. En Android, usa **Instalar app** o el menú del navegador.
+2. Abre un volumen y elige **Descargar ZIP en español**. El archivo viene directamente de Proyecto Aon. Revisa sus términos en la ficha del volumen.
+3. Regresa a la app y elige **Importar archivo**. Selecciona el ZIP descargado. La biblioteca indicará que el volumen está disponible sin conexión.
+4. Activa el sonido desde el lector, si lo deseas. La **Guía** abre la introducción y las tablas que incluya tu edición. En **Ficha** puedes llevar valores y objetos, sacar un número al azar, exportar o restaurar la partida y adjuntar medios a una sección.
+
+Los ZIP de Proyecto Aon permiten navegar entre secciones y llevar el estado en la ficha. Cuando la instrucción de azar y los intervalos cubren del 0 al 9 de forma inequívoca, **Tirar y continuar** guarda el número y abre el destino. Para reglas con ajustes, rondas adicionales o instrucciones ambiguas, el lector guarda la tirada y deja visible la instrucción del libro. Los paquetes JSON pueden añadir reglas automáticas propias, imágenes por rama, voces o efectos con una frecuencia definida. La exportación de la partida permite restaurar el progreso tras importar la misma edición.
+
+**Escuchar escena** usa una voz española marcada como local por el dispositivo y cambia la interpretación cuando detecta diálogo entre comillas. La disponibilidad depende de las voces instaladas. El lector activa seis efectos de entrada y sus fondos correspondientes según las palabras de la sección o del desenlace. Las ilustraciones incluidas en el archivo importado conservan prioridad. [Voces locales de Web Speech](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService)
+
+[Ediciones de Proyecto Aon Español](https://www.projectaon.org/es/Principal/LosLibros) · [Licencia](https://www.projectaon.org/en/Main/License)
+
+## Dirección audiovisual de los doce volúmenes
+
+Se revisaron las sinopsis y la estructura completa de las ediciones de una sola página de Proyecto Aon en inglés. Se identificaron 4.250 secciones numeradas y se buscaron grupos de palabras relacionados con entornos, diálogo, combate, azar y sonido. Los recuentos del cuadro indican secciones con coincidencias y sirven para priorizar recursos. La edición española conserva su propia numeración y contenido importado. [Catálogo de las ediciones analizadas](https://www.projectaon.org/en/Main/Books)
+
+| Volumen | Señal en el texto | Dirección para el arte y el sonido original |
+|---|---|---|
+| 1. Huida de la Oscuridad | Bosque en 115 secciones y señales de sonido en 81. | Sendero de pinos, bruma y ceniza. Viento entre ramas, agua tenue y grava. Reservar los golpes secos para un sobresalto. |
+| 2. Fuego sobre el Agua | Léxico marítimo en 95, urbano en 78 y de viento o tormenta en 42. | Costa, cubierta y lámparas sobre madera mojada. Oleaje, viento y crujidos con una transición a puerto resguardado. |
+| 3. Las Cavernas de Kalte | Hielo en 167 y subsuelo en 82. | Paredes frías, escalera de piedra e iluminación cian. Ráfagas abiertas y chasquidos breves que luego se apagan con el eco de cueva. |
+| 4. El Abismo Maldito | Mina, cueva o túnel en 126 y señales de sonido en 88. | Pasajes excavados con vigas y faroles. Goteo disperso, madera seca, grava y una reverberación corta. |
+| 5. El Desierto de las Sombras | Interior en 140 y referencias al desierto en 23. Son 400 secciones. | Contrastar piedra y tela de un mercado con roca a cielo abierto. Viento seco, tela al roce y rumor sin palabras en interiores. |
+| 6. La Piedra de la Ciencia | Léxico urbano en 95 y de habla en 82. | Camino exterior más calles y mercados fortificados, usando luz de braseros. Ambiente de actividad urbana y espacio para conversaciones. |
+| 7. Muerte en el Castillo | Interior en 126, subsuelo en 113 y sonido en 116. | Corredores de piedra, columnas y luz verdosa. Gotas, pasos con cola y un fondo casi en silencio para destacar ruidos puntuales. |
+| 8. La Jungla de los Horrores | Agua dulce en 69 y señales de sonido en 102. | Canal estrecho en bosque húmedo, hojas cercanas y reflejos. Agua, insectos e impactos de gotas con distinta distancia. |
+| 9. El Caldero del Miedo | Interior en 107, ciudad en 77 y habla en 73. | Contrastar ciudad amurallada con conductos de agua bajo piedra. Rumor urbano amortiguado, goteos y espacio para voces separadas. |
+| 10. Las Mazmorras de Torgar | Bosque en 67, viento o tormenta en 76 e interior en 66. | Paso de montaña y corredores enrejados. Transición de viento abierto a metal, brasero y resonancia de pasillo. |
+| 11. Prisioneros del Tiempo | Bosque en 63, señales de sonido en 92 y azar explícito en 30. | Bosque blanquecino, niebla en capas y una segunda paleta cálida y extraña. Ambiente distante, colas largas y cambios de presión puntuales. |
+| 12. Los Señores de la Oscuridad | Léxico marítimo en 107, viento o tormenta en 65 y combate en 160. | Costa negra y piedra recortada por luz cálida. Oleaje severo, viento y una textura grave que deje espacio a los impactos. |
+
+La biblioteca incluye **12 portadas, 12 fondos, 12 pistas de ambiente y 12 temas musicales** originales. El lector elige el fondo y el ambiente según el texto local de la sección, con el tema del volumen como valor inicial. Da prioridad a las ilustraciones importadas y a las personalizaciones de cada sección. La demo también incluye siete imágenes, música, viento, dos efectos de cuerda y dos diálogos de dos voces. El arte se creó con la herramienta integrada de generación de imágenes. Las solicitudes visuales describieron fantasía realista original, los doce ambientes del cuadro, un viajero al atardecer y dos encuadres de la soga con manos en poses opuestas. Las voces de la demo se sintetizaron con Mia y Andrés de Amazon Polly. [Síntesis de voz en AWS](https://docs.aws.amazon.com/polly/latest/dg/synthesize-example.html)
+
+## Paquetes y reglas
+
+Importa un `book.json` individual, o un ZIP que lo incluya junto a archivos de medios. Las rutas en el manifiesto son relativas a `book.json`. También se admiten ZIP del Proyecto Aon con XHTML por sección, y XHTML consolidado con anclas `sectN`. El importador conserva texto y enlaces usando un documento inerte y valida todos los destinos antes de guardar.
+
+El manifiesto requiere `id`, `title`, `start` y un objeto `scenes`. Cada escena tiene `text` y admite `title`, `image`, `character`, `dialogue`, `audio` y `choices`. Una elección puede tener un destino directo `to`, o `check` con `sides`, `threshold` y destinos `success` y `failure`. Las consecuencias admiten cambios en `endurance`, `gold`, `take` y `drop`. Una elección puede requerir objetos con `requires`.
+
+Cada clip usa `src`, `category` y, opcionalmente, `loop` o `frequency`. Las categorías admitidas son `ambiente`, `musica`, `efectos` y `voces`. Las frecuencias son `entrada`, `partida` y `siempre`. Para ver una implementación completa, consulta el manifiesto original de la demo en `src/catalog.js`.
+
+## Desarrollo y despliegue
+
+El código se versiona en GitHub. El respaldo privado de S3 conserva los archivos que carga la app, las imágenes fuente y los doce ZIP originales de Proyecto Aon con un catálogo de procedencia y sumas SHA-256. Para recuperar el entorno en otra PC, configura tu perfil de AWS CLI y ejecuta desde el clon:
+
+```powershell
+pwsh -File scripts/restore-media.ps1 -Profile personal
+```
+
+Para recuperar también el material de análisis, añade `-IncludeBooks -IncludeImageSources`. Los libros quedan en `.private/books` y los archivos de imagen fuente en `.private/image-sources`. El script puede recibir `-Bucket` si hay más de un respaldo en la cuenta. `media/` contiene las imágenes, el audio y los iconos que usa la compilación.
+
+```powershell
+npm ci
+npm test
+npm run build
+npm start
+```
+
+El servidor local escucha en `http://127.0.0.1:4173/`. La compilación usa Node 22 o posterior y precarga archivos estáticos mediante un service worker con versión. IndexedDB guarda los paquetes, las partidas y los ajustes. `node scripts/audio.mjs` regenera la música y los efectos. `node scripts/voices.mjs personal us-east-1` vuelve a generar el diálogo mediante Polly.
+
+```powershell
+pwsh -File scripts/deploy-aws.ps1 -Profile personal -Region us-east-1
+```
+
+El script compila, empaqueta y publica el sitio en AWS Amplify Hosting. Usa `amplify:ListApps`, `amplify:CreateApp` si hace falta, `amplify:ListBranches`, `amplify:CreateBranch` si hace falta, `amplify:CreateDeployment`, `amplify:StartDeployment` y `amplify:GetJob`. La generación de voces usa `polly:SynthesizeSpeech`. El sitio aloja la app, sus recursos originales y los enlaces de descarga. El contenido importado y el progreso se abren desde el almacenamiento local. AWS puede cobrar por almacenamiento y transferencia del alojamiento y por síntesis de voz. [Despliegue manual en Amplify](https://docs.aws.amazon.com/amplify/latest/userguide/manual-deploys.html) · [Precios de Amplify](https://aws.amazon.com/amplify/pricing/)
+
+## Verificación de la entrega
+
+Los doce ZIP españoles se validaron con el importador final. El resultado fue de 4.250 secciones, 6.916 enlaces internos y 458 archivos gráficos de las ediciones, incluidos mapas y tablas. Cada sección tiene un fondo y un ambiente temático disponible como alternativa a los recursos propios de la edición.
+
+La revisión de las doce ediciones identificó 88 secciones con tirada y salto automáticos, 229 con tirada asistida y 1.758 con un efecto contextual de entrada. De las 350 secciones de *Huida de la Oscuridad*, 15 tienen salto automático, 6 ofrecen tirada asistida y 107 activan uno de los seis efectos. Las seis imágenes nuevas son texturas originales generadas con la herramienta integrada y muestran brasas, lluvia, ramas con viento, agua, madera e impactos sobre metal. El sonido se sintetiza con `scripts/audio.mjs`.
+
+La versión publicada se probó con Chromium y WebKit en tamaños de móvil. Se verificaron la caché, la importación del primer ZIP, las imágenes de referencia, el audio y la navegación sin conexión. También se probaron ambos resultados de la soga y los efectos y cambios de partida asociados. La instalación desde el menú del sistema queda por comprobar en teléfonos físicos.
