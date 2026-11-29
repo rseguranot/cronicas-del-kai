@@ -115,11 +115,16 @@ const abismoEncounters = {
 };
 
 const desiertoEncounters = {
+  4: { names: ['Carcelero de Palacio'], victories: ['165', '180'], enemyFreeRounds: 1,
+    enemyFreeRoundsLabel: 'En el primer asalto solo puedes parar los golpes del carcelero.',
+    victoryDeadline: 4, deadlineGoal: 'para salir antes de que lleguen refuerzos' },
   12: { names: ['Garrapata gigante'], victories: ['95'], psychicImmune: true, skillPenalty: 2,
     penaltyLabel: 'Ataque veloz', unarmedPenalty: 6 },
   20: { names: ['Jinete'], victories: ['125', '82'], victoryDeadline: 3, deadlineGoal: 'para despejar el muelle',
     escape: ['142', '176'], limitDestination: '82', roundLimit: 3, limitText: /m[aá]s de tres asaltos/iu,
-    defeatDestination: '161', unarmedPenalty: 4 }
+    defeatDestination: '161', unarmedPenalty: 4 },
+  91: { names: ['Carcelero de Palacio'], victories: ['65', '180'], skillPenalty: 4, penaltyLabel: 'Combate sin arma',
+    victoryDeadline: 4, deadlineGoal: 'para salir antes de que lleguen refuerzos' }
 };
 
 export function combatEscapeDestinations(encounter) {

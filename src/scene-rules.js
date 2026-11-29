@@ -810,6 +810,14 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '50' && run.desiertoInjuryTurn !== run.turn &&
+      sectionContains(book, '50', /pierdes 2 puntos de resistencia/iu)) {
+    return { ...run, endurance: Math.max(0, run.endurance - 2), desiertoInjuryTurn: run.turn };
+  }
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '4' && ['59', '138'].includes(run.last?.from) &&
+      sectionContains(book, '4', /te agachas para agarrar la espada/iu) && !run.inventory.includes('Espada')) {
+    return { ...run, inventory: [...run.inventory, 'Espada'] };
+  }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '14' && run.desiertoConfiscation &&
       sectionContains(book, '14', /equipo que te ha sido confiscado/iu)) {
     const { desiertoConfiscation: saved, ...restored } = run;

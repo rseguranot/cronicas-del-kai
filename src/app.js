@@ -1059,7 +1059,8 @@ function renderReader(focus = false) {
     run.aletherTurn === run.turn ? element('p', {}, (book.id === 'ls-8' ? 'Aleter · +2' : 'Alether · +4') + ' de destreza durante el combate') : null,
     encounter.initialRoundCost ? element('p', {}, 'Presión psíquica · −' + encounter.initialRoundCost + ' de resistencia al empezar cada asalto') : null,
     encounter.cumulativeRoundPenalty ? element('p', {}, 'Presión psíquica · −' + (battle.round + 1) * encounter.cumulativeRoundPenalty + ' de destreza en el próximo asalto') : null,
-    battle.round === 0 && encounter.enemyFreeRounds ? element('p', {}, 'El Helghast conserva su resistencia mientras tomas la espada de Paido.') : null,
+    battle.round === 0 && encounter.enemyFreeRounds ? element('p', {}, encounter.enemyFreeRoundsLabel ??
+      'El Helghast conserva su resistencia mientras tomas la espada de Paido.') : null,
     encounter.allySharesDamage ? element('p', {}, 'Paido comparte el daño. Tu mitad se redondea hacia arriba.') : null,
     book.id === 'ls-8' && battle.round === 0 && encounter.freeRounds ? element('p', {}, 'Tu ataque inicial impide que pierdas resistencia en el primer asalto.') : null,
     encounter.poisonLabel ? element('p', {}, encounter.poisonLabel + ' · Daño recibido en combate ×' + encounter.receivedMultiplier) : null,

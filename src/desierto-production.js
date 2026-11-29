@@ -11,5 +11,13 @@ export const desiertoScenes = {
   95: { description: 'El dosel de juncos oculta el interior del esquife' },
   134: { description: 'Dos vasijas y un caldero quedaron en el fondo del puerto', ambientOnly: true },
   138: { description: 'Una espada queda en el suelo junto a la puerta abierta' },
-  142: { description: 'Un ancla vieja yace entre los restos sumergidos' }
+  142: { description: 'Un ancla vieja yace entre los restos sumergidos' },
+  4: { description: 'La empuñadura de la espada queda al alcance de la mano' },
+  56: { description: 'El estuche abierto contiene el arco de pesca y una flecha' },
+  59: { description: 'Una espada cae en el umbral de la celda' },
+  82: { description: 'La arcada del muelle se pierde en la sombra' },
+  91: { description: 'Un golpe arranca chispas de la pared de piedra' },
+  125: { description: 'Los remos mojados sobresalen de la galera' },
+  161: { description: 'Un arco en penumbra queda a pocos pasos del muelle' },
+  163: { description: 'La puerta de la celda se abre a un corredor abovedado', speakers: [['Guardia']], deviceVoice: true }
 };

@@ -756,9 +756,14 @@ const abismoFinds = {
   }
 };
 
+const desiertoFinds = {
+  56: { matches: /el estuche contiene un jakan/iu,
+    items: [{ id: 'desierto:56:jakan', label: 'Guardar el Jakan', item: 'Jakan', weapon: true }] }
+};
+
 function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
-    book.id === 'ls-3' ? kalteFinds : book.id === 'ls-4' ? abismoFinds : book.id === 'ls-7' ? castilloFinds :
+    book.id === 'ls-3' ? kalteFinds : book.id === 'ls-4' ? abismoFinds : book.id === 'ls-5' ? desiertoFinds : book.id === 'ls-7' ? castilloFinds :
       book.id === 'ls-8' ? junglaFinds : book.id === 'ls-9' ? calderoFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (volume === kalteFinds && run.scene === '223' && !kalteSledSuppliesPending(book, run)) return [];
