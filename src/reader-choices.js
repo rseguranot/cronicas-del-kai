@@ -4,7 +4,8 @@ const fold = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowe
 const capital = text => text ? text[0].toLocaleUpperCase('es') + text.slice(1) : text;
 
 export function withoutDestination(text) {
-  return text.replace(move, '').replace(calculatedMove, '').replace(/[\s,;:]+([.!?])/g, '$1').replace(/(?:^|\s+)[.]($|\s+)/g, '$1').replace(/[\s,;:]+$/, '').trim();
+  return text.replace(move, '').replace(calculatedMove, '').replace(/([.!?])\s+\.(?=\s|$)/g, '$1')
+    .replace(/[\s,;:]+([.!?])/g, '$1').replace(/(?:^|\s+)[.]($|\s+)/g, '$1').replace(/[\s,;:]+$/, '').trim();
 }
 
 export function actionLabel(label, route, continuation = 'Continuar') {
@@ -69,6 +70,5 @@ export function readerChoices(choices, run, disciplines) {
 
 export function readingParagraph(text) {
   return withoutDestination(text)
-    .replace(/\b(?:el\s+)?(?:n[uú]mero|p[aá]gina|secci[oó]n)\s+\d{1,4}\b/giu, 'el destino indicado')
-    .replace(/\b(?:al|a\s+la)\s+(?:n[uú]mero|p[aá]gina|secci[oó]n)\b/giu, 'a tu destino');
+    .replace(/\b(?:(?:el|la)\s+)?(?:p[aá]gina|secci[oó]n)\s+\d{1,4}\b/giu, 'el destino indicado');
 }

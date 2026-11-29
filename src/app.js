@@ -544,7 +544,7 @@ function showPuzzle() {
     dialog.close();
     applyTurn(next);
   } }, element('label', { class: 'field' }, 'Tu resultado', element('input', { name: 'answer', type: 'text', inputmode: 'numeric', pattern: '[0-9]+', required: true })),
-  element('button', { class: 'primary' }, 'Comprobar resultado'));
+  element('button', { class: 'primary' }, 'Aplicar respuesta'));
   showDialog('Resolver acertijo', form);
 }
 
