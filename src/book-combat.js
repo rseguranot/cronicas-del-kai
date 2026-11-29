@@ -144,7 +144,11 @@ export function combatEncounter(book, run) {
       run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim())))) return null;
   const enemies = scene.text.flatMap(line => {
     const match = line.match(/^(.+?):{1,2}\s*destreza en el combate\s+(\d+)\s+resistencia\s+(\d+)$/iu);
-    return match ? [{ name: match[1].trim(), skill: Number(match[2]), endurance: Number(match[3]) }] : [];
+    if (!match) return [];
+    const printedName = match[1].trim();
+    const name = encounter.combatFootnote ? printedName.replace(
+      new RegExp('\\s*[\\[(]?' + encounter.combatFootnote + '[\\])]?$','u'), '') : printedName;
+    return [{ name, skill: Number(match[2]), endurance: Number(match[3]) }];
   });
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
       !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||
@@ -164,7 +168,8 @@ export function combatEncounter(book, run) {
   if (!context) return null;
   const shielded = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
   const animalSkill = run.disciplines?.some(name => /^control animal$/iu.test(name.trim())) ? encounter.animalSkillBonus ?? 0 : 0;
-  const hunting = run.disciplines?.some(name => /^arte de cazar$/iu.test(name.trim()));
+  const hunting = run.disciplines?.some(name => /^arte de cazar$/iu.test(name.trim()) ||
+    encounter.divinationAvoidsHuntingPenalty && /^adivinaci[oó]n$/iu.test(name.trim()));
   const primate = (run.disciplines?.length ?? 0) >= 4;
   const concentration = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
   const vulnerableToVenom = encounter.lowRankVenom && !primate &&

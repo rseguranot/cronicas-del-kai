@@ -658,6 +658,18 @@ const shelterFinds = section => ({
 });
 
 const calderoFinds = {
+  13: {
+    matches: /alimentos para 3 comidas/iu,
+    arrows: 3,
+    items: [
+      ...['Daga', 'Arco', 'Lanza'].map((item, index) =>
+        ({ id: 'caldero:13:arma:' + index, label: 'Guardar ' + item, item, weapon: true })),
+      ...['Cuerda', 'Cantimplora de Agua', 'Antorcha', 'Yesca y Pedernal', 'Manta'].map((item, index) =>
+        ({ id: 'caldero:13:objeto:' + index, label: 'Guardar ' + item, item, slots: 1 })),
+      ...[3, 2, 1].map(portions => ({ id: 'caldero:13:comidas:' + portions, meals: portions, slots: portions,
+        label: portions === 1 ? 'Guardar una Comida' : 'Guardar ' + portions + ' Comidas', exclusive: 'caldero:13:comidas' }))
+    ]
+  },
   58: {
     matches: /puedes quedarte|si deseas quedarte con cualquiera de los art[ií]culos/iu,
     arrows: 6,

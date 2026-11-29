@@ -515,5 +515,139 @@ export const calderoScenes = {
   327: { description: "El Roctopus se adivina en la oscuridad" },
   334: { description: "La plaza de los Vidrieros refleja las primeras luces" },
   337: { description: "La Vereda de la Muralla Oriental señala los cuarteles" },
-  345: { description: "El Roctopus se retira de la galería" }
+  345: { description: "El Roctopus se retira de la galería" },
+  13: { description: "El Kai revisa las herramientas sobre las mesas" },
+  17: {
+    description: "Los guardias explican qué camino tomar",
+    deviceVoice: true,
+    speakers: [
+      ["Guardia de Tahou","guardia-porton"]
+    ]
+  },
+  19: {
+    description: "El mercenario toma las Lunas y señala el tribunal",
+    deviceVoice: true,
+    speakers: [
+      ["Tú","kai"], ["Mercenario barbudo","mercenario-cuartel"],
+      ["Mercenario","mercenario-sin-barba"]
+    ]
+  },
+  22: { description: "Una flecha detiene al primer vampiro de la caverna" },
+  25: { description: "El viajero abre la redoma en el agua helada" },
+  29: { description: "El Kai identifica las tabletas de Sabito" },
+  41: { description: "Una cuerda cortada en la orilla del lago revela el sabotaje" },
+  43: { description: "La placa hexagonal tiene un grabado de metal lechoso" },
+  61: { description: "Una bruma breve corta el paso del Kai" },
+  64: { description: "Una presión invisible dobla al viajero" },
+  71: { description: "Los vampiros retroceden hacia la otra orilla" },
+  73: { description: "El equipo que queda hunde al viajero en el lago" },
+  75: {
+    description: "Los ventanales romboidales dominan las escalinatas",
+    deviceVoice: true,
+    speakers: [
+      ["Banedon","banedon"], ["Tú","kai"],
+      ["Chiban","chiban-tahou"], ["Chiban","chiban-tahou"],
+      ["Chiban","chiban-tahou"]
+    ]
+  },
+  91: { description: "El viajero se desprende de parte de la carga" },
+  97: { description: "Una criatura pálida aguarda al borde del descanso" },
+  101: { description: "La piedra delata una presión psíquica a su alrededor" },
+  104: { description: "Una sombra cae sobre el viajero al salir de la oquedad" },
+  110: { description: "El laberinto de calles abre paso a la casa de Chiban" },
+  122: { description: "El viajero distingue el rostro de la sombra" },
+  135: { description: "La abrazadera de la antorcha abre un muro de mosaicos" },
+  147: { description: "Después del combate aparece una placa junto a la oquedad" },
+  153: { description: "La escala regresa a la cámara vuelta un montón de cuerda" },
+  155: { description: "El viajero recupera su equipo junto a la bolsa del carterista" },
+  164: {
+    description: "Sogh reconoce al Kai en el figón",
+    deviceVoice: true,
+    speakers: [
+      ["Sogh","sogh"], ["Sogh","sogh"]
+    ]
+  },
+  175: { description: "Dos dragones de piedra custodian la avenida de Zaaryx" },
+  181: { description: "Una escala de cuerda se pierde por un abismo sin paredes visibles" },
+  192: {
+    description: "Un oficial ordena a sus hombres que vigilen al prisionero",
+    deviceVoice: true,
+    speakers: [
+      ["Oficial de Tahou","comandante-tahou"]
+    ]
+  },
+  211: { description: "Una nube de flechas cruza la Vereda" },
+  217: { description: "El carterista se oculta tras una puerta interior" },
+  218: { description: "Los peldaños de roca salen del lago y llevan a una oquedad" },
+  228: { description: "Los vampiros vacilan al borde de la gruta" },
+  231: { description: "La ráfaga separa al Kai de la escala" },
+  243: {
+    description: "Maghana despierta en el santuario de la cofradía",
+    deviceVoice: true,
+    speakers: [
+      ["Maghana","maghana"], ["Maghana","maghana"],
+      ["Maghana","maghana"], ["Maghana","maghana"]
+    ]
+  },
+  245: { description: "El Jardín del Arco Iris alberga el campamento de defensa" },
+  246: { description: "Con parte de la carga fuera, el viajero sale a flote" },
+  254: { description: "El grupo de vampiros trepa hacia la oquedad" },
+  263: {
+    description: "Gwynian llama al Kai desde la escalinata",
+    deviceVoice: true,
+    speakers: [
+      ["Gwynian","gwynian-tahou"]
+    ]
+  },
+  275: {
+    description: "Maghana descubre la oquedad junto a las mesas de útiles",
+    deviceVoice: true,
+    speakers: [
+      ["Maghana","maghana"]
+    ]
+  },
+  281: { description: "El Kai percibe un aura en la sombra que cruza Zaaryx" },
+  288: {
+    description: "La patrulla da el alto junto al Jardín del Arco Iris",
+    deviceVoice: true,
+    speakers: [
+      ["Oficial de Tahou","comandante-tahou"]
+    ]
+  },
+  298: { description: "El Kai recobra sensibilidad en la ribera" },
+  304: {
+    description: "El Sabio de Varetta espera ante el palacio de justicia",
+    deviceVoice: true,
+    speakers: [
+      ["Gwynian","gwynian-tahou"], ["Gwynian","gwynian-tahou"]
+    ]
+  },
+  305: {
+    description: "Maghana pide al Kai que recupere el anillo de su hijo",
+    deviceVoice: true,
+    speakers: [
+      ["Maghana","maghana"], ["Maghana","maghana"],
+      ["Maghana","maghana"]
+    ]
+  },
+  315: {
+    description: "Sogh toma la empuñadura cuando alguien ocupa su mesa",
+    deviceVoice: true,
+    speakers: [
+      ["Sogh","sogh"], ["Sogh","sogh"],
+      ["Tú","kai"], ["Sogh","sogh"]
+    ]
+  },
+  322: { description: "Los demás vampiros cortan la salida de la oquedad" },
+  323: { description: "El tribunal de piedra gris preside una explanada sobria" },
+  329: { description: "El peso tira del viajero hacia el fondo" },
+  338: { description: "El vampiro cae al agua desde los escalones de la oquedad" },
+  344: {
+    description: "El oficial rodea al fugitivo con una escolta de lanzas",
+    deviceVoice: true,
+    speakers: [
+      ["Oficial de Tahou","comandante-tahou"]
+    ]
+  },
+  346: { description: "Sin mochila, el Kai alcanza la superficie del lago" }
 };

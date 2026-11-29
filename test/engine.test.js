@@ -634,6 +634,28 @@ test('Laumspur recupera cuatro puntos después de vencer en El Caldero', () => {
   assert.deepEqual(healed.inventory, []);
 });
 
+test('El Caldero tira la moneda antes de nadar y pierde unidades de mochila por orden', () => {
+  const book = { id: 'ls-9', mode: 'manual', start: '91', scenes: {
+    91: { text: ['Lanza una moneda al aire.'], choices: [{ to: '73', label: 'Hundirse' }, { to: '246', label: 'Salir a flote' }] },
+    73: { text: ['La carga pesa demasiado.'], choices: [] },
+    246: { text: ['Alcanzas la orilla.'], choices: [] },
+    329: { text: ['Puedes librarte de la mochila.'], choices: [{ to: '346', label: 'Soltar la mochila' }] },
+    346: { text: ['Libre del peso, subes a flote.'], choices: [] }
+  } };
+  const hero = { ...newRun(book), phase: 'story', disciplines: ['Concentración'],
+    inventory: ['Mapa de Anari', 'Sommerswerd', 'Carcaj', '4 Flechas', 'Cuerda', '2 Comidas', 'Manta', 'Linterna'] };
+  const rolls = [.1, .19];
+  const lightened = resolveScriptedRoll(book, hero, 4, () => rolls.shift()).run;
+  assert.equal(lightened.scene, '246');
+  assert.deepEqual(lightened.inventory, ['Mapa de Anari', 'Sommerswerd', 'Carcaj', '4 Flechas', 'Comida', 'Manta']);
+  assert.equal(lightened.last.roll, 5);
+  assert.match(lightened.last.label, /^Cara/);
+  const whole = advance(book, { ...hero, scene: '329' }, 0);
+  assert.equal(whole.scene, '346');
+  assert.equal(whole.backpackLost, true);
+  assert.deepEqual(whole.inventory, ['Mapa de Anari', 'Sommerswerd', 'Carcaj', '4 Flechas']);
+});
+
 test('El Caldero devuelve todo el equipo en el juicio y mantiene las armas confiscadas tras la fuga', () => {
   const book = { id: 'ls-9', mode: 'manual', start: '174', scenes: {
     54: { text: ['Te devuelven todo tu equipo.'], choices: [] },

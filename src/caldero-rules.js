@@ -10,9 +10,18 @@ const principalHunter = run => (run.disciplines?.length ?? 0) >= 6 && knows(run,
 const drunkMercenary = { names: ['Mercenario borracho'], victories: ['170'], escape: '328' };
 const deldenMercenaries = { names: ['Mercenarios deldenianos'], victories: ['174'], escape: '223', escapeAfter: 1 };
 const anticipatesMercenary = run => knows(run, /^(?:adivinaci[oó]n|arte de cazar)$/iu);
+const sabito = /^(redoma de p[ií]ldoras azules|sabito)(?: · ([12]) dosis)?$/iu;
 const detectHostility = run => primate(run) && knows(run, /^adivinaci[oó]n$/iu);
 
 export const calderoEncounters = {
+  97: { names: ['Vampiro de Zaaryx'], combatFootnote: 12, victories: ['338'], undead: true, withoutHuntingPenalty: 3,
+    huntingPenaltyLabel: 'Ataque inesperado del vampiro' },
+  104: { names: ['Vampiro'], combatFootnote: 13, victories: ['228', '322'], undead: true, withoutHuntingPenalty: 3,
+    divinationAvoidsHuntingPenalty: true, huntingPenaltyLabel: 'Agarre del vampiro', victoryDeadline: 3,
+    deadlineGoal: 'antes de que lleguen los demás vampiros' },
+  217: { names: ['Carterista'], victories: ['155'], escape: '334' },
+  254: { names: ['Grupo de vampiros'], combatFootnote: 26, victories: ['147'], undead: true },
+  322: { names: ['Grupo de vampiros'], combatFootnote: 32, victories: ['147'], undead: true },
   32: { names: ['Roctopus'], victories: ['139'], psychicImmune: true, skillPenalty: 2, penaltyLabel: 'Pasadizo angosto' },
   182: { names: ['Guardianes del Senado'], victories: ['90'], disarmedRounds: 4, blockedEquipmentRounds: 4 },
   238: { names: ['Sargento y guardia', 'Guardias 3 y 4', 'Guardias 5 y 6'], victories: ['177'], skillBonus: 2 },
@@ -95,6 +104,15 @@ export function calderoWager(run, selected) {
   };
 }
 
+export function dropCalderoPack(run, discardFirst) {
+  const slots = backpackPositions(run.inventory).map(({ position }) => position);
+  if (discardFirst == null) return { ...run, backpackLost: true, inventory: loseBackpackPositions(run.inventory, slots) };
+  const oddSlot = slots.length % 2 ? slots.pop() : null;
+  const halfway = slots.length / 2;
+  const lost = discardFirst ? slots.slice(0, halfway) : slots.slice(halfway);
+  return { ...run, inventory: loseBackpackPositions(run.inventory, oddSlot == null ? lost : [...lost, oddSlot]) };
+}
+
 export function applyCalderoTheft(run, roll = null) {
   if (run.calderoStolen?.turn === run.turn) return run;
   const [first, other] = specialObjects(run.inventory);
@@ -120,6 +138,9 @@ export function applyCalderoTheft(run, roll = null) {
 }
 
 const calderoShots = {
+  231: { targets: '195,332,81', edition: /entre 2 y 6/iu, threshold: 2, upperThreshold: 7,
+    bonus: run => knows(run, /^(?:arte de cazar|concentraci[oó]n)$/iu) ? 3 : 0,
+    label: 'Intentar aferrarte a la escala', outcomes: ['Te precipitas al abismo', 'Te aferras a la escala con magulladuras', 'Vuelves a sujetar la escala'] },
   137: { targets: '182,236', edition: /4 o m[aá]s/iu, threshold: 4,
     bonus: run => (knows(run, /^arte de cazar$/iu) ? 1 : 0) + (hasMagnakaiCircle(run.disciplines, 'fuego') ? 2 : 0),
     label: 'Esquivar la red del Senado', outcomes: ['La red te derriba por la escalera', 'La red pasa sobre tu cabeza'] },
@@ -153,6 +174,11 @@ const calderoShots = {
 export function calderoShot(book, run) {
   if (!isCaldero(book)) return null;
   const source = book.scenes[run.scene];
+  if (run.scene === '91' && source?.choices.map(({ to }) => to).join(',') === '73,246' &&
+      source.text.some(line => /lanza una moneda al aire/iu.test(line))) {
+    const bonus = knows(run, /^concentraci[oó]n$/iu) ? 4 : 0;
+    return { kind: 'caldero-lake', buttons: [{ bonus, label: 'Soltar parte de la carga y nadar' + (bonus ? ' · +4' : '') }] };
+  }
   if (run.scene === '201' && run.tableRoll == null && source?.text.some(line => /el art[ií]culo robado es el primero/iu.test(line))) {
     return { kind: 'caldero-theft', buttons: [{ bonus: 0, label: 'Comprobar qué se ha llevado el carterista' }] };
   }
@@ -176,6 +202,40 @@ export function calderoScene(run, scene) {
   if (run.scene === '78' && destinations === '167,290') {
     return { ...scene, choices: knows(run, /^control animal$/iu) ? [{ to: '167', label: 'Calmar a tu caballo' }] :
       [{ to: '290', label: 'Intentar contener a tu caballo' }] };
+  }
+  if (run.scene === '175' && destinations === '281,122,61') {
+    return { ...scene, choices: [hasMagnakaiCircle(run.disciplines, 'espiritu') ?
+      { to: '281', label: 'Percibir la sombra con el Círculo del Espíritu' } :
+      { to: '122', label: 'Observar la sombra desde la arcada' },
+      { to: '61', label: 'Ignorar la sombra y seguir por la avenida' }] };
+  }
+  if (run.scene === '338' && destinations === '22,104,254') {
+    return { ...scene, choices: [
+      ...(bowReady(run) ? [{ to: '22', label: 'Disparar una flecha al vampiro' }] : []),
+      { to: '104', label: 'Subir los escalones para huir' }, { to: '254', label: 'Afrontarlos en la oquedad' }
+    ] };
+  }
+  if (run.scene === '243' && destinations === '101,64') {
+    return { ...scene, choices: knows(run, /^pantalla ps[ií]quica$/iu) ?
+      [{ to: '101', label: 'Protegerte con Pantalla Psíquica' }] : [{ to: '64', label: 'Soportar el ataque de la gema' }],
+      text: scene.text.map(line => line.replace(/^-\.\.\. un asesino/iu, '—… un asesino')) };
+  }
+  if (run.scene === '289' && destinations === '25,329') {
+    return { ...scene, choices: run.inventory.some(item => sabito.test(item.trim())) ?
+      [{ to: '25', label: 'Tomar una dosis de las píldoras azules' }] :
+      [{ to: '329', label: 'Aligerar la carga para ascender' }] };
+  }
+  if (['25', '246', '346'].includes(run.scene) && destinations === '298,41') {
+    return { ...scene, choices: knows(run, /^adivinaci[oó]n$/iu) ?
+      [{ to: '298', label: 'Buscar al responsable con Adivinación' }] :
+      [{ to: '41', label: 'Examinar lo que hay en la orilla' }] };
+  }
+  if (run.scene === '155' && destinations === '29,334,278') {
+    return { ...scene, choices: [
+      ...(knows(run, /^medicina$/iu) && run.inventory.some(item => /^redoma de p[ií]ldoras azules/iu.test(item.trim())) ?
+        [{ to: '29', label: 'Identificar las píldoras con Medicina' }] : []),
+      ...scene.choices.slice(1)
+    ] };
   }
   if (run.scene === '14' && destinations === '345,32') {
     return { ...scene, choices: primate(run) && knows(run, /^control animal$/iu) ?
@@ -338,6 +398,33 @@ export function applyCalderoEntry(book, run) {
   if (run.scene === '271' && run.last?.from === '206') {
     const meal = run.inventory.findIndex(item => mealCount(item) > 0);
     return { ...run, inventory: run.inventory.map((item, index) => index === meal ? removeMealUnits(item, 1) : item).filter(Boolean) };
+  }
+  if (run.scene === '43' && run.last?.from === '147' &&
+      book.scenes['43']?.text.some(line => /grabado el n[uú]mero.{0,4}6/iu.test(line))) {
+    return { ...run, calderoPlateNumber: 6 };
+  }
+  if (run.scene === '22' && run.last?.from === '338') return spendArrow(run);
+  if (run.scene === '332' && run.last?.from === '231') return { ...run, endurance: Math.max(0, run.endurance - 2) };
+  if (run.scene === '64' && run.last?.from === '243') return { ...run, endurance: Math.max(0, run.endurance - 5) };
+  if (run.scene === '61' && ['175', '281'].includes(run.last?.from) &&
+      !((run.disciplines?.length ?? 0) >= 5 && knows(run, /^pantalla ps[ií]quica$/iu))) {
+    return { ...run, endurance: Math.max(0, run.endurance - 3) };
+  }
+  if (run.scene === '346' && run.last?.from === '329') return dropCalderoPack(run);
+  if (run.scene === '29' && run.last?.from === '155') {
+    return { ...run, inventory: run.inventory.map(item => {
+      const vial = sabito.exec(item.trim());
+      return vial && /^redoma/iu.test(vial[1]) ? 'Sabito · ' + (vial[2] ?? '2') + ' dosis' : item;
+    }) };
+  }
+  if (run.scene === '25' && run.last?.from === '289') {
+    const index = run.inventory.findIndex(item => sabito.test(item.trim()));
+    const vial = index >= 0 ? sabito.exec(run.inventory[index].trim()) : null;
+    if (vial) {
+      const remaining = Number(vial[2] ?? 2) - 1;
+      return { ...run, inventory: run.inventory.flatMap((item, position) => position !== index ? [item] :
+        remaining ? [vial[1] + ' · ' + remaining + ' dosis'] : []) };
+    }
   }
   if (run.scene === '273' && book.scenes['273']?.text.some(line => /borra el segundo objeto especial/iu.test(line))) {
     return applyCalderoTheft(run);

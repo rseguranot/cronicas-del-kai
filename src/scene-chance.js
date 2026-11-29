@@ -1,4 +1,4 @@
-import { applyCalderoTheft, calderoShot } from './caldero-rules.js';
+import { applyCalderoTheft, calderoShot, dropCalderoPack } from './caldero-rules.js';
 import { advance } from './engine.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery } from './castillo-rules.js';
@@ -283,6 +283,17 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: success ? 'El guardia se vuelve hacia las monedas' : 'El guardia sigue alerta' } }, raw };
   }
   if (!run.endurance || mealOptions(book, run).length || !rule?.buttons.some(button => button.bonus === bonus)) return null;
+  if (rule.kind === 'caldero-lake') {
+    const heads = random() < .5;
+    const raw = Math.floor(random() * 10);
+    const total = raw + bonus;
+    const lightened = dropCalderoPack(run, heads);
+    const success = total >= 5;
+    const next = advance(book, lightened, Number(success));
+    if (next === lightened) return null;
+    return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
+      label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
+  }
   const raw = Math.floor(random() * 10);
   if (rule.kind === 'caldero-theft') {
     const robbed = applyCalderoTheft(run, raw);

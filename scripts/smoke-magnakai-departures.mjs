@@ -23,7 +23,7 @@ const routes = [
   {
     id: 'ls-9', title: 'El Caldero del Miedo', archive: '09ecdm.zip',
     opening: ['Banedon', 'Banedon', 'Senador de Anari'],
-    added: [3, 4, 5, 8, 9, 12, 14, 15, 18, 21, 23, 24, 26, 28, 31, 32, 34, 36, 37, 39, 40, 42, 44, 45, 47, 49, 50, 52, 53, 54, 55, 57, 58, 60, 62, 63, 65, 66, 68, 69, 72, 74, 76, 78, 80, 82, 84, 85, 86, 88, 90, 92, 94, 95, 96, 98, 100, 102, 103, 105, 107, 109, 111, 113, 114, 115, 117, 119, 120, 121, 123, 124, 125, 127, 129, 132, 134, 136, 137, 139, 140, 141, 142, 143, 145, 146, 148, 149, 151, 154, 156, 158, 160, 162, 163, 165, 167, 169, 170, 172, 174, 176, 177, 178, 180, 182, 183, 185, 187, 189, 190, 193, 196, 197, 199, 201, 202, 204, 205, 206, 208, 209, 212, 213, 215, 216, 219, 221, 222, 223, 225, 226, 227, 229, 232, 234, 235, 236, 238, 240, 242, 244, 247, 248, 250, 251, 252, 253, 255, 257, 259, 260, 262, 265, 266, 267, 268, 269, 271, 273, 276, 278, 279, 282, 284, 285, 287, 289, 290, 292, 293, 294, 296, 299, 300, 302, 306, 308, 309, 310, 312, 314, 316, 318, 319, 321, 325, 327, 328, 330, 331, 333, 334, 335, 337, 339, 341, 343, 345, 347, 348],
+    added: [3, 4, 5, 8, 9, 12, 13, 14, 15, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28, 29, 31, 32, 34, 36, 37, 39, 40, 41, 42, 43, 44, 45, 47, 49, 50, 52, 53, 54, 55, 57, 58, 60, 61, 62, 63, 64, 65, 66, 68, 69, 71, 72, 73, 74, 75, 76, 78, 80, 82, 84, 85, 86, 88, 90, 91, 92, 94, 95, 96, 97, 98, 100, 101, 102, 103, 104, 105, 107, 109, 110, 111, 113, 114, 115, 117, 119, 120, 121, 122, 123, 124, 125, 127, 129, 132, 134, 135, 136, 137, 139, 140, 141, 142, 143, 145, 146, 147, 148, 149, 151, 153, 154, 155, 156, 158, 160, 162, 163, 164, 165, 167, 169, 170, 172, 174, 175, 176, 177, 178, 180, 181, 182, 183, 185, 187, 189, 190, 192, 193, 196, 197, 199, 201, 202, 204, 205, 206, 208, 209, 211, 212, 213, 215, 216, 217, 218, 219, 221, 222, 223, 225, 226, 227, 228, 229, 231, 232, 234, 235, 236, 238, 240, 242, 243, 244, 245, 246, 247, 248, 250, 251, 252, 253, 254, 255, 257, 259, 260, 262, 263, 265, 266, 267, 268, 269, 271, 273, 275, 276, 278, 279, 281, 282, 284, 285, 287, 288, 289, 290, 292, 293, 294, 296, 298, 299, 300, 302, 304, 305, 306, 308, 309, 310, 312, 314, 315, 316, 318, 319, 321, 322, 323, 325, 327, 328, 329, 330, 331, 333, 334, 335, 337, 338, 339, 341, 343, 344, 345, 346, 347, 348],
     branches: [
       { id: 126, label: /detenerte e interrogar/iu, speakers: ['Banedon', 'Lortha', 'Banedon', 'Capitán de Tahou', 'Banedon'] },
       { id: 274, label: /seguir adelante sin perder/iu, speakers: [] }
@@ -1025,6 +1025,31 @@ try {
 
         await restoreCaldero(14, { disciplines: ['Control Animal', 'Adivinación', 'Concentración', 'Invisibilidad'] });
         await go(/ordenar al roctopus/iu, 345);
+        await restoreCaldero(289, { disciplines: ['Adivinación'], inventory: ['Redoma de Píldoras Azules'] });
+        await go(/tomar una dosis/iu, 25);
+        assert.deepEqual((await saved()).inventory, ['Redoma de Píldoras Azules · 1 dosis']);
+        await go(/buscar al responsable/iu, 298);
+
+        await restoreCaldero(91, { disciplines: ['Concentración'],
+          inventory: ['Sommerswerd', 'Carcaj', '4 Flechas', 'Cuerda', '2 Comidas', 'Manta', 'Linterna'] });
+        await page.evaluate(() => { Math.random = () => .19; });
+        await button('Soltar parte de la carga y nadar · +4').click();
+        await scene(246).waitFor();
+        await art(246);
+        assert.deepEqual((await saved()).inventory, ['Sommerswerd', 'Carcaj', '4 Flechas', 'Comida', 'Manta']);
+
+        await restoreCaldero(147, { inventory: [] });
+        await go(/examinar esta placa/iu, 43);
+        assert.equal((await saved()).calderoPlateNumber, 6);
+
+        await restoreCaldero(338, { inventory: ['Arco', 'Carcaj', '1 Flecha'] });
+        await go(/disparar una flecha/iu, 22);
+        assert.deepEqual((await saved()).inventory, ['Arco', 'Carcaj', '0 Flechas']);
+
+        await restoreCaldero(243, { inventory: [], disciplines: [], endurance: 20 });
+        await readDialogue(['Maghana', 'Maghana', 'Maghana', 'Maghana']);
+        await go(/soportar el ataque de la gema/iu, 64);
+        assert.equal((await saved()).endurance, 15);
       }
 
       const cached = await page.evaluate(async paths => Promise.all(paths.map(async path => {
