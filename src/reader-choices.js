@@ -42,7 +42,7 @@ export function actionLabel(label, route, continuation = 'Continuar') {
 
 function normalizedItem(text) {
   return fold(text).replace(/^(?:un|una|el|la|los|las|\d+)\s+/u, '').replace(/[^\p{L}\d]+/gu, ' ').trim()
-    .replace(/^espada de sommer$/u, 'sommerswerd');
+    .replace(/^espada (?:de sommer|del sol)$/u, 'sommerswerd');
 }
 
 function disciplineKey(text) {
@@ -55,6 +55,7 @@ const inventoryRule = (name, negated = false) => ({ kind: 'item', name, negated 
 function condition(label, disciplines, previous) {
   const text = fold(label);
   if (!/^si\b/u.test(text)) return null;
+  if (/^si (?:deseas|quieres|decides) empunar tu arma y atacar\b/u.test(text)) return inventoryRule('Arma de mano');
   const negated = /^si\s+no\b/u.test(text);
   const prior = previous.at(-1);
   if (/^si no\b.*\bo (?:si )?(?:no\s+(?:quieres|deseas|decides)|prefieres)\b/u.test(text)) return null;

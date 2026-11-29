@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { chromium, devices, webkit } from 'playwright-core';
-import { sceneProduction } from '../src/scene-production.js';
+import { sceneProduction, sceneProductionVariants } from '../src/scene-production.js';
 
 const site = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
 const local = ['127.0.0.1', 'localhost'].includes(site.hostname);
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
 const archive = local ? await readFile('.private/books/03lcdk.zip') : null;
 const scenes = Array.from({ length: 350 }, (_, index) => sceneProduction('ls-3', String(index + 1))).filter(Boolean);
-const assets = [...new Set(scenes.flatMap(scene => [scene.image, scene.ambient, scene.music, scene.effect,
+const variants = [88, 94].flatMap(id => sceneProductionVariants('ls-3', id).map(outcome => sceneProduction('ls-3', id, outcome)));
+const assets = [...new Set([...scenes, ...variants].flatMap(scene => [scene.image, scene.ambient, scene.music, scene.effect,
   ...scene.dialogue.flatMap(line => [line.portrait, line.voice])]).filter(Boolean))];
 const expected = await Promise.all(assets.map(async asset =>
   createHash('sha256').update(await readFile(`dist/${asset}`)).digest('hex')));
@@ -182,8 +183,42 @@ await Promise.all(profiles.map(async ([engine, device, options]) => {
       } else await button('Reiniciar partida').waitFor();
     }
 
+    await resume(86, { weaponMastery: null, disciplines: [], inventory: ['Espada de hueso'], endurance: 20 });
+    assert.equal(await button('Forzar con el arma que dominas · +3').count(), 0);
+    await resume(86, { weaponMastery: 'Espada', disciplines: ['Dominio en el manejo de armas'] });
+    await page.evaluate(() => { Math.random = () => .5; });
+    await button('Forzar con el arma que dominas · +3').click();
+    await art(194);
+
+    for (const [sample, fatal] of [[.6, false], [.7, true]]) {
+      await resume(94, { endurance: 20 });
+      await page.evaluate(sample => { Math.random = () => sample; }, sample);
+      await button('Luchar por llegar a la orilla').click();
+      if (fatal) {
+        await scene(94).locator('img[src$="/94-fatal.jpg"]').evaluate(image => image.decode());
+        await button('Reiniciar partida').waitFor();
+      } else {
+        await art(176);
+        await button('Ficha').click();
+        assert.equal(await page.getByLabel('Resistencia', { exact: true }).inputValue(), '17');
+        await button('Cerrar').click();
+      }
+    }
+
+    for (const [sample, outcome] of [[.8, 'protected'], [.95, 'fatal']]) {
+      await resume(88, { inventory: [], disciplines: [], combatSkill: 10, endurance: 20 });
+      await page.evaluate(sample => {
+        const values = [.15, sample];
+        Math.random = () => values.shift() ?? 0;
+      }, sample);
+      await button('Tirar para el próximo asalto').click();
+      await scene(88).locator(`img[src$="/88-${outcome}.jpg"]`).evaluate(image => image.decode());
+      if (outcome === 'fatal') await button('Reiniciar partida').waitFor();
+      else await page.getByText(/La chaqueta detiene los colmillos/iu).waitFor();
+    }
+
     assert.deepEqual(errors, []);
-    console.log(`${engine.name()}: ${scenes.length} escenas guardadas; continuidad, frasco, trineo y ventisca verificados sin conexión.`);
+    console.log(`${engine.name()}: ${scenes.length} escenas y ${variants.length} variantes guardadas. Se verificaron los desenlaces sin conexión.`);
   } finally {
     await browser.close();
   }

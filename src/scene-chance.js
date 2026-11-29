@@ -1,13 +1,66 @@
 import { advance } from './engine.js';
 import { swampPhase } from './scene-rules.js';
+import { mealOptions } from './scene-meals.js';
 
 const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hacer un último esfuerzo'];
 const hasSixthSense = run => run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
+const knows = (run, discipline) => run.disciplines?.some(name => discipline.test(name.trim()));
+
+const kalteChecks = {
+  54: {
+    targets: '250,268', edition: /de poder mental sobre la materia o de ataque ps[ií]quico, suma 3/iu,
+    threshold: 5,
+    buttons: run => knows(run, /^(?:poder mental sobre la materia|ataque ps[ií]quico)$/iu)
+      ? [{ bonus: 3, label: 'Abrir el frasco con disciplina · +3' }] : [{ bonus: 0, label: 'Intentar abrir el frasco' }],
+    outcomes: ['El cuello del frasco se rompe', 'Abres el frasco sin romperlo']
+  },
+  86: {
+    targets: '47,194', edition: /con el arma que est[aá]s utilizando, puedes sumar 3/iu, threshold: 8,
+    buttons: run => {
+      const options = [{ bonus: 0, label: 'Forzar la cerradura' }];
+      const weapon = run.weaponMastery?.trim();
+      const mastered = /^(?:espada|espada de hueso)$/iu.test(weapon ?? '') ? /^espada de hueso$/iu :
+        /^(?:daga|puñal)$/iu.test(weapon ?? '') ? /^(?:daga|puñal)(?: de hueso)?$/iu : null;
+      if (mastered && knows(run, /^dominio en el manejo de armas$/iu) && run.inventory.some(item => mastered.test(item.trim()))) {
+        options.push({ bonus: 3, label: 'Forzar con el arma que dominas · +3' });
+      }
+      return options;
+    },
+    outcomes: ['La cerradura resiste', 'El mecanismo cede']
+  },
+  94: {
+    targets: '176', edition: /entre 7 y 9, el agua helada/iu, threshold: 7,
+    buttons: () => [{ bonus: 0, label: 'Luchar por llegar a la orilla' }],
+    outcomes: ['Alcanzas la orilla', 'El agua helada te paraliza'], terminal: true
+  },
+  96: {
+    targets: '59,214', edition: /grasa de baknar, suma 2/iu, threshold: 9,
+    buttons: run => [{ bonus: run.baknarOil ? 2 : 0,
+      label: run.baknarOil ? 'Esconderte del Kalkoth · +2' : 'Esconderte del Kalkoth' }],
+    outcomes: ['El Kalkoth pasa de largo', 'El Kalkoth descubre tu escondite']
+  },
+  155: {
+    targets: '248,191', edition: /resistencia es inferior a 10, resta 2/iu, threshold: 3,
+    buttons: run => [{ bonus: run.endurance < 10 ? -2 : run.endurance > 20 ? 1 : 0, label: 'Bajar por los escalones de hielo' }],
+    outcomes: ['Pierdes pie en la escalera', 'Bajas sin caer']
+  },
+  346: {
+    targets: '195,232', edition: /si dominas la disciplina kai de caza, puedes sumar 2/iu, threshold: 4,
+    buttons: run => [{ bonus: 0, label: 'Saltar la grieta' },
+      ...(knows(run, /^caza$/iu) ? [{ bonus: 2, label: 'Saltar con Caza · +2' }] : [])],
+    outcomes: ['No alcanzas el otro lado', 'Aterrizas al otro lado']
+  }
+};
 
 export function scriptedChance(book, run) {
   if (book.mode !== 'manual') return null;
   const scene = book.scenes[run.scene];
   const choices = scene.choices ?? [];
+  const shadowGate = { 'ls-11': '20', 'ls-12': '94' }[book.id];
+  if (shadowGate && run.scene === book.start && choices.length === 1 && choices[0].to === shadowGate &&
+      scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
+    return { kind: 'shadow-gate', buttons: [{ label: 'Atravesar la Puerta de las Sombras', bonus: 0 }] };
+  }
   if (book.id === 'ls-1' && run.scene === '21' && choices.length === 3 &&
       choices[0].to === '189' && choices[1].to === '189' && choices[2].to === '312' &&
       /la ci[eé]naga putrefacta te engulle/iu.test(choices[2].label)) {
@@ -30,19 +83,24 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu.test(text))) {
     return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
   }
-  if (book.id === 'ls-3' && run.scene === '54' && choices.map(choice => choice.to).join(',') === '250,268' &&
-      scene.text.some(text => /de poder mental sobre la materia o de ataque ps[ií]quico, suma 3/iu.test(text))) {
-    const trained = run.disciplines?.some(name => /^(?:poder mental sobre la materia|ataque ps[ií]quico)$/iu.test(name.trim()));
-    return { kind: 'flask', buttons: [{ bonus: trained ? 3 : 0,
-      label: trained ? 'Abrir el frasco con disciplina · +3' : 'Intentar abrir el frasco' }] };
+  const check = book.id === 'ls-3' ? kalteChecks[run.scene] : null;
+  if (check && choices.map(choice => choice.to).join(',') === check.targets && scene.text.some(text => check.edition.test(text))) {
+    return { kind: 'kalte-check', buttons: check.buttons(run), check };
   }
   return null;
 }
 
 export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) {
   const rule = scriptedChance(book, run);
-  if (!run.endurance || !rule?.buttons.some(button => button.bonus === bonus)) return null;
+  if (!run.endurance || mealOptions(book, run).length || !rule?.buttons.some(button => button.bonus === bonus)) return null;
   const raw = Math.floor(random() * 10);
+  if (rule.kind === 'shadow-gate') {
+    const loss = raw || 10;
+    const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
+    const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
+    return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: null,
+      label: `El paso por la Puerta de las Sombras te cuesta ${loss} de resistencia` } }, raw };
+  }
   if (rule.kind === 'table-money') {
     const earnings = (raw || 10) * 3 - 1;
     return { run: { ...run, tableRoll: raw, gold: Math.min(Number.MAX_SAFE_INTEGER, run.gold + earnings) }, raw };
@@ -51,12 +109,15 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...run, tableRoll: raw, gold: Math.max(0, run.gold - (raw || 10)) }, raw };
   }
   if (rule.kind === 'cup-game') return { run: { ...run, tableRoll: raw, gold: Math.min(Number.MAX_SAFE_INTEGER, run.gold + raw + 5) }, raw };
-  if (rule.kind === 'flask') {
+  if (rule.kind === 'kalte-check') {
     const result = raw + bonus;
-    const success = result >= 5;
-    const next = advance(book, run, success ? 1 : 0);
+    const outcome = Number(result >= rule.check.threshold);
+    const terminal = rule.check.terminal && outcome === 1;
+    const next = terminal ? { ...run, endurance: 0 } : advance(book, run, outcome);
+    if (next === run) return null;
+    const success = ['94', '96'].includes(run.scene) ? outcome === 0 : outcome === 1;
     return { run: { ...next, last: { ...next.last, automatic: true, roll: result, success,
-      label: success ? 'Abres el frasco sin romperlo' : 'El cuello del frasco se rompe' } }, raw };
+      label: rule.check.outcomes[outcome] } }, raw };
   }
   if (rule.kind === 'samor') {
     const result = raw + bonus;

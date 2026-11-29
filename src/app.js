@@ -23,7 +23,7 @@ import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { spinWheel, wheelOffer } from './scene-wheel.js';
 import { playPortholes, portholesOffer } from './scene-portholes.js';
 import { saveSceneMedia } from './offline-media.js';
-import { characterGuide, disciplineDescription, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
+import { characterGuide, disciplineDescription, hasMagnakaiMastery, magnakaiBonuses, magnakaiWeapons, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
 
 const main = document.querySelector('#main');
@@ -359,7 +359,7 @@ function performCombatRound(encounter, escapeIndex = null) {
   if (!table) return;
   const round = resolveBookCombat(run, encounter, table, { escape: escapeIndex != null });
   if (round === run) return;
-  const { value, received } = round.bookCombat.last;
+  const { value, received, venomRoll } = round.bookCombat.last;
   let next = round;
   if (escapeIndex != null && round.endurance > 0) {
     next = advance(active.book, round, escapeIndex);
@@ -372,7 +372,8 @@ function performCombatRound(encounter, escapeIndex = null) {
       if (next !== round) next.last = { ...next.last, roll: value, ...(received && !encounter.contestLoss ? { combatEffect: 'damage' } : {}) };
     }
   }
-  return applyTurn(next, { dice: { value, sides: 10 } });
+  const dice = { value, sides: 10 };
+  return applyTurn(next, { dice: venomRoll == null ? dice : [dice, { value: venomRoll, sides: 10 }] });
 }
 
 function outOfEndurance() {
@@ -442,7 +443,12 @@ async function applyTurn(next, { focusDialogue = false, dice = null } = {}) {
   try {
     await commit(next);
     if (revision !== viewRevision) return;
-    if (dice && settings.diceAnimation && !matchMedia('(prefers-reduced-motion: reduce)').matches) await showDice(dice);
+    if (dice && settings.diceAnimation && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const roll of Array.isArray(dice) ? dice : [dice]) {
+        await showDice(roll);
+        if (revision !== viewRevision) return;
+      }
+    }
     if (revision !== viewRevision) return;
     if (next.turn !== run.turn || focusDialogue) stopNarration();
     run = next;
@@ -458,6 +464,11 @@ async function applyTurn(next, { focusDialogue = false, dice = null } = {}) {
 const swampArt = [null, 'lodazal', 'hundimiento', 'fin'];
 
 function readerVariant(book, run, outcome) {
+  if (book.id === 'ls-3' && run.scene === '94' && !run.endurance) return 'fatal';
+  if (book.id === 'ls-3' && run.scene === '88' && run.bookCombat?.turn === run.turn &&
+      run.bookCombat.scene === run.scene && run.bookCombat.last.venomRoll != null) {
+    return run.bookCombat.last.venomRoll === 9 ? 'fatal' : 'protected';
+  }
   return outcome?.id ?? (book.id === 'ls-1' ? swampArt[swampPhase(run)] : null) ??
     portholesOffer(book, run)?.last?.result ?? (torchLit(run) ? 'antorcha' : null);
 }
@@ -485,7 +496,8 @@ function updateAudio() {
     const primary = run.last?.combatEffect || !production ? profile.effect : production.effect;
     const portholesRound = portholesOffer(active.book, run)?.last?.round;
     if (primary) layers.push({ src: primary, category: 'efectos', frequency: 'entrada',
-      ...(variant ? { key: portholesRound ? `portholes-${portholesRound}` : primary } : {}),
+      ...(variant ? { key: portholesRound ? `portholes-${portholesRound}` :
+        active.book.id === 'ls-3' && run.scene === '88' ? `${primary}-${run.bookCombat.round}` : primary } : {}),
       fallback: primary !== profile.effect ? profile.effect : null });
     if (run.last?.combatEffect && production?.effect && production.effect !== primary) {
       layers.push({ src: production.effect, category: 'efectos', frequency: 'entrada', key: 'scene-after-combat', delay: 550, strength: .65 });
@@ -574,20 +586,34 @@ function renderPreparation(focus) {
   const title = element('h1', { tabindex: '-1' }, intro ? 'Introducción' : 'Prepara tu personaje');
   const story = element('div', { class: 'story-text' }, guide.intro.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text)));
   const disciplineCount = guide.count ? element('p', { 'aria-live': 'polite' }, `0 de ${guide.count} seleccionadas`) : null;
+  const masteryField = guide.names.some(name => hasMagnakaiMastery([name])) ? element('fieldset', { hidden: true, disabled: true },
+    element('legend', {}, 'Maestría en el manejo de armas'),
+    element('p', {}, 'Elige las tres armas que dominas.'),
+    element('div', { class: 'discipline-options' }, magnakaiWeapons.map(weapon =>
+      element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'magnakaiWeapon', value: weapon }), weapon)))) : null;
   const number = (name, label, initial) => element('label', { class: 'field' }, label,
     element('input', { type: 'number', name, min: 0, required: true, value: initial, inputmode: 'numeric' }));
   const form = element('form', { class: 'character-setup', onchange: event => {
-    if (event.target.name !== 'discipline' || !disciplineCount) return;
     const boxes = [...event.currentTarget.querySelectorAll('input[name="discipline"]')];
-    const selected = boxes.filter(box => box.checked).length;
-    disciplineCount.textContent = `${selected} de ${guide.count} seleccionadas`;
-    for (const box of boxes) box.disabled = !box.checked && selected >= guide.count;
+    const selected = boxes.filter(box => box.checked);
+    if (disciplineCount) {
+      disciplineCount.textContent = `${selected.length} de ${guide.count} seleccionadas`;
+      for (const box of boxes) box.disabled = !box.checked && selected.length >= guide.count;
+    }
+    if (masteryField) {
+      masteryField.hidden = masteryField.disabled = !hasMagnakaiMastery(selected.map(box => box.value));
+      const weapons = [...masteryField.querySelectorAll('input')];
+      const count = weapons.filter(box => box.checked).length;
+      for (const box of weapons) box.disabled = !box.checked && count >= 3;
+    }
   }, onsubmit: event => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const disciplines = guide.names.length ? values.getAll('discipline') : String(values.get('discipline')).split(',');
     const selected = [...new Set(disciplines.map(item => item.trim()).filter(Boolean))];
     if (guide.count && selected.length !== guide.count) return notify(`Elige ${guide.count} disciplinas para iniciar la partida.`);
+    const masteries = values.getAll('magnakaiWeapon');
+    if (masteryField && hasMagnakaiMastery(selected) && masteries.length !== 3) return notify('Elige las tres armas que dominas.');
     const gear = equipment ? values.getAll('gear').map(index => equipment.options[Number(index)]) : [];
     if (equipment && !equipment.randomItem && (gear.length > equipment.limit || (!equipment.optional && gear.length !== equipment.limit))) {
       return notify(equipment.optional ? `Puedes elegir hasta ${equipment.limit} objetos.` : `Elige ${equipment.limit} objetos.`);
@@ -601,8 +627,12 @@ function renderPreparation(focus) {
     const mastery = startingWeapon(book, selected);
     const extras = [previousStar && values.has('keepStar') ? previousStar : null, carrySword].filter(Boolean);
     const inventory = extras.length ? [...new Set([...sheet.inventory, ...extras])] : sheet.inventory;
-    const next = { ...run, ...sheet, inventory, initialEndurance: sheet.endurance, phase: 'story', disciplines: selected, weaponMastery: mastery?.weapon ?? null,
-      ...(book.id === 'ls-3' && firstRun?.visitedCemetery ? { visitedCemetery: true } : {}) };
+    const bonuses = masteryField ? magnakaiBonuses(selected) : { combatSkill: 0, endurance: 0 };
+    const endurance = sheet.endurance + bonuses.endurance;
+    const next = applySceneEntry(book, { ...run, ...sheet, inventory, combatSkill: sheet.combatSkill + bonuses.combatSkill,
+      endurance, initialEndurance: endurance, phase: 'story', disciplines: selected, weaponMastery: mastery?.weapon ?? null,
+      ...(masteries.length ? { magnakaiMasteries: masteries } : {}),
+      ...(book.id === 'ls-3' && firstRun?.visitedCemetery ? { visitedCemetery: true } : {}) });
     if (validRun(book, next)) applyTurn(next, { dice: mastery ? { value: mastery.value, sides: 10 } : null })
       .then(() => { if (mastery && run === next) notify(`Arma que dominas: ${mastery.weapon}.`); });
   } },
@@ -613,6 +643,7 @@ function renderPreparation(focus) {
         element('input', { type: 'checkbox', name: 'discipline', value: name, 'aria-label': name }),
         element('span', {}, name, disciplineDescription(name) ? element('small', {}, disciplineDescription(name)) : null)))) :
       element('label', { class: 'field' }, 'Disciplinas separadas por comas', element('input', { name: 'discipline', maxlength: 2000 }))),
+  masteryField,
   equipment ? element('fieldset', {}, element('legend', {}, 'Equipo inicial'),
     equipment.included.length ? element('p', {}, `Recibes ${equipment.included.join(', ')}.`) : null,
     previousStar ? element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'keepStar' }),
@@ -762,6 +793,8 @@ function renderReader(focus = false) {
     element('p', {}, encounter.contestLoss ? `Tu resistencia en el pulso: ${battle.kaiEndurance}` : `Tu resistencia: ${run.endurance}`),
     battle.last ? element('p', { role: 'status' }, encounter.contestLoss ? `Ronda ${battle.round} · Tirada ${battle.last.value}` :
       `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
+    battle.last?.venomRoll != null ? element('p', { role: 'status' },
+      `Mordisco · Tirada ${battle.last.venomRoll} · ${battle.last.venomRoll === 9 ? 'Los colmillos atraviesan la chaqueta' : 'La chaqueta detiene los colmillos'}`) : null,
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
     encounter.skillPenalty ? element('p', {},
       `${encounter.penaltyLabel ?? (encounter.unarmed ? 'Combate sin arma' : 'Visibilidad reducida')} · −${encounter.skillPenalty} de destreza en combate`) : null,
@@ -892,6 +925,8 @@ function showSheet() {
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
     run.weaponMastery ? element('p', {}, `Arma que dominas: ${run.weaponMastery}.`,
       !encounter?.unarmed && weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
+    run.magnakaiMasteries?.length && hasMagnakaiMastery(run.disciplines ?? []) ?
+      element('p', {}, `Armas que dominas: ${run.magnakaiMasteries.join(', ')}.`) : null,
     form,
     healed !== run ? button(`Beber la poción curativa · +${healed.endurance - run.endurance} resistencia`, async () => {
       if (changing) return;

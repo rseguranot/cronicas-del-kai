@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { chromium, devices, webkit } from 'playwright-core';
+import { catalog } from '../src/catalog.js';
+
+const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
+const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
+const archives = local ? new Map(await Promise.all(catalog.map(async book =>
+  [`/${book.id}`, await readFile(`.private/books/${book.download.split('/').at(-1)}`)]))) : null;
+const profiles = [[chromium, devices['Pixel 7'], { channel:
+  process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }]];
+if (!local) profiles.push([webkit, devices['iPhone 15'], {}]);
+
+const pageDirection = /\b(?:p[aá]gina|secci[oó]n|apartado)\s+\d+|\b(?:pasa|ve|dir[ií]gete|contin[uú]a)\s+(?:al|a la)\s+(?:n[uú]mero\s+)?\d+\b/iu;
+const equipmentCounts = [0, 2, 2, 6, 4, 5, 5, 5, 5, 5, 6, 6];
+
+await Promise.all(profiles.map(async ([engine, device, launch]) => {
+  const browser = await engine.launch(launch);
+  try {
+    const context = await browser.newContext(device);
+    if (local) await context.route('https://*.lambda-url.*.on.aws/**', route => {
+      const request = route.request();
+      const headers = { 'Access-Control-Allow-Origin': url.origin, 'Access-Control-Allow-Headers': 'x-kai-key', 'Access-Control-Allow-Methods': 'GET' };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (request.headers()['x-kai-key'] !== key) return route.fulfill({ status: 401, headers });
+      return route.fulfill({ status: 200, headers, body: archives.get(new URL(request.url()).pathname) ?? 'OK' });
+    });
+
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.setDefaultTimeout(25000);
+    const button = (name, parent = page) => parent.getByRole('button', { name, exact: true });
+    const heading = name => page.getByRole('heading', { name, exact: true });
+    const scene = id => page.locator(`[data-scene="${id}"]`);
+    const dialogue = page.locator('.chat-continue');
+    const getRun = id => page.evaluate(async id => (await import('./src/storage.js')).load('runs', id), id);
+    const assertNoPage = async () => assert.doesNotMatch(await page.getByRole('main').innerText(), pageDirection);
+    const activate = new URL(url);
+    activate.hash = `acceso=${key}`;
+    await page.goto(activate.href);
+    await button('Iniciar lectura').waitFor();
+
+    async function enterStory(book, sixthSense = false) {
+      await heading('Introducción').waitFor();
+      assert.ok((await page.locator('.story-text').innerText()).trim(), book.title);
+      await assertNoPage();
+      await button('Preparar personaje').click();
+      await heading('Prepara tu personaje').waitFor();
+      const disciplines = page.locator('input[name="discipline"]');
+      assert.equal(await disciplines.count(), 10, book.title);
+      const values = await disciplines.evaluateAll(items => items.map(item => item.value));
+      const count = book.number <= 5 ? 5 : 3;
+      const preferred = book.number > 5 ? values.filter(name => /^(?:Maestría en el Manejo de Armas|Arte de Cazar|Sentido de Orientación)$/iu.test(name)) :
+        values.filter(name => sixthSense ? /^Sexto sentido$/iu.test(name) : false);
+      const picked = [...preferred, ...values.filter(name => !preferred.includes(name) && !/^Sexto sentido$/iu.test(name))].slice(0, count);
+      assert.equal(picked.length, count);
+      for (const name of picked) await page.getByRole('checkbox', { name, exact: true }).check();
+      assert.equal(await page.locator('input[name="discipline"]:disabled').count(), 10 - count);
+      if (book.number > 5) {
+        await button('Comenzar aventura').click();
+        assert.equal(await heading('Prepara tu personaje').count(), 1);
+        for (const name of ['Lanza', 'Daga', 'Arco']) {
+          await page.locator('input[name="magnakaiWeapon"]').filter({ visible: true }).and(page.getByRole('checkbox', { name, exact: true })).check();
+        }
+      }
+      const gear = page.locator('input[name="gear"]');
+      const items = await gear.evaluateAll(options => options.map((option, index) => ({ index, weapon: option.parentElement.textContent.includes(' · arma') })));
+      // Fuego empieza sin arma en esta prueba. Los demás eligen provisiones primero.
+      const supplies = items.filter(item => !item.weapon);
+      const selected = [...supplies, ...items.filter(item => item.weapon).slice(0, 2)].slice(0, equipmentCounts[book.number - 1]);
+      assert.equal(selected.length, equipmentCounts[book.number - 1], book.title);
+      for (const item of selected) await gear.nth(item.index).check();
+      await page.evaluate(() => { Math.random = () => 0; });
+      await button('Comenzar aventura').click();
+      await scene(1).waitFor();
+      while (await dialogue.count()) {
+        const messages = await page.locator('.chat-message').count();
+        await dialogue.click();
+        await page.waitForFunction(messages => !document.querySelector('.chat-continue') ||
+          document.querySelectorAll('.chat-message').length > messages, messages);
+      }
+      const run = await getRun(book.id);
+      assert.equal(run.turn, 0, book.title);
+      assert.deepEqual(run.disciplines, values.filter(name => picked.includes(name)), book.title);
+      assert.equal(run.combatSkill, book.number <= 5 ? 10 : 11, book.title);
+      assert.ok(run.endurance >= (book.number <= 5 ? 20 : 22), book.title);
+      assert.ok(run.inventory.length, book.title);
+      if (book.number > 5) assert.deepEqual(new Set(run.magnakaiMasteries), new Set(['Lanza', 'Daga', 'Arco']));
+      await assertNoPage();
+      return run;
+    }
+
+    for (const book of catalog) {
+      await button(`Opciones de ${book.title}`).click();
+      await button('Iniciar lectura', page.getByRole('dialog')).click();
+      const run = await enterStory(book);
+      if (book.number === 1) {
+        assert.equal(await button('Usar Sexto sentido').count(), 0);
+        await button('Seguir el camino de la izquierda').click();
+        await scene(275).waitFor();
+        await button('← Biblioteca').click();
+        await button(`Opciones de ${book.title}`).click();
+        await button('Nueva partida').click();
+        await button('Reiniciar').click();
+        await enterStory(book, true);
+        await button('Usar Sexto sentido').click();
+        await scene(141).waitFor();
+      } else if (book.number === 2) {
+        assert.equal(await page.locator('.choice').filter({ hasText: /empuñar tu arma/iu }).count(), 0);
+        assert.equal(await page.locator('.choice').filter({ hasText: /librarte de su presa/iu }).count(), 1);
+      } else if (book.number === 6) {
+        await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();
+      } else if (book.number === 8) {
+        assert.ok(run.inventory.includes('Pase'));
+      } else if (book.number >= 11) {
+        assert.equal(await button('Continuar').count(), 0);
+        await button('Atravesar la Puerta de las Sombras').click();
+        await scene(book.number === 11 ? 20 : 94).waitFor();
+        assert.equal((await getRun(book.id)).endurance, run.endurance - 10);
+        await page.getByText('El paso por la Puerta de las Sombras te cuesta 10 de resistencia', { exact: true }).waitFor();
+      } else {
+        assert.ok(await page.locator('.choice').count(), book.title);
+      }
+      await assertNoPage();
+      await button('← Biblioteca').click();
+      console.log(`${engine.name()} · ${book.number}. ${book.title}`);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+}));

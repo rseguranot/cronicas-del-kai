@@ -310,6 +310,11 @@ const kalteFinds = {
       { id: 'kalte:119:cuerda', label: 'Guardar la Cuerda · 2 espacios', item: 'Cuerda', slots: 2, unique: true }
     ]
   },
+  177: {
+    matches: /si deseas quedarte con esta poci[oó]n concentrada de hierbas de las tumbas/iu,
+    items: [{ id: 'kalte:177:pocion', label: 'Guardar la Poción Concentrada de Hierbas de las Tumbas',
+      item: 'Poción Concentrada de Hierbas de las Tumbas', slots: 1, unique: true }]
+  },
   334: {
     matches: /un compartimento secreto que guarda una centelleante piedra/iu,
     items: [{ id: 'kalte:334:piedra', label: 'Guardar la Piedra Centelleante', item: 'Piedra Centelleante', special: true }]
@@ -319,7 +324,7 @@ const kalteFinds = {
 function kalteBackpackSlots(inventory) {
   return inventory.reduce((slots, item) => {
     const name = item.trim();
-    if (isWeapon(name) || /^(?:sommerswerd|mapa(?: de kalte)?|disco azul de piedra|tri[aá]ngulo azul de piedra|llave de plata|brazalete de oro|piedra centelleante|esfera de fuego(?: de kalte)?|cota de mallas?|casco|mochila)$/iu.test(name)) return slots;
+    if (isWeapon(name) || /^(?:sommerswerd|mapa(?: de kalte)?|disco azul de piedra|tri[aá]ngulo azul de piedra|llave de plata|brazalete de oro|piedra centelleante|esfera de fuego(?: de kalte)?|cota de mallas?|casco|yelmo de plata|mochila)$/iu.test(name)) return slots;
     const size = /^tienda de campa[ñn]a$/iu.test(name) ? 3 : /^(?:cuerda|mantas? de piel)$/iu.test(name) ? 2 : mealCount(name) || 1;
     return slots + size;
   }, 0);

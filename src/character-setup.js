@@ -1,6 +1,24 @@
 const amounts = { una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
 const kaiWeapons = ['Daga', 'Lanza', 'Maza', 'Espada corta', 'Martillo de guerra', 'Espada', 'Hacha', 'Espada', 'Estaca', 'Espadón'];
 const hasWeaponMastery = disciplines => disciplines.some(name => /^dominio en el manejo de armas$/iu.test(name));
+export const magnakaiWeapons = ['Lanza', 'Daga', 'Maza', 'Espada corta', 'Martillo de guerra', 'Arco', 'Hacha', 'Espada', 'Estaca', 'Espadón'];
+export const hasMagnakaiMastery = disciplines => disciplines.some(name => /^maestr[ií]a en el manejo de armas$/iu.test(name));
+
+const circles = [
+  { names: ['Maestría en el Manejo de Armas', 'Arte de Cazar'], combat: 1, endurance: 2 },
+  { names: ['Control Animal', 'Medicina'], combat: 0, endurance: 3 },
+  { names: ['Invisibilidad', 'Arte de Cazar', 'Sentido de Orientación'], combat: 1, endurance: 3 },
+  { names: ['Acometida Psíquica', 'Pantalla Psíquica', 'Concentración', 'Adivinación'], combat: 3, endurance: 3 }
+];
+
+export function magnakaiBonuses(disciplines) {
+  const chosen = new Set(disciplines.map(name => name.toLocaleLowerCase('es')));
+  const completed = circles.filter(circle => circle.names.every(name => chosen.has(name.toLocaleLowerCase('es'))));
+  return {
+    combatSkill: completed.reduce((total, circle) => total + circle.combat, 0),
+    endurance: completed.reduce((total, circle) => total + circle.endurance, 0)
+  };
+}
 
 const descriptions = {
   'Camuflaje': 'Pasa desapercibido y encuentra refugio.',

@@ -1,4 +1,4 @@
-import { kalteProduction } from './kalte-production.js';
+import { kalteProduction, kalteProductionVariants } from './kalte-production.js';
 
 const pilot = [
   'Sendero entre pinos humeantes y brasas al amanecer',
@@ -777,13 +777,14 @@ const portholesArt = {
 };
 
 export function sceneProductionVariants(bookId, section) {
+  if (bookId === 'ls-3') return kalteProductionVariants(section);
   return bookId === 'ls-1' ? Object.keys(trialArt[section] ?? {}) :
     bookId === 'ls-2' && section === '308' ? Object.keys(portholesArt) : [];
 }
 
 export function sceneProduction(bookId, section, outcome = null) {
   if (!/^[1-9]\d*$/u.test(section)) return null;
-  if (bookId === 'ls-3') return kalteProduction(section);
+  if (bookId === 'ls-3') return kalteProduction(section, outcome);
   if (!['ls-1', 'ls-2'].includes(bookId)) return null;
   const first = bookId === 'ls-1';
   const description = first ? pilot[Number(section) - 1] : fuegoCaptions[Number(section) - 1] ?? fuegoBranches[section];

@@ -867,3 +867,12 @@ if (volume === 'ls-2' && selected(308)) {
     await wav(`308-${result}-effect`, 2.2, time => dice(time) * .69 + coins(time) * gain, .05);
   }
 }
+if (volume === 'ls-3' && selected(88)) {
+  const cloth = foley({ id: 8801, effect: 'cloth', times: [.18, .36, .57] });
+  const hiss = foley({ id: 8802, effect: 'marsh-hiss' });
+  await wav('88-protected-effect', 2.2, second => cloth(second) * .6 + hiss(second) * .45, .05);
+  await wav('88-fatal-effect', 2.2, foley({ id: 8809, effect: 'bolt-hit' }), .05);
+}
+if (volume === 'ls-3' && selected(94)) {
+  await wav('94-fatal-effect', 2.2, foley({ id: 9409, effect: 'river-escape' }), .05);
+}

@@ -84,6 +84,7 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .begin-setup { margin-top: 20px; }
 .character-setup { gap: 16px; }
 .character-setup fieldset { padding: 12px; }
+.character-setup fieldset[hidden] { display: none; }
 .character-setup fieldset p { color: var(--muted); }
 .discipline-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 3px 9px; }
 .discipline-options label { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }

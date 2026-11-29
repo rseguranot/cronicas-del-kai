@@ -1,6 +1,6 @@
 import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, sceneForRun } from './scene-rules.js';
-import { characterGuide } from './character-setup.js';
+import { characterGuide, magnakaiWeapons } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
 import { validPortholes } from './scene-portholes.js';
 import { brokenWeaponOptions, collectSceneRewards } from './scene-finds.js';
@@ -69,6 +69,8 @@ export function validRun(book, run) {
     (run.combatSkill == null || (Number.isSafeInteger(run.combatSkill) && run.combatSkill >= 0)) &&
     (run.disciplines == null || (Array.isArray(run.disciplines) && run.disciplines.every(item => typeof item === 'string'))) &&
     (run.weaponMastery == null || (typeof run.weaponMastery === 'string' && run.weaponMastery.trim().length > 0)) &&
+    (run.magnakaiMasteries == null || (Array.isArray(run.magnakaiMasteries) && run.magnakaiMasteries.length === 3 &&
+      new Set(run.magnakaiMasteries).size === 3 && run.magnakaiMasteries.every(weapon => magnakaiWeapons.includes(weapon)))) &&
     (run.collectedFinds == null || (Array.isArray(run.collectedFinds) && run.collectedFinds.every(id => typeof id === 'string'))) &&
     (run.mealTurn == null || (nonnegative(run.mealTurn) && run.mealTurn <= run.turn)) &&
     (run.swamp == null || (nonnegative(run.swamp.turn) && run.swamp.turn <= run.turn && [1, 2, 3].includes(run.swamp.step))) &&
@@ -84,6 +86,7 @@ export function validRun(book, run) {
       [run.bookCombat.turn, run.bookCombat.current, run.bookCombat.enemyEndurance, run.bookCombat.round,
         run.bookCombat.last?.value, run.bookCombat.last?.received, run.bookCombat.last?.dealt].every(nonnegative) &&
       run.bookCombat.turn <= run.turn && run.bookCombat.current <= 6 && run.bookCombat.last.value <= 9 &&
+      (run.bookCombat.last.venomRoll == null || (nonnegative(run.bookCombat.last.venomRoll) && run.bookCombat.last.venomRoll <= 9)) &&
       (run.bookCombat.contestEndurance == null || nonnegative(run.bookCombat.contestEndurance)) &&
       Number.isSafeInteger(run.bookCombat.last.difference))) &&
     Array.isArray(run.heard) && run.heard.every(item => typeof item === 'string') &&

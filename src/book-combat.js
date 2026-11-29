@@ -70,7 +70,12 @@ const kalteEncounters = {
   14: { names: ['Bárbaro de los Hielos'], victories: ['309'] },
   32: { names: ['Primer Kalkoth', 'Segundo Kalkoth', 'Tercer Kalkoth'], victories: ['25'], damageDestination: '66' },
   68: { names: ['Bárbaro de los Hielos'], victories: ['186'] },
-  78: { names: ['Baknar'], victories: ['245'] }
+  78: { names: ['Baknar'], victories: ['245'] },
+  83: { names: ['Bárbaros Mutantes de los Hielos'], victories: ['313'], psychicImmune: true },
+  88: { names: ['Javek'], victories: ['269'], psychicImmune: true, venomCheck: true },
+  89: { names: ['Primer Lobo Maldito', 'Segundo Lobo Maldito', 'Tercer Lobo Maldito'], victories: ['161'] },
+  99: { names: ['Helghast'], victories: ['230'], psychicImmune: true, undead: true, psychicDamage: 2 },
+  123: { names: ['Kalkoth'], victories: ['174'], damageDestination: '66' }
 };
 
 export function combatEncounter(book, run) {
@@ -92,7 +97,9 @@ export function combatEncounter(book, run) {
       (encounter.limitDestination && !scene.choices.some(choice => choice.to === encounter.limitDestination && /despu[eé]s de 4 asaltos (?:a[uú]n )?sigues combatiendo/iu.test(choice.label))) ||
       (encounter.escape && !scene.choices.some(choice => choice.to === encounter.escape))) return null;
   const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
+  const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
   return { ...encounter, enemies, sunSword: volume !== encounters && !encounter.contestLoss,
+    ...(silverHelm ? { skillBonus: (encounter.skillBonus ?? 0) + 2 } : {}),
     ...(unarmed ? { unarmed: true, skillPenalty: encounter.unarmedPenalty } : {}) };
 }
 
@@ -142,7 +149,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   const influence = status.round >= (encounter.psychicPenaltyStart ?? 1) && !defense ? encounter.psychicPenalty ?? 0 : 0;
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence;
   const sunSword = encounter.sunSword && !encounter.unarmed && !encounter.forcedLance &&
-    run.inventory.some(item => /^(?:sommerswerd|espada del sol)$/iu.test(item.trim()));
+    run.inventory.some(item => /^(?:sommerswerd|espada del sol|espada de sommer)$/iu.test(item.trim()));
   const masteredSword = /^(?:espada(?: corta)?|espad[oó]n)$/iu.test(run.weaponMastery ?? '') &&
     run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const lanceMastery = /^lanza$/iu.test(run.weaponMastery ?? '') && run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
@@ -155,7 +162,9 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
   if (!result) return run;
   const [enemyLoss, kaiLoss] = result;
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
-  const received = status.round < (encounter.freeRounds ?? 0) ? 0 : Math.min(status.kaiEndurance, (kaiLoss ?? status.kaiEndurance) + psychicDamage);
+  const hit = status.round < (encounter.freeRounds ?? 0) ? 0 : Math.min(status.kaiEndurance, (kaiLoss ?? status.kaiEndurance) + psychicDamage);
+  const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
+  const received = venomRoll === null ? hit : venomRoll === 9 ? status.kaiEndurance : 0;
   const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) ? 2 : 1;
   const dealt = escape ? 0 : Math.min(status.enemyEndurance, (enemyLoss ?? status.enemyEndurance) * multiplier);
   const remaining = status.enemyEndurance - dealt;
@@ -165,7 +174,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, rando
     ...(encounter.sunSword ? { combatLoss: Math.min(Number.MAX_SAFE_INTEGER, (run.combatLoss ?? 0) + received) } : {}),
     bookCombat: {
       scene: run.scene, turn: run.turn, current, enemyEndurance: remaining || encounter.enemies[current]?.endurance || 0,
-      round: status.round + 1, last: { value, received, dealt, difference },
+      round: status.round + 1, last: { value, received, dealt, difference, ...(venomRoll != null ? { venomRoll } : {}) },
       ...(encounter.contestLoss ? { contestEndurance: endurance } : {})
     }
   };

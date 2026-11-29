@@ -461,6 +461,28 @@ test('Kalte suma tres al abrir el frasco con una disciplina y guarda el desenlac
   assert.equal(sceneForRun(book, { ...failed.run, visitedCemetery: true }).choices[0].to, '77');
 });
 
+test('Kalte comprueba por separado el mordisco del Javek y la salida del agua helada', () => {
+  const book = { id: 'ls-3', mode: 'manual', start: '88', scenes: {
+    88: { text: ['Javek: DESTREZA EN EL COMBATE 15 RESISTENCIA 15'], choices: [{ to: '269', label: 'Continuar' }] },
+    94: { text: ['Elige al azar un número en la Tabla de la Suerte.', 'Si obtienes un número entre 7 y 9, el agua helada te paraliza.'],
+      choices: [{ to: '176', label: 'Si obtienes un número entre 0 y 6' }] },
+    176: { text: [], choices: [] }, 269: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', combatSkill: 16, endurance: 20 };
+  const javek = combatEncounter(book, run);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, 7]));
+  const values = [.01, .84];
+  const protectedRun = resolveBookCombat(run, javek, table, { random: () => values.shift() });
+  assert.deepEqual([protectedRun.endurance, protectedRun.bookCombat.last.venomRoll], [20, 8]);
+  const bitten = resolveBookCombat(run, javek, table, { random: () => .9 });
+  assert.deepEqual([bitten.endurance, bitten.bookCombat.last.venomRoll], [0, 9]);
+  const swimming = { ...run, scene: '94' };
+  const escaped = resolveScriptedRoll(book, swimming, 0, () => .69);
+  assert.deepEqual([escaped.run.scene, escaped.run.endurance, escaped.run.last.success], ['176', 17, true]);
+  const drowned = resolveScriptedRoll(book, swimming, 0, () => .71);
+  assert.deepEqual([drowned.run.scene, drowned.run.endurance, drowned.run.last.success], ['94', 0, false]);
+});
+
 test('la recompensa se entrega una vez y la caída quita solo las armas', () => {
   const path = { label: 'Continuar', to: '274' };
   const book = { id: 'ls-1', mode: 'manual', start: '1', scenes: {

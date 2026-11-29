@@ -132,6 +132,22 @@ export function sceneForRun(book, run) {
   if (isKalte(book) && run.scene === '54' && sectionContains(book, '54', /no romper el cuello del frasco/iu)) {
     return { ...scene, text: scene.text.filter(line => !/^elige al azar/iu.test(line)) };
   }
+  if (isKalte(book) && run.scene === '94' && scene.choices?.[0]?.to === '176' &&
+      sectionContains(book, '94', /entre 7 y 9, el agua helada/iu)) {
+    const text = scene.text.filter(line => !/^(?:elige al azar|si obtienes un n[uú]mero)/iu.test(line));
+    if (run.endurance === 0) text.push('El agua helada paraliza tus brazos. El frío acaba por vencerte.');
+    return { ...scene, text, choices: [{ ...scene.choices[0], label: 'Alcanzar la orilla', endurance: -3 }] };
+  }
+  if (isKalte(book) && run.scene === '88' && sectionContains(book, '88', /los colmillos atraviesan la chaqueta/iu)) {
+    const text = scene.text.filter(line => !/^(?:si pierdes alg[uú]n punto|por el contrario, si escoges el n[uú]mero)/iu.test(line));
+    if (!run.endurance && run.bookCombat?.turn === run.turn && run.bookCombat.last.venomRoll === 9) {
+      text.push('Los colmillos atraviesan la chaqueta. El veneno del Javek te paraliza y caes hacia el abismo.');
+    }
+    return { ...scene, text };
+  }
+  if (isKalte(book) && run.scene === '97' && scene.choices?.map(choice => choice.to).join(',') === '24,152,208' && run.gold === 0) {
+    return { ...scene, choices: scene.choices.filter(choice => choice.to !== '152') };
+  }
   if (isKalte(book) && ['250', '268'].includes(run.scene) &&
       scene.choices?.some(choice => /cementerio de los ancianos/iu.test(choice.label))) {
     const recollect = run.scene === '250' ? '77' : '177';
@@ -494,6 +510,11 @@ function withoutEquipment(run) {
 
 export function applySceneEntry(book, run) {
   const { scene } = run;
+  if (book.id === 'ls-8' && book.mode === 'manual' && scene === '1' &&
+      sectionContains(book, scene, /anota este pase.*como objeto especial/iu) &&
+      !run.inventory.some(item => /^pase$/iu.test(item.trim()))) {
+    return { ...run, inventory: [...run.inventory, 'Pase'] };
+  }
   if (isKalte(book)) {
     if (['8', '91'].includes(scene) && sectionContains(book, scene, /aceite (?:de baknar )?es un aislante (?:excelente|eficaz)/iu)) {
       return { ...run, baknarOil: true };
@@ -517,6 +538,27 @@ export function applySceneEntry(book, run) {
     }
     if (scene === '209' && sectionContains(book, scene, /pierdes 2 puntos de resistencia.*la grasa de baknar/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2) };
+    }
+    if (scene === '77' && sectionContains(book, scene, /vapores venenosos te hacen perder 1 punto de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 1) };
+    }
+    if (scene === '79' && sectionContains(book, scene, /suma 6 puntos a tu puntuaci[oó]n actual de resistencia/iu)) {
+      const potion = run.inventory.findIndex(item => /^poci[oó]n (?:concentrada de hierbas de las tumbas|de moras de cementerio)$/iu.test(item.trim()));
+      const endurance = Math.max(run.endurance, Math.min(run.initialEndurance ?? Infinity, run.endurance + 6));
+      return { ...run, endurance, inventory: run.inventory.filter((_, index) => index !== potion) };
+    }
+    if (scene === '83' && sectionContains(book, scene, /defensa ps[ií]quica, su ataque te hace perder 2 puntos/iu) &&
+        !run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()))) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2) };
+    }
+    if (scene === '84' && sectionContains(book, scene, /agarras la piedra azul y regresas/iu)) {
+      return { ...run, inventory: [...new Set([...run.inventory, 'Triángulo Azul de Piedra'])] };
+    }
+    if (scene === '214' && sectionContains(book, scene, /sus u[ñn]as te desgarran la manga de la chaqueta.*pierdes 2 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2) };
+    }
+    if (scene === '308' && sectionContains(book, scene, /el yelmo es ligero y c[oó]modo/iu)) {
+      return { ...run, inventory: [...new Set([...run.inventory, 'Yelmo de Plata'])] };
     }
     if (scene === '331' && sectionContains(book, scene, /a menos que domines la disciplina kai de curaci[oó]n, perder[aá]s 4 puntos/iu) &&
         !run.disciplines?.some(name => /^curaci[oó]n$/iu.test(name.trim()))) {

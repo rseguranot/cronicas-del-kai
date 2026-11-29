@@ -218,6 +218,8 @@ if ($Volume -eq 'ls-3') {
     @{ File = '70-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '106%'; Body = 'Los Kalkoths nunca cazan solos. Habrá más cerca y huelen la sangre desde muy lejos.' }
     @{ File = '307-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '102%'; Body = 'Son exploradores de un convoy.' }
     @{ File = '307-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '96%'; Body = 'Las banderas azules son de una caravana de trineos. Probablemente vuelven de la factoría de Ljuk. El convoy debe de estar cerca.' }
+    @{ File = '79-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '91%'; Body = 'Estas hierbas deben de venir de las factorías de Ljuk.' }
+    @{ File = '79-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '85%'; Body = 'Prueba estas hojas, Lobo Solitario. Te devolverán las fuerzas.' }
   )
 }
 

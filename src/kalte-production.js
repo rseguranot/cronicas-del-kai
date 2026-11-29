@@ -104,9 +104,49 @@ const captions = {
   327: 'Los tres viajeros marchan hacia la fortaleza de Ikaya',
   331: 'Los exploradores empujan el trineo contra la ventisca',
   339: 'En la pared helada el viajero pierde el conocimiento',
+  76: 'Tres lobos duermen al otro lado de la mirilla',
+  77: 'El líquido negro desprende vapor entre los fragmentos del frasco',
+  79: 'Loi-Kymar examina hierbas de Ljuk en la cocina',
+  80: 'El viajero esquiva al Kalkoth al salir del túnel',
+  81: 'Una patrulla aparece mientras el viajero retrocede por la escalera',
+  82: 'Una luz dibuja una silueta al fondo de la cueva',
+  83: 'La criatura domina a los bárbaros mutantes',
+  84: 'El Triángulo Azul encaja en el muro de la fortaleza',
+  85: 'Tres guías y el viajero avanzan por el glaciar de Viad',
+  86: 'El viajero intenta mover el mecanismo de la cerradura',
+  87: 'El pasadizo gira antes de la escalera y la puerta',
+  88: 'El Javek de dos cabezas avanza por la cornisa',
+  89: 'El guardia libera a tres lobos malditos',
+  90: 'El viajero examina el frasco rojo',
+  92: 'Una grieta interrumpe el pasadizo',
+  93: 'Vonotar impone su voluntad sobre el viajero',
+  94: 'El viajero trata de alcanzar la orilla',
+  95: 'El ciclón envuelve al viajero',
+  96: 'El viajero se oculta junto a una estalagmita',
+  97: 'Un guardia vigila al pie de la escalera',
+  98: 'Una presencia se mueve dentro de la grieta',
+  99: 'La Espada del Sol ilumina el corredor ante el Helghast',
+  100: 'Vonotar huye hacia el rellano',
+  123: 'El Kalkoth acecha al viajero desde muy cerca',
+  155: 'El viajero descansa y abre la mochila sobre el despeñadero',
+  167: 'Los cristales resplandecen en el glaciar de Viad',
+  176: 'El viajero sale del agua y se interna en el laberinto de túneles',
+  177: 'El viajero vuelve a tapar el frasco de poción concentrada',
+  186: 'El muchacho permanece junto a su padre mientras se acercan los bárbaros',
+  191: 'La cascada helada oculta una cueva iluminada',
+  194: 'El cofre se abre y revela el Yelmo de Plata',
+  195: 'El viajero resbala al saltar y la cuerda se rompe',
+  214: 'El Kalkoth alcanza la manga del viajero',
+  232: 'La expedición iza el equipo por la pared del glaciar',
+  248: 'El viajero pierde el equilibrio en la escalera helada',
+  346: 'Los guías izan a Irian desde la grieta',
 };
 
-const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '209', '327']);
+const withoutEffect = new Set(['11', '13', '15', '27', '45', '50', '63', '64', '75', '85', '87', '93', '98', '155', '167', '176', '209', '327']);
+const variants = {
+  88: { protected: 'La chaqueta detiene los colmillos del Javek', fatal: 'El viajero pierde el equilibrio junto a la cornisa' },
+  94: { fatal: 'El agua helada se cierra sobre el viajero' }
+};
 const fenor = ['Fenor', '8-fenor'];
 const dyce = ['Dyce', '12-dyce'];
 const irian = ['Irian', '19-irian'];
@@ -115,15 +155,21 @@ const tygon = ['Tygon', '67-tygon'];
 const dialogues = { 8: [fenor, dyce], 12: [dyce, dyce], 19: [irian, irian, fenor], 34: [loi, loi, loi, loi, loi],
   44: [loi, loi], 56: [loi, loi, loi, loi], 67: [tygon, tygon], 70: [fenor, fenor], 91: [irian],
   119: [dyce], 160: [irian], 162: [irian, dyce], 245: [irian], 257: [irian, fenor, irian],
-  273: [irian], 291: [irian, fenor, fenor], 307: [irian, irian] };
+  273: [irian], 291: [irian, fenor, fenor], 307: [irian, irian], 79: [loi, loi] };
 
-export function kalteProduction(section) {
-  const description = captions[section];
+export function kalteProductionVariants(section) {
+  return Object.keys(variants[section] ?? {});
+}
+
+export function kalteProduction(section, outcome) {
+  const variant = Object.hasOwn(variants[section] ?? {}, outcome) ? outcome : null;
+  const description = variant ? variants[section][variant] : captions[section];
   if (!description) return null;
   const base = `media/scenes/ls-3/${section}`;
+  const frame = variant ? `${base}-${variant}` : base;
   return {
-    description, image: `${base}.jpg`, ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: withoutEffect.has(section) ? null : `${base}-effect.mp3`,
+    description, image: `${frame}.jpg`, ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
+    effect: withoutEffect.has(section) ? null : `${frame}-effect.mp3`,
     dialogue: (dialogues[section] ?? []).map(([speaker, portrait], index) => ({
       speaker, portrait: `media/scenes/ls-3/${portrait}-portrait.jpg`, voice: `${base}-voz-${index + 1}.mp3`
     }))
