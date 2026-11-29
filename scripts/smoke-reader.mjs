@@ -9,10 +9,8 @@ const files = mock ? await readFile('.private/books/01hdlo.zip') : null;
 const screenshots = '.playwright/read-flow';
 await mkdir(screenshots, { recursive: true });
 
-const engines = [
-  [chromium, { channel: process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }, devices['Pixel 7']],
-  [webkit, {}, devices['iPhone 15']]
-];
+const engines = [[chromium, { channel: process.env.KAI_BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chromium') }, devices['Pixel 7']]];
+if (!mock) engines.push([webkit, {}, devices['iPhone 15']]);
 
 await Promise.all(engines.map(async ([engine, options, device]) => {
   const browser = await engine.launch(options);

@@ -101,7 +101,7 @@ En **Inicio**, el libro destacado es *Huida de la Oscuridad* o el último volume
 
 El acceso personal usa el stack de `scripts/personal-library.yml` y la clave local. Ejecuta `scripts/deploy-personal-library.ps1` con el perfil de AWS correspondiente. El script usa la clave existente o genera una para un stack nuevo. La clave y el enlace de activación quedan en `.private`. El despliegue web incorpora solo la dirección del servicio. Los archivos de la edición se leen desde S3 privado mediante solicitudes autenticadas. Para una compilación sin ese servicio, omite `.private/library-config.json` y la variable `KAI_BOOK_ENDPOINT`.
 
-`node scripts/smoke-reader.mjs <URL>` comprueba el inicio, las reglas, la activación, el guardado en el lector y la reanudación en modo avión. Para un servidor local, usa la edición de prueba que ya está en `.private/books`. Para el sitio publicado, usa la clave local y la biblioteca privada.
+`node scripts/smoke-reader.mjs <URL>` comprueba el inicio, las reglas, la activación, el guardado en el lector y la reanudación en modo avión. En local usa Chromium y la edición de prueba de `.private/books`. En el sitio publicado usa Chromium y WebKit con la clave local y la biblioteca privada real.
 
 Desde **Ficha → Personalizar escena**, agrega una ilustración, ambientes, música, efectos o voces. Cuando la escena contiene mensajes, elige uno para agregar su retrato y grabación. **Guía → Ir a una sección** permite escribir un número que indique la edición cuando un acertijo o una instrucción requiera un salto. **Ficha → Registrar ronda** aplica a la resistencia las pérdidas que indique la edición.
 
