@@ -111,12 +111,14 @@ export const calderoScenes = {
   343: { description: "El sargento corta la discusión con su sable", deviceVoice: true, speakers: [["Sargento de Tahou","sargento-tahou"]] },
   3: { description: "El guardián retrocede hacia la cámara acorazada" },
   8: {
+    deviceVoice: true,
     description: "El mercenario responde al pésame con una daga",
     speakers: [
       ["Mercenario","mercenario-del-figon"]
     ]
   },
   26: {
+    deviceVoice: true,
     description: "La respuesta del norte despierta la desconfianza del comandante",
     speakers: [
       ["Comandante","comandante-tahou"]
@@ -125,6 +127,7 @@ export const calderoScenes = {
   31: { description: "Las moscas luminosas marcan el túnel" },
   36: { description: "El Kai intercepta la daga del mercenario" },
   37: {
+    deviceVoice: true,
     description: "El risco domina la boca de la garganta",
     speakers: [
       ["Ermitaño","ermitano-churdas"]
@@ -133,6 +136,7 @@ export const calderoScenes = {
   47: { description: "La humedad debilita la puerta de la celda" },
   49: { description: "Banedon eleva a dos soldados sobre la taberna" },
   54: {
+    deviceVoice: true,
     description: "El juez escucha el cargo frente a una jaula de hierro",
     speakers: [
       ["Gwynian","gwynian-tahou"], ["Sargento de Tahou","sargento-tahou"],
@@ -141,12 +145,14 @@ export const calderoScenes = {
     ]
   },
   65: {
+    deviceVoice: true,
     description: "El comandante rebate la respuesta del distrito sur",
     speakers: [
       ["Comandante","comandante-tahou"]
     ]
   },
   76: {
+    deviceVoice: true,
     description: "Gwynian habla en privado tras el juicio",
     speakers: [
       ["Gwynian","gwynian-tahou"], ["Gwynian","gwynian-tahou"],
@@ -156,24 +162,28 @@ export const calderoScenes = {
   84: { description: "El guardia cede a la acometida psíquica" },
   86: { description: "La daga curva aparece entre dos mesas" },
   95: {
+    deviceVoice: true,
     description: "El sargento da la señal a dos arqueros",
     speakers: [
       ["Sargento de Tahou","sargento-tahou"]
     ]
   },
   98: {
+    deviceVoice: true,
     description: "El jefe bloquea la salida de la taberna",
     speakers: [
       ["Jefe deldeniano","jefe-deldeniano"]
     ]
   },
   102: {
+    deviceVoice: true,
     description: "Los mercenarios de Delden se acercan desde el fuego",
     speakers: [
       ["Jefe deldeniano","jefe-deldeniano"], ["Soldado","soldado-taberna"]
     ]
   },
   105: {
+    deviceVoice: true,
     description: "Sale el mensajero hacia el Anarium",
     speakers: [
       ["Gwynian","gwynian-tahou"], ["Gwynian","gwynian-tahou"],
@@ -183,6 +193,7 @@ export const calderoScenes = {
   117: { description: "El guardián cae junto al llavero" },
   119: { description: "El viajero retrocede ante un roce de la daga" },
   127: {
+    deviceVoice: true,
     description: "Los mercenarios de Delden rodean la mesa",
     speakers: [
       ["Tú","kai"], ["Banedon","banedon"],
@@ -191,12 +202,14 @@ export const calderoScenes = {
   },
   129: { description: "El Trasgo de las Cavernas sale al paso" },
   142: {
+    deviceVoice: true,
     description: "La escolta deposita al viajero frente al tribunal",
     speakers: [
       ["Escribano","escribano-tahou"]
     ]
   },
   146: {
+    deviceVoice: true,
     description: "El Jardín de Phea precede a la llegada a Chiban",
     speakers: [
       ["Chiban","chiban-tahou"], ["Banedon","banedon"],
@@ -204,6 +217,7 @@ export const calderoScenes = {
     ]
   },
   165: {
+    deviceVoice: true,
     description: "Sogh comprueba qué le ha ocurrido al guardián",
     speakers: [
       ["Sogh","sogh"], ["Tú","kai"]
@@ -211,6 +225,7 @@ export const calderoScenes = {
   },
   169: { description: "Los corceles superan al trasgo caído" },
   170: {
+    deviceVoice: true,
     description: "La guardia detiene al viajero en la taberna",
     speakers: [
       ["Capitán de la guardia","guardia-porton"]
@@ -218,6 +233,7 @@ export const calderoScenes = {
   },
   174: { description: "La guardia interrumpe la salida tras el duelo" },
   177: {
+    deviceVoice: true,
     description: "Sogh y el Kai registran la cámara de decomisos",
     speakers: [
       ["Sogh","sogh"], ["Sogh","sogh"],
@@ -225,12 +241,14 @@ export const calderoScenes = {
     ]
   },
   178: {
+    deviceVoice: true,
     description: "El comandante corrige la orientación del viajero",
     speakers: [
       ["Comandante","comandante-tahou"]
     ]
   },
   185: {
+    deviceVoice: true,
     description: "Un prisionero encadenado llama al viajero desde la celda",
     speakers: [
       ["Sogh","sogh"]
@@ -239,6 +257,7 @@ export const calderoScenes = {
   197: { description: "El pasadizo obliga a avanzar de costado" },
   202: { description: "La llave de hierro se mueve detrás de la rejilla" },
   208: {
+    deviceVoice: true,
     description: "La pluma de Chiban escribe por sí sola",
     speakers: [
       ["Chiban","chiban-tahou"], ["Chiban","chiban-tahou"],
@@ -249,12 +268,14 @@ export const calderoScenes = {
   219: { description: "La luz del túnel se abre sobre la aldea de Varta" },
   223: { description: "Un destello permite salir por la puerta del figón" },
   227: {
+    deviceVoice: true,
     description: "El viajero se queda solo al pensar en escapar",
     speakers: [
       ["Sargento de Tahou","sargento-tahou"]
     ]
   },
   248: {
+    deviceVoice: true,
     description: "Sogh señala la entrada de la cámara acorazada",
     speakers: [
       ["Sogh","sogh"], ["Tú","kai"],
@@ -263,12 +284,14 @@ export const calderoScenes = {
     ]
   },
   255: {
+    deviceVoice: true,
     description: "El comandante asiente y permite el paso",
     speakers: [
       ["Comandante","comandante-tahou"]
     ]
   },
   259: {
+    deviceVoice: true,
     description: "El viajero reparte el equipo hallado entre los guardias",
     speakers: [
       ["Sogh","sogh"]
@@ -276,18 +299,21 @@ export const calderoScenes = {
   },
   260: { description: "Un segundo mercenario derriba el banco al atacar" },
   267: {
+    deviceVoice: true,
     description: "La patrulla conduce a Sogh y al Kai de vuelta a la celda",
     speakers: [
       ["Sargento de Tahou","sargento-tahou"]
     ]
   },
   269: {
+    deviceVoice: true,
     description: "Chiban despliega un plano de Tahou en el suelo",
     speakers: [
       ["Chiban","chiban-tahou"]
     ]
   },
   276: {
+    deviceVoice: true,
     description: "El sargento sorprende al Kai al agacharse por la llave",
     speakers: [
       ["Sargento de Tahou","sargento-tahou"]
@@ -295,30 +321,35 @@ export const calderoScenes = {
   },
   282: { description: "La entrada de la cueva deja a los caballos a oscuras" },
   287: {
+    deviceVoice: true,
     description: "El grito del guardián alerta al piso superior",
     speakers: [
       ["Sargento de Tahou","sargento-tahou"]
     ]
   },
   292: {
+    deviceVoice: true,
     description: "Los mercenarios se cierran en torno a la mesa",
     speakers: [
       ["Mercenario","mercenario-del-figon"], ["Mercenario","mercenario-del-figon"]
     ]
   },
   294: {
+    deviceVoice: true,
     description: "Gwynian reconoce al viajero desde el estrado",
     speakers: [
       ["Gwynian","gwynian-tahou"]
     ]
   },
   299: {
+    deviceVoice: true,
     description: "El ermitaño guía a los viajeros hacia una cueva parcialmente cubierta",
     speakers: [
       ["Ermitaño","ermitano-churdas"]
     ]
   },
   300: {
+    deviceVoice: true,
     description: "Toltuda dirime el empate ante doce arcos",
     speakers: [
       ["Toltuda","toltuda-tahou"], ["Toltuda","toltuda-tahou"],
@@ -327,12 +358,14 @@ export const calderoScenes = {
     ]
   },
   308: {
+    deviceVoice: true,
     description: "El jefe deldeniano toma la empuñadura como provocación",
     speakers: [
       ["Jefe deldeniano","jefe-deldeniano"], ["Jefe deldeniano","jefe-deldeniano"]
     ]
   },
   316: {
+    deviceVoice: true,
     description: "Sogh retrocede al descubrir a dos guardias en el pasillo",
     speakers: [
       ["Sogh","sogh"], ["Sogh","sogh"],
@@ -342,6 +375,7 @@ export const calderoScenes = {
   },
   328: { description: "Un banco volcado abre paso entre los curiosos" },
   333: {
+    deviceVoice: true,
     description: "El comandante rodea el caballo en silencio",
     speakers: [
       ["Comandante","comandante-tahou"]
@@ -349,6 +383,7 @@ export const calderoScenes = {
   },
   341: { description: "Las moscas fosforescentes surgen desde la izquierda" },
   347: {
+    deviceVoice: true,
     description: "Banedon advierte al Kai mientras el soldado se abalanza",
     speakers: [
       ["Banedon","banedon"]
