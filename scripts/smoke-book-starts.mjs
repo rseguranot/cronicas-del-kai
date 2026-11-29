@@ -153,7 +153,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await reopenOffline(book, 126);
         const cachedResources = await page.evaluate(async () => {
           const { sceneProduction } = await import('./src/scene-production.js');
-          const ids = [1, 25, 37, 84, 126, 160, 171, 205, 273, 306];
+          const ids = [1, 25, 37, 63, 84, 126, 141, 160, 171, 182, 205, 247, 273, 290, 306];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -171,7 +171,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 39);
+        assert.equal(cachedResources.length, 59);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
