@@ -1253,6 +1253,12 @@ export function sceneForRun(book, run) {
   }
   if (book.id === 'ls-4' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (['209', '344'].includes(run.scene) && destinations === '111,43' &&
+        /nivel de entrenamiento de aspirante/iu.test(scene.choices[0].label)) {
+      const trained = (run.disciplines?.length ?? 0) >= 6;
+      const choice = scene.choices[trained ? 0 : 1];
+      return { ...scene, choices: [{ ...choice, label: trained ? 'Actuar con tu rango de Aspirante' : 'Hacer frente al jinete' }] };
+    }
     if (run.scene === '318' && destinations === '279,57' && /pergamino/iu.test(scene.choices[0].label)) {
       const hasScroll = run.inventory.some(item => /^pergamino$/iu.test(item.trim()));
       const choice = scene.choices[hasScroll ? 0 : 1];

@@ -139,6 +139,7 @@ const abismoEncounters = {
   287: { names: ['Guerrero Bandido'], victories: ['75'], unarmedPenalty: 4 },
   299: { names: ['Jefe de los bandidos'], victories: ['121'], unarmedPenalty: 4 },
   308: { names: ['Elix'], victories: ['127'], unarmedPenalty: 4 },
+  310: { names: ['Guerrero de Vassagonia'], victories: ['24'], unarmedPenalty: 4, resumeManualRound: true },
   316: { names: ['Guerrero Bandido'], victories: ['146'], escape: '31', skillPenalty: 2, unarmedPenalty: 6,
     penaltyLabel: 'Mal apoyo en las rocas', resumeManualRound: true }
 };

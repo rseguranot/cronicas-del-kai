@@ -1321,6 +1321,34 @@ test('El combate de la barricada admite retirada y conserva el estado de una ron
   assert.equal(combatStatus(victory, encounter).canEscape, false);
 });
 
+test('Las salidas del campo respetan el rango de Aspirante y el combate del torreón requiere victoria', () => {
+  const training = { text: [], choices: [
+    { to: '111', label: 'Si has alcanzado el nivel de entrenamiento de Aspirante' },
+    { to: '43', label: 'Si aún no tienes ese rango' }
+  ] };
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    209: training, 344: training,
+    310: { text: ['Guerrero de Vassagonia: DESTREZA EN EL COMBATE 18 RESISTENCIA 25'],
+      choices: [{ to: '24', label: 'Si vences' }] }
+  } };
+  const five = ['Camuflaje', 'Caza', 'Curación', 'Rastreo', 'Sexto sentido'];
+  const run = { scene: '310', turn: 4, endurance: 20, combatSkill: 24, disciplines: five, inventory: ['Espada'] };
+  for (const scene of ['209', '344']) {
+    assert.deepEqual(sceneForRun(book, { ...run, scene }).choices.map(({ to }) => to), ['43']);
+    assert.deepEqual(sceneForRun(book, { ...run, scene, disciplines: [...five, 'Control Animal'] })
+      .choices.map(({ to }) => to), ['111']);
+  }
+  const encounter = combatEncounter(book, run);
+  assert.deepEqual(encounter.victories, ['24']);
+  assert.equal(combatStatus(run, encounter).canEscape, false);
+  const restored = { ...run, combat: { scene: '310', turn: 4, enemy: 7, received: 2, dealt: 18 } };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [8, 2]));
+  assert.equal(combatStatus(restored, encounter).round, 1);
+  const won = resolveBookCombat(restored, encounter, table);
+  assert.equal(combatStatus(won, encounter).won, true);
+  assert.equal(combatStatus(won, encounter).round, 2);
+});
+
 test('Las provisiones de las dos entradas de Maaken se agotan de forma independiente', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     79: { text: ['El embalaje contiene cinco Antorchas y una caja de Yesca.'], choices: [{ to: '117' }] },
