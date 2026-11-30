@@ -2076,7 +2076,7 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
-    const injury = { 44: 2, 51: 2, 54: 2, 164: 2, 174: 5, 187: 3, 197: 2, 222: 12, 278: 3, 282: 1, 310: 2, 313: 8 }[run.scene] ??
+    const injury = { 44: 2, 51: 2, 54: 2, 85: 2, 153: 5, 164: 2, 174: 5, 187: 3, 197: 2, 222: 12, 278: 3, 282: 1, 310: 2, 313: 8 }[run.scene] ??
       rhemColdInjury(book.scenes[run.scene], run);
     if (injury && run.quarlenInjuryTurn !== run.turn &&
         sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'))) {
@@ -2102,9 +2102,11 @@ export function applySceneEntry(book, run) {
     if (run.scene === '293' && sectionContains(book, '293', /borrar la peque[ñn]a llave de plata/iu)) {
       return openTekaroTomb(run);
     }
-    const recovered = { 202: 1, 251: 3 }[run.scene];
-    if (recovered && run.endurance > 0 && run.varettaRestTurn !== run.turn &&
-        sectionContains(book, run.scene, new RegExp(`el descanso nocturno te restablece ${recovered} puntos? de resistencia`, 'iu'))) {
+    const refreshments = ['157', '266'].includes(run.scene);
+    const recovered = refreshments ? 1 : { 202: 1, 251: 3 }[run.scene];
+    const recoveryText = refreshments ? /restablece 1 punto de tu resistencia/iu :
+      new RegExp(`el descanso nocturno te restablece ${recovered} puntos? de resistencia`, 'iu');
+    if (recovered && run.endurance > 0 && run.varettaRestTurn !== run.turn && sectionContains(book, run.scene, recoveryText)) {
       const endurance = Math.max(run.endurance, Math.min(run.initialEndurance ?? Number.MAX_SAFE_INTEGER, run.endurance + recovered));
       return { ...run, endurance, varettaRestTurn: run.turn };
     }

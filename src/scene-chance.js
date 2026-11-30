@@ -851,7 +851,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const index = target ? sceneForRun(book, run).choices.findIndex(choice => choice.to === target) : outcome;
     const next = advance(book, run, index);
     if (next === run) return null;
-    let shot = rule.check.arrow ? spendArrow(next, ['taunor-shot', 'kazonara-check'].includes(rule.kind) ? isBow : undefined) : next;
+    let shot = rule.check.arrow ? spendArrow(next, ['taunor-shot', 'kazonara-check', 'denka-check'].includes(rule.kind) ? isBow : undefined) : next;
     if (rule.kind === 'senores-coast-shot' && outcome === 0) {
       const inventory = spendArrow(next).inventory;
       const bow = inventory.find(item => /^arco de plata de duadon$/iu.test(item.trim())) ??

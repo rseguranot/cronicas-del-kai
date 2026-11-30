@@ -1212,6 +1212,10 @@ function luyenStock(section, products, duplicate = false) {
 }
 
 const taunorFinds = {
+  157: {
+    matches: /pan suficiente para 2 comidas/iu,
+    items: [{ id: 'denka:157:comidas', label: 'Guardar pan para 2 comidas', meals: 2, slots: 2 }]
+  },
   2: {
     matches: /puedes comprar cualquiera de esas pociones/iu,
     items: luyenStock('2', [
