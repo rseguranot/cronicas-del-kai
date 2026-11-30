@@ -50,6 +50,7 @@ const desiertoArmSymptoms = {
 const desiertoCube = /^cubo de cristal negro$/iu;
 const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
 const piedraFatal = {
+  84: /tu b[uú]squeda y tu vida acaban aqu[ií]/iu,
   257: /tu vida y tu b[uú]squeda terminan aqu[ií], sobre el altar/iu,
   242: /tu vida y tu b[uú]squeda acaban aqu[ií]/iu,
   52: /caes de la silla y mueres en el camino de varetta/iu,
@@ -2329,7 +2330,7 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
-    const injury = { 44: 2, 51: 2, 54: 2, 85: 2, 153: 5, 164: 2, 174: 5, 187: 3, 197: 2, 222: 12, 278: 3, 282: 1, 310: 2, 313: 8 }[run.scene] ??
+    const injury = { 37: 12, 44: 2, 51: 2, 54: 2, 85: 2, 153: 5, 164: 2, 174: 5, 187: 3, 197: 2, 222: 12, 278: 3, 282: 1, 310: 2, 313: 8 }[run.scene] ??
       rhemColdInjury(book.scenes[run.scene], run);
     if (injury && run.quarlenInjuryTurn !== run.turn &&
         sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'))) {

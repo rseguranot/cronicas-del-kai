@@ -290,5 +290,20 @@ export const piedraScenes = {
   52: { description: 'El camino desciende hacia las últimas luces del pueblo' },
   74: { description: 'Se distingue el tejado de una cabaña entre las ramas bajas' },
   110: { description: 'En el umbral de la cabaña queda un cuenco de fruta', effectAfterDialogue: 1 },
-  196: { description: 'Tres troncos ocultan parte del camino en el lindero' }
+  196: { description: 'Tres troncos ocultan parte del camino en el lindero' },
+  345: { description: 'La galería de vitrinas conduce a una cortina de terciopelo' },
+  213: { description: 'Las tazas de plata quedan junto a un banco bajo las bóvedas' },
+  149: { description: 'Dos copas y una jarra descansan sobre la bandeja' },
+  228: { description: 'La luz de las ventanas atraviesa el vino de la copa' },
+  288: { description: 'Una sola copa queda sobre el banco junto al cortinaje' },
+  136: { description: 'La copa intacta queda sobre una mesa lateral' },
+  84: { description: 'Una vasija azul apenas se distingue en el almacén oscuro', ambientOnly: true },
+  61: { description: 'La copa rojiza y la bandeja reflejan una luz fría' },
+  66: { description: 'La bandeja de plata ha quedado en medio de la sala' },
+  277: { description: 'La bandeja se ha volcado junto a la entrada del taller' },
+  324: { description: 'Unos ganchos cuelgan sobre los bancos vacíos del taller' },
+  94: { description: 'Un tornillo de banco sobresale en el anexo angosto' },
+  208: { description: 'Los fragmentos de una vasija quedan al pie de la pared' },
+  37: { description: 'Los cristales rotos brillan en un charco junto al banco' },
+  8: { description: 'Una bolsa, un frasco y un rollo de pergamino descansan bajo el farol' }
 };

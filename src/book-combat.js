@@ -181,6 +181,8 @@ const piedraEncounters = {
   254: { names: ['Piratas'], victories: ['77'], openingPenalty: 2, openingPenaltyRounds: 1,
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por la espalda', unarmedPenalty: 4,
     resumeManualRound: true },
+  37: { names: ['Chanda el taxidermista'], victories: ['8'], escape: '279', resumeManualRound: true },
+  208: { names: ['Chanda el taxidermista'], victories: ['8'], escape: '279', resumeManualRound: true },
   71: { names: ['Barbarroja'], victories: ['237'], escape: '279', animalSkillBonus: 2, resumeManualRound: true },
   78: { names: ['Roark'], victories: ['180'], stopAtEndurance: 11 },
   47: { names: ['Guardaespaldas'], victories: ['263'], resumeManualRound: true },

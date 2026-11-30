@@ -1,7 +1,20 @@
 import { packedMealOptions } from './scene-meals.js';
 
+const chandaDiscipline = {
+  94: { targets: '208,37', discipline: /^(?:adivinaci[oó]n|arte de cazar)$/iu, label: 'Esquivar la emboscada' },
+  324: { targets: '208,37', discipline: /^(?:adivinaci[oó]n|arte de cazar)$/iu, label: 'Esquivar la emboscada' },
+  228: { targets: '136,84', discipline: /^medicina$/iu, label: 'Reconocer el somnífero' },
+  288: { targets: '61,84', discipline: /^medicina$/iu, label: 'Reconocer el somnífero' }
+};
+
 export function varettaStreetChoices(scene, run) {
   const targets = scene.choices?.map(choice => choice.to).join(',');
+  const test = Object.hasOwn(chandaDiscipline, run.scene) ? chandaDiscipline[run.scene] : null;
+  if (test?.targets === targets && /disciplina del magnakai/iu.test(scene.choices[0].label)) {
+    const aware = run.disciplines?.some(name => test.discipline.test(name.trim()));
+    const choice = scene.choices[aware ? 0 : 1];
+    return { ...scene, choices: [{ ...choice, label: aware ? test.label : 'Continuar' }] };
+  }
   const text = scene.text.join(' ');
   if (run.scene === '307' && targets === '279' && /cada hogaza de pan cuesta 2 coronas de oro/iu.test(text)) {
     const meals = run.backpackLost ? [] : packedMealOptions(run);

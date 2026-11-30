@@ -1301,6 +1301,17 @@ const taunorFinds = {
     matches: /quedarte con la antorcha/iu,
     items: [{ id: 'taunor:3:antorcha', label: 'Guardar la Antorcha', item: 'Antorcha', slots: 1, unique: true }]
   },
+  8: {
+    matches: /poci[oó]n de laumspur.*restablecer 3 puntos/iu,
+    items: [
+      { id: 'chanda:8:oro', gold: 10, goldLimit: 50 },
+      { id: 'chanda:8:beber', label: 'Beber la Poción de Laumspur · +3 resistencia', heal: 3,
+        exclusive: 'chanda:8:laumspur' },
+      { id: 'chanda:8:guardar', label: 'Guardar la Poción de Laumspur · +3 resistencia',
+        item: 'Poción de Laumspur (3 puntos)', slots: 1, duplicate: true, exclusive: 'chanda:8:laumspur' },
+      { id: 'chanda:8:mapa', label: 'Guardar el Mapa de Varetta', item: 'Mapa de Varetta', special: true, unique: true }
+    ]
+  },
   16: {
     matches: /desenrollas el mapa de varetta/iu,
     items: [{ id: 'varetta:16:mapa', label: 'Guardar el Mapa de Varetta', item: 'Mapa de Varetta',
@@ -1773,7 +1784,8 @@ export function useDesiertoRemedy(book, run, id) {
     inventory: run.inventory.filter((_, index) => index !== remedy.index) };
 }
 
-export const piedraHealingPotion = /^(?:agua de taunor|poci[oó]n de laumspur|elixir de rendalim)$/iu;
+const piedraLaumspurSmall = /^poci[oó]n de laumspur \(3 puntos\)$/iu;
+export const piedraHealingPotion = /^(?:agua de taunor|poci[oó]n de laumspur(?: \(3 puntos\))?|elixir de rendalim)$/iu;
 
 export const tiempoSilverFlask = /^frasco de plata · ([12]) tragos?$/iu;
 
@@ -1803,7 +1815,9 @@ export function drinkHealingPotion(book, run, selected = null) {
     laumspur ? /^poci[oó]n (?:curativa )?de laumspur$/iu : /^poci[oó]n curativa$/iu;
   const potion = run.inventory.findIndex(item => (selected == null || item === selected) && potionName.test(item.trim()));
   if (potion < 0) return run;
-  const points = taunor && /^(?:agua de taunor|elixir de rendalim)$/iu.test(run.inventory[potion].trim()) ? 6 : kalte ? 5 : (taunor || laumspur) ? 4 : 3;
+  const name = run.inventory[potion].trim();
+  const points = taunor && /^(?:agua de taunor|elixir de rendalim)$/iu.test(name) ? 6 :
+    kalte ? 5 : (taunor || laumspur) && !piedraLaumspurSmall.test(name) ? 4 : 3;
   const restored = Math.max(0, Math.min(points, (run.initialEndurance ?? run.endurance) - run.endurance));
   const inventory = run.inventory.filter((_, index) => index !== potion);
   return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory,
