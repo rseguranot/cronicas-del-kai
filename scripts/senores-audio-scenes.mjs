@@ -60,5 +60,14 @@ export const senoresAudioScenes = [
   { id: 236, air: .739, ripple: .745, ticks: .058, base: 115.21, motifGap: .531, notes: [0, 2, 6, 9, 12],
     effect: 'marsh-hiss', times: [.22, .49, .88, 1.63] },
   { id: 313, air: .425, ripple: .872, ticks: .078, base: 97.16, motifGap: .705, notes: [0, 1, 5, 10, 13],
-    effect: 'bolt-hit', times: [.23, .63, 1.06, 1.53] }
+    effect: 'bolt-hit', times: [.23, .63, 1.06, 1.53] },
+  { id: 41, air: .404, ripple: .637, ticks: .083, base: 112.44, motifGap: .795, notes: [0, 4, 11, 7, 16],
+    effect: 'wood', times: [.26, .54, .98, 1.57] },
+  { id: 100, air: .565, ripple: .748, ticks: .025, base: 126.09, motifGap: .682, notes: [0, 6, 12, 3, 14],
+    effect: 'rough-shout', times: [.32, .76, 1.14, 1.65] },
+  { id: 159, air: .163, ripple: .240, ticks: .012, base: 144.72, motifGap: 1.013, notes: [0, 7, 16, 11, 4] },
+  { id: 262, air: .368, ripple: .682, ticks: .061, base: 128.27, motifGap: .874, notes: [0, 9, 14, 2, 7],
+    effect: 'cloth', times: [.16, .57, 1.25, 1.58] },
+  { id: 330, air: .434, ripple: .524, ticks: .037, base: 157.48, motifGap: .952, notes: [0, 7, 11, 16, 14],
+    effect: 'rough-shout', times: [.21, .72, 1.04, 1.49] }
 ];
