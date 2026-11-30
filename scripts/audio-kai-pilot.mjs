@@ -645,7 +645,8 @@ function foley(scene) {
       }
     };
   }
-  if (['bridge-clamor', 'gate-bell', 'grille', 'roof-collapse', 'stone-miss', 'marble-impact', 'beam-strain', 'blade-tip'].includes(scene.effect)) {
+  if (['bridge-clamor', 'gate-bell', 'grille', 'roof-collapse', 'stone-miss', 'marble-impact',
+    'beam-strain', 'blade-tip', 'gate-breach', 'crystal-bursts'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
     return t => {
@@ -678,6 +679,14 @@ function foley(scene) {
         case 'blade-tip':
           return .2 * grit * puff(.26, .13) + .61 * hit(.48, 916, 24, .7) +
             .38 * hit(.71, 1440, 33, .8) + .17 * hit(.96, 482, 19, .45);
+        case 'gate-breach':
+          return (low + grit * .21) * (.38 * puff(.35, .22) + .47 * puff(.90, .51)) +
+            .79 * hit(.51, 78, 5, .41) + .45 * hit(.67, 191, 9, .7) +
+            .2 * hit(1.19, 320, 14, .6) + .16 * hit(1.58, 412, 17, .45);
+        case 'crystal-bursts':
+          return .31 * grit * (puff(.41, .17) + .91 * puff(1.26, .21)) +
+            .57 * hit(.35, 814, 21, .8) + .31 * hit(.53, 1340, 28, .7) +
+            .52 * hit(1.14, 634, 19, .9) + .28 * hit(1.37, 1163, 24, .8);
         case 'roof-collapse': {
           const chirps = [.28, .39, .56].reduce((sum, at) => sum +
             .068 * puff(at, .036) * Math.sin(tau * (2570 * t + 406 * t * t)), 0);

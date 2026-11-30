@@ -17,10 +17,12 @@ const torgarEndingMediaOnly = args.includes('--medios-final-torgar');
 const torgarVariantsMediaOnly = args.includes('--medios-variantes-torgar');
 const torgarGuardMediaOnly = args.includes('--medios-guardia-torgar');
 const torgarApproachMediaOnly = args.includes('--medios-vado-torgar');
-const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly || torgarApproachMediaOnly;
+const torgarBreachMediaOnly = args.includes('--medios-asedio-torgar');
+const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
+  torgarApproachMediaOnly || torgarBreachMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
-  '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar'].includes(arg)).map(Number);
+  '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -968,6 +970,65 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarBreachMedia(book, run) {
+      const choices = page.locator('.choice');
+      const ambientOnly = new Set([14, 22, 293]);
+      const disciplines = ['Arte de Cazar', 'Invisibilidad', 'Sentido de Orientación', 'Adivinación', 'Concentración',
+        'Maestría en el Manejo de Armas', 'Medicina'];
+      const fixture = { ...run, scene: '120', disciplines, inventory: ['Espada', 'Arco', 'Carcaj', '2 Flechas'] };
+
+      async function go(choice, destination, media = true) {
+        await readDialogue();
+        const prior = await getRun(book.id);
+        await choice.click();
+        await scene(destination).waitFor();
+        if (media) await assertOriginalSceneMedia(book.id, destination, { effect: !ambientOnly.has(destination) });
+        const after = await getRun(book.id);
+        assert.equal(after.turn, prior.turn + 1);
+        return after;
+      }
+
+      async function roll(value, action, destination, total, media = true) {
+        await page.evaluate(random => { Math.random = () => random; }, value);
+        const outcome = await go(button(action), destination, media);
+        assert.equal(outcome.last.roll, total);
+        await reopenSavedSection(book, destination);
+        assert.deepEqual(await getRun(book.id), outcome);
+        return outcome;
+      }
+
+      await restoreOfflineRun(book, fixture);
+      await assertOriginalSceneMedia(book.id, 120);
+      await go(choices.first(), 78);
+      await go(choices.first(), 14);
+      const charging = await go(choices.first(), 330);
+      assert.deepEqual(charging.inventory, fixture.inventory);
+      const favorable = await roll(.45, 'Correr hacia la puerta · +4', 184, 8);
+      assert.equal(favorable.endurance, charging.endurance);
+      await go(choices.first(), 301);
+      await go(choices.first(), 273);
+      await go(choices.first(), 22);
+      const aiming = await go(button('Apuntar con el arco a una esfera'), 293);
+      const hit = await roll(.35, 'Disparar a la esfera · +5', 164, 8);
+      assert.deepEqual(hit.inventory, ['Espada', 'Arco', 'Carcaj', '1 Flecha']);
+      const tower = await go(choices.first(), 332);
+      assert.deepEqual(tower.inventory, hit.inventory);
+      assert.equal(tower.endurance, fixture.endurance);
+
+      await restoreOfflineRun(book, aiming);
+      const miss = await roll(.25, 'Disparar a la esfera · +5', 149, 7, false);
+      assert.deepEqual(miss.inventory, hit.inventory);
+      await restoreOfflineRun(book, charging);
+      const wounded = await roll(.35, 'Correr hacia la puerta · +4', 99, 7);
+      assert.equal(wounded.endurance, charging.endurance - 4);
+      const gate = await go(choices.first(), 301);
+      assert.equal(gate.endurance, wounded.endurance);
+      await restoreOfflineRun(book, { ...charging, disciplines: [] });
+      assert.equal((await roll(.15, 'Correr hacia la puerta', 243, 1)).endurance, 0);
+      assert.equal(await choices.count(), 0);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -1040,6 +1101,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarApproachMediaOnly) {
           await checkTorgarApproachMedia(book, run);
           console.log(`${engine.name()} · Del vado a la audiencia de Adamas sin conexión`);
+        }
+        if (torgarBreachMediaOnly) {
+          await checkTorgarBreachMedia(book, run);
+          console.log(`${engine.name()} · Del sorteo del asedio a la torre sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;
