@@ -15,14 +15,16 @@ const torgarCetzaOnly = args.includes('--cetza-torgar');
 const torgarEncountersOnly = args.includes('--encuentros-torgar');
 const torgarEndingMediaOnly = args.includes('--medios-final-torgar');
 const torgarVariantsMediaOnly = args.includes('--medios-variantes-torgar');
+const torgarGuardMediaOnly = args.includes('--medios-guardia-torgar');
+const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
-  '--medios-variantes-torgar'].includes(arg)).map(Number);
+  '--medios-variantes-torgar', '--medios-guardia-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
 if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
-if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarEndingMediaOnly || torgarVariantsMediaOnly) {
+if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
@@ -824,6 +826,82 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarGuardMedia(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const ambientOnly = new Set([114, 136, 162, 189]);
+      const fixture = { ...run, combatSkill: 49, initialEndurance: 35, endurance: 35, disciplines: [],
+        inventory: ['Espada'], torgarDanarg: false };
+
+      async function go(choice, destination) {
+        await readDialogue();
+        const prior = await getRun(book.id);
+        await choice.click();
+        await scene(destination).waitFor();
+        await assertOriginalSceneMedia(book.id, destination, { effect: !ambientOnly.has(destination) });
+        const after = await getRun(book.id);
+        assert.equal(after.turn, prior.turn + 1);
+        return after;
+      }
+
+      async function win(destination) {
+        await readDialogue();
+        await page.evaluate(() => { Math.random = () => .99; });
+        for (let count = 0; count < 8 && await round.count(); count++) {
+          await round.click();
+          await page.locator('main:not([inert])').waitFor();
+        }
+        assert.equal((await getRun(book.id)).bookCombat.enemyEndurance, 0);
+        return go(choices.first(), destination);
+      }
+
+      for (const [number, destination] of [[.75, 47], [.65, 348]]) {
+        await restoreOfflineRun(book, { ...fixture, scene: '332', gold: 42 });
+        await assertOriginalSceneMedia(book.id, 332);
+        await page.evaluate(value => { Math.random = () => value; }, number);
+        const entered = await go(button('Bajar por la escalera'), destination);
+        assert.equal(entered.last.roll, Math.floor(number * 10));
+        if (destination === 348) {
+          await win(177);
+          await button('Guardar la Llave Negra').click();
+          await page.locator('.item-gain').filter({ hasText: 'Llave Negra' }).waitFor();
+          await button('Recoger 8 coronas').click();
+          await page.locator('.item-gain').filter({ hasText: /corona/i }).first().waitFor();
+          const loot = await getRun(book.id);
+          assert.equal(loot.gold, 50);
+          assert.deepEqual(loot.inventory, ['Espada', 'Llave Negra']);
+          await reopenSavedSection(book, 177);
+          assert.deepEqual(await getRun(book.id), loot);
+        }
+        await go(choices.first(), 285);
+      }
+
+      for (const [inventory, action, destination] of [
+        [['Espada', 'Arco', 'Carcaj', '1 Flecha'], 'Disparar al jefe Drakkar', 109],
+        [['Espada'], 'Empuñar un arma de mano', 320],
+        [['Espada'], 'Permanecer inmóvil', 136]
+      ]) {
+        await restoreOfflineRun(book, { ...fixture, scene: '88', inventory });
+        await go(choices.first(), 52);
+        const confront = await go(button(action), destination);
+        assert.deepEqual(confront.inventory, destination === 109 ? ['Espada', 'Arco', 'Carcaj', '0 Flechas'] : inventory);
+        if (destination !== 136) {
+          await win(162);
+        }
+        await go(choices.first(), 230);
+      }
+
+      for (const [entry, destination] of [[130, 17], [114, 189]]) {
+        await restoreOfflineRun(book, { ...fixture, scene: String(entry) });
+        const terminal = await go(choices.last(), destination);
+        assert.equal(terminal.endurance, 0);
+        await reopenSavedSection(book, destination);
+        assert.deepEqual(await getRun(book.id), terminal);
+        assert.equal(await choices.count(), 0);
+      }
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -879,7 +957,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         console.log(`${engine.name()} · Encuentros restantes de Torgar sin conexión`);
         continue;
       }
-      if (torgarEndingMediaOnly || torgarVariantsMediaOnly) {
+      if (torgarMediaOnly) {
         await reopenOffline(book, 1);
         if (torgarEndingMediaOnly) {
           await checkTorgarEndingMedia(book, run);
@@ -888,6 +966,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarVariantsMediaOnly) {
           await checkTorgarVariantMedia(book, run);
           console.log(`${engine.name()} · Rutas alternativas de Torgar sin conexión`);
+        }
+        if (torgarGuardMediaOnly) {
+          await checkTorgarGuardMedia(book, run);
+          console.log(`${engine.name()} · Guardia y entradas de Torgar sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;
