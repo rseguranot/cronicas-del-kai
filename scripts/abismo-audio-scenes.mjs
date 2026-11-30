@@ -1,4 +1,8 @@
 export const abismoAudioScenes = [
+  { id: 144, air: .59, ripple: .022, ticks: .035, base: 58.73, motifGap: 1.14, notes: [0, 2, 5, 1, 0],
+    effect: 'stone', times: [.31, .43, .66, 1.22] },
+  { id: 294, air: .36, ripple: .12, ticks: .052, base: 96.91, motifGap: .768, notes: [0, 5, 9, 7, 4],
+    effect: 'branch', times: [.30, .58, .82, 1.29], foleyLayers: [['stone', .23, .40, [.63, .89]]] },
   { id: 1, air: .53, ripple: .023, ticks: .024, base: 130.8, motifGap: .72, notes: [0, 4, 7, 12] },
   { id: 25, air: .69, ripple: .15, ticks: .022, base: 72.8, motifGap: .88, notes: [0, 1, 5, 8], effect: 'thunder' },
   { id: 171, air: .52, ripple: .24, ticks: .034, base: 115.9, motifGap: .52, notes: [0, 4, 7, 5], effect: 'thunder' },

@@ -1,4 +1,6 @@
 const captions = {
+  144: 'Las terrazas de pizarra descienden hasta un fondo cubierto de niebla',
+  294: 'Entre raíces y helechos se alcanza a ver la piedra húmeda de la cantera',
   35: 'La pasarela apenas se distingue entre las sombras del pozo',
   147: 'Los tablones irregulares cruzan el pozo hacia un farol distante',
   172: 'Una luz lejana se refleja en la curva del pasadizo oscuro',
@@ -300,7 +302,7 @@ export function abismoProduction(section) {
     effect: ['1', '4', '11', '48', '54', '60', '95', '120', '157', '162', '173', '190', '199', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(['50', '71', '121'].includes(section) ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
-    ...(['17', '99', '181', '192', '242', '267', '329', '334'].includes(section) ? { musicOnce: true } : {}),
+    ...(['17', '99', '144', '181', '192', '242', '267', '329', '334'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null
