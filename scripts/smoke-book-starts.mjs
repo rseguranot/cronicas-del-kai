@@ -14,13 +14,15 @@ const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
 const torgarEncountersOnly = args.includes('--encuentros-torgar');
 const torgarEndingMediaOnly = args.includes('--medios-final-torgar');
+const torgarVariantsMediaOnly = args.includes('--medios-variantes-torgar');
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
-  '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar'].includes(arg)).map(Number);
+  '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
+  '--medios-variantes-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
 if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
-if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarEndingMediaOnly) {
+if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarEndingMediaOnly || torgarVariantsMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
@@ -760,6 +762,68 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarVariantMedia(book, run) {
+      const choices = page.locator('.choice');
+      const ambientOnly = new Set([5, 69, 114, 201, 260, 307, 337]);
+      const fixture = { ...run, scene: '285', disciplines: [], torgarDanarg: true };
+
+      async function go(choice, destination, inventory) {
+        await readDialogue();
+        const before = await getRun(book.id);
+        await choice.click();
+        await scene(destination).waitFor();
+        await assertOriginalSceneMedia(book.id, destination, { effect: !ambientOnly.has(destination) });
+        const after = await getRun(book.id);
+        assert.equal(after.turn, before.turn + 1);
+        assert.deepEqual(after.inventory, inventory ?? before.inventory);
+        for (const field of ['endurance', 'initialEndurance', 'combatSkill', 'gold', 'disciplines', 'torgarDanarg']) {
+          assert.deepEqual(after[field], before[field], `Sección ${destination}, ${field}`);
+        }
+        return after;
+      }
+
+      for (const [key, entry] of [['Llave Negra', 80], ['Llave de Hueso', 219]]) {
+        await restoreOfflineRun(book, { ...fixture, inventory: ['Espada', key] });
+        await go(button('Abrir con la ' + key), entry);
+        await go(button('Reconocer a Paido'), 260);
+        await go(choices.first(), 278);
+        await go(choices.first(), 307);
+        await go(choices.first(), 88);
+      }
+
+      await restoreOfflineRun(book, { ...fixture, inventory: ['Espada', 'Daga', 'Daga de Vashna'] });
+      await go(choices.first(), 130);
+      const broken = await go(button('Forzar la cerradura con la Daga'), 142, ['Espada', 'Daga de Vashna']);
+      await reopenSavedSection(book, 142);
+      assert.deepEqual(await getRun(book.id), broken);
+      await go(button('Reconocer a Paido'), 260);
+      await go(choices.first(), 278);
+      await go(choices.first(), 307);
+      await go(choices.first(), 88);
+
+      await restoreOfflineRun(book, { ...fixture, inventory: ['Espada', 'Llave Negra'], torgarDanarg: false });
+      await go(button('Abrir con la Llave Negra'), 80);
+      await go(button('Examinar la celda'), 114);
+      await go(choices.first(), 269);
+      await go(choices.last(), 337);
+      await go(choices.first(), 69);
+      await go(choices.first(), 88);
+
+      for (const [choice, entry] of [[1, 160], [2, 201]]) {
+        await restoreOfflineRun(book, { ...fixture, scene: '100', inventory: ['Espada'] });
+        await go(choices.nth(choice), entry);
+        await go(choices.first(), 5);
+        await go(choices.first(), 40);
+        await go(choices.first(), 196);
+        const ending = await go(choices.first(), 350);
+        await reopenSavedSection(book, 350);
+        assert.deepEqual(await getRun(book.id), ending);
+        await readDialogue();
+        await button('Abrir Prisioneros del Tiempo').waitFor();
+      }
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -815,11 +879,17 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         console.log(`${engine.name()} · Encuentros restantes de Torgar sin conexión`);
         continue;
       }
-      if (torgarEndingMediaOnly) {
+      if (torgarEndingMediaOnly || torgarVariantsMediaOnly) {
         await reopenOffline(book, 1);
-        await checkTorgarEndingMedia(book, run);
+        if (torgarEndingMediaOnly) {
+          await checkTorgarEndingMedia(book, run);
+          console.log(`${engine.name()} · Recursos del desenlace de Torgar sin conexión`);
+        }
+        if (torgarVariantsMediaOnly) {
+          await checkTorgarVariantMedia(book, run);
+          console.log(`${engine.name()} · Rutas alternativas de Torgar sin conexión`);
+        }
         assert.deepEqual(errors, []);
-        console.log(`${engine.name()} · Recursos del desenlace de Torgar sin conexión`);
         continue;
       }
       if (readerToolsOnly) {
