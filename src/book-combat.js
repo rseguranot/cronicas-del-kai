@@ -136,7 +136,12 @@ const sunSwordName = /^(?:sommerswerd|espada del sol|espada de sommer)$/iu;
 const otherThanSunSword = /^(?!(?:sommerswerd|espada del sol|espada de sommer)$)./iu;
 const vashnaDagger = /^daga de vashna$/iu;
 
+const denkaAssassin = { names: ['Asesino con armadura'], victories: ['28'], resumeManualRound: true };
+
 const piedraEncounters = {
+  164: { ...denkaAssassin, animalSkillBonus: 1 },
+  234: denkaAssassin,
+  283: { ...denkaAssassin, animalSkillBonus: 1 },
   12: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, freeRounds: 2,
     freeRoundsLabel: 'La caída del yawshath evita pérdidas de Resistencia durante los dos primeros asaltos.' },
   155: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, escapeFrom: 4, firstRoundUnarmed: true },

@@ -11,6 +11,7 @@ import { portholesOffer } from './scene-portholes.js';
 import { amoryPass, arrowsInQuiver, backpackSlots, bowReady, kazonaraTicket, petardCount, specialObjects, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { quarlenHorseChoices } from './quarlen-horse.js';
+import { denkaChoices } from './denka-rules.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
 import { rhemChoices, rhemColdInjury } from './rhem-rules.js';
@@ -47,6 +48,7 @@ const desiertoCube = /^cubo de cristal negro$/iu;
 const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
 const piedraFatal = {
   52: /caes de la silla y mueres en el camino de varetta/iu,
+  57: /tu b[uú]squeda y tu vida terminan as[ií] ante la puerta de denka/iu,
   128: /los monstruos te vencen y te despedazan/iu,
   129: /tu vida y tu b[uú]squeda acaban aqu[ií]/iu,
   192: /tu b[uú]squeda y tu vida acaban as[ií] en los calabozos/iu,
@@ -1023,6 +1025,8 @@ export function sceneForRun(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
+    const denka = denkaChoices(scene, run);
+    if (denka !== scene) return denka;
     const horse = quarlenHorseChoices(scene, run);
     if (horse !== scene) return horse;
     const approach = taunorApproach(scene, run);
@@ -2072,7 +2076,7 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
-    const injury = { 44: 2, 51: 2, 54: 2, 187: 3, 197: 2, 222: 12, 278: 3, 282: 1, 310: 2 }[run.scene] ??
+    const injury = { 44: 2, 51: 2, 54: 2, 164: 2, 174: 5, 187: 3, 197: 2, 222: 12, 278: 3, 282: 1, 310: 2, 313: 8 }[run.scene] ??
       rhemColdInjury(book.scenes[run.scene], run);
     if (injury && run.quarlenInjuryTurn !== run.turn &&
         sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'))) {
@@ -2087,6 +2091,7 @@ export function applySceneEntry(book, run) {
       if (weapons.length === 1) return discardBrokenWeapon(book, run, weapons[0]);
     }
     if (run.scene === '109') return collectFind(book, run, 'rhem:109:mapa');
+    if (run.scene === '139') return collectFind(book, run, 'taunor:139:broche');
     if (run.scene === '88') return collectFind(book, run, 'varetta:88:oro');
     if (run.scene === '16') return collectFind(book, run, 'varetta:16:mapa');
     if (['160', '304'].includes(run.scene)) return collectFind(book, run, 'amory:cess');

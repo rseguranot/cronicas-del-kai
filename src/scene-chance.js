@@ -9,6 +9,7 @@ import { mealOptions } from './scene-meals.js';
 import { taunorShot } from './taunor-shot.js';
 import { rhemCheck } from './rhem-rules.js';
 import { quarlenHorseCheck } from './quarlen-horse.js';
+import { denkaCheck } from './denka-rules.js';
 import { kazonaraCheck } from './soren-voyage.js';
 import { varettaRiddle } from './varetta-wager.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, isDesiertoSpiderPassage } from './desierto-wound.js';
@@ -643,7 +644,8 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu.test(text))) {
     return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
   }
-  const piedraCheck = book.id === 'ls-6' && (quarlenHorseCheck(scene, run) ?? kazonaraCheck(scene, run) ?? rhemCheck(scene, run));
+  const piedraCheck = book.id === 'ls-6' &&
+    (denkaCheck(scene, run) ?? quarlenHorseCheck(scene, run) ?? kazonaraCheck(scene, run) ?? rhemCheck(scene, run));
   if (piedraCheck) return piedraCheck;
   const shotAtYawshath = book.id === 'ls-6' && taunorShot(scene, run.scene);
   if (shotAtYawshath && bowReady(run, isBow)) {
@@ -749,7 +751,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const savedChimneyRoll = rule.kind === 'desierto-spiders' || rule.kind === 'desierto-tower' && run.scene === '23';
-  const savedRoll = savedChimneyRoll || ['kazonara-check', 'rhem-check', 'quarlen-horse-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
+  const savedRoll = savedChimneyRoll || ['kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
@@ -838,7 +840,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
+  if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
     'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide',
     'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap',
     'senores-mental-shield', 'tiempo-hide'].includes(rule.kind)) {
@@ -857,7 +859,9 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       const bowIndex = inventory.indexOf(bow);
       shot = { ...next, inventory: inventory.filter((_, index) => index !== bowIndex) };
     }
-    return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
+    const success = rule.check.successfulOutcomes?.[outcome] ??
+      (rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length));
+    return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success,
       label: rule.check.outcomes[outcome] } }, raw: savedRoll == null ? raw : null };
   }
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
