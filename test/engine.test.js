@@ -264,6 +264,44 @@ test('Vhozada conserva la cuerda hasta el ataque, pierde solo el contenido y res
   assert.equal(combatStatus(three, enemy).canEscape, true);
 });
 
+test('Los batidores consuman la entrega del sello y aplican los tres resultados del dardo', () => {
+  const section = (choices = [], text = []) => ({ text, choices: choices.map(([to, label]) => ({ to, label })) });
+  const approach = section([['52', 'Si posees Adivinación'], ['242', 'Hablar'], ['15', 'Salir']]);
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    189: section([['104', 'Entre 0 y 2'], ['269', 'Entre 3 y 7'], ['342', '8 o más']], [
+      'Si posees Arte de Cazar, añade 1 por cada Disciplina del Magnakai después de las tres primeras.'
+    ]),
+    330: approach, 342: approach, 52: section(), 15: section(),
+    104: section([], ['Tu vida y tu búsqueda concluyen aquí.']),
+    242: section([['87', 'Continuar']], ['Desaparece en el suelo tras herirte el muslo antes de desaparecer en el suelo: pierdes 4 puntos de RESISTENCIA.']),
+    269: section([['87', 'Continuar']], ['Se clava en el tronco del árbol que hay detrás: pierdes 4 puntos de RESISTENCIA.']),
+    87: section([['207', 'Continuar']], ['Se guarda el Sello de Obsidiana.']),
+    207: section([['159', 'Si posees Pantalla Psíquica'], ['293', 'Si no la posees']])
+  } };
+  const base = { ...newRun(book), scene: '189', phase: 'story', endurance: 16, turn: 2,
+    inventory: ['Sello de Obsidiana', 'Mapa de Serocca'], disciplines: [] };
+  for (const [raw, bonus, disciplines, scene, endurance] of [
+    [2, 0, [], '104', 0], [3, 0, [], '269', 12], [7, 0, [], '269', 12],
+    [6, 2, ['Arte de Cazar', 'Adivinación', 'Medicina', 'Concentración', 'Control Animal'], '342', 16]
+  ]) {
+    const result = resolveScriptedRoll(book, { ...base, tableRoll: raw, disciplines }, bonus, () => 0).run;
+    assert.equal(result.scene, scene);
+    assert.equal(result.endurance, endurance);
+    assert.equal(applySceneEntry(book, result), result);
+  }
+  assert.deepEqual(sceneForRun(book, { ...base, scene: '330' }).choices.map(choice => choice.to), ['242', '15']);
+  assert.equal(sceneForRun(book, { ...base, scene: '342', disciplines: ['Adivinación'] }).choices[0].to, '52');
+  const wounded = advance(book, { ...base, scene: '330' }, 0);
+  assert.equal(wounded.endurance, 12);
+  const greeting = advance(book, wounded, 0);
+  assert.deepEqual(greeting.inventory, base.inventory);
+  const handed = advanceDialogue(book, greeting);
+  assert.deepEqual(handed.inventory, ['Mapa de Serocca']);
+  assert.deepEqual(advance(book, greeting, 0).inventory, handed.inventory);
+  assert.equal(sceneForRun(book, { ...handed, scene: '207' }).choices[0].to, '293');
+  assert.equal(sceneForRun(book, { ...handed, scene: '207', disciplines: ['Pantalla Psíquica'] }).choices[0].to, '159');
+});
+
 test('La llegada a Thas resuelve la comida, la herida y la entrada a la cámara', () => {
   const choice = (to, label = 'Continuar') => ({ to, label });
   const book = { id: 'ls-11', mode: 'manual', scenes: {

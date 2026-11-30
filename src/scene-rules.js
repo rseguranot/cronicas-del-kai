@@ -486,6 +486,20 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [knows(/^(?:adivinaci[oó]n|sentido de orientaci[oó]n)$/iu) ?
         { to: '150', label: 'Identificar a los viajeros' } : { to: '63', label: 'Escuchar desde la maleza' }] };
     }
+    if (['330', '342'].includes(run.scene) && targets === '52,242,15' && /adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...(knows(/^adivinaci[oó]n$/iu) ? [{ to: '52', label: 'Llamarlos con Adivinación' }] : []),
+        { to: '242', label: 'Hablar desde la maleza' },
+        { to: '15', label: 'Mostrarte con las manos en alto' }
+      ] };
+    }
+    if (run.scene === '87' && targets === '207' && sectionContains(book, '87', tiempoSealHandOver)) {
+      return { ...scene, choices: [{ ...scene.choices[0], drop: run.inventory.filter(item => tiempoObsidianSeal.test(item.trim())) }] };
+    }
+    if (run.scene === '207' && targets === '159,293' && /pantalla ps[ií]quica/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^pantalla ps[ií]quica$/iu) ?
+        { to: '159', label: 'Proteger tu mente con Pantalla Psíquica' } : { to: '293', label: 'Sostener la mirada del oficial' }] };
+    }
     if (run.scene === '134' && targets === '198,43' && /tienes una cuerda/iu.test(scene.choices[0].label)) {
       const carriesRope = run.inventory.some(item => /^(?:rollo de )?cuerda$/iu.test(item.trim()));
       return { ...scene, choices: [
@@ -1710,6 +1724,9 @@ const gearLoss = {
   294: /has perdido el arma \(o las armas\) y la mochila/iu
 };
 
+const tiempoObsidianSeal = /^sello de obsidiana$/iu;
+const tiempoSealHandOver = /se guarda el sello de obsidiana/iu;
+
 function withoutEquipment(run) {
   return { ...run, backpackLost: true, inventory: [], gold: 0 };
 }
@@ -1717,6 +1734,10 @@ function withoutEquipment(run) {
 export function advanceDialogue(book, run) {
   const dialogueStep = (run.dialogueStep ?? 0) + 1;
   const next = { ...run, dialogueStep };
+  if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '87' && dialogueStep === 1 &&
+      sectionContains(book, '87', tiempoSealHandOver)) {
+    return { ...next, inventory: run.inventory.filter(item => !tiempoObsidianSeal.test(item.trim())) };
+  }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '158' && dialogueStep === 1) {
     return collectFind(book, next, 'varetta:158:llave');
   }
@@ -1888,6 +1909,14 @@ export function applySceneEntry(book, run) {
     if (run.scene === '198' && sectionContains(book, '198', /hace caer al r[ií]o el contenido de la mochila/iu)) {
       const inventory = run.inventory.filter(item => backpackSlots([item]) === 0);
       if (inventory.length !== run.inventory.length) return { ...run, inventory };
+    }
+    if (['242', '269'].includes(run.scene) && run.tiempoScoutWoundTurn !== run.turn &&
+        sectionContains(book, run.scene, /(?:muslo antes de desaparecer en el suelo|se clava en el tronco del [aá]rbol que hay detr[aá]s): pierdes 4 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 4), tiempoScoutWoundTurn: run.turn };
+    }
+    if (run.scene === '104' && run.endurance &&
+        sectionContains(book, '104', /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
+      return { ...run, endurance: 0 };
     }
     if (run.scene === '214' && run.endurance &&
         sectionContains(book, '214', /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {

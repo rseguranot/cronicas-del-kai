@@ -162,5 +162,18 @@ export const tiempoScenes = {
   229: { description: 'La charca refleja los árboles azules al otro lado del prado', ambientOnly: true },
   254: { description: 'El puente y el río se alejan bajo el cielo violeta de la tarde', effectAfterDialogue: true },
   303: { description: 'Una rueda de madera proyecta su sombra hacia el camino mojado' },
-  316: { description: 'Bajo el puente, el agua refleja la luz entre las vigas negras' }
+  316: { description: 'Bajo el puente, el agua refleja la luz entre las vigas negras' },
+  15: { description: 'La luz de la tarde entra al claro entre hojas y helechos' },
+  52: { description: 'Dos haces de luz atraviesan la niebla de un alisal', ambientOnly: true },
+  87: { description: 'Una senda entre helechos conduce a las primeras tiendas del campamento', effectAfterDialogue: true },
+  104: { description: 'La lluvia y las sombras oscurecen el suelo del bosque', musicOnce: true },
+  155: { description: 'El río brilla entre los listones mojados junto a la barandilla' },
+  189: { description: 'Una ráfaga levanta las hojas del camino que rodea la charca' },
+  207: { description: 'La luz de una cabaña se abre paso en el claro del bosque' },
+  242: { description: 'Desde la maleza se ven pequeñas franjas de luz sobre la hierba' },
+  269: { description: 'La luz del atardecer atraviesa las copas sobre el camino' },
+  289: { description: 'El viento agita el agua y oscurece las orillas más allá del puente' },
+  296: { description: 'La luz se rompe en el agua que corre bajo las vigas' },
+  330: { description: 'El camino y la charca se abren entre hojas espesas', ambientOnly: true },
+  342: { description: 'Un tronco claro destaca sobre la neblina junto al camino' }
 };
