@@ -168,5 +168,13 @@ export const senoresScenes = {
   251: { description: 'La última luz del horizonte alcanza un camino visto desde un nicho de roca' },
   276: { description: 'El agua gotea sobre una repisa oscura en la cueva' },
   304: { description: 'Un resplandor cálido alcanza las rocas en un claro junto al sendero' },
-  343: { description: 'Un paso de roca se abre hacia un reflejo azul al fondo de la caverna' }
+  343: { description: 'Un paso de roca se abre hacia un reflejo azul al fondo de la caverna' },
+  45: { description: 'Una luz tenue corta la explanada de grava entre dos crestas', effectAfterDialogue: 2 },
+  64: { description: 'Un camino vacío desaparece tras las rocas al salir el sol' },
+  99: { description: 'La luz del amanecer asoma por una curva estrecha del camino' },
+  118: { description: 'La niebla baja cubre una carretera encajada entre dos laderas', effectAfterDialogue: 1 },
+  146: { description: 'Las primeras luces alcanzan un sendero entre colinas costeras' },
+  182: { description: 'Piedras grandes y madera vieja bordean un hueco junto al camino' },
+  231: { description: 'Charcos dispersos salpican un estrecho paso pedregoso' },
+  284: { description: 'Tres grandes peñascos rodean un claro del sendero antes del amanecer' }
 };

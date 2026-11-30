@@ -68,7 +68,8 @@ const tiempoStops = { 334: /debes consumir una comida o perder 3 puntos de resis
 const senoresStops = {
   137: /debes tomar una comida ahora o perder[aá]s 3 puntos de resistencia/iu,
   157: /debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu,
-  174: /debes tomar una comida o perder 3 puntos de resistencia/iu
+  174: /debes tomar una comida o perder 3 puntos de resistencia/iu,
+  284: /mientras aguardas, debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu
 };
 const torgarStops = {
   59: /debes consumir una comida o perder 3 puntos de resistencia/iu,
@@ -177,7 +178,7 @@ export function mealOptions(book, run) {
     (volume === abismoStops && ['13', '19', '78', '129', '141', '185', '269', '324', '339'].includes(run.scene)) ||
     volume === desiertoStops || (volume === calderoStops && ['175', '218'].includes(run.scene)) ||
     (volume === torgarStops && run.scene === '250') || volume === tiempoStops ||
-    (volume === senoresStops && run.scene !== '137');
+    (volume === senoresStops && ['157', '174'].includes(run.scene));
   if (book.id === 'ls-3' && run.scene === '132' && ['295', '309'].includes(run.last?.from)) return [];
   if (!inn && !cannotHuntHere && run.disciplines?.some(name => name.trim().toLowerCase() === (['ls-6', 'ls-7', 'ls-8', 'ls-9', 'ls-10', 'ls-12'].includes(book.id) ? 'arte de cazar' : 'caza'))) return [{ id: 'hunt', label: 'Cazar para comer' }];
   const options = volume === piedraStops && run.backpackLost ? [] : packedMealOptions(run);

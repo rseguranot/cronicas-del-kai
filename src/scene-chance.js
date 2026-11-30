@@ -505,6 +505,18 @@ export function scriptedChance(book, run) {
     return { kind: 'senores-road-hide', buttons: [{ bonus, label: 'Ocultarte del conductor' + (bonus ? ' · +4' : '') }],
       check: { threshold: 4, outcomes: ['El conductor te descubre', 'El carro pasa de largo'] } };
   }
+  if (book.id === 'ls-12' && run.scene === '99' && choices.map(choice => choice.to).join(',') === '336,212' &&
+      (bowReady(run) || run.tableRoll != null) && scene.text.some(text => /bonificaci[oó]n que tengas por el uso de un arco/iu.test(text))) {
+    const bonus = magnakaiArrowBonus(run);
+    return { kind: 'senores-road-shot', buttons: [{ bonus, label: 'Disparar al jinete' + (bonus ? ' · +' + bonus : '') }],
+      check: { arrow: true, threshold: 5, outcomes: ['El jinete sobrevive al disparo', 'El jinete cae'] } };
+  }
+  if (book.id === 'ls-12' && run.scene === '64' && choices.map(choice => choice.to).join(',') === '237,149' &&
+      scene.text.some(text => /arte de cazar, suma 3 al n[uú]mero elegido/iu.test(text))) {
+    const bonus = knows(run, /^arte de cazar$/iu) ? 3 : 0;
+    return { kind: 'senores-road-leap', buttons: [{ bonus, label: 'Derribar al jinete' + (bonus ? ' · +3' : '') }],
+      check: { threshold: 4, outcomes: ['El jinete esquiva el salto', 'Derribas al jinete'] } };
+  }
   if (book.id === 'ls-12' && ['253', '290', '334'].includes(run.scene) && choices.map(choice => choice.to).join(',') === '122,53,321' &&
       /arte de cazar, (?:suma|a[ñn]ade) 2.*c[ií]rculo de la ciencia del esp[ií]ritu, (?:suma|a[ñn]ade) 3/iu.test(scene.text.join(' '))) {
     const bonus = (knows(run, /^arte de cazar$/iu) ? 2 : 0) + (hasMagnakaiCircle(run.disciplines, 'espiritu') ? 3 : 0);
@@ -650,7 +662,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   const savedRoll = ['kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
-    'senores-cave-ledge', 'senores-road-hide',
+    'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap',
     'torgar-amulet', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && run.scene === '293') ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
@@ -733,7 +745,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
     'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide',
-    'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge', 'senores-road-hide'].includes(rule.kind)) {
+    'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;

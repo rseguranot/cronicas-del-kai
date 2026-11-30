@@ -260,6 +260,19 @@ export function sceneForRun(book, run) {
         { to: '185', label: 'Esperar y disparar cuando se mueva', spendArrow: true }
       ] : [{ to: '206', label: 'Salir de la caverna' }] };
     }
+    if (run.scene === '118' && targets === '231,45' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      const defend = { to: '45', label: 'Enfrentarte a la escolta cuerpo a cuerpo' };
+      return { ...scene, choices: bowReady(run) ?
+        [{ to: '231', label: 'Disparar al primero de la escolta', spendArrow: true }, defend] : [defend] };
+    }
+    if (run.scene === '146' && targets === '99,64' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      const leap = { to: '64', label: 'Saltar sobre el jinete' };
+      return { ...scene, choices: bowReady(run) ? [{ to: '99', label: 'Preparar el arco' }, leap] : [leap] };
+    }
+    if (run.scene === '99' && targets === '336,212' && !bowReady(run) && run.tableRoll == null &&
+        sectionContains(book, '99', /bonificaci[oó]n que tengas por el uso de un arco/iu)) {
+      return { ...scene, skipTableRoll: true, choices: [{ to: '64', label: 'Saltar sobre el jinete' }] };
+    }
     if (run.scene === '125' && targets === '296,327' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
       const spotPatrol = rank >= 6 && knows(/^arte de cazar$/iu);
       return { ...scene, choices: [spotPatrol ? { to: '296', label: 'Examinar la costa con Arte de Cazar' } :
