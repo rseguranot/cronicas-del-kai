@@ -50,5 +50,16 @@ export const piedraScenes = {
   335: { description: 'Una estaca partida y una cuerda quedan bajo la lona' },
   340: { description: 'Una hilera de dianas queda al otro lado del prado soleado' },
   343: { description: 'Un arco de piedra se abre sobre el suelo cubierto de agua' },
-  346: { description: 'La lumbre ilumina tres tazas y los bancos junto al hogar' }
+  346: { description: 'La lumbre ilumina tres tazas y los bancos junto al hogar' },
+  12: { description: 'Una losa levantada asoma sobre el agua junto al recodo' },
+  24: { description: 'Una abertura en el suelo deja ver una cámara inundada' },
+  75: { description: 'La luz de la ventana se refleja entre las piedras caídas' },
+  122: { description: 'La brecha de la muralla se abre sobre una hondonada' },
+  155: { description: 'Unas esquirlas de piedra quedan al pie de la pared mojada' },
+  169: { description: 'Una puerta de hierro oxidada ocupa el descanso de la escalera' },
+  217: { description: 'Una cornisa de piedra recorre el borde del precipicio' },
+  236: { description: 'La luz alcanza una losa inclinada junto al arco' },
+  264: { description: 'Un hilo de agua baja por un escalón hacia la capilla' },
+  292: { description: 'Los pilares enmarcan un escalón mojado al borde de la sala' },
+  338: { description: 'La senda de la colina baja hacia el camino del valle' }
 };
