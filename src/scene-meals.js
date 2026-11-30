@@ -66,7 +66,12 @@ const calderoStops = {
   252: /has de tomar una comida o perder 3 puntos de resistencia/iu
 };
 const tiempoMealRequired = /debes consumir una comida o perder 3 puntos de resistencia/iu;
-const tiempoStops = { 35: tiempoMealRequired, 334: tiempoMealRequired };
+const tiempoStops = {
+  35: tiempoMealRequired,
+  74: /has de consumir una comida o perder 3 puntos de resistencia/iu,
+  143: /tienes que consumir una comida o perder 3 puntos de resistencia/iu,
+  334: tiempoMealRequired
+};
 const senoresStops = {
   137: /debes tomar una comida ahora o perder[aá]s 3 puntos de resistencia/iu,
   157: /debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu,

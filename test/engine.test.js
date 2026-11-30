@@ -72,6 +72,34 @@ test('Serocca entrega el mapa y el sello respetando el cupo, y el descanso resta
   assert.equal(sceneForRun(book, { ...village, disciplines: ['Medicina'] }).choices[0].to, '74');
 });
 
+test('La salida hacia el puente conserva el talismán opcional y exige comer de la mochila', () => {
+  const onwards = [{ to: '117', label: 'Seguir' }];
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    18: { text: ['Si deseas conservar este Talismán Ookor.'], choices: onwards },
+    74: { text: ['Ahora has de consumir una Comida o perder 3 puntos de Resistencia.'], choices: onwards },
+    143: { text: ['Ahora tienes que consumir una Comida o perder 3 puntos de Resistencia.'], choices: onwards },
+    117: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', scene: '18', endurance: 12,
+    disciplines: ['Arte de Cazar'], inventory: [] };
+  const talisman = collectFind(book, run, 'tiempo:18:talisman');
+  assert.deepEqual(specialObjects(talisman.inventory).map(({ item }) => item), ['Talismán Ookor']);
+  assert.deepEqual(advance(book, talisman, 0).inventory, talisman.inventory);
+  assert.deepEqual(advance(book, run, 0).inventory, []);
+  for (const scene of ['74', '143']) {
+    const hungry = { ...run, scene };
+    assert.deepEqual(mealOptions(book, hungry).map(({ id }) => id), ['skip']);
+    const skipped = takeMeal(book, hungry, 'skip');
+    assert.equal(skipped.endurance, 9);
+    assert.equal(takeMeal(book, skipped, 'skip'), skipped);
+    const supplied = { ...hungry, inventory: ['Comida'] };
+    const fed = takeMeal(book, supplied, 'ration');
+    assert.equal(fed.endurance, 12);
+    assert.deepEqual(fed.inventory, []);
+    assert.equal(advance(book, fed, 0).scene, '117');
+  }
+});
+
 test('La llegada a Thas resuelve la comida, la herida y la entrada a la cámara', () => {
   const choice = (to, label = 'Continuar') => ({ to, label });
   const book = { id: 'ls-11', mode: 'manual', scenes: {

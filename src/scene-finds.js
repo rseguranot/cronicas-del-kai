@@ -1292,6 +1292,11 @@ const ookorWeapons = [['Lanza', 6], ['Espada', 2], ['Hacha', 1]].flatMap(([item,
   }));
 
 const tiempoFinds = {
+  18: {
+    matches: /si deseas conservar este talism[aá]n ookor/iu,
+    items: [{ id: 'tiempo:18:talisman', label: 'Guardar el Talismán Ookor', item: 'Talismán Ookor',
+      special: true, unique: true }]
+  },
   119: {
     matches: /ha quedado bastante para una comida/iu,
     items: [{ id: 'tiempo:119:comida', label: 'Guardar la comida de Yanis · +3 resistencia al comer',
