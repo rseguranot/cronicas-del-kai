@@ -518,6 +518,75 @@ test('el martillo de bronin solo suma destreza en los asaltos en que se empuña'
   assert.equal(combatStatus(fight(active, 35), combatEncounter(book, active)).won, true);
 });
 
+test('Taunor descuenta una flecha por disparo y resuelve cada blanco con los bonos de la ficha', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const aim = targets => ({ text: ['Maestría en el Manejo de Armas referida al arco. Suma 3 al número.'],
+    choices: targets.map(choice) });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    95: aim(['155', '12']), 243: aim(['155', '292', '264']), 268: aim(['155', '236', '75']),
+    155: { text: [] }, 12: { text: [] }, 292: { text: [] }, 264: { text: [] },
+    236: { text: [] }, 75: { text: [] }, 343: { text: [] },
+    198: { text: [], choices: ['268', '243', '95'].map(choice) },
+    162: { text: [], choices: ['198', '343'].map(choice) },
+    278: { text: [], choices: ['198', '343'].map(choice) }
+  } };
+  const run = { scene: '95', turn: 11, endurance: 20, gold: 0, inventory: ['Arco', 'Carcaj', '2 Flechas'], disciplines: [] };
+  for (const [scene, roll, expected] of [
+    ['95', 3, '155'], ['95', 4, '12'], ['243', 3, '155'], ['243', 4, '292'],
+    ['243', 8, '292'], ['243', 9, '264'], ['268', 5, '155'], ['268', 6, '236'],
+    ['268', 8, '236'], ['268', 9, '75']
+  ]) {
+    const { run: shot } = resolveScriptedRoll(book, { ...run, scene }, 0, () => (roll + .5) / 10);
+    assert.equal(shot.scene, expected);
+    assert.equal(shot.last.roll, roll);
+    assert.deepEqual(shot.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+  }
+  const jakan = { ...run, inventory: ['Jakan', 'Carcaj', '1 Flecha'] };
+  assert.equal(resolveScriptedRoll(book, jakan, 0, () => .5).run.inventory.at(-1), '0 Flechas');
+  const spent = { ...jakan, inventory: ['Jakan', 'Carcaj', '0 Flechas'] };
+  for (const scene of ['162', '278', '198', '95', '243', '268']) {
+    assert.equal(resolveScriptedRoll(book, { ...spent, scene }, 0, () => .9), null);
+    assert.equal(advance(book, { ...spent, scene }, 0).scene, '343');
+  }
+  const expert = { ...run, scene: '268', disciplines: ['Maestría en el Manejo de Armas'],
+    magnakaiMasteries: ['Arco'], inventory: ['Arco de Plata de Duadon', 'Carcaj', '1 Flecha'] };
+  for (const [value, dest] of [[0, '236'], [3, '75'], [9, '75']]) {
+    const result = resolveScriptedRoll(book, expert, 6, () => (value + .5) / 10).run;
+    assert.equal(result.scene, dest);
+    assert.equal(result.last.roll, value + 6);
+  }
+  const saved = resolveScriptedRoll(book, { ...run, tableRoll: 4 }, 0, () => assert.fail('La tirada guardada no se repite.'));
+  assert.equal(saved.raw, null);
+  assert.equal(saved.run.scene, '12');
+});
+
+test('los tres encuentros con el yawshath conservan la apertura, los umbrales de huida y la ronda manual previa', () => {
+  const book = { id: 'ls-6', mode: 'manual', scenes: Object.fromEntries([12, 155, 343].map(scene => [scene, {
+    text: ['Yawshath: DESTREZA EN EL COMBATE 22 RESISTENCIA ' + (scene === 12 ? 32 : 38)],
+    choices: [{ to: '305', label: 'Huir' }, { to: '112', label: 'Si vences' }]
+  }])) };
+  const run = { scene: '12', turn: 9, endurance: 25, combatSkill: 22, inventory: ['Espada'], disciplines: [] };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [2, 3]));
+  for (const [scene, firstEscape, firstPenalty, freeRounds] of [['12', 0, 0, 2], ['155', 4, 4, 0], ['343', 3, 0, 0]]) {
+    let state = { ...run, scene };
+    const encounter = combatEncounter(book, state);
+    assert.equal(combatStatus(state, encounter).enemyEndurance, scene === '12' ? 32 : 38);
+    for (let round = 0; round <= 4; round++) {
+      assert.equal(combatStatus(state, encounter).canEscape, round >= firstEscape);
+      const next = resolveBookCombat(state, encounter, table, { random: () => .5 });
+      assert.equal(next.bookCombat.last.difference, round === 0 && firstPenalty ? -firstPenalty : 0);
+      assert.equal(next.bookCombat.last.received, round < freeRounds ? 0 : 3);
+      state = next;
+    }
+  }
+  const restored = applyCombatRound({ ...run, scene: '343' }, 38, 2, 5);
+  const encounter = combatEncounter(book, restored);
+  const resumed = combatStatus(restored, encounter);
+  assert.equal(resumed.round, 1);
+  assert.equal(resumed.enemyEndurance, 33);
+  assert.equal(resumed.kaiEndurance, 23);
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

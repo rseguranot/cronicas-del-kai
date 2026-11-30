@@ -3,9 +3,10 @@ import { advance } from './engine.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery } from './castillo-rules.js';
 import { junglaBrewCheck, junglaCrossbowCheck, junglaTrial } from './jungla-rules.js';
-import { bowMasteryBonus, bowReady, spendArrow } from './magnakai-inventory.js';
+import { bowMasteryBonus, bowReady, isBow, spendArrow } from './magnakai-inventory.js';
 import { sceneForRun, swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
+import { taunorShot, taunorShotBonus } from './taunor-shot.js';
 
 const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hacer un último esfuerzo'];
 const hasSixthSense = run => run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
@@ -336,6 +337,13 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu.test(text))) {
     return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
   }
+  const shotAtYawshath = book.id === 'ls-6' && taunorShot(scene, run.scene);
+  if (shotAtYawshath && bowReady(run, isBow)) {
+    const bonus = taunorShotBonus(run);
+    const label = run.tableRoll == null ? 'Disparar una flecha' : 'Resolver el disparo guardado';
+    return { kind: 'taunor-shot', buttons: [{ bonus, label: label + (bonus ? ' · +' + bonus : '') }],
+      check: shotAtYawshath };
+  }
   if (castilloBowShot(book, run.scene) && bowReady(run)) {
     const bonus = bowMasteryBonus(run);
     return { kind: 'castillo-bow', buttons: [{ bonus, label: bonus ? 'Disparar con Maestría en el Arco · +3' : 'Disparar una flecha' }] };
@@ -428,7 +436,8 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
-  const raw = Math.floor(random() * 10);
+  const savedShot = rule.kind === 'taunor-shot' ? run.tableRoll : null;
+  const raw = savedShot ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {
     const first = raw + bonus;
@@ -496,7 +505,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (rule.kind === 'castillo-corridor' || rule.kind === 'desierto-aviary') {
+  if (rule.kind === 'castillo-corridor' || rule.kind === 'desierto-aviary' || rule.kind === 'taunor-shot') {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;
@@ -504,9 +513,9 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const index = target ? sceneForRun(book, run).choices.findIndex(choice => choice.to === target) : outcome;
     const next = advance(book, run, index);
     if (next === run) return null;
-    const shot = rule.check.arrow ? spendArrow(next) : next;
+    const shot = rule.check.arrow ? spendArrow(next, rule.kind === 'taunor-shot' ? isBow : undefined) : next;
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
-      label: rule.check.outcomes[outcome] } }, raw };
+      label: rule.check.outcomes[outcome] } }, raw: savedShot == null ? raw : null };
   }
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',

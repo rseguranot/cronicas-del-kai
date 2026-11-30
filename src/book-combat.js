@@ -134,6 +134,10 @@ const abismoEncounters = {
 const sunSwordName = /^(?:sommerswerd|espada del sol|espada de sommer)$/iu;
 
 const piedraEncounters = {
+  12: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, freeRounds: 2,
+    freeRoundsLabel: 'La caída del yawshath evita pérdidas de Resistencia durante los dos primeros asaltos.' },
+  155: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, escapeFrom: 4, firstRoundUnarmed: true },
+  343: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, escapeFrom: 3 },
   78: { names: ['Roark'], victories: ['180'], stopAtEndurance: 11 },
   270: { names: ['Seres de ultratumba'], victories: ['326'], combatFootnote: 6, undead: true, psychicImmune: true,
     openingPenalty: 2, openingPenaltyRounds: 2, openingPenaltyLabel: 'Ataque por sorpresa',
@@ -423,7 +427,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const defense = run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()));
   const surprise = status.round === 0 ? encounter.surpriseBonus ?? 0 : 0;
   const influence = status.round >= (encounter.psychicPenaltyStart ?? 1) && !defense ? encounter.psychicPenalty ?? 0 : 0;
-  const disarmed = status.round < (encounter.disarmedRounds ?? 0);
+  const disarmed = status.round < (encounter.disarmedRounds ?? 0) || Boolean(encounter.firstRoundUnarmed && status.round === 0);
   const openingPenalty = status.round < (encounter.openingPenaltyRounds ?? 0) ? encounter.openingPenalty ?? 0 : 0;
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence +
     openingPenalty + (status.round + 1) * (encounter.cumulativeRoundPenalty ?? 0) + (disarmed && !encounter.unarmed ? 4 : 0);

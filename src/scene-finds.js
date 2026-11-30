@@ -1082,7 +1082,8 @@ function meleeWeaponActions(book, run) {
   const encounter = combatEncounter(book, run);
   if (!(encounter?.weapons?.length > 1)) return [];
   const { won, round } = combatStatus(run, encounter);
-  if (won || round < Math.max(encounter.disarmedRounds ?? 0, encounter.blockedEquipmentRounds ?? 0)) return [];
+  if (won || encounter.firstRoundUnarmed && round === 0 ||
+      round < Math.max(encounter.disarmedRounds ?? 0, encounter.blockedEquipmentRounds ?? 0)) return [];
   return encounter.weapons.filter(item => item !== encounter.activeWeapon).map(item =>
     ({ id: 'combate:usar:' + item, item, label: 'Usar ' + item + (isBroninHammer(item) ? ' · +1 de destreza' : '') }));
 }

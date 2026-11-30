@@ -60,8 +60,8 @@ export function isBow(item) {
   return /^(?:arco|jakan)\b/iu.test(item.trim());
 }
 
-export function bowReady(run) {
-  return carries(run.inventory, /^arco(?: de plata de duadon)?$/iu) && carries(run.inventory, /^carcaj$/iu) && arrowsInQuiver(run.inventory) > 0;
+export function bowReady(run, acceptsBow = item => /^arco(?: de plata de duadon)?$/iu.test(item.trim())) {
+  return run.inventory.some(acceptsBow) && carries(run.inventory, /^carcaj$/iu) && arrowsInQuiver(run.inventory) > 0;
 }
 
 export function bowMasteryBonus(run) {
@@ -69,8 +69,8 @@ export function bowMasteryBonus(run) {
     run.magnakaiMasteries?.includes('Arco') ? 3 : 0;
 }
 
-export function spendArrow(run) {
-  if (!bowReady(run)) return run;
+export function spendArrow(run, acceptsBow) {
+  if (!bowReady(run, acceptsBow)) return run;
   const remaining = arrowsInQuiver(run.inventory) - 1;
   return { ...run, inventory: [...run.inventory.filter(item => !arrows.test(item.trim())), remaining === 1 ? '1 Flecha' : remaining + ' Flechas'] };
 }

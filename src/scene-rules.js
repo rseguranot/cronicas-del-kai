@@ -8,6 +8,7 @@ import { catalog } from './catalog.js';
 import { addMeals, hasMeal, mealCount, mealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
 import { bowReady } from './magnakai-inventory.js';
+import { taunorApproach } from './taunor-shot.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
@@ -256,6 +257,10 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: hasKeys ? [{ to: '136', label: 'Abrir con las Llaves de Carcelero' }] :
         [{ to: '26', label: 'Examinar la cerradura' }] };
     }
+  }
+  if (book.id === 'ls-6' && book.mode === 'manual') {
+    const approach = taunorApproach(scene, run);
+    if (approach !== scene) return approach;
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '9' &&
       sectionContains(book, '9', /diez coronas de oro le convertir[aá]n/iu)) {
