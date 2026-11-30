@@ -69,5 +69,13 @@ export const senoresAudioScenes = [
   { id: 262, air: .368, ripple: .682, ticks: .061, base: 128.27, motifGap: .874, notes: [0, 9, 14, 2, 7],
     effect: 'cloth', times: [.16, .57, 1.25, 1.58] },
   { id: 330, air: .434, ripple: .524, ticks: .037, base: 157.48, motifGap: .952, notes: [0, 7, 11, 16, 14],
-    effect: 'rough-shout', times: [.21, .72, 1.04, 1.49] }
+    effect: 'rough-shout', times: [.21, .72, 1.04, 1.49] },
+  { id: 7, air: .526, ripple: .783, ticks: .102, base: 76.13, motifGap: .491, notes: [0, 3, 8, 2, 13],
+    effect: 'bridge-clamor', times: [.22, .43, 1.05, 1.24, 1.63] },
+  { id: 248, air: .351, ripple: .469, ticks: .080, base: 84.68, motifGap: .674, notes: [0, 5, 11, 3, 14],
+    effect: 'curved-blade', times: [.36, .65, 1.05, 1.60] },
+  { id: 290, air: .653, ripple: .418, ticks: .036, base: 98.59, motifGap: .561, notes: [0, 2, 7, 13, 8],
+    effect: 'bolt-miss', times: [.21, .56, .89, 1.60] },
+  { id: 294, air: .812, ripple: .889, ticks: .072, base: 133.16, motifGap: .855, notes: [0, 4, 9, 11, 2],
+    effect: 'rough-shout', times: [.33, .68, 1.12, 1.52] }
 ];

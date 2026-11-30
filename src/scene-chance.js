@@ -373,6 +373,12 @@ export function scriptedChance(book, run) {
       buttons: [{ bonus, label: 'Disparar a la oreja' + (bonus ? ' · +' + bonus : '') }],
       check: { arrow: true, threshold: 9, outcomes: ['La flecha rebota en la coraza', 'La flecha alcanza el oído'] } };
   }
+  if (book.id === 'ls-12' && run.scene === '290' && choices.map(choice => choice.to).join(',') === '122,53,321' &&
+      /arte de cazar, suma 2.*c[ií]rculo de la ciencia del esp[ií]ritu, suma 3/iu.test(scene.text.join(' '))) {
+    const bonus = (knows(run, /^arte de cazar$/iu) ? 2 : 0) + (hasMagnakaiCircle(run.disciplines, 'espiritu') ? 3 : 0);
+    return { kind: 'senores-deck-arrow', buttons: [{ bonus, label: 'Reaccionar a la flecha' + (bonus ? ' · +' + bonus : '') }],
+      check: { thresholds: [4, 8], outcomes: ['La flecha te alcanza de lleno', 'La flecha te hiere', 'Esquivas la flecha'] } };
+  }
   if (book.id === 'ls-3' && run.scene === '152' && choices.map(choice => choice.to).join(',') === '319,181' &&
       scene.text.some(text => /arrojando unas coronas de oro/iu.test(text))) {
     return { kind: 'coin-distraction', buttons: [] };
@@ -504,7 +510,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
-  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'torgar-chasm'].includes(rule.kind) ? run.tableRoll : null;
+  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'torgar-chasm'].includes(rule.kind) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {
@@ -581,7 +587,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (['castillo-corridor', 'desierto-aviary', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot'].includes(rule.kind)) {
+  if (['castillo-corridor', 'desierto-aviary', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;

@@ -1083,6 +1083,13 @@ export function loseDesiertoCube(book, run) {
 
 export function applySceneEntry(book, run) {
   if (book.id === 'ls-12' && book.mode === 'manual') {
+    if (run.scene === '53' && run.senoresArrowWoundTurn !== run.turn &&
+        sectionContains(book, '53', /cuero cabelludo.*pierdes 3 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 3), senoresArrowWoundTurn: run.turn };
+    }
+    if (run.scene === '122' && run.endurance && sectionContains(book, '122', /tu vida y tu misi[oó]n acaban aqu[ií]/iu)) {
+      return { ...run, endurance: 0 };
+    }
     if (run.scene === '12' && run.xargathShoulderTurn !== run.turn &&
         sectionContains(book, '12', /barandilla de estribor.*pierdes 2 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2), xargathShoulderTurn: run.turn };

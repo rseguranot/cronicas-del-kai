@@ -180,9 +180,11 @@ const tiempoEncounters = {
 };
 
 const senoresEncounters = {
+  7: { names: ['Infante de Marina Drakkar'], victories: ['294'], mindBlastImmune: true },
   35: { names: ['Xargath'], victories: ['66'], escape: '277', mindBlastImmune: true },
   100: { names: ['Infante de Marina Drakkar'], victories: ['248'], escape: '7' },
-  192: { names: ['Xargath'], victories: ['299'], mindBlastImmune: true }
+  192: { names: ['Xargath'], victories: ['299'], mindBlastImmune: true },
+  248: { names: ['Sargento de Marina Drakkarim'], victories: ['290'], escape: '7', escapeAfter: 2 }
 };
 
 const desiertoEncounters = {

@@ -539,6 +539,30 @@ test('El combate del Xargath distingue las dos posiciones y reanuda un asalto pr
   }
 });
 
+test('La flecha en cubierta conserva la tirada y descuenta la herida una vez', () => {
+  const spirit = ['Acometida Psíquica', 'Pantalla Psíquica', 'Concentración', 'Adivinación'];
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    290: { text: ['Con Arte de Cazar, suma 2. Con el Círculo de la Ciencia del Espíritu, suma 3.'],
+      choices: ['122', '53', '321'].map(to => ({ to, label: 'Continuar' })) },
+    122: { text: ['Tu vida y tu misión acaban aquí.'] },
+    53: { text: ['Te abre una brecha en el cuero cabelludo: pierdes 3 puntos de RESISTENCIA.'] },
+    321: { text: [] }
+  } };
+  const run = { scene: '290', turn: 5, endurance: 10, gold: 0, inventory: [], disciplines: [] };
+  for (const [disciplines, bonus, roll, scene, endurance] of [
+    [[], 0, 3, '122', 0], [[], 0, 4, '53', 7], [spirit, 3, 4, '53', 7],
+    [['Arte de Cazar'], 2, 6, '321', 10], [[...spirit, 'Arte de Cazar'], 5, 3, '321', 10]
+  ]) {
+    const result = resolveScriptedRoll(book, { ...run, disciplines, tableRoll: roll }, bonus, () => .99);
+    assert.equal(result.raw, null);
+    assert.equal(result.run.scene, scene);
+    assert.equal(result.run.last.roll, roll + bonus);
+    const next = applySceneEntry(book, result.run);
+    assert.equal(next.endurance, endurance);
+    assert.equal(applySceneEntry(book, next), next);
+  }
+});
+
 test('El trance de Yanis consume dos puntos una sola vez por visita', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     83: { text: ['Sientes un frío y un cansancio extraños (pierdes 2 puntos de RESISTENCIA).'] }

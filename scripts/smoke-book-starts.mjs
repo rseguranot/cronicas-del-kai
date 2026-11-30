@@ -2163,15 +2163,37 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await button('Tirar para el próximo asalto').waitFor();
           }
           await choices.filter({ hasText: /evad|huir|retirar/iu }).click();
-          await scene(7).waitFor();
-          await restoreBranchPoint({ ...boarding, combatSkill: 40, combat: {
-            scene: '100', turn: boarding.turn, enemy: 1, received: 1, dealt: 3
-          } });
-          await page.evaluate(() => { Math.random = () => .95; });
-          await button('Tirar para el próximo asalto').click();
-          await page.waitForFunction(async id => (await (await import('./src/storage.js')).load('runs', id))?.bookCombat?.enemyEndurance === 0, book.id);
-          await choices.first().click();
-          await scene(248).waitFor();
+          await assertOriginalSceneMedia(book.id, 7);
+          const winBoardingCombat = async (fighting, destination) => {
+            await restoreBranchPoint({ ...fighting, combatSkill: 40, combat: {
+              scene: fighting.scene, turn: fighting.turn, enemy: 1, received: 1, dealt: 3
+            } });
+            await page.evaluate(() => { Math.random = () => .95; });
+            await button('Tirar para el próximo asalto').click();
+            await page.waitForFunction(async id => (await (await import('./src/storage.js')).load('runs', id))?.bookCombat?.enemyEndurance === 0, book.id);
+            await followWithSheet(choices.first(), destination);
+          };
+          await winBoardingCombat(await getRun(book.id), 294);
+          await winBoardingCombat(boarding, 248);
+          await readDialogue();
+          assert.equal(await choices.count(), 0);
+          await winBoardingCombat(await getRun(book.id), 290);
+          await readDialogue();
+          const archerOnDeck = await getRun(book.id);
+          const spirit = ['Acometida Psíquica', 'Pantalla Psíquica', 'Concentración', 'Adivinación'];
+          for (const [disciplines, raw, bonus, target, loss] of [
+            [[], 3, 0, 122, archerOnDeck.endurance], [[], 4, 0, 53, 3], [[...spirit, 'Arte de Cazar'], 3, 5, 321, 0]
+          ]) {
+            await restoreBranchPoint({ ...archerOnDeck, disciplines });
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, raw);
+            await button('Reaccionar a la flecha' + (bonus ? ' · +' + bonus : '')).click();
+            await scene(target).waitFor();
+            const result = await getRun(book.id);
+            assert.equal(result.last.roll, raw + bonus);
+            assert.equal(result.endurance, archerOnDeck.endurance - loss);
+            await reopenSavedSection(book, target);
+            assert.deepEqual(await getRun(book.id), result);
+          }
           await restoreBranchPoint(safePassage);
           await readDialogue();
           await followWithSheet(choices.last(), 142, { effect: false });
