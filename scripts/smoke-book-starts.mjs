@@ -2469,6 +2469,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
               await followWithSheet(choices.first(), 224);
               assert.equal(await choices.count(), 0);
               await button('Tirar para el próximo asalto').waitFor();
+              await winBoardingCombat(await getRun(book.id), 91);
+              await page.evaluate(() => { Math.random = () => .85; });
+              await button('Tirar y continuar').click();
+              await assertOriginalSceneMedia(book.id, 194);
             }
           }
           await restoreBranchPoint({ ...burningSail, disciplines: fallVeteran.slice(0, 6) });
@@ -2480,6 +2484,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await followWithSheet(choices.first(), 4);
           assert.equal(await choices.count(), 0);
           await button('Tirar para el próximo asalto').waitFor();
+          const warnedOnDeck = await getRun(book.id);
+          const afterTwoRounds = { scene: '4', turn: warnedOnDeck.turn, current: 0, round: 2, enemyEndurance: 23,
+            last: { value: 2, dealt: 0, received: 1, difference: 1 } };
+          await restoreBranchPoint({ ...warnedOnDeck, endurance: 24, bookCombat: afterTwoRounds });
+          assert.equal(await choices.count(), 1);
+          await page.evaluate(() => { Math.random = () => .55; });
+          await choices.first().click();
+          await assertOriginalSceneMedia(book.id, 58);
+          await winBoardingCombat(await getRun(book.id), 243);
           const deckWeapons = ['Espada', 'Arco', 'Carcaj', '2 Flechas', 'Sommerswerd'];
           for (const [index, target] of [77, 128, 213].entries()) {
             await restoreBranchPoint({ ...rammed, inventory: deckWeapons });
@@ -2508,6 +2521,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
               }
               await readDialogue();
               await winBoardingCombat(await getRun(book.id), 28);
+              await readDialogue();
+              await followWithSheet(choices.last(), 317);
               await restoreBranchPoint({ ...aimingAtOfficer, disciplines: ['Adivinación', ...fallVeteran.slice(0, 4)] });
               await followWithSheet(choices.first(), 163);
               const armoredOfficer = await getRun(book.id);

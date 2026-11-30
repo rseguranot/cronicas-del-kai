@@ -195,6 +195,7 @@ const senoresEncounters = {
   32: { names: ['Drakkar (atacado por sorpresa)'], victories: ['253'], disarmedRounds: 2 },
   35: { names: ['Xargath'], victories: ['66'], escape: '277', mindBlastImmune: true },
   39: { names: ['Pelotón de Asalto Drakkarim'], victories: ['28'] },
+  58: { names: ['Marinero Drakkar'], victories: ['243'], openingPenalty: 2, openingPenaltyRounds: 1, openingPenaltyLabel: 'Ataque sorpresa' },
   100: { names: ['Infante de Marina Drakkar'], victories: ['248'], escape: '7' },
   148: { names: ['Infantes de Marina Drakkarim'], victories: ['28'] },
   192: { names: ['Xargath'], victories: ['299'], mindBlastImmune: true },
