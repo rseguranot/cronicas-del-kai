@@ -1271,6 +1271,34 @@ test('La pasarela de Maaken aplica Caza o el rango de Guardián y conserva el bo
   assert.deepEqual(replaced.inventory, ['Maza', '8 Comidas', 'Espada']);
 });
 
+test('El diálogo de Ruanon filtra por equipo y rango y devuelve solo la espada del capitán', () => {
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const sword = 'Espada del capitán';
+  const swordChoices = [choice('327', 'Si posees la espada del capitán'), choice('289')];
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    318: { text: [], choices: [choice('279', 'Si posees un Pergamino'), choice('57')] },
+    57: { text: [], choices: swordChoices },
+    279: { text: [], choices: swordChoices },
+    327: { text: ['Sacas la espada y se la ofreces al Capitán.'], choices: [choice('289')] },
+    289: { text: [], choices: [choice('255', 'Si has alcanzado el nivel de entrenamiento de Guerrero'), choice('5'), choice('86')] }
+  } };
+  const run = { scene: '318', turn: 8, gold: 2, endurance: 20, combatSkill: 16, disciplines: [], inventory: ['Espada'] };
+  const exits = state => sceneForRun(book, state).choices.map(({ to }) => to);
+  assert.deepEqual(exits(run), ['57']);
+  assert.deepEqual(exits({ ...run, inventory: ['Pergamino'] }), ['279']);
+  for (const scene of ['57', '279']) {
+    assert.deepEqual(exits({ ...run, scene }), ['289']);
+    assert.deepEqual(exits({ ...run, scene, inventory: ['Espada del Capitán D’Val'] }), ['327']);
+  }
+  const returned = advance(book, { ...run, scene: '327', inventory: ['Espada', sword, 'Pergamino'] }, 0);
+  assert.equal(returned.scene, '289');
+  assert.deepEqual(returned.inventory, ['Espada', 'Pergamino']);
+  assert.deepEqual(exits(returned), ['5', '86']);
+  const trained = ['Camuflaje', 'Caza', 'Curación', 'Rastreo', 'Sexto sentido', 'Ataque psíquico', 'Defensa psíquica', 'Control Animal'];
+  assert.deepEqual(exits({ ...returned, disciplines: trained.slice(0, 7) }), ['5', '86']);
+  assert.deepEqual(exits({ ...returned, disciplines: trained }), ['255', '5', '86']);
+});
+
 test('Las provisiones de las dos entradas de Maaken se agotan de forma independiente', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     79: { text: ['El embalaje contiene cinco Antorchas y una caja de Yesca.'], choices: [{ to: '117' }] },

@@ -27,6 +27,7 @@ const cabinDirection = /Mientras comes, observas que el camino comienza a torcer
 const cabinNote = /^\[4\] La formulaci[oó]n del texto de esta secci[oó]n/iu;
 export const desiertoTombTincture = /^tintura de hierbas de las tumbas$/iu;
 const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la estrella de cristal|20 gemas(?: de la cripta)?)$/iu;
+const abismoCaptainsSword = /^espada del capit[aá]n(?: d['’]val)?$/iu;
 const desiertoFatal = {
   5: /tu fuga y tu vida acaban aqu[ií]/iu,
   18: /tu vida y tu esperanza de salvar a tu pa[ií]s/iu,
@@ -1243,6 +1244,27 @@ export function sceneForRun(book, run) {
   }
   if (book.id === 'ls-4' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '318' && destinations === '279,57' && /pergamino/iu.test(scene.choices[0].label)) {
+      const hasScroll = run.inventory.some(item => /^pergamino$/iu.test(item.trim()));
+      const choice = scene.choices[hasScroll ? 0 : 1];
+      return { ...scene, choices: [{ ...choice, label: hasScroll ? 'Leer el pergamino' : 'Seguir escuchando' }] };
+    }
+    if (['57', '279'].includes(run.scene) && destinations === '327,289' &&
+        /espada del capit[aá]n/iu.test(scene.choices[0].label)) {
+      const hasSword = run.inventory.some(item => abismoCaptainsSword.test(item.trim()));
+      const choice = scene.choices[hasSword ? 0 : 1];
+      return { ...scene, choices: [{ ...choice, label: hasSword ? 'Ofrecer la espada al capitán' : 'Acompañar al capitán' }] };
+    }
+    if (run.scene === '327' && destinations === '289' && sectionContains(book, '327', /sacas la espada y se la ofreces al capit[aá]n/iu)) {
+      const sword = run.inventory.find(item => abismoCaptainsSword.test(item.trim()));
+      if (sword) return { ...scene, choices: [{ ...scene.choices[0], drop: [sword] }] };
+    }
+    if (run.scene === '289' && destinations === '255,5,86' && /nivel de entrenamiento de guerrero/iu.test(scene.choices[0].label)) {
+      const trained = (run.disciplines?.length ?? 0) >= 8;
+      const labels = ['Evaluar la situación como Guerrero', 'Ayudar al capitán', 'Reunir a los defensores'];
+      return { ...scene, choices: scene.choices.map((choice, index) => ({ ...choice, label: labels[index] }))
+        .filter((_, index) => index > 0 || trained) };
+    }
     if (run.scene === '113' && destinations === '166,14,316,232' && /guerrero del kai/iu.test(scene.choices[0].label)) {
       const labels = ['Evaluar el riesgo como Guerrero del Kai', 'Sorprender a los bandidos',
         'Cruzar por las rocas sin ser visto', 'Seguir la orilla'];

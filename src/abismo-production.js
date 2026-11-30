@@ -1,6 +1,11 @@
 const captions = {
   144: 'Las terrazas de pizarra descienden hasta un fondo cubierto de niebla',
   294: 'Entre raíces y helechos se alcanza a ver la piedra húmeda de la cantera',
+  57: 'Una vela ilumina las losas frías junto al arco',
+  279: 'El resplandor de la vela cruza el borde de la mesa de roble',
+  318: 'La luz de la vela apenas alcanza el arco del fondo',
+  327: 'Desde el pasaje abovedado se distingue la mesa junto al muro',
+  289: 'La empalizada de madera se abre hacia una llanura bajo nubes bajas',
   35: 'La pasarela apenas se distingue entre las sombras del pozo',
   147: 'Los tablones irregulares cruzan el pozo hacia un farol distante',
   172: 'Una luz lejana se refleja en la curva del pasadizo oscuro',
@@ -299,7 +304,7 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '4', '11', '48', '54', '60', '95', '120', '157', '162', '173', '190', '199', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '4', '11', '48', '54', '57', '60', '95', '120', '157', '162', '173', '190', '199', '210', '239', '250', '266', '279', '315', '318', '327'].includes(section) ? null : `${base}-effect.mp3`,
     ...(['50', '71', '121'].includes(section) ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
     ...(['17', '99', '144', '181', '192', '242', '267', '329', '334'].includes(section) ? { musicOnce: true } : {}),
