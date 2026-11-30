@@ -1,4 +1,11 @@
 export const piedraScenes = {
+  14: { description: 'Un sendero de tierra bordea el muro de la iglesia al caer la tarde' },
+  31: { description: 'Una sombra irregular alcanza los hierros de la entrada al cementerio' },
+  270: { description: 'Un remolino oscuro se alza sobre la hierba cubierta de escarcha' },
+  326: { description: 'La luz alcanza el umbral de la cripta bajo el cielo que se despeja' },
+  216: { description: 'Un hilo de luz cálida alcanza el rincón más resguardado del cementerio' },
+  46: { description: 'Un bastón de roble queda hincado en la tierra junto al muro', musicOnce: true },
+  168: { description: 'Dos antorchas iluminan la entrada de la venta al anochecer' },
   330: { description: 'El camino del risco vuelve a la aldea junto a una cabaña abandonada' },
   227: { description: 'Entre los troncos se distingue una curva polvorienta del camino' },
   20: { description: 'Unas riendas sueltas quedan en el borde del camino junto a los arbustos' },

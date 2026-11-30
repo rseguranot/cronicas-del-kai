@@ -32,6 +32,13 @@ export function taunorApproach(scene, run) {
       { to: '31', label: 'Mirar de cerca a Roark' } :
       { to: '14', label: 'Escuchar a Roark' }] };
   }
+  if (run.scene === '326' && targets === '216,46' &&
+      /disciplina del magnakai de medicina/iu.test(scene.choices[0].label)) {
+    const knowsMedicine = run.disciplines?.some(name => /^medicina$/iu.test(name.trim()));
+    return { ...scene, choices: [knowsMedicine ?
+      { to: '216', label: 'Atender a Cyrilus con Medicina' } :
+      { to: '46', label: 'Quedarte junto a Cyrilus' }] };
+  }
   const pursuit = ['74', '196', '330'].includes(run.scene) && targets === '20,203,227' ||
     run.scene === '227' && targets === '20,203';
   if (pursuit && /si tienes un arco/iu.test(scene.choices[0].label)) {

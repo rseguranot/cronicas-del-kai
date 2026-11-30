@@ -167,7 +167,7 @@ const piedraEncounters = {
   282: { names: ['Ladrones'], victories: ['88'], resumeManualRound: true },
   270: { names: ['Seres de ultratumba'], victories: ['326'], combatFootnote: 6, undead: true, psychicImmune: true,
     openingPenalty: 2, openingPenaltyRounds: 2, openingPenaltyLabel: 'Ataque por sorpresa',
-    coldWithoutConcentration: 2 },
+    coldWithoutConcentration: 2, resumeManualRound: true },
   337: { names: ['Ladrones de tumbas'], victories: ['40'], escape: '191', escapeAfter: 0, resumeManualRound: true }
 };
 
