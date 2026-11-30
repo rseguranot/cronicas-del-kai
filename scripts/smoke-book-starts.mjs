@@ -23,12 +23,13 @@ const torgarAudienceMediaOnly = args.includes('--medios-audiencia-torgar');
 const torgarCetzaMediaOnly = args.includes('--medios-cetza-torgar');
 const torgarBrolMediaOnly = args.includes('--medios-brol-torgar');
 const torgarBrolRoutesOnly = args.includes('--medios-alternativas-brol-torgar');
+const torgarChasmMediaOnly = args.includes('--medios-sima-espiritus-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
-  torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly;
+  torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
-  '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar'].includes(arg)).map(Number);
+  '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -1426,6 +1427,109 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarSpiritIsland(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const withMedia = new Set([15, 27, 48, 50, 54, 62, 72, 103, 123, 135, 154, 215, 237, 257, 289, 304, 317]);
+      const ambientOnly = new Set([27, 50, 62, 123]);
+      const backpack = page.getByRole('dialog', { name: 'Mochila' });
+      const tools = page.getByRole('navigation', { name: 'Herramientas de lectura' });
+      const fixture = { ...run, scene: '294', combatSkill: 38, endurance: 50, initialEndurance: 60,
+        inventory: ['Cuerda', 'Lanza', 'Espada', 'Comida de Laumwort'], disciplines: ['Arte de Cazar'] };
+
+      async function go(choice, to) {
+        await readDialogue();
+        await choice.click();
+        await scene(to).waitFor();
+        if (withMedia.has(to)) {
+          await assertOriginalSceneMedia(book.id, to, { effect: !ambientOnly.has(to) });
+        }
+        return getRun(book.id);
+      }
+
+      async function roll(before, label, raw, to, loss = 0) {
+        await restoreOfflineRun(book, before);
+        await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, raw);
+        const after = await go(button(label), to);
+        assert.equal(after.endurance, before.endurance - loss);
+        assert.deepEqual(after.inventory, before.inventory);
+        return after;
+      }
+
+      async function fight(value) {
+        await page.evaluate(raw => { Math.random = () => raw; }, value);
+        await round.click();
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+
+      async function win(to) {
+        for (let count = 0; count < 12 && await round.count(); count++) await fight(.99);
+        assert.equal((await getRun(book.id)).bookCombat.enemyEndurance, 0);
+        return go(choices.first(), to);
+      }
+
+      await restoreOfflineRun(book, fixture);
+      await go(choices.first(), 123);
+      assert.equal(await choices.count(), 2);
+      const rope = await go(button('Cruzar con la Cuerda'), 48);
+      const creature = await roll({ ...rope, tableRoll: 4 }, 'Resolver la tirada guardada', 9, 304);
+      assert.equal(creature.last.roll, 4);
+      assert.equal((await fight(.55)).bookCombat.last.difference, fixture.combatSkill - 16 - 3);
+      const ropeRecovered = await win(72);
+      assert.deepEqual(ropeRecovered.inventory, fixture.inventory);
+      await go(choices.first(), 50);
+      await roll(rope, 'Balancearte con la Cuerda', 5, 289);
+      await go(choices.first(), 50);
+
+      await restoreOfflineRun(book, { ...fixture, inventory: fixture.inventory.slice(1) });
+      await go(choices.last(), 62);
+      assert.equal(await button('Cruzar con la Cuerda').count(), 0);
+      const edge = await go(button('Cruzar de un salto'), 317);
+      const sentAhead = await go(choices.first(), 27);
+      const lightJump = 'Saltar sin la mochila y las armas · +3 por Arte de Cazar';
+      const hanging = await roll(sentAhead, lightJump, 0, 54);
+      await button('Mochila', tools).click();
+      assert.equal(await backpack.getByRole('button', { name: /Comer Laumwort/iu }).count(), 0);
+      await page.keyboard.press('Escape');
+      await backpack.waitFor({ state: 'hidden' });
+
+      const tutor = ['Arte de Cazar', 'Maestría en el Manejo de Armas', 'Medicina', 'Concentración', 'Adivinación'];
+      await restoreOfflineRun(book, { ...hanging, disciplines: tutor });
+      assert.equal((await fight(.55)).bookCombat.last.difference, fixture.combatSkill - 16 - 5);
+      const gearRecovered = await win(237);
+      assert.deepEqual(gearRecovered.inventory, edge.inventory);
+      await go(choices.first(), 50);
+      await button('Mochila', tools).click();
+      await backpack.getByRole('button', { name: 'Comer Laumwort · +2 resistencia', exact: true }).click();
+      await backpack.waitFor({ state: 'hidden' });
+      assert.equal((await getRun(book.id)).inventory.includes('Comida de Laumwort'), false);
+      await go(button('Examinar el zigurat con Adivinación'), 314);
+
+      await roll(sentAhead, lightJump, 1, 15, 1);
+      await go(choices.first(), 50);
+      await go(button('Acercarte a la puerta de cristal'), 89);
+
+      await restoreOfflineRun(book, edge);
+      const carrying = await go(choices.last(), 103);
+      const heavyJump = 'Saltar con el equipo · +3 por Arte de Cazar';
+      await roll(carrying, heavyJump, 3, 154);
+      const bottom = await go(choices.first(), 257);
+      assert.equal(bottom.endurance, carrying.endurance - 6);
+      await reopenSavedSection(book, 257);
+      assert.deepEqual(await getRun(book.id), bottom);
+      const climbed = await go(choices.last(), 135);
+      assert.equal(climbed.endurance, bottom.endurance - 3);
+      assert.deepEqual(climbed.inventory, carrying.inventory);
+      await reopenSavedSection(book, 135);
+      assert.deepEqual(await getRun(book.id), climbed);
+      await go(choices.first(), 50);
+
+      await roll(carrying, heavyJump, 4, 215, 2);
+      await go(choices.first(), 50);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -1522,6 +1626,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarBrolRoutesOnly) {
           await checkTorgarBrolRoutes(book, run);
           console.log(`${engine.name()} · Rutas alternativas del río Brol sin conexión`);
+        }
+        if (torgarChasmMediaOnly) {
+          await checkTorgarSpiritIsland(book, run);
+          console.log(`${engine.name()} · Sima y zigurat de la isla de los Espíritus sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

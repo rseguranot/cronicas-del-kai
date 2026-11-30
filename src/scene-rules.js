@@ -650,6 +650,12 @@ export function sceneForRun(book, run) {
         { ...jump, label: 'Cruzar de un salto' }
       ] };
     }
+    if (run.scene === '50' && targets === '314,89' && /posees la disciplina del magnakai de adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+      const [warned, approach] = scene.choices;
+      const divination = run.disciplines?.some(name => /^adivinaci[oó]n$/iu.test(name.trim()));
+      return { ...scene, choices: [divination ? { ...warned, label: 'Examinar el zigurat con Adivinación' } :
+        { ...approach, label: 'Acercarte a la puerta de cristal' }] };
+    }
     if (run.scene === '340' && run.torgarFall?.turn === run.turn && (!run.endurance || torgarFallOptions(book, run).length)) {
       return { ...scene, choices: [] };
     }

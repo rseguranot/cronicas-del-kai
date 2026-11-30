@@ -150,6 +150,7 @@ export function packedMealOptions(run) {
 }
 
 export function consumePackedMeal(book, run, id) {
+  if (book.id === 'ls-10' && ['27', '54'].includes(run.scene)) return run;
   if (id === 'yanis') return eatYanisMeal(book, run, true);
   const meal = run.inventory.map(foodItem).find(item => item?.type === id);
   if (!meal) return run;
