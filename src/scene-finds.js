@@ -448,7 +448,7 @@ export function discardBrokenWeapon(book, run, item) {
   return { ...run, inventory: run.inventory.filter((_, position) => position !== index), weaponLossTurn: run.turn };
 }
 
-function shopFinds(prices, run) {
+function shopFinds(prices, run, duplicate) {
   if (!prices) return [];
   const entries = Object.entries(prices);
   const sales = run.inventory.flatMap((item, index) => {
@@ -458,7 +458,7 @@ function shopFinds(prices, run) {
       trade: item, gold, repeatable: true }] : [];
   });
   return [...entries.map(([item, price], index) => ({ id: `comprar:${index}`, item, weapon: true, gold: -price,
-    label: `Comprar ${item} · ${price} coronas`, repeatable: true })), ...sales];
+    label: `Comprar ${item} · ${price} coronas`, repeatable: true, duplicate })), ...sales];
 }
 
 const castilloArmory = {
@@ -1088,7 +1088,33 @@ const amoryPassFind = {
   matches: /te guardas el cess en el bolsillo/iu,
   items: [{ id: 'amory:cess', item: 'Cess', special: true, automatic: true, incompatible: amoryPass }]
 };
+function luyenStock(section, products, duplicate = false) {
+  return products.map(([item, price], index) => ({
+    id: `luyen:${section}:${index}`, label: `Comprar ${item} · ${price} coronas`,
+    item, gold: -price, slots: 1, duplicate, unique: !duplicate
+  }));
+}
+
 const taunorFinds = {
+  2: {
+    matches: /puedes comprar cualquiera de esas pociones/iu,
+    items: luyenStock('2', [
+      ['Poción de Laumspur', 5], ['Poción de Arbusto de la Horca', 2], ['Elixir de Rendalim', 7],
+      ['Poción de Aléter', 4], ['Concentrado de Hierba de las Tumbas', 4]
+    ], true)
+  },
+  98: {
+    matches: /el due[ñn]o de la tienda te comprar[aá] las armas/iu,
+    shop: { 'Espadón': 7, Daga: 2, 'Espadín': 3, 'Martillo de guerra': 6, Lanza: 5, Maza: 4,
+      Hacha: 3, Arco: 7, Estaca: 3, Espada: 4 },
+    shopDuplicates: true,
+    arrowTrade: true,
+    items: []
+  },
+  275: {
+    matches: /los mapas son objetos de la mochila/iu,
+    items: luyenStock('275', [['Mapa de Sommerlund', 5], ['Mapa de Tekaro', 4], ['Mapa de Luyen', 3]])
+  },
   ...Object.fromEntries([65, 106, 112, 190, 246].map(section => {
     const draw = `taunor:${section}:agua`;
     return [section, {
@@ -1208,6 +1234,16 @@ function eligibleFinds(book, run) {
   const specialCount = special.reduce((count, item) => count + item.count, 0);
   const lunas = 4 * run.gold + (run.junglaMoons ?? 0);
   const quivers = run.inventory.filter(item => /^carcaj$/iu.test(item.trim())).length;
+  const arrowTrade = [];
+  if (scene.arrowTrade && quivers) {
+    const quantity = arrowsInQuiver(run.inventory);
+    if (quantity + 2 <= 6 * quivers) arrowTrade.push({
+      id: 'luyen:98:comprar-flechas', label: 'Comprar dos flechas · 1 corona', gold: -1, quiverArrows: 2, repeatable: true
+    });
+    if (quantity >= 4 && run.gold < 50) arrowTrade.push({
+      id: 'luyen:98:vender-flechas', label: 'Vender cuatro flechas · +1 corona', gold: 1, quiverArrows: -4, repeatable: true
+    });
+  }
   const ring = 'Anillo de Cristal Gris';
   const hasRing = special.some(({ item }) => item.toLocaleLowerCase('es') === ring.toLocaleLowerCase('es'));
   const ringDeals = volume !== junglaFinds ? [] : run.scene === '139' && hasRing ?
@@ -1235,7 +1271,7 @@ function eligibleFinds(book, run) {
       ...find, id: find.id + ':cambio:' + position, exclusive: find.id, slots: 0, tradeBackpack: position,
       label: 'Dejar ' + label + ' y elegir ' + find.item
     }))) : [];
-  return [...scene.items, ...replacements, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  return [...scene.items, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
@@ -1399,9 +1435,9 @@ export function useDesiertoRemedy(book, run, id) {
     inventory: run.inventory.filter((_, index) => index !== remedy.index) };
 }
 
-export const piedraHealingPotion = /^(?:agua de taunor|poci[oó]n de laumspur)$/iu;
+export const piedraHealingPotion = /^(?:agua de taunor|poci[oó]n de laumspur|elixir de rendalim)$/iu;
 
-export function drinkHealingPotion(book, run) {
+export function drinkHealingPotion(book, run, selected = null) {
   if (book.id === 'ls-8') return useJunglaRemedy(book, run, 'larnuma');
   const infection = book.id === 'ls-5' && run.desiertoInfectionTurn != null;
   if (!['ls-2', 'ls-3', 'ls-5', 'ls-6', 'ls-7'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
@@ -1415,9 +1451,9 @@ export function drinkHealingPotion(book, run) {
   const potionName = taunor ? piedraHealingPotion :
     kalte ? kalteRedPotion : unrestrictedDose ? /^poci[oó]n de laumspur$/iu :
     laumspur ? /^poci[oó]n (?:curativa )?de laumspur$/iu : /^poci[oó]n curativa$/iu;
-  const potion = run.inventory.findIndex(item => potionName.test(item.trim()));
+  const potion = run.inventory.findIndex(item => (selected == null || item === selected) && potionName.test(item.trim()));
   if (potion < 0) return run;
-  const points = taunor && /^agua de taunor$/iu.test(run.inventory[potion].trim()) ? 6 : kalte ? 5 : (taunor || laumspur) ? 4 : 3;
+  const points = taunor && /^(?:agua de taunor|elixir de rendalim)$/iu.test(run.inventory[potion].trim()) ? 6 : kalte ? 5 : (taunor || laumspur) ? 4 : 3;
   const restored = Math.max(0, Math.min(points, (run.initialEndurance ?? run.endurance) - run.endurance));
   const inventory = run.inventory.filter((_, index) => index !== potion);
   return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory,

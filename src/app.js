@@ -1,5 +1,5 @@
 import { catalog } from './catalog.js';
-import { aletherFruitName, backpackSlots, isWeapon, specialObjects } from './magnakai-inventory.js';
+import { aletherFruitCount, aletherFruitName, backpackSlots, isWeapon, specialObjects } from './magnakai-inventory.js';
 import { categories, advance, applyCombatRound, newRun, validRun } from './engine.js';
 import { collectionFile, importBook, unpackCollection } from './import.js';
 import { bookCheckpoints, list, load, remove, restoreRecords, save, saveCheckpoint, savedRuns } from './storage.js';
@@ -1119,7 +1119,9 @@ function renderReader(focus = false) {
   const referenceArt = resolveMedia(scene.referenceArt ?? book.scenes[puzzleSpec?.imageScene]?.image);
   const recovered = battle?.won ? drinkCombatLaumspur(book, run, encounter) : run;
   const prepared = battle ? prepareCombatAlether(book, run, encounter) : run;
-  const aletherName = book.id === 'ls-6' ? aletherFruitName : book.id === 'ls-8' ? 'Aleter' : 'Alether';
+  const aletherFruit = book.id === 'ls-6' && aletherFruitCount(run.inventory) > 0;
+  const aletherName = book.id === 'ls-6' ? (aletherFruit ? aletherFruitName : 'la Poción de Aléter') :
+    book.id === 'ls-8' ? 'Aleter' : 'Alether';
   const adgana = battle ? prepareCombatAdgana(book, run, encounter) : run;
   const adganaBonus = (adgana.adgana?.doses ?? 0) === 1 ? 6 : 3;
   const adganaResult = run.adgana?.turn === run.turn ? run.adgana : null;
@@ -1161,12 +1163,12 @@ function renderReader(focus = false) {
     encounter.fallOnRoll ? element('p', {}, `Si sacas ${encounter.fallOnRoll.value} en un asalto, pierdes el equilibrio.`) : null,
     encounter.stopAtEndurance == null ? null : element('p', {},
       `El combate termina cuando ${battle.enemy?.name ?? encounter.enemies[0].name} baja a ${encounter.stopAtEndurance} de resistencia.`),
-    prepared !== run ? button((book.id === 'ls-6' ? 'Comer ' : 'Beber ') + aletherName + ' · +' + prepared.aletherBonus + ' de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
+    prepared !== run ? button((aletherFruit ? 'Comer ' : 'Beber ') + aletherName + ' · +' + prepared.aletherBonus + ' de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
     adgana !== run ? button('Tomar adgana · +' + adganaBonus + ' de destreza', () => { if (!changing) applyTurn(adgana); }, 'secondary') : null,
     adganaResult?.roll != null ? element('p', { role: 'status' }, 'Adgana · Tirada ' + adganaResult.roll + ' · ' +
       (adganaResult.loss ? 'Pierdes ' + adganaResult.loss + ' de resistencia básica' : 'Conservas tu resistencia básica')) :
       adganaResult ? element('p', {}, 'Adgana · +' + adganaBonus + ' de destreza durante el combate') : null,
-    run.aletherTurn === run.turn ? element('p', {}, aletherName + ' · +' + (run.aletherBonus ?? 4) + ' de destreza durante el combate') : null,
+    run.aletherTurn === run.turn ? element('p', {}, (book.id === 'ls-6' ? 'Aléter' : aletherName) + ' · +' + (run.aletherBonus ?? 4) + ' de destreza durante el combate') : null,
     encounter.initialRoundCost ? element('p', {}, 'Presión psíquica · −' + encounter.initialRoundCost + ' de resistencia al empezar cada asalto') : null,
     encounter.cumulativeRoundPenalty ? element('p', {}, 'Presión psíquica · −' + (battle.round + 1) * encounter.cumulativeRoundPenalty + ' de destreza en el próximo asalto') : null,
     battle.round === 0 && encounter.enemyFreeRounds ? element('p', {}, encounter.enemyFreeRoundsLabel ??
@@ -1408,8 +1410,8 @@ function showSheet() {
 
 function showBackpack() {
   const { book } = active;
-  const healed = drinkHealingPotion(book, run);
-  const piedraPotion = book.id === 'ls-6' && run.inventory.find(item => piedraHealingPotion.test(item.trim()));
+  const healingItems = book.id === 'ls-6' ? [...new Set(run.inventory.filter(item => piedraHealingPotion.test(item.trim())))] :
+    book.id === 'ls-8' ? [] : [null];
   const nourished = mealOptions(book, run).length ? run : eatYanisMeal(book, run);
   const encounter = combatEncounter(book, run);
   const laumwort = (encounter && !combatStatus(run, encounter).won) || torgarFallOptions(book, run).length ? run : consumeLaumwort(book, run);
@@ -1448,15 +1450,20 @@ function showBackpack() {
       await applyTurn(next);
       if (run === next) dialog.close();
     }, 'secondary') : null,
-    book.id !== 'ls-8' && healed !== run ? button(`Beber ${piedraPotion ? (/^agua/iu.test(piedraPotion.trim()) ? 'el Agua de Taunor' : 'la Poción de Laumspur') :
-      ['ls-5', 'ls-7'].includes(book.id) ? 'la Poción de Laumspur' : 'la poción curativa'} · ${
-      run.desiertoInfectionTurn != null ? 'Trata la infección' : `+${healed.endurance - run.endurance} resistencia`}`, async () => {
-      if (changing) return;
-      const next = drinkHealingPotion(book, run);
-      if (next === run) return;
-      await applyTurn(next);
-      if (run === next) dialog.close();
-    }, 'secondary') : null);
+    ...healingItems.flatMap(item => {
+      const healed = drinkHealingPotion(book, run, item);
+      if (healed === run) return [];
+      const name = item ? (/^poci[oó]n/iu.test(item.trim()) ? 'la ' : 'el ') + item :
+        ['ls-5', 'ls-7'].includes(book.id) ? 'la Poción de Laumspur' : 'la poción curativa';
+      const effect = run.desiertoInfectionTurn != null ? 'Trata la infección' : `+${healed.endurance - run.endurance} resistencia`;
+      return [button(`Beber ${name} · ${effect}`, async () => {
+        if (changing) return;
+        const next = drinkHealingPotion(book, run, item);
+        if (next === run) return;
+        await applyTurn(next);
+        if (run === next) dialog.close();
+      }, 'secondary')];
+    }));
 }
 
 function showCombatRound() {

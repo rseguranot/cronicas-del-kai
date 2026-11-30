@@ -4183,3 +4183,59 @@ test('en el Kazonara solo una victoria abre los refuerzos y el botín cura cuatr
   assert.equal(healed.endurance, 19);
   assert.deepEqual(healed.inventory, run.inventory);
 });
+
+test('los tres comercios de Luyen aplican precios, plazas, reventa y munición', () => {
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    2: { text: ['Puedes comprar cualquiera de esas pociones.'] },
+    98: { text: ['El dueño de la tienda te comprará las armas.'] },
+    275: { text: ['Los mapas son objetos de la mochila.'] }
+  } };
+  const base = { scene: '2', turn: 3, gold: 30, endurance: 12, initialEndurance: 25,
+    inventory: ['Poción de Laumspur', '6 Comidas'], disciplines: [] };
+  const stock = availableFinds(book, base);
+  assert.deepEqual(stock.map(({ gold }) => -gold), [5, 2, 7, 4, 4]);
+  const bought = collectFind(book, base, 'luyen:2:0');
+  assert.equal(bought.gold, 25);
+  assert.equal(bought.inventory.filter(item => item === 'Poción de Laumspur').length, 2);
+  assert.equal(collectFind(book, bought, 'luyen:2:0'), bought);
+  assert.equal(availableFinds(book, { ...bought, backpackLost: true }).length, 0);
+  assert.deepEqual(availableFinds(book, { ...base, gold: 2 }).map(({ item }) => item), ['Poción de Arbusto de la Horca']);
+  const rendalim = collectFind(book, base, 'luyen:2:2');
+  assert.equal(drinkHealingPotion(book, rendalim, 'Elixir de Rendalim').endurance, 18);
+  assert.ok(drinkHealingPotion(book, rendalim, 'Elixir de Rendalim').inventory.includes('Poción de Laumspur'));
+  assert.equal(drinkHealingPotion(book, rendalim, 'Poción de Laumspur').endurance, 16);
+  const maps = { ...base, scene: '275' };
+  assert.deepEqual(availableFinds(book, maps).map(({ gold }) => -gold), [5, 4, 3]);
+  const withMap = collectFind(book, maps, 'luyen:275:1');
+  assert.equal(backpackSlots(withMap.inventory), 8);
+  assert.equal(availableFinds(book, withMap).length, 0);
+  const arms = { ...base, scene: '98', inventory: ['Espada', 'Daga', 'Carcaj', '4 Flechas', 'Arco de Plata de Duadon'] };
+  const sellDagger = availableFinds(book, arms).find(({ trade }) => trade === 'Daga');
+  assert.equal(sellDagger.gold, 1);
+  assert.equal(availableFinds(book, arms).some(({ weapon }) => weapon), false);
+  assert.equal(availableFinds(book, arms).some(({ trade }) => trade === 'Arco de Plata de Duadon'), false);
+  const withoutDagger = collectFind(book, arms, sellDagger.id);
+  const sword = availableFinds(book, withoutDagger).find(({ item }) => item === 'Espada');
+  assert.equal(collectFind(book, withoutDagger, sword.id).inventory.filter(item => item === 'Espada').length, 2);
+  const loaded = collectFind(book, arms, 'luyen:98:comprar-flechas');
+  assert.ok(loaded.inventory.includes('6 Flechas'));
+  assert.equal(loaded.gold, 29);
+  assert.equal(collectFind(book, loaded, 'luyen:98:comprar-flechas'), loaded);
+  const sold = collectFind(book, loaded, 'luyen:98:vender-flechas');
+  assert.ok(sold.inventory.includes('2 Flechas'));
+  assert.equal(sold.gold, 30);
+  assert.equal(collectFind(book, sold, 'luyen:98:vender-flechas'), sold);
+});
+
+test('la poción de Aléter de Luyen da dos puntos durante un combate', () => {
+  const book = { id: 'ls-6', mode: 'manual' };
+  const run = { scene: '92', turn: 4, endurance: 20, inventory: ['Poción de Aléter', 'Espada'] };
+  const encounter = { enemies: [{ endurance: 23 }] };
+  const prepared = prepareCombatAlether(book, run, encounter);
+  assert.equal(prepared.aletherTurn, 4);
+  assert.equal(prepared.aletherBonus, 2);
+  assert.deepEqual(prepared.inventory, ['Espada']);
+  assert.equal(prepareCombatAlether(book, prepared, encounter), prepared);
+  const withFruit = { ...run, inventory: [...run.inventory, 'Frutos de Aléter'] };
+  assert.deepEqual(prepareCombatAlether(book, withFruit, encounter).inventory, run.inventory);
+});

@@ -479,8 +479,8 @@ export function prepareCombatAlether(book, run, encounter) {
       run.aletherTurn === run.turn || combatStatus(run, encounter).round > 0) return run;
   const effect = { aletherTurn: run.turn, aletherBonus: book.id === 'ls-3' ? 4 : 2 };
   if (book.id === 'ls-6') {
-    return !run.backpackLost && aletherFruitCount(run.inventory) ?
-      { ...run, ...effect, inventory: changeAletherFruit(run.inventory, -1) } : run;
+    if (run.backpackLost) return run;
+    if (aletherFruitCount(run.inventory)) return { ...run, ...effect, inventory: changeAletherFruit(run.inventory, -1) };
   }
   const potion = run.inventory.findIndex(item => /^poci[oó]n de al[eé]th?er$/iu.test(item.trim()));
   return potion < 0 ? run : { ...run, ...effect, inventory: run.inventory.filter((_, index) => index !== potion) };

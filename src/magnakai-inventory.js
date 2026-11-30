@@ -53,7 +53,7 @@ export function spendPetard(inventory) {
 export function addQuiverArrows(inventory, arrowsFound) {
   const existing = carries(inventory, /^carcaj$/iu);
   const total = (existing ? arrowsInQuiver(inventory) : 0) + arrowsFound;
-  if (!Number.isSafeInteger(total)) return inventory;
+  if (!Number.isSafeInteger(total) || total < 0) return inventory;
   return [...inventory.filter(item => !arrows.test(item.trim())), ...(existing ? [] : ['Carcaj']), total + ' Flechas'];
 }
 
@@ -133,7 +133,7 @@ const bulkyTowel = /^toalla$/iu;
 
 function backpackCount(item) {
   const label = item.trim();
-  if (isWeapon(label) || special.test(label) || /^recibo$/iu.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b(?! de tharro$)/iu.test(label)) return 0;
+  if (isWeapon(label) || special.test(label) || /^recibo$/iu.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b(?! de (?:tharro|sommerlund|tekaro|luyen)$)/iu.test(label)) return 0;
   if (bulkyTowel.test(label)) return 2;
   const stack = bottles.exec(label);
   return stack ? quantity(stack) : aletherFruitUnits(label) ?? (mealCount(label) || 1);
