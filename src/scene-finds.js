@@ -1489,7 +1489,7 @@ function eligibleFinds(book, run) {
   const weapons = run.inventory.filter(volume === desiertoFinds ? isDesiertoWeapon : item => isWeapon(item) &&
     (volume !== castilloFinds && volume !== taunorFinds || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())) &&
     (volume !== taunorFinds || !/^arco de (?:plata de duadon|roble y plata)$/iu.test(item.trim())));
-  const offers = volume === desiertoFinds ? scene.items.filter(find => find.repeatable || !run.collectedFinds?.includes(find.id)).map(find =>
+  const offers = scene.resale ? resaleFinds(scene.resale, run, 0) : volume === desiertoFinds ? scene.items.filter(find => find.repeatable || !run.collectedFinds?.includes(find.id)).map(find =>
     find.item && isDesiertoWeapon(find.item) ? { ...find, weapon: true, replaceWeapon: true,
       ...(!find.repeatable ? { exclusive: find.exclusive ?? find.id + ':unico' } : {}) } : find) : scene.items;
   const replacements = weapons.length === 2 ? offers.filter(find => find.replaceWeapon).flatMap(find =>
@@ -1570,7 +1570,7 @@ function eligibleFinds(book, run) {
     slots: 0, tradeBackpack: position, automatic: false, label: 'Dejar ' + label + ' y guardar ' + backpackReward.item
   })) : [];
   return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates),
-    ...resaleFinds(scene.resale, run, 0), ...arrowTrade, ...supplyArrowOffers, ...ringDeals, ...scrollTrades,
+    ...arrowTrade, ...supplyArrowOffers, ...ringDeals, ...scrollTrades,
     ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades, ...specialTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
