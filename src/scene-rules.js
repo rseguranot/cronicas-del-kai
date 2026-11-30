@@ -2532,6 +2532,7 @@ export function applySceneEntry(book, run) {
     if (run.scene === '139') return collectFind(book, run, 'taunor:139:broche');
     if (run.scene === '88') return collectFind(book, run, 'varetta:88:oro');
     if (run.scene === '16') return collectFind(book, run, 'varetta:16:mapa');
+    if (run.scene === '193') return collectFind(book, run, 'varetta:193:mapa');
     if (['160', '304'].includes(run.scene)) return collectFind(book, run, 'amory:cess');
     if (run.scene === '49' && sectionContains(book, '49', /el guardia te arrebata.*tarjeta azul/iu)) {
       const inventory = run.inventory.filter(item => !amoryPass.test(item.trim()));

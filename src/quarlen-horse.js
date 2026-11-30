@@ -4,6 +4,21 @@ const prizeBow = /^arco (?:de plata de duadon|de roble y plata)$/iu;
 
 export function quarlenHorseChoices(scene, run) {
   const targets = scene.choices?.map(choice => choice.to).join(',');
+  if (run.scene === '248' && targets === '201,322' && /disciplina del magnakai de invisibilidad/iu.test(scene.choices[1].label)) {
+    const [fight, bluff] = scene.choices;
+    const invisibility = run.disciplines?.some(name => /^invisibilidad$/iu.test(name.trim()));
+    return { ...scene, choices: [
+      { ...fight, label: 'Responder al ataque del sargento' },
+      ...(invisibility ? [{ ...bluff, label: 'Imitar el acento de Quarlen con Invisibilidad' }] : [])
+    ] };
+  }
+  if (run.scene === '322' && targets === '332,72' && /peaje especial.*10 coronas de oro/iu.test(scene.text.join(' '))) {
+    const [pay, leave] = scene.choices;
+    return { ...scene, choices: [
+      ...(run.gold >= 10 ? [{ ...pay, label: 'Pagar el peaje · 10 coronas', gold: -10 }] : []),
+      { ...leave, label: 'Saltar los carros sin pagar' }
+    ] };
+  }
   const prize = run.inventory.find(item => prizeBow.test(item.trim()));
   if (run.scene === '325' && targets === '45,132' &&
       /si has ganado el torneo de tiro con arco/iu.test(scene.choices[0].label)) {

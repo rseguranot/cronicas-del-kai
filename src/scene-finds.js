@@ -1324,6 +1324,10 @@ const taunorFinds = {
       { id: 'quarlen:48:mapa', label: 'Guardar el Mapa de Tekaro', item: tekaroMap, slots: 1, unique: true }
     ]
   },
+  193: {
+    matches: /recoges el mapa de varetta/iu,
+    items: [{ id: 'varetta:193:mapa', item: 'Mapa de Varetta', special: true, unique: true, automatic: true }]
+  },
   145: {
     matches: /12 coronas de oro y un anillo de rub[ií]es/iu,
     items: [
