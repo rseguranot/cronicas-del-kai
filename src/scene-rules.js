@@ -13,6 +13,7 @@ import { taunorApproach } from './taunor-shot.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
 import { rhemChoices, rhemColdInjury } from './rhem-rules.js';
+import { tekaroSewerChoices } from './tekaro-sewer.js';
 import { sorenVoyage } from './soren-voyage.js';
 import { tekaroCryptKeyPattern } from './varetta-observatory.js';
 import { desiertoArmUnavailable, desiertoOede, recoverDesiertoEndurance } from './desierto-wound.js';
@@ -530,6 +531,8 @@ export function sceneForRun(book, run) {
     if (voyage !== scene) return voyage;
     const rhem = rhemChoices(scene, run);
     if (rhem !== scene) return rhem;
+    const sewer = tekaroSewerChoices(scene, run);
+    if (sewer !== scene) return sewer;
     if (run.scene === '73' && destinations === '173,337,191' && /medicina/iu.test(scene.choices[0].label)) {
       const cures = run.disciplines?.some(name => /^medicina$/iu.test(name.trim()));
       return { ...scene, choices: cures ? [{ ...scene.choices[0], label: 'Acercarte con Medicina' }] : scene.choices.slice(1) };
@@ -1428,6 +1431,10 @@ export function applySceneEntry(book, run) {
     if (run.scene === '82' && run.last?.from === '10' && !run.kazonaraPaidPassage &&
         run.inventory.some(item => kazonaraTicket.test(item.trim()))) {
       return { ...run, kazonaraPaidPassage: true };
+    }
+    if (run.scene === '4') {
+      const weapons = brokenWeaponOptions(book, run);
+      if (weapons.length === 1) return discardBrokenWeapon(book, run, weapons[0]);
     }
     if (run.scene === '109') return collectFind(book, run, 'rhem:109:mapa');
     if (run.scene === '88') return collectFind(book, run, 'varetta:88:oro');

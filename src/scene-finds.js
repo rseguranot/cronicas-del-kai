@@ -6,6 +6,7 @@ import { addBoza, addQuiverArrows, aletherFruitCount, aletherFruitName, amoryPas
   broninHammer, changeAletherFruit, isBroninHammer, isDesiertoWeapon, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 import { tekaroMap } from './rhem-rules.js';
+import { tekaroCorrodedWeapon } from './tekaro-sewer.js';
 import { tekaroCryptKey, tekaroCryptKeyPattern } from './varetta-observatory.js';
 
 export { isWeapon };
@@ -422,6 +423,10 @@ export function hasBackpackItem(run) {
 
 export function brokenWeaponOptions(book, run) {
   if (book.mode !== 'manual' || run.weaponLossTurn === run.turn) return [];
+  if (book.id === 'ls-6' && run.scene === '4' &&
+      book.scenes[run.scene]?.text.some(text => tekaroCorrodedWeapon.test(text))) {
+    return [...new Set(meleeWeapons(run, {}))];
+  }
   if (book.id === 'ls-10' && run.scene === '210' && book.scenes[run.scene]?.text.some(text =>
     /tu arma se desintegra.*borrar el arma/iu.test(text))) {
     return [...new Set(meleeWeapons(run, {}))];

@@ -4469,3 +4469,70 @@ test('la carga, las flechas de los ogrones y el frío del Quarl resuelven su con
     assert.equal(applySceneEntry(book, focused), focused);
   }
 });
+
+test('las cuerdas de Tekaro reconocen Control Animal y consumen un arma de mano', () => {
+  const go = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    318: { text: [], choices: [go('32', 'Si posees Control Animal'), go('349'), go('4')] },
+    32: { text: [], choices: [go('4', 'Si quieres apartar las cuerdas con tu arma'), go('64')] },
+    4: { text: ['Tacha en tu Carta de Acción el arma que has perdido.'], choices: [go('339'), go('269')] },
+    349: { text: [] }, 64: { text: [] }, 269: { text: [] }, 339: { text: [] }
+  } };
+  const run = { scene: '318', turn: 5, endurance: 16, gold: 3,
+    inventory: ['Espada', 'Arco', 'Carcaj', '4 Flechas'], disciplines: [] };
+  assert.deepEqual(sceneForRun(book, run).choices.map(choice => choice.to), ['349', '4']);
+  const corroded = advance(book, run, 1);
+  assert.equal(corroded.scene, '4');
+  assert.deepEqual(corroded.inventory, ['Arco', 'Carcaj', '4 Flechas']);
+  assert.equal(applySceneEntry(book, corroded), corroded);
+  const handler = { ...run, inventory: [...run.inventory, 'Daga'], disciplines: ['Control Animal'] };
+  const warning = advance(book, handler, 0);
+  assert.equal(warning.scene, '32');
+  assert.equal(advance(book, warning, 1).scene, '64');
+  const choice = advance(book, warning, 0);
+  assert.deepEqual(brokenWeaponOptions(book, choice), ['Espada', 'Daga']);
+  assert.equal(advance(book, choice, 1), choice);
+  const discarded = discardBrokenWeapon(book, choice, 'Daga');
+  assert.deepEqual(discarded.inventory, run.inventory);
+  assert.equal(discardBrokenWeapon(book, discarded, 'Espada'), discarded);
+  assert.equal(advance(book, discarded, 1).scene, '269');
+  const archer = { ...run, inventory: ['Arco', 'Carcaj', '1 Flecha'] };
+  assert.deepEqual(sceneForRun(book, archer).choices.map(choice => choice.to), ['349']);
+  assert.deepEqual(sceneForRun(book, { ...archer, scene: '32' }).choices.map(choice => choice.to), ['64']);
+});
+
+test('en Tekaro el equipo decide la luz y la puerta se abre por disciplina o fatiga', () => {
+  const go = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    339: { text: [], choices: [go('80', 'Si tienes una Esfera de fuego de Kalte o una Antorcha y Yesca'), go('90')] },
+    259: { text: [], choices: [go('186', 'Si posees Concentración, o Acometida Psíquica'), go('156')] },
+    156: { text: ['Puerta de la alcantarilla: DESTREZA EN EL COMBATE 13 RESISTENCIA 35'],
+      choices: [go('339'), go('200', 'Si reduces a 0 la resistencia de la puerta,')] },
+    80: { text: [] }, 90: { text: [] }, 186: { text: [], choices: [go('200')] }, 200: { text: [] }
+  } };
+  const run = { scene: '339', turn: 5, endurance: 18, combatSkill: 24, gold: 0, inventory: [], disciplines: [] };
+  for (const [inventory, target] of [[[], '90'], [['Yesca'], '90'], [['Antorcha'], '90'],
+    [['Antorcha', 'Yesca'], '80'], [['Esfera de Fuego de Kalte'], '80']]) {
+    const entered = advance(book, { ...run, inventory }, 0);
+    assert.equal(entered.scene, target);
+    assert.deepEqual(entered.inventory, inventory);
+  }
+  const atDoor = { ...run, scene: '259' };
+  for (const discipline of ['Concentración', 'Acometida Psíquica']) {
+    const byDiscipline = advance(book, { ...atDoor, disciplines: [discipline] }, 0);
+    assert.equal(byDiscipline.scene, '186');
+    assert.equal(advance(book, byDiscipline, 0).endurance, atDoor.endurance);
+  }
+  const byForce = advance(book, atDoor, 0);
+  const encounter = combatEncounter(book, byForce);
+  assert.equal(combatStatus(byForce, encounter).enemyEndurance, 35);
+  assert.equal(combatStatus(byForce, encounter).canEscapeFreely, true);
+  assert.equal(encounter.psychicImmune, true);
+  const table = [Array.from({ length: 13 }, () => [18, 2])];
+  const first = resolveBookCombat(byForce, encounter, table, { random: () => 0 });
+  assert.equal(first.endurance, 16);
+  assert.equal(combatDestination(first, encounter), null);
+  const last = resolveBookCombat(first, encounter, table, { random: () => 0 });
+  assert.equal(last.endurance, 14);
+  assert.equal(combatDestination(last, encounter), '200');
+});

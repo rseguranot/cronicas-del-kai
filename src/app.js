@@ -1254,6 +1254,7 @@ function renderReader(focus = false) {
       }, 'secondary'))) :
     brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de arma' },
       element('p', {}, book.id === 'ls-7' ? 'Elige el arma que perdiste entre las telarañas.' :
+        book.id === 'ls-6' ? 'Elige el arma que corroyó el ácido.' :
         book.id === 'ls-9' ? 'Elige el arma que soltaste.' :
         book.id === 'ls-8' ? (run.scene === '187' ? 'Elige el arma que aplastó el Korkuna.' : 'Elige el arma que desintegró la esfera.') :
           book.id === 'ls-10' ? 'Elige el arma que Tagazin destruyó.' : 'Elige el arma que se rompió en la caída.'),
