@@ -18,6 +18,7 @@ import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { aletherFruitCount, backpackSlots, loseBackpackPositions, selectBackpackPositions, specialObjects } from '../src/magnakai-inventory.js';
 import { inventoryChanges } from '../src/reader-inventory.js';
+import { readerChoices } from '../src/reader-choices.js';
 import { tekaroCryptKey, visitedInvasionRoadCabin } from '../src/varetta-observatory.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
@@ -5631,6 +5632,10 @@ test('la patrulla de Helgedad aplica disciplina, equipo y botín al llegar a la 
     assert.deepEqual(sceneForRun(book, { ...equipped, scene }).choices.map(choice => choice.to), [owned]);
     assert.deepEqual(sceneForRun(book, { ...run, scene }).choices.map(choice => choice.to), [empty]);
   }
+  const backpackKey = { ...run, scene: '130', inventory: ['Llave Negra (mochila)'] };
+  const door = sceneForRun(book, backpackKey).choices;
+  assert.deepEqual(door.map(choice => choice.to), ['278']);
+  assert.equal(readerChoices(door, backpackKey, [])[0].available, true);
   const seer = { ...run, disciplines: ['Adivinación'] };
   assert.deepEqual(sceneForRun(book, seer).choices.map(choice => choice.to), ['179']);
   assert.equal(availableFinds(book, seer).length, 0);

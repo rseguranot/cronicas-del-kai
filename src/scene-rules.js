@@ -279,7 +279,9 @@ export function sceneForRun(book, run) {
     if (armeriaItem && armeriaItem.test(scene.choices[0].label)) {
       const item = run.scene === '54' ? /^cubo negro$/iu : /^llave negra(?: \(mochila\))?$/iu;
       const hasItem = run.inventory.some(name => item.test(name.trim()));
-      return { ...scene, choices: [scene.choices[hasItem ? 0 : 1]] };
+      const choice = scene.choices[hasItem ? 0 : 1];
+      const label = run.scene === '130' ? (hasItem ? 'Abrir con la Llave Negra' : 'Acercarte a los guardias') : choice.label;
+      return { ...scene, choices: [{ ...choice, label }] };
     }
     if (run.scene === '156' && targets === '190,56' && /c[ií]rculo de la ciencia de solaris/iu.test(scene.choices[0].label)) {
       const solaris = hasMagnakaiCircle(run.disciplines, 'solaris');
