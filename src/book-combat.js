@@ -3,6 +3,7 @@ import { castilloCombatSkill, castilloEncounters } from './castillo-rules.js';
 import { calderoEncounters } from './caldero-rules.js';
 import { junglaEncounters } from './jungla-rules.js';
 import { isWeapon } from './scene-finds.js';
+import { archeryContest } from './archery-contest.js';
 
 const encounters = {
   17: { names: ['Kraan'], victories: ['53', '274', '316'], skillPenalty: 1, penaltyLabel: 'Desequilibrio', afterRoll: true },
@@ -195,6 +196,8 @@ function printedPsychicDuel(scene, enemies) {
 }
 
 export function combatEncounter(book, run) {
+  const archery = archeryContest(book, run);
+  if (archery) return archery;
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
     book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-4' ? abismoEncounters : book.id === 'ls-5' ? desiertoEncounters :
       book.id === 'ls-6' ? piedraEncounters : book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : book.id === 'ls-9' ? calderoEncounters :
@@ -280,7 +283,7 @@ export function combatStatus(run, encounter) {
   const round = saved?.round ?? 0;
   return {
     current, enemy, enemyEndurance: saved?.enemyEndurance ?? enemy?.endurance ?? 0,
-    kaiEndurance: saved?.contestEndurance ?? run.endurance,
+    kaiEndurance: saved?.contestEndurance ?? encounter.contestStart ?? run.endurance,
     round, last: saved?.last, won: !enemy,
     canEscapeFreely: Boolean(run.endurance > 0 && enemy && encounter.freeEscape),
     canEscape: Boolean(run.endurance > 0 && enemy && combatEscapeDestinations(encounter).length &&
@@ -299,7 +302,7 @@ export function drinkCombatLaumspur(book, run, encounter) {
 }
 
 export function drinkCombatAlether(book, run, encounter) {
-  if (!['ls-3', 'ls-5', 'ls-8'].includes(book.id) || (book.id === 'ls-3' && run.scene === '304') || !encounter || encounter.fixedSkill != null || run.endurance <= 0 ||
+  if (!['ls-3', 'ls-5', 'ls-8'].includes(book.id) || (book.id === 'ls-3' && run.scene === '304') || !encounter || encounter.archery || encounter.fixedSkill != null || run.endurance <= 0 ||
       run.aletherTurn === run.turn || combatStatus(run, encounter).round > 0) return run;
   const potion = run.inventory.findIndex(item => /^poci[oó]n de aleth?er$/iu.test(item.trim()));
   if (potion < 0) return run;
@@ -307,7 +310,7 @@ export function drinkCombatAlether(book, run, encounter) {
 }
 
 export function prepareCombatAdgana(book, run, encounter) {
-  if (book.id !== 'ls-7' || !encounter || !run.adganaKnown || !run.endurance || run.initialEndurance == null ||
+  if (book.id !== 'ls-7' || !encounter || encounter.archery || !run.adganaKnown || !run.endurance || run.initialEndurance == null ||
       run.adgana?.turn === run.turn || (run.adgana?.doses ?? 0) >= 2 || combatStatus(run, encounter).round) return run;
   const herbs = run.inventory.findIndex(item => /^bolsa con hierbas$/iu.test(item.trim()));
   return herbs < 0 ? run : { ...run, adgana: { turn: run.turn, doses: (run.adgana?.doses ?? 0) + 1 },
@@ -326,7 +329,10 @@ export function combatDestination(round, encounter, escaping = false) {
   const state = combatStatus(round, encounter);
   if (encounter.fallOnRoll && state.last?.value === encounter.fallOnRoll.value) return encounter.fallOnRoll.to;
   if (encounter.defeatDestination && !state.kaiEndurance) return encounter.defeatDestination;
+  const failure = encounter.archery?.failure;
+  if (failure && state.last?.value === failure.value) return failure.to;
   if (encounter.contestLoss && state.kaiEndurance === 0) return encounter.contestLoss;
+  if (encounter.archery && state.won) return encounter.victories[0];
   if (encounter.damageDestination && state.last?.received) return encounter.damageDestination;
   if (round.endurance > 0 && encounter.stopAtEndurance != null && state.enemyEndurance <= encounter.stopAtEndurance) return encounter.victories[0];
   if (!escaping && encounter.limitDestination && round.endurance > 0 && !state.won && state.round >= encounter.roundLimit) return encounter.limitDestination;
@@ -347,7 +353,8 @@ export function canUsePsychicSurge(run, encounter) {
 
 export function resolveBookCombat(run, encounter, table, { escape = false, surge = false, random = Math.random } = {}) {
   const status = combatStatus(run, encounter);
-  if (!status.kaiEndurance || !status.enemy || (escape && !status.canEscape) || (encounter.fixedSkill ?? run.combatSkill) == null) return run;
+  if (!status.kaiEndurance || !status.enemy || (escape && !status.canEscape) || (encounter.fixedSkill ?? run.combatSkill) == null ||
+      (encounter.archery && !encounter.archery.bow)) return run;
   const lit = torchLit(run);
   const empowered = surge && !escape && canUsePsychicSurge(run, encounter);
   const mind = !encounter.psychicImmune && run.disciplines?.some(name =>
@@ -369,38 +376,39 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const mastery = encounter.magnakai ? (sunSword ? 8 : 0) + (disarmed ? 0 : encounter.mastery) :
     sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
   const alether = run.aletherTurn === run.turn ? (run.aletherBonus ?? 4) : 0;
-  const adgana = run.adgana?.turn === run.turn && run.adgana.roll == null ? (run.adgana.doses === 1 ? 6 : 3) : 0;
+  const adgana = !encounter.archery && run.adgana?.turn === run.turn && run.adgana.roll == null ? (run.adgana.doses === 1 ? 6 : 3) : 0;
   const psychicSkill = (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) * (encounter.psychicSkillMultiplier ?? 1);
   const reinforcement = status.current > 0 ? encounter.bonusAfterFirstEnemy ?? 0 : 0;
   const equipmentBlocked = status.round < (encounter.blockedEquipmentRounds ?? 0);
   const shieldPenalty = equipmentBlocked && run.inventory.some(item => /^escudo$/iu.test(item.trim())) ? 2 : 0;
   const skill = (encounter.fixedSkill ?? run.combatSkill) + (encounter.skillBonus ?? 0) + mastery + psychicSkill +
     surprise + alether + adgana + reinforcement - penalty - shieldPenalty;
-  const difference = skill - status.enemy.skill;
+  const difference = (encounter.archery ? run.combatSkill + encounter.mastery : skill) - status.enemy.skill;
   const initialLoss = Math.min(status.kaiEndurance, encounter.initialRoundCost ?? 0);
   const remainingAfterCost = status.kaiEndurance - initialLoss;
   if (!remainingAfterCost) return { ...run, endurance: 0 };
   const value = Math.floor(random() * 10);
-  const fell = encounter.fallOnRoll?.value === value;
-  const result = fell ? [0, 0] : table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
+  const interrupted = encounter.fallOnRoll?.value === value || encounter.archery?.failure?.value === value;
+  const result = interrupted ? [0, 0] : table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
   if (!result) return run;
   const [enemyLoss, kaiLoss] = result;
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
   const drowning = encounter.breath != null && status.round >= encounter.breath ? 2 : 0;
   const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + drowning + (empowered ? 2 : 0);
   const tableLoss = encounter.allySharesDamage && kaiLoss != null ? Math.ceil(kaiLoss / 2) : kaiLoss;
-  const hit = fell || status.round < (encounter.freeRounds ?? 0) ? 0 :
+  const hit = interrupted || status.round < (encounter.freeRounds ?? 0) ? 0 :
     Math.min(remainingAfterCost, (tableLoss ?? remainingAfterCost) * (encounter.receivedMultiplier ?? 1) + extraLoss);
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
   const received = initialLoss + (venomRoll === null ? hit : venomRoll === 9 ? remainingAfterCost : 0);
   const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) || (encounter.psychicVulnerable && (mind || empowered)) ? 2 : 1;
-  const dealt = fell || escape || status.round < (encounter.enemyFreeRounds ?? 0) ? 0 : Math.min(status.enemyEndurance,
+  const dealt = interrupted || escape || status.round < (encounter.enemyFreeRounds ?? 0) ? 0 : Math.min(status.enemyEndurance,
     (enemyLoss ?? status.enemyEndurance) * multiplier + (encounter.allyDamage ?? 0));
   const remaining = status.enemyEndurance - dealt;
   const collapsed = encounter.collapseAfter === status.round + 1;
   const current = status.current + Number(remaining === 0 || collapsed);
   const endurance = status.kaiEndurance - received;
   const resolved = { ...run, endurance: encounter.contestLoss ? run.endurance : endurance,
+    ...(encounter.archery ? { archeryBow: { item: encounter.archery.bow, scene: run.scene, turn: run.turn } } : {}),
     ...(encounter.sunSword ? { combatLoss: Math.min(Number.MAX_SAFE_INTEGER, (run.combatLoss ?? 0) + received) } : {}),
     bookCombat: {
       scene: run.scene, turn: run.turn, current,

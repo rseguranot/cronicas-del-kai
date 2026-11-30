@@ -66,6 +66,7 @@ try {
       const { portholesOffer } = await import('./src/scene-portholes.js');
       const { combatTable } = await import('./src/combat-table.js');
       const { combatEncounter } = await import('./src/book-combat.js');
+      const { archeryContest } = await import('./src/archery-contest.js');
       const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
       const data = await importBook(new File([bytes], filename), slot);
       const { book } = data;
@@ -99,7 +100,7 @@ try {
         const targets = routeTargets(scene);
         const quiet = production ? Boolean(production.quiet) : profile.quiet;
         const effectRequired = production ? Boolean(production.effect) : !quiet && profile.signals.length > 0;
-        const scoredEncounter = scene.text.some(text => /^.+?:{1,2}\s*destreza en el combate\s+\d+\s+resistencia\s+\d+$/iu.test(text));
+        const scoredEncounter = Boolean(archeryContest(book, emptySheet)) || scene.text.some(text => /^.+?:{1,2}\s*destreza en el combate\s+\d+\s+resistencia\s+\d+$/iu.test(text));
         const puzzle = readerPuzzle(book, id, visible);
         const navigation = completedVolume(book, id) ? 'ending' :
           puzzle ? (visible.choices?.length ? 'linked-special' : 'manual') : routeStatus(scene);

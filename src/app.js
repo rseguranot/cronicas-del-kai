@@ -13,6 +13,7 @@ import { castilloWeaponChoices, leaveCastilloWeapon } from './castillo-labyrinth
 import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
+import { selectArcheryBow } from './archery-contest.js';
 import { canUsePsychicSurge, combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, printedCombatants, resolveBookCombat, torchLit } from './book-combat.js';
 import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
@@ -621,7 +622,7 @@ function updateAudio() {
     const fight = run.bookCombat?.turn === run.turn && run.bookCombat.scene === run.scene ? run.bookCombat : null;
     if (fight?.contestEndurance != null) {
       const src = production?.effect;
-      if (src) layers.push({ src, category: 'efectos', frequency: 'entrada', key: `pulso-${fight.round}` });
+      if (src && run.archeryBow?.turn !== run.turn) layers.push({ src, category: 'efectos', frequency: 'entrada', key: `pulso-${fight.round}` });
     } else if (fight) {
       const cues = [fight.last.dealt ? 'hit' : null, fight.last.received ? 'damage' : 'dodge'].filter(Boolean);
       for (const [index, cue] of cues.entries()) {
@@ -1047,9 +1048,17 @@ function renderReader(focus = false) {
   const adgana = battle ? prepareCombatAdgana(book, run, encounter) : run;
   const adganaBonus = (adgana.adgana?.doses ?? 0) === 1 ? 6 : 3;
   const adganaResult = run.adgana?.turn === run.turn ? run.adgana : null;
-  const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': encounter.contestLoss ? 'Pulso' : 'Combate' },
-    element('p', {}, battle.enemy ? `${battle.enemy.name} · Resistencia ${battle.enemyEndurance}` : 'Has vencido.'),
-    element('p', {}, encounter.contestLoss ? `Tu resistencia en el pulso: ${battle.kaiEndurance}` : `Tu resistencia: ${run.endurance}`),
+  const archery = battle ? encounter.archery : null;
+  const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': archery ? 'Concurso de tiro' : encounter.contestLoss ? 'Pulso' : 'Combate' },
+    element('p', {}, battle.enemy ? `${battle.enemy.name} · ${archery ? 'Blancos' : 'Resistencia'} ${battle.enemyEndurance}` : 'Has vencido.'),
+    element('p', {}, archery ? `Tus blancos: ${battle.kaiEndurance}` : encounter.contestLoss ? `Tu resistencia en el pulso: ${battle.kaiEndurance}` : `Tu resistencia: ${run.endurance}`),
+    archery?.bow ? element('p', {}, 'Arco en uso: ' + archery.bow) : null,
+    archery && !archery.bow && !battle.round && archery.bows.length ? element('div', { class: 'actions' },
+      archery.bows.map(item => button('Usar ' + item, () => {
+        if (!changing) applyTurn(selectArcheryBow(run, encounter, item));
+      }, 'secondary'))) : null,
+    archery && !archery.bow && (battle.round || !archery.bows.length) ?
+      element('p', {}, battle.round ? 'Recupera en la ficha el arco con el que comenzaste el concurso.' : 'Registra un arco en tu ficha para participar.') : null,
     battle.last ? element('p', { role: 'status' }, encounter.contestLoss ? `Ronda ${battle.round} · Tirada ${battle.last.value}` :
       `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
     battle.last?.venomRoll != null ? element('p', { role: 'status' },
@@ -1092,9 +1101,9 @@ function renderReader(focus = false) {
     !battle.won && (encounter.fixedSkill ?? run.combatSkill) != null && canUsePsychicSurge(run, encounter) ?
       button('Usar Acometida Psíquica · −2 de resistencia', () => performCombatRound(encounter, null, true), 'secondary') : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
-    !battle.won && run.endurance ? ((encounter.fixedSkill ?? run.combatSkill) == null
+    !battle.won && run.endurance && (!archery || archery.bow) ? ((encounter.fixedSkill ?? run.combatSkill) == null
       ? button('Completar destreza en la ficha', showSheet, 'primary')
-      : button(encounter.contestLoss ? 'Resolver una ronda del pulso' : 'Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
+      : button(archery ? 'Resolver una ronda de tiro' : encounter.contestLoss ? 'Resolver una ronda del pulso' : 'Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
   const next = outOfEndurance() ? element('div', { class: 'actions end reader-next' },
     element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', () => confirmRestart(), 'primary')) :
     table === undefined ? element('p', { role: 'status' }, 'Preparando la tabla de combate…') :
