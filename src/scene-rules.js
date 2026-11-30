@@ -1206,6 +1206,11 @@ export function sceneForRun(book, run) {
       ];
       return { ...scene, choices: usable.length ? usable : [{ ...force, label: 'Examinar cómo forzar la puerta' }] };
     }
+    if (run.scene === '137' && destinations === '37,66,149' && /disciplina de rastreo o sexto sentido/iu.test(scene.choices[0].label)) {
+      const recognizes = run.disciplines?.some(name => /^(?:rastreo|sexto sentido)$/iu.test(name.trim()));
+      return { ...scene, choices: recognizes ?
+        [{ ...scene.choices[0], label: 'Reconocer las entradas del palacio' }] : scene.choices.slice(1) };
+    }
     if (run.scene === '19' && destinations === '137,49' && /tacha dos objetos.*excepto comida/iu.test(scene.choices[0].label)) {
       const [pay, leave] = scene.choices;
       return { ...scene, choices: desiertoTollOptions(run).length >= 2 ?

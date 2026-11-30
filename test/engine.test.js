@@ -5611,6 +5611,20 @@ test('las chimeneas del Desierto aplican una tirada guardada una sola vez', () =
   assert.deepEqual([right.raw, right.run.scene, right.run.last.roll], [null, '114', 7]);
 });
 
+test('Rastreo o Sexto sentido conducen al reconocimiento desde los jardines del palacio', () => {
+  const choices = [
+    { to: '37', label: 'Si posees la disciplina de Rastreo o Sexto Sentido' },
+    { to: '66', label: 'Entrar por las cocinas' },
+    { to: '149', label: 'Entrar por la sala de trofeos' }
+  ];
+  const book = { id: 'ls-5', mode: 'manual', start: '137', scenes: { 137: { text: [], choices } } };
+  const run = { ...newRun(book), phase: 'story', scene: '137' };
+  assert.deepEqual(sceneForRun(book, run).choices, choices.slice(1));
+  for (const discipline of ['Rastreo', 'Sexto sentido']) {
+    assert.deepEqual(sceneForRun(book, { ...run, disciplines: [discipline] }).choices.map(choice => choice.to), ['37']);
+  }
+});
+
 test('las dos entradas del palacio exigen Camuflaje y Caza para pasar inadvertido', () => {
   for (const [scene, alternative] of [['79', '86'], ['126', '19']]) {
     const choices = [
