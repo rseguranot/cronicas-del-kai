@@ -1,4 +1,9 @@
 export const piedraScenes = {
+  330: { description: 'El camino del risco vuelve a la aldea junto a una cabaña abandonada' },
+  227: { description: 'Entre los troncos se distingue una curva polvorienta del camino' },
+  20: { description: 'Unas riendas sueltas quedan en el borde del camino junto a los arbustos' },
+  203: { description: 'Dos correas cortadas quedan sobre una piedra en el lindero' },
+  188: { description: 'El camino dobla junto a la iglesia y al muro del cementerio' },
   134: { description: 'Abajo se distinguen las cabañas y el puente entre las colinas arboladas' },
   185: { description: 'Un taburete queda junto al mostrador al final de los escalones' },
   287: { description: 'Los panes y pasteles llenan el mostrador frente a la puerta de la trastienda' },

@@ -20,12 +20,25 @@ export function taunorApproach(scene, run) {
     return { ...scene, choices: bowReady(run, isBow) ? [{ ...scene.choices[0], label: 'Preparar el arco' }] :
       [{ ...scene.choices[1], label: 'Defenderte cuerpo a cuerpo' }] };
   }
+  if (run.scene === '39' && targets === '117,143,241' &&
+      /disciplina del magnakai de sentido de orientaci[oó]n/iu.test(scene.choices[0].label)) {
+    const orient = run.disciplines?.some(name => /^sentido de (?:la )?orientaci[oó]n$/iu.test(name.trim()));
+    const [tracks, ...paths] = scene.choices;
+    return { ...scene, choices: orient ? [{ ...tracks, label: 'Buscar huellas con Sentido de Orientación' }, ...paths] : paths };
+  }
+  if (run.scene === '188' && targets === '31,14' && /si tienes un broche de plata/iu.test(scene.choices[0].label)) {
+    const hasBrooch = run.inventory.some(item => /^broche de plata$/iu.test(item.trim()));
+    return { ...scene, choices: [hasBrooch ?
+      { to: '31', label: 'Mirar de cerca a Roark' } :
+      { to: '14', label: 'Escuchar a Roark' }] };
+  }
   const pursuit = ['74', '196', '330'].includes(run.scene) && targets === '20,203,227' ||
     run.scene === '227' && targets === '20,203';
   if (pursuit && /si tienes un arco/iu.test(scene.choices[0].label)) {
     const [ranged, ...other] = scene.choices;
     return { ...scene, choices: bowReady(run, isBow) ?
-      [{ ...ranged, label: 'Disparar una flecha desde el escondite', spendArrow: true }, ...other] : other };
+      [{ ...ranged, label: run.scene === '227' ? 'Disparar al volver los jinetes' : 'Disparar una flecha desde el escondite',
+        spendArrow: true }, ...other] : other };
   }
   if ((run.scene === '198' && targets === '268,243,95' || taunorShot(scene, run.scene)) && !bowReady(run, isBow)) {
     return { ...scene, choices: [{ to: '343', label: 'Defenderte cuerpo a cuerpo' }], skipTableRoll: true };
