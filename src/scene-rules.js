@@ -1891,7 +1891,7 @@ export function applySceneEntry(book, run) {
       const weapons = brokenWeaponOptions(book, run);
       if (weapons.length === 1) return discardBrokenWeapon(book, run, weapons[0]);
     }
-    if (['10', '17', '24', '55', '63', '74', '95', '189', '207', '243', '343', '347'].includes(run.scene) && run.endurance &&
+    if (['10', '17', '24', '55', '63', '74', '95', '189', '207', '243', '264', '343', '347'].includes(run.scene) && run.endurance &&
         sectionContains(book, run.scene, /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
       return { ...run, endurance: 0 };
     }

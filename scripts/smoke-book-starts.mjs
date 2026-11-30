@@ -32,16 +32,18 @@ const torgarPirsiMediaOnly = args.includes('--medios-taberna-torgar');
 const torgarCetzaBridgeMediaOnly = args.includes('--medios-puente-cetza-torgar');
 const torgarCetzaChargeMediaOnly = args.includes('--medios-carga-cetza-torgar');
 const torgarCetzaRescueMediaOnly = args.includes('--medios-rescate-cetza-torgar');
+const torgarCetzaStreetsMediaOnly = args.includes('--medios-callejas-cetza-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
   torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly || torgarTempleMediaOnly ||
   torgarInvocationMediaOnly || torgarClearingMediaOnly || torgarFordTrailMediaOnly || torgarPirsiMediaOnly || torgarCetzaBridgeMediaOnly ||
-  torgarCetzaChargeMediaOnly || torgarCetzaRescueMediaOnly;
+  torgarCetzaChargeMediaOnly || torgarCetzaRescueMediaOnly || torgarCetzaStreetsMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
   '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar', '--medios-tunel-zigurat-torgar',
   '--medios-invocacion-torgar', '--medios-calvero-torgar', '--medios-tumulo-vado-torgar', '--medios-taberna-torgar',
-  '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar'].includes(arg)).map(Number);
+  '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar',
+  '--medios-callejas-cetza-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -2398,6 +2400,89 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarCetzaStreets(book, run) {
+      const choices = page.locator('.choice');
+      const returnShot = button('Disparar al francotirador');
+      const aim = button('Apuntar a Shinzar');
+      const withMedia = new Set([9, 36, 96, 264, 272, 277, 296, 319]);
+      const fresh = { ...run, scene: '66', dialogueStep: 0, heard: [], tableRoll: null, gold: 48,
+        initialEndurance: 52, endurance: 44, combatSkill: 42, disciplines: [],
+        inventory: ['Arco', 'Carcaj', '2 Flechas'] };
+
+      async function go(choice, to) {
+        await readDialogue();
+        await choice.click();
+        await scene(to).waitFor();
+        if (withMedia.has(to)) await assertOriginalSceneMedia(book.id, to);
+        return getRun(book.id);
+      }
+
+      async function shoot(saved, value, label, to, expected) {
+        await restoreOfflineRun(book, saved);
+        await page.evaluate(random => { Math.random = () => random; }, value);
+        const resolved = await go(button(label), to);
+        assert.equal(resolved.last.roll, expected);
+        assert.equal(resolved.tableRoll, null);
+        return resolved;
+      }
+
+      const fatal = await shoot(fresh, .25, 'Esquivar la flecha del francotirador', 264, 2);
+      assert.equal(fatal.endurance, 0);
+      await reopenSavedSection(book, 264);
+      assert.deepEqual(await getRun(book.id), fatal);
+
+      const hurt = await shoot(fresh, .35, 'Esquivar la flecha del francotirador', 121, 3);
+      assert.equal(hurt.endurance, fresh.endurance - 2);
+      await go(choices.nth(1), 277);
+      await button('Guardar el Espadón').click();
+      await page.locator('.item-gain').filter({ hasText: 'Espadón' }).waitFor();
+      await button('Guardar la Botella de Agua').click();
+      await page.locator('.item-gain').filter({ hasText: 'Botella de Agua' }).waitFor();
+      await button('Guardar 3 Comidas').click();
+      await page.locator('.item-gain').filter({ hasText: 'Comida' }).waitFor();
+      await go(choices.first(), 155);
+      const packed = await getRun(book.id);
+      assert.deepEqual(packed.inventory, ['Arco', 'Carcaj', '2 Flechas', 'Espadón', 'Botella de Agua', '3 Comidas']);
+      await go(button('Observar a Shinzar sin disparar'), 73);
+
+      const dodged = await shoot({ ...fresh, disciplines: ['Arte de Cazar'], tableRoll: 3 }, .05,
+        'Resolver la tirada guardada · +3', 319, 6);
+      assert.equal(dodged.endurance, fresh.endurance);
+      const spent = await go(returnShot, 36);
+      assert.deepEqual(spent.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+      await go(choices.first(), 296);
+      await button('Guardar una Flecha').click();
+      await page.locator('.item-gain').filter({ hasText: 'Flecha' }).waitFor();
+      await button('Guardar 2 Flechas').click();
+      await page.locator('.item-gain').filter({ hasText: 'Flecha' }).waitFor();
+      await button('Recoger 2 coronas').click();
+      await page.locator('.item-gain').filter({ hasText: 'coronas' }).waitFor();
+      const loaded = await getRun(book.id);
+      assert.equal(loaded.gold, 50);
+      assert.deepEqual(loaded.inventory, ['Arco', 'Carcaj', '4 Flechas']);
+      await reopenSavedSection(book, 296);
+      assert.deepEqual(await getRun(book.id), loaded);
+      assert.equal(await button('Guardar una Flecha').count(), 0);
+
+      await go(choices.first(), 155);
+      const point = await go(aim, 96);
+      const missed = await shoot(point, .75, 'Disparar a Shinzar', 9, 7);
+      assert.deepEqual(missed.inventory, ['Arco', 'Carcaj', '3 Flechas']);
+      await go(choices.first(), 126);
+
+      const hit = await shoot({ ...point, tableRoll: 8, inventory: [...point.inventory, 'Sommerswerd'] }, .05,
+        'Resolver la tirada guardada', 272, 8);
+      assert.deepEqual(hit.inventory, ['Arco', 'Carcaj', 'Sommerswerd', '3 Flechas']);
+      await go(button('Alzar la Sommerswerd ante Shinzar'), 113);
+
+      await restoreOfflineRun(book, { ...dodged, inventory: ['Arco', 'Carcaj', '0 Flechas'] });
+      assert.equal(await returnShot.count(), 0);
+      await go(choices.first(), 155);
+      assert.equal(await aim.count(), 0);
+      await go(choices.first(), 73);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -2530,6 +2615,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarCetzaRescueMediaOnly) {
           await checkTorgarCetzaRescue(book, run);
           console.log(`${engine.name()} · Rescate, Medalla de Luomi y duelos de Cetza sin conexión`);
+        }
+        if (torgarCetzaStreetsMediaOnly) {
+          await checkTorgarCetzaStreets(book, run);
+          console.log(`${engine.name()} · Callejas, equipo recuperado y alternativas ante Shinzar sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;
