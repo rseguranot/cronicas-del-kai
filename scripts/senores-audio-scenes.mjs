@@ -18,6 +18,8 @@ export const senoresAudioScenes = [
     effect: 'wood', times: [.31, .67, 1.18] },
   { id: 180, air: .64, ripple: .72, ticks: .078, base: 82.41, motifGap: .62, notes: [0, 1, 8, 7],
     effect: 'thunder', times: [.18, .64, 1.11, 1.56] },
+  { id: 192, air: .755, ripple: .694, ticks: .089, base: 69.73, motifGap: .554, notes: [0, 5, 1, 9, 13],
+    effect: 'thunder', times: [.25, .68, 1.09, 1.55] },
   { id: 204, air: .44, ripple: .44, ticks: .042, base: 110, motifGap: .95, notes: [0, 3, 6, 10],
     effect: 'wood', times: [.51, .87, 1.33] },
   { id: 229, air: .56, ripple: .68, ticks: .029, base: 146.83, motifGap: .74, notes: [0, 7, 12, 9] },
@@ -25,11 +27,15 @@ export const senoresAudioScenes = [
     effect: 'thunder', times: [.19, .72, 1.20, 1.61] },
   { id: 256, air: .69, ripple: .79, ticks: .056, base: 87.31, motifGap: .57, notes: [0, 1, 7, 8],
     effect: 'bank-splash', times: [.17, .53, .91, 1.36] },
+  { id: 270, air: .424, ripple: .816, ticks: .042, base: 104.93, motifGap: .626, notes: [0, 2, 6, 8, 13],
+    effect: 'bank-splash', times: [.19, .47, .97, 1.54] },
   { id: 282, air: .16, ripple: .012, ticks: .026, base: 103.83, motifGap: .92, notes: [0, 7, 10, 5],
     effect: 'blade-draw', times: [.33, .76, 1.31] },
   { id: 305, air: .240, ripple: .733, ticks: .055, base: 148.51, motifGap: .753, notes: [0, 4, 11, 6, 14],
     effect: 'ford', times: [.25, .56, .90, 1.51] },
   { id: 325, air: .68, ripple: .60, ticks: .033, base: 116.54, motifGap: .80, notes: [0, 5, 7, 2],
     effect: 'cloth', times: [.25, .62, 1.03, 1.49] },
-  { id: 339, air: .158, ripple: .443, ticks: .033, base: 90.27, motifGap: 1.043, notes: [0, 3, 10, 5, 12] }
+  { id: 339, air: .158, ripple: .443, ticks: .033, base: 90.27, motifGap: 1.043, notes: [0, 3, 10, 5, 12] },
+  { id: 344, air: .668, ripple: .395, ticks: .047, base: 122.29, motifGap: .451, notes: [0, 7, 1, 10, 4],
+    effect: 'ladder', times: [.17, .43, .70, .99, 1.28, 1.56] }
 ];

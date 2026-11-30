@@ -1101,6 +1101,18 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await followWithSheet(choices.first(), 112);
           await readDialogue();
           await followWithSheet(choices.first(), 26);
+          const riders = await getRun(book.id);
+          await readDialogue();
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 280, { effect: false });
+          const orienting = [...new Set([...riders.disciplines, 'Sentido de Orientación', 'Control Animal',
+            'Medicina', 'Pantalla Psíquica', 'Invisibilidad'])].slice(0, 8);
+          assert.equal(orienting.length, 8);
+          assert.ok(orienting.includes('Sentido de Orientación'));
+          await restoreBranchPoint({ ...riders, disciplines: orienting });
+          await readDialogue();
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 252, { effect: false });
           await restoreBranchPoint(storm);
           await followWithSheet(choices.last(), 89);
           await followWithSheet(choices.first(), 126);
@@ -1128,10 +1140,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await button('Calmar al reptil · +7').click();
           await assertOriginalSceneMedia(book.id, 271, { effect: false });
           assert.equal((await getRun(book.id)).last.roll, 8);
+          const facingReptile = await getRun(book.id);
+          const withoutBow = facingReptile.inventory.filter(item => !/^arco$/iu.test(item.trim()));
+          await restoreBranchPoint({ ...facingReptile, inventory: withoutBow });
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 31, { effect: false });
+          await restoreBranchPoint({ ...facingReptile, inventory: [...new Set([...withoutBow, 'Arco', 'Flecha'])] });
+          await followWithSheet(choices.first(), 322, { effect: false });
           await restoreBranchPoint(control);
           await page.evaluate(() => { Math.random = () => .25; });
-          await button('Calmar al reptil · +7').click();
-          await scene(199).waitFor();
+          await followWithSheet(button('Calmar al reptil · +7'), 199, { effect: false });
           assert.equal((await getRun(book.id)).last.roll, 9);
           await restoreBranchPoint(inDarkness);
           await followWithSheet(choices.last(), 236);
@@ -1178,6 +1196,14 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await followWithSheet(choices.first(), 305);
           await readDialogue();
           await followWithSheet(choices.first(), 60);
+          const atRail = await getRun(book.id);
+          const optionsAtRail = { ...atRail, inventory: [...new Set([...atRail.inventory, 'Arco', 'Flecha', 'Sommerswerd', 'Espada'])] };
+          for (const [index, section] of [270, 192, 344].entries()) {
+            await restoreBranchPoint(optionsAtRail);
+            await readDialogue();
+            assert.equal(await choices.count(), 3);
+            await followWithSheet(choices.nth(index), section);
+          }
           await restoreBranchPoint(safePassage);
           await readDialogue();
           await followWithSheet(choices.last(), 142, { effect: false });

@@ -11,12 +11,15 @@ export const senoresScenes = {
   142: { description: 'Papel cerrado y sin marcas junto a un farol sobre la mesa', ambientOnly: true },
   166: { description: 'Un paño de lino y un pergamino enrollado sobre un banco de piedra' },
   180: { description: 'Lluvia sobre una cubierta de madera y aparejos que se pierden en la bruma' },
+  192: { description: 'Lluvia y reflejos fríos sobre las tablas mojadas junto a un noray' },
   204: { description: 'Una lámpara tenue ilumina la madera frente a un mar cubierto de niebla' },
   229: { description: 'Una cuerda húmeda descansa sobre un muelle con mástiles en la niebla', ambientOnly: true },
   241: { description: 'La niebla borra el horizonte sobre la cubierta húmeda' },
   256: { description: 'Agua pulverizada sobre una barandilla mojada y una cuerda floja' },
+  270: { description: 'Una viga oscura y una cuerda húmeda al borde del mar gris verdoso' },
   282: { description: 'Una tira de bronce y un paño oscuro reposan sobre una tabla de madera' },
   305: { description: 'Peces plateados bajo el agua azul verdosa junto a un borde de madera' },
   325: { description: 'Velas tensadas por el viento sobre una barandilla de madera frente al mar oscuro' },
-  339: { description: 'La luz gris de una portilla cae sobre las tablas de un camarote vacío', ambientOnly: true }
+  339: { description: 'La luz gris de una portilla cae sobre las tablas de un camarote vacío', ambientOnly: true },
+  344: { description: 'Cabos y vigas en diagonal bajo un cielo de tormenta' }
 };

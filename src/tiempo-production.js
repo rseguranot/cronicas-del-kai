@@ -3,6 +3,7 @@ export const tiempoScenes = {
   13: { description: 'Luz cobriza reflejada sobre el basalto húmedo de un pasaje estrecho', ambientOnly: true },
   20: { description: 'Polvo dorado cruza un desierto de rocas angulosas bajo un horizonte cobrizo' },
   26: { description: 'El viento dibuja surcos sobre una meseta de arena rojiza al amanecer' },
+  31: { description: 'Una veta clara corta en diagonal la roca oscura de una cueva', ambientOnly: true },
   44: { description: 'Una losa oscura y pulida asoma entre granos de arena clara', ambientOnly: true },
   61: { description: 'Una luz cálida se refleja en las estrías rojizas de un pasaje de roca' },
   89: { description: 'Una grieta oscura entre lajas resguarda del polvo ocre' },
@@ -11,11 +12,15 @@ export const tiempoScenes = {
   145: { description: 'Piedras pulidas por el viento sobre una costra pálida de sal' },
   161: { description: 'Un filón rojizo se distingue en la penumbra de una caverna vacía' },
   177: { description: 'Una lámina plateada y arrugada refleja la luz contra la pared de piedra' },
+  199: { description: 'Un reflejo ámbar cruza la pared de una cámara volcánica vacía', ambientOnly: true },
   212: { description: 'Arena roja arrastrada por el viento entre bloques volcánicos' },
   236: { description: 'El polvo del ocaso cubre una hendidura de roca oscura' },
+  252: { description: 'La sombra de una roca estratificada se abre a una meseta seca', ambientOnly: true },
   260: { description: 'Una franja de luz ámbar perfila la abertura entre piedras porosas' },
   271: { description: 'Estrías de basalto gris descienden hacia una grieta oscura', ambientOnly: true },
+  280: { description: 'Destellos metálicos sobre piedra oscura y polvo de color terracota', ambientOnly: true },
   297: { description: 'Una cortina de polvo ocre casi oculta la silueta de unas rocas oscuras' },
   313: { description: 'Grava y pequeñas cavidades en el suelo de una cueva en penumbra' },
+  322: { description: 'El perfil oscuro de la cueva recorta una franja de luz lejana', ambientOnly: true },
   334: { description: 'Un abrigo de piedra se abre hacia una llanura cubierta de arena' }
 };
