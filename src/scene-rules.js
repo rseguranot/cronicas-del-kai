@@ -12,6 +12,7 @@ import { bowReady } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
+import { tekaroCryptKeyPattern } from './varetta-observatory.js';
 import { desiertoArmUnavailable, desiertoOede } from './desierto-wound.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
@@ -430,6 +431,17 @@ export function sceneForRun(book, run) {
     if (riddle) return varettaRiddleChoices(scene, riddle, run.gold);
     const lodging = varettaLodging(scene, run);
     if (lodging !== scene) return lodging;
+    if (run.scene === '127' && destinations === '233,6' && /camino de los invasores/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: run.visitedInvasionRoadCabin ?
+        [{ ...scene.choices[0], label: 'Reconocer al anciano de la cabaña' }] :
+        [{ ...scene.choices[1], label: 'Escuchar al anciano' }] };
+    }
+    if (run.scene === '320' && destinations === '195,226,127' &&
+        /sentido de (?:la )?orientaci[oó]n o adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+      const warned = run.disciplines?.some(name => /^(?:sentido de (?:la )?orientaci[oó]n|adivinaci[oó]n)$/iu.test(name.trim()));
+      const [listen, ...other] = scene.choices;
+      return { ...scene, choices: warned ? [{ ...listen, label: 'Escuchar desde la puerta con tu disciplina' }, ...other] : other };
+    }
     if (run.scene === '165' && destinations === '16,262' && sectionContains(book, '165', /cuesta 5 coronas de oro/iu)) {
       const leave = { ...scene.choices[1], label: 'Rechazar el precio del mapa' };
       return { ...scene, choices: run.gold >= 5 ?
@@ -1156,6 +1168,9 @@ function withoutEquipment(run) {
 export function advanceDialogue(book, run) {
   const dialogueStep = (run.dialogueStep ?? 0) + 1;
   const next = { ...run, dialogueStep };
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '158' && dialogueStep === 1) {
+    return collectFind(book, next, 'varetta:158:llave');
+  }
   if (book.id === 'ls-6' && run.quarlenBillTurn === run.turn) {
     const charge = quarlenInnFees[run.scene]?.dialogue[dialogueStep];
     if (charge) return { ...next, gold: Math.max(0, run.gold - charge) };
@@ -1187,6 +1202,10 @@ export function loseDesiertoCube(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-4' && book.mode === 'manual' && run.scene === '84' && !run.visitedInvasionRoadCabin &&
+      sectionContains(book, '84', /guardas el pergamino en tu mochila/iu)) {
+    run = { ...run, visitedInvasionRoadCabin: true };
+  }
   if (book.id === 'ls-12' && book.mode === 'manual') {
     const sailInjury = { 42: [4, /corte en la frente.*pierdes 4 puntos de resistencia/iu],
       288: [2, /botavara te roza el hombro.*pierdes 2 puntos de resistencia/iu] }[run.scene];
@@ -1266,6 +1285,10 @@ export function applySceneEntry(book, run) {
     }
     if (run.scene === '88') return collectFind(book, run, 'varetta:88:oro');
     if (run.scene === '16') return collectFind(book, run, 'varetta:16:mapa');
+    if (run.scene === '293' && sectionContains(book, '293', /borrar la peque[ñn]a llave de plata/iu)) {
+      const inventory = run.inventory.filter(item => !tekaroCryptKeyPattern.test(item.trim()));
+      if (inventory.length !== run.inventory.length) return { ...run, inventory };
+    }
     const recovered = { 202: 1, 251: 3 }[run.scene];
     if (recovered && run.endurance > 0 && run.varettaRestTurn !== run.turn &&
         sectionContains(book, run.scene, new RegExp(`el descanso nocturno te restablece ${recovered} puntos? de resistencia`, 'iu'))) {

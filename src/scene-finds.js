@@ -5,6 +5,8 @@ import { meleeWeapons } from './castillo-rules.js';
 import { addBoza, addQuiverArrows, aletherFruitCount, aletherFruitName, arrowsInQuiver, backpackPositions, backpackSlots,
   broninHammer, changeAletherFruit, isBroninHammer, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
+import { tekaroCryptKey, tekaroCryptKeyPattern } from './varetta-observatory.js';
+
 export { isWeapon };
 
 const finds = {
@@ -1118,6 +1120,24 @@ const taunorFinds = {
     items: [{ id: 'taunor:139:broche', label: 'Guardar el Broche de Plata', item: 'Broche de Plata',
       special: true, automatic: true }]
   },
+  158: {
+    matches: /guardas la peque[ñn]a llave de plata que gwynian te ha dado/iu,
+    items: [
+      { id: 'varetta:158:llave', item: tekaroCryptKey, special: true, automatic: true, incompatible: tekaroCryptKeyPattern },
+      { id: 'varetta:158:silbato', label: 'Guardar el Silbato de Metal', item: 'Silbato de Metal', slots: 1, unique: true },
+      { id: 'varetta:158:cuerda', label: 'Guardar la Cuerda', item: 'Cuerda', slots: 1, unique: true },
+      ...[1, 2, 3].map(number => ({
+        id: 'varetta:158:comida:' + number,
+        afterFind: number > 1 ? 'varetta:158:comida:' + (number - 1) : null,
+        label: 'Guardar una ración', meals: 1, slots: 1
+      })),
+      ...['Estaca', 'Maza', 'Espadín'].map(item => ({
+        id: 'varetta:158:' + item, label: 'Guardar ' + (item === 'Espadín' ? 'el ' : 'la ') + item,
+        item, weapon: true, replaceWeapon: true,
+        exclusive: 'varetta:158:arma:' + item
+      }))
+    ]
+  },
   207: broninChamber,
   276: broninChamber
 };
@@ -1151,7 +1171,7 @@ function eligibleFinds(book, run) {
     (volume !== taunorFinds || !/^arco de (?:plata de duadon|roble y plata)$/iu.test(item.trim())));
   const replacements = weapons.length === 2 ? scene.items.filter(find => find.replaceWeapon).flatMap(find =>
     [...new Set(weapons)].map(item => ({ ...find, id: find.id + ':cambio:' + item,
-      label: 'Dejar ' + item + ' y guardar el ' + find.item, trade: item }))) : [];
+      label: 'Dejar ' + item + ' y ' + find.label.replace(/^Guardar/u, 'guardar'), trade: item }))) : [];
   const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : volume === abismoFinds ? abismoBackpackSlots(run.inventory) :
     volume === desiertoFinds || volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ||
     volume === torgarFinds || volume === taunorFinds || volume === tiempoFinds ? backpackSlots(run.inventory) : 0;

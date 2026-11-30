@@ -144,6 +144,7 @@ export function validRun(book, run) {
     (run.castilloGreenClue == null || typeof run.castilloGreenClue === 'boolean') &&
     (run.castilloSerpentClue == null || typeof run.castilloSerpentClue === 'boolean') &&
     (run.visitedCemetery == null || typeof run.visitedCemetery === 'boolean') &&
+    (run.visitedInvasionRoadCabin == null || typeof run.visitedInvasionRoadCabin === 'boolean') &&
     (run.visitedRagadorn == null || typeof run.visitedRagadorn === 'boolean') &&
     (run.knowsPortBaxPassword == null || typeof run.knowsPortBaxPassword === 'boolean') &&
     (run.lightning == null || (nonnegative(run.lightning.turn) && run.lightning.turn <= run.turn &&

@@ -34,6 +34,7 @@ import { characterGuide, continuingMagnakaiSheet, disciplineDescription, hasMagn
 import { illustrateHuidaIntro } from './huida-intro.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
 import { inventoryChanges, itemIllustration } from './reader-inventory.js';
+import { visitedInvasionRoadCabin } from './varetta-observatory.js';
 
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#dialog');
@@ -385,7 +386,10 @@ async function openBook(id, restart = false) {
     if (needsInitialSheet) run = huidaInitialSheet(run, startingEquipment(active.book, characterGuide(active.book)));
     const rememberStar = id === 'ls-5' && !run.desiertoReceivedCrystalStar &&
       (receivedCrystalStar(run) || receivedCrystalStar(progress.get('ls-1')));
+    const rememberCabin = id === 'ls-6' && (!run.phase || run.phase === 'story') && !run.visitedInvasionRoadCabin &&
+      visitedInvasionRoadCabin(progress.get('ls-4'));
     if (rememberStar) run.desiertoReceivedCrystalStar = true;
+    if (rememberCabin) run.visitedInvasionRoadCabin = true;
     const earlierStornlands = id === 'ls-10' && run.torgarStornlands == null ? progress.get('ls-6') : null;
     const earlierEdition = earlierStornlands ? findBook('ls-6')?.book : null;
     const rememberStornlands = earlierStornlands?.scene === '350' && earlierStornlands.endurance > 0 &&
@@ -395,7 +399,7 @@ async function openBook(id, restart = false) {
     if (catalog.some(item => item.id === id)) {
       lastBook = id;
       save('settings', 'last-book', id).catch(report);
-      if (!saved || restart || (compatible && (rememberStar || rememberStornlands || needsInitialSheet))) await commit(run);
+      if (!saved || restart || (compatible && (rememberStar || rememberCabin || rememberStornlands || needsInitialSheet))) await commit(run);
       if (revision !== viewRevision) return;
     }
     if (dialog.open) dialog.close();
@@ -903,7 +907,8 @@ function renderPreparation(focus) {
       ...(kaiCarry && previousId === 'ls-4' && (kaiCarry.abismoFoughtElix ||
         (kaiCarry.bookCombat?.scene === '308' && kaiCarry.bookCombat.round > 0)) ? { desiertoFoughtElix: true } : {}),
       ...(book.id === 'ls-3' && firstRun?.visitedCemetery ? { visitedCemetery: true } : {}),
-      ...(book.id === 'ls-3' && secondRun?.visitedRagadorn ? { visitedRagadorn: true } : {}) });
+      ...(book.id === 'ls-3' && secondRun?.visitedRagadorn ? { visitedRagadorn: true } : {}),
+      ...(book.id === 'ls-6' && visitedInvasionRoadCabin(progress.get('ls-4')) ? { visitedInvasionRoadCabin: true } : {}) });
     if (validRun(book, next)) applyTurn(next, { dice: mastery ? { value: mastery.value, sides: 10 } : null })
       .then(() => { if (mastery && run === next) notify(`Arma que dominas: ${mastery.weapon}.`); });
   } },

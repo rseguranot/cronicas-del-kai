@@ -18,6 +18,7 @@ import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { aletherFruitCount, backpackSlots, loseBackpackPositions, selectBackpackPositions } from '../src/magnakai-inventory.js';
 import { inventoryChanges } from '../src/reader-inventory.js';
+import { tekaroCryptKey, visitedInvasionRoadCabin } from '../src/varetta-observatory.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
@@ -1428,6 +1429,65 @@ test('el Mapa de Varetta cuesta cinco coronas y se conserva como objeto especial
   const rejected = advance(book, { ...opening, gold: 4 }, 0);
   assert.equal(rejected.scene, '262');
   assert.deepEqual(rejected.inventory, opening.inventory);
+});
+
+test('Gwynian recuerda la cabaña del camino de los Invasores aunque se pierda el pergamino', () => {
+  const abismo = { id: 'ls-4', mode: 'manual', scenes: { 84: { text: ['Guardas el Pergamino en tu mochila.'] } } };
+  const arrival = applySceneEntry(abismo, { scene: '84', turn: 15, gold: 4, endurance: 18, inventory: [], disciplines: [] });
+  assert.equal(arrival.visitedInvasionRoadCabin, true);
+  assert.equal(visitedInvasionRoadCabin({ ...arrival, scene: '350', inventory: [] }), true);
+  assert.equal(visitedInvasionRoadCabin({ scene: '350', collectedFinds: ['abismo:84:pergamino'] }), true);
+  assert.equal(visitedInvasionRoadCabin({ scene: '350', inventory: ['Pergamino'] }), false);
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    127: { text: [], choices: [{ to: '233', label: 'Si has visitado la cabaña del camino de los Invasores' },
+      { to: '6', label: 'Si nunca has estado allí' }] },
+    320: { text: [], choices: [{ to: '195', label: 'Si posees Sentido de Orientación o Adivinación' },
+      { to: '226', label: 'Entrar en la capilla' }, { to: '127', label: 'Ir al observatorio' }] },
+    6: { text: [] }, 233: { text: [] }, 195: { text: [] }, 226: { text: [] }
+  } };
+  const run = { ...arrival, scene: '127', visitedInvasionRoadCabin: false };
+  assert.equal(advance(book, run, 0).scene, '6');
+  assert.equal(advance(book, { ...run, visitedInvasionRoadCabin: true }, 0).scene, '233');
+  const chapel = { ...run, scene: '320' };
+  assert.deepEqual(sceneForRun(book, chapel).choices.map(choice => choice.to), ['226', '127']);
+  for (const name of ['Sentido de Orientación', 'Adivinación']) {
+    assert.equal(advance(book, { ...chapel, disciplines: [name] }, 0).scene, '195');
+  }
+});
+
+test('Gwynian entrega la llave una vez y las provisiones respetan los ocho espacios y las dos armas', () => {
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    158: { text: ['Guardas la Pequeña Llave de Plata que Gwynian te ha dado.'], choices: [{ to: '175', label: 'Continuar' }] },
+    175: { text: [] },
+    293: { text: ['Recuerda borrar la Pequeña Llave de Plata de tu Hoja de Acción.'] }
+  } };
+  const run = { scene: '158', turn: 21, dialogueStep: 0, endurance: 20, gold: 5, disciplines: [],
+    inventory: ['Daga', 'Espada', '7 Comidas'] };
+  assert.equal(availableFinds(book, run).some(find => find.item === tekaroCryptKey), false);
+  const given = advanceDialogue(book, run);
+  assert.equal(given.inventory.at(-1), tekaroCryptKey);
+  assert.equal(backpackSlots(given.inventory), 7);
+  assert.deepEqual(advanceDialogue(book, given).inventory, given.inventory);
+  assert.deepEqual(advance(book, given, 0).inventory, given.inventory);
+  assert.deepEqual(advance(book, run, 0).inventory, given.inventory);
+  assert.deepEqual(advanceDialogue(book, { ...run, inventory: [...run.inventory, 'Llave de Plata'] }).inventory,
+    [...run.inventory, 'Llave de Plata']);
+  const rations = availableFinds(book, given).find(find => find.meals);
+  const full = collectFind(book, given, rations.id);
+  assert.deepEqual(full.inventory, ['Daga', 'Espada', tekaroCryptKey, '8 Comidas']);
+  assert.equal(availableFinds(book, full).some(find => find.meals || find.slots), false);
+  const replacement = availableFinds(book, full).find(find => find.trade === 'Daga' && find.item === 'Estaca');
+  const armed = collectFind(book, full, replacement.id);
+  assert.deepEqual(armed.inventory, ['Espada', tekaroCryptKey, '8 Comidas', 'Estaca']);
+  assert.equal(availableFinds(book, armed).some(find => find.item === 'Estaca'), false);
+  const fromEmpty = { ...given, inventory: [tekaroCryptKey, 'Comida'] };
+  let packed = fromEmpty;
+  for (let number = 1; number <= 3; number++) packed = collectFind(book, packed, 'varetta:158:comida:' + number);
+  assert.deepEqual(packed.inventory, [tekaroCryptKey, '4 Comidas']);
+  assert.equal(availableFinds(book, packed).some(find => find.meals), false);
+  const used = applySceneEntry(book, { ...armed, scene: '293' });
+  assert.deepEqual(used.inventory, ['Espada', '8 Comidas', 'Estaca']);
+  assert.equal(applySceneEntry(book, used), used);
 });
 
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
