@@ -1262,10 +1262,33 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 275, { effect: false });
         await readDialogue();
+        const secrecy = await getRun(book.id);
+        assert.equal(await choices.count(), 2);
+        await followTorgarChoice(choices.first(), 216);
+        await readDialogue();
+        assert.equal(await choices.count(), 2);
+        await followTorgarChoice(choices.first(), 23);
+        await restoreOfflineRun(book, secrecy);
+        await readDialogue();
+        await followTorgarChoice(choices.last(), 51);
+        await readDialogue();
+        assert.equal(await choices.count(), 1);
         await restoreOfflineRun(book, { ...gathering, disciplines: [...gathering.disciplines, 'Adivinación'] });
         await readDialogue();
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 157, { effect: false });
+        const suspicion = await getRun(book.id);
+        for (const [index, section] of [51, 132, 23].entries()) {
+          await restoreOfflineRun(book, suspicion);
+          await readDialogue();
+          assert.equal(await choices.count(), 3);
+          await followTorgarChoice(choices.nth(index), section);
+          if (section === 132) {
+            await readDialogue();
+            assert.equal(await choices.count(), 2);
+            await followTorgarChoice(choices.first(), 23);
+          }
+        }
         const whip = loot.inventory.find(item => item === 'Látigo');
         const ration = /^(?:comidas?|raci[oó]n(?:es)?)$/iu;
         async function finishTorgarStop({ hasWhip, hasFood }) {
@@ -1330,6 +1353,18 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await followTorgarChoice(choices.last(), 239);
         await followTorgarChoice(choices.first(), 250);
         await finishTorgarStop({ hasWhip: true, hasFood: true });
+        const clearing = await getRun(book.id);
+        const withoutControl = [
+          'Adivinación', 'Arte de Cazar', 'Invisibilidad', 'Maestría en el Manejo de Armas', 'Medicina', 'Sentido de Orientación'
+        ];
+        const tutor = [...withoutControl.slice(0, 4), 'Control Animal'];
+        const principal = [...tutor, 'Medicina'];
+        const mentor = [...principal, 'Sentido de Orientación'];
+        for (const [disciplines, destination] of [[withoutControl, 254], [tutor, 254], [principal, 77], [mentor, 77]]) {
+          await restoreOfflineRun(book, { ...clearing, disciplines });
+          assert.equal(await choices.count(), 1);
+          await followTorgarChoice(choices.first(), destination);
+        }
         await restoreOfflineRun(book, greeting);
         await choices.last().click();
         await assertTorgarMedia(134);
