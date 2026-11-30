@@ -19,6 +19,22 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('El torneo de Quarlen exige dos coronas y cobra la entrada una sola vez', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    5: { text: [], choices: ['141', '210'].map(choice) },
+    141: { text: ['Una mujer recauda las dos Coronas de Oro que cuesta la entrada.'], choices: [] },
+    210: { text: [], choices: [] }
+  } };
+  const run = { scene: '5', turn: 1, gold: 1, inventory: [], disciplines: [], endurance: 20 };
+  assert.deepEqual(sceneForRun(book, run).choices.map(choice => choice.to), ['210']);
+  assert.equal(advance(book, run, 0).scene, '210');
+  const paid = advance(book, { ...run, gold: 4 }, 0);
+  assert.equal(paid.scene, '141');
+  assert.equal(paid.gold, 2);
+  assert.equal(applySceneEntry(book, paid), paid);
+});
+
 test('El refugio de Prisioneros del Tiempo permite comer o perder resistencia una sola vez', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     334: { text: ['Debes consumir una Comida o perder 3 puntos de RESISTENCIA.'] }

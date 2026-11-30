@@ -12,6 +12,7 @@ const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
 const cabinNote = /^\[4\] La formulaci[oó]n del texto de esta secci[oó]n/iu;
 const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la estrella de cristal|20 gemas(?: de la cripta)?)$/iu;
+const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
 
 const quarlenInnFees = {
   172: { from: '332', cost: 5, dialogue: { 1: 2, 5: 3 }, match: /pago por adelantado/iu },
@@ -218,6 +219,12 @@ export function sceneForRun(book, run) {
       sectionContains(book, '9', /diez coronas de oro le convertir[aá]n/iu)) {
     return { ...scene, choices: scene.choices.map(choice => choice.to === '332' ?
       { ...choice, label: 'Pagar el soborno, paga diez coronas' } : choice) };
+  }
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '5' &&
+      scene.choices?.map(choice => choice.to).join(',') === '141,210' && sectionContains(book, '141', quarlenTournamentFee)) {
+    const enter = { ...scene.choices[0], label: 'Entrar en el torneo · 2 coronas' };
+    const proceed = { ...scene.choices[1], label: 'Seguir hacia Taunor' };
+    return { ...scene, choices: run.gold >= 2 ? [enter, proceed] : [proceed] };
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '332' &&
       scene.choices?.map(choice => choice.to).join(',') === '91,346,172,232') {
@@ -917,6 +924,9 @@ export function applySceneEntry(book, run) {
     return { ...run, endurance: Math.max(0, run.endurance - 2), torgarInjuryTurn: run.turn };
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.quarlenBillTurn !== run.turn) {
+    if (run.scene === '141' && run.last?.from === '5' && run.gold >= 2 && sectionContains(book, '141', quarlenTournamentFee)) {
+      return { ...run, gold: run.gold - 2, quarlenBillTurn: run.turn };
+    }
     const fee = quarlenInnFees[run.scene];
     if (fee && fee.from === run.last?.from && run.gold >= fee.cost && sectionContains(book, run.scene, fee.match)) {
       return { ...run, quarlenBillTurn: run.turn };
