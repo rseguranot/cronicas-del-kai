@@ -1216,6 +1216,11 @@ function luyenStock(section, products, duplicate = false) {
 }
 
 const taunorFinds = {
+  307: {
+    matches: /cada hogaza de pan cuesta 2 coronas de oro/iu,
+    items: [{ id: 'varetta:307:pan', label: 'Guardar una hogaza para después · 2 coronas',
+      meals: 1, gold: -2, slots: 1, enduranceRequired: true, repeatable: true }]
+  },
   157: {
     matches: /pan suficiente para 2 comidas/iu,
     items: [{ id: 'denka:157:comidas', label: 'Guardar pan para 2 comidas', meals: 2, slots: 2 }]

@@ -12,6 +12,7 @@ import { quarlenHorseCheck } from './quarlen-horse.js';
 import { denkaCheck } from './denka-rules.js';
 import { kazonaraCheck } from './soren-voyage.js';
 import { varettaRiddle } from './varetta-wager.js';
+import { varettaStreetCheck } from './varetta-streets.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, isDesiertoSpiderPassage } from './desierto-wound.js';
 
 const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hacer un último esfuerzo'];
@@ -650,7 +651,7 @@ export function scriptedChance(book, run) {
     return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
   }
   const piedraCheck = book.id === 'ls-6' &&
-    (denkaCheck(scene, run) ?? quarlenHorseCheck(scene, run) ?? kazonaraCheck(scene, run) ?? rhemCheck(scene, run));
+    (varettaStreetCheck(scene, run) ?? denkaCheck(scene, run) ?? quarlenHorseCheck(scene, run) ?? kazonaraCheck(scene, run) ?? rhemCheck(scene, run));
   if (piedraCheck) return piedraCheck;
   const shotAtYawshath = book.id === 'ls-6' && taunorShot(scene, run.scene);
   if (shotAtYawshath && bowReady(run, isBow)) {
@@ -756,7 +757,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const savedChimneyRoll = rule.kind === 'desierto-spiders' || rule.kind === 'desierto-tower' && run.scene === '23';
-  const savedRoll = savedChimneyRoll || ['kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
+  const savedRoll = savedChimneyRoll || ['kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
@@ -845,7 +846,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
+  if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
     'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide',
     'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap',
     'senores-mental-shield', 'tiempo-hide'].includes(rule.kind)) {

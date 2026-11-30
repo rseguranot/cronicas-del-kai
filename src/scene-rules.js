@@ -14,6 +14,7 @@ import { quarlenHorseChoices } from './quarlen-horse.js';
 import { denkaChoices } from './denka-rules.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
+import { varettaStreetChoices } from './varetta-streets.js';
 import { rhemChoices, rhemColdInjury } from './rhem-rules.js';
 import { openTekaroTomb, tekaroCryptChoices } from './tekaro-crypt.js';
 import { tekaroSewerChoices } from './tekaro-sewer.js';
@@ -1066,6 +1067,8 @@ export function sceneForRun(book, run) {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
     const riddle = varettaRiddle(book, run);
     if (riddle) return varettaRiddleChoices(scene, riddle, run.gold);
+    const streets = varettaStreetChoices(scene, run);
+    if (streets !== scene) return streets;
     const lodging = varettaLodging(scene, run);
     if (lodging !== scene) return lodging;
     const voyage = sorenVoyage(scene, run);

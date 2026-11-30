@@ -1,0 +1,35 @@
+import { packedMealOptions } from './scene-meals.js';
+
+export function varettaStreetChoices(scene, run) {
+  const targets = scene.choices?.map(choice => choice.to).join(',');
+  const text = scene.text.join(' ');
+  if (run.scene === '307' && targets === '279' && /cada hogaza de pan cuesta 2 coronas de oro/iu.test(text)) {
+    const meals = run.backpackLost ? [] : packedMealOptions(run);
+    return { ...scene, choices: [
+      ...(run.gold >= 2 ? [{ to: '279', gold: -2, label: 'Comprar y comer una hogaza · 2 coronas' }] : []),
+      ...meals.map(({ id, label }) => ({ to: '279', packedMeal: id, label })),
+      { to: '279', endurance: -3, label: 'Seguir sin comer · −3 resistencia' }
+    ] };
+  }
+  if (run.scene === '262' && targets === '58,116,105' && /disciplina del magnakai de adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+    const aware = run.disciplines?.some(name => /^adivinaci[oó]n$/iu.test(name.trim()));
+    const [notice, ...other] = scene.choices;
+    return { ...scene, choices: aware ?
+      [{ ...notice, label: 'Observar al pregonero con Adivinación' }, ...other] : other };
+  }
+  if (run.scene === '135' && targets === '333,279' && !run.gold && /dar unas coronas de oro/iu.test(scene.choices[0].label)) {
+    return { ...scene, choices: scene.choices.slice(1) };
+  }
+  if (run.scene === '279' && targets === '284,299,316' && !run.gold && /apostar algunas coronas de oro/iu.test(scene.choices[0].label)) {
+    return { ...scene, choices: scene.choices.slice(1) };
+  }
+  return scene;
+}
+
+export function varettaStreetCheck(scene, run) {
+  if (run.scene !== '291' || scene.choices?.map(choice => choice.to).join(',') !== '177,309' ||
+      !/que los dados decidan/iu.test(scene.text.join(' '))) return null;
+  return { kind: 'varetta-street-dice', buttons: [{ bonus: 0, label: run.tableRoll == null ?
+    'Dejar que decidan los dados' : 'Resolver la tirada guardada' }],
+    check: { threshold: 5, reverse: true, outcomes: ['Te señalan el portal del gremio', 'Los soldados se niegan a orientarte'] } };
+}
