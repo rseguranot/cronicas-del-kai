@@ -179,8 +179,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       const run = await getRun(book.id);
       assert.equal(run.turn, 0, book.title);
       assert.deepEqual(new Set(run.disciplines), new Set(picked), book.title);
-      assert.equal(run.combatSkill, book.number <= 5 ? 11 : 12, book.title);
-      assert.ok(run.endurance >= (book.number <= 5 ? 21 : 23), book.title);
+      assert.equal(run.combatSkill, book.number <= 5 ? 10 : 11, book.title);
+      assert.ok(run.endurance >= (book.number <= 5 ? 20 : 22), book.title);
       assert.ok(run.inventory.length, book.title);
       if (book.number === 1) assert.ok(run.inventory.includes('Poción curativa'));
       if (book.number > 5) assert.deepEqual(new Set(run.magnakaiMasteries), new Set(['Lanza', 'Daga', 'Arco']));

@@ -15,8 +15,8 @@ test('Huida prepara la ficha de una edición antigua sin pedir valores', () => {
     calls.push(sides);
     return 0;
   }, 4);
-  assert.deepEqual(calls, [9, 9, 10]);
-  assert.deepEqual(sheet, { combatSkill: 11, endurance: 25, gold: 0, inventory: ['Hacha', 'Comida', 'Mapa de Sommerlund', 'Cota de malla'] });
+  assert.deepEqual(calls, [10, 10, 10]);
+  assert.deepEqual(sheet, { combatSkill: 10, endurance: 24, gold: 0, inventory: ['Hacha', 'Comida', 'Mapa de Sommerlund', 'Cota de malla'] });
   const wealthy = startingSheet(equipment, [], (sides = 10) => sides - 1, 9);
   assert.equal(wealthy.gold, 21);
   assert.equal(wealthy.combatSkill, 19);

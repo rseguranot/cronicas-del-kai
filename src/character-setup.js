@@ -157,9 +157,9 @@ export function continuingMagnakaiSheet(book, previous, sheet, disciplines, carr
   };
 }
 
-export function startingSheet(equipment, selected, roll = (sides = 10) => Math.floor(Math.random() * sides), startingItemRoll = null) {
-  const combatSkill = 11 + roll(9);
-  const baseEndurance = 21 + roll(9);
+export function startingSheet(equipment, selected, roll = () => Math.floor(Math.random() * 10), startingItemRoll = null) {
+  const combatSkill = 10 + roll();
+  const baseEndurance = 20 + roll();
   const baseGold = equipment.goldBase + roll();
   const die = equipment.randomItem ? startingItemRoll ?? roll() : null;
   const gear = die == null ? selected : [equipment.options.find(item => item.die === die)];

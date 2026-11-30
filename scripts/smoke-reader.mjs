@@ -108,7 +108,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       assert.ok(await picture.evaluate(async image => { await image.decode(); return image.naturalWidth >= 1200; }));
     }
     await page.evaluate(() => {
-      const values = [.65, .35, .55, .45];
+      const values = [.65, .45, .55, .45];
       Math.random = () => values.shift() ?? 0;
     });
     await button('Preparar personaje').click();
