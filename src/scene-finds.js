@@ -1121,6 +1121,14 @@ const taunorFinds = {
     matches: /tu r[aá]pida victoria sobre los ladrones te proporciona 5 coronas de oro/iu,
     items: [{ id: 'varetta:88:oro', gold: 5, goldLimit: 50, automatic: true }]
   },
+  111: {
+    matches: /poci[oó]n suficiente para restablecer 4 puntos perdidos de resistencia/iu,
+    items: [
+      { id: 'kazonara:111:beber', label: 'Beber la Poción de Laumspur', heal: 4, exclusive: 'kazonara:111:laumspur' },
+      { id: 'kazonara:111:guardar', label: 'Guardar la Poción de Laumspur', item: 'Poción de Laumspur',
+        slots: 1, duplicate: true, exclusive: 'kazonara:111:laumspur' }
+    ]
+  },
   123: {
     matches: /pu[ñn]ado de frutos de al[eé]th?er cuesta 3 coronas de oro/iu,
     items: [1, 2, 3].map(number => ({
@@ -1391,6 +1399,8 @@ export function useDesiertoRemedy(book, run, id) {
     inventory: run.inventory.filter((_, index) => index !== remedy.index) };
 }
 
+export const piedraHealingPotion = /^(?:agua de taunor|poci[oó]n de laumspur)$/iu;
+
 export function drinkHealingPotion(book, run) {
   if (book.id === 'ls-8') return useJunglaRemedy(book, run, 'larnuma');
   const infection = book.id === 'ls-5' && run.desiertoInfectionTurn != null;
@@ -1402,12 +1412,13 @@ export function drinkHealingPotion(book, run) {
   const laumspur = book.id === 'ls-5' || book.id === 'ls-7';
   const taunor = book.id === 'ls-6';
   const unrestrictedDose = book.id === 'ls-5' && !infection && !desiertoAfterCombat(run);
-  const potionName = taunor ? /^agua de taunor$/iu :
+  const potionName = taunor ? piedraHealingPotion :
     kalte ? kalteRedPotion : unrestrictedDose ? /^poci[oó]n de laumspur$/iu :
     laumspur ? /^poci[oó]n (?:curativa )?de laumspur$/iu : /^poci[oó]n curativa$/iu;
   const potion = run.inventory.findIndex(item => potionName.test(item.trim()));
   if (potion < 0) return run;
-  const restored = Math.max(0, Math.min(taunor ? 6 : kalte ? 5 : laumspur ? 4 : 3, (run.initialEndurance ?? run.endurance) - run.endurance));
+  const points = taunor && /^agua de taunor$/iu.test(run.inventory[potion].trim()) ? 6 : kalte ? 5 : (taunor || laumspur) ? 4 : 3;
+  const restored = Math.max(0, Math.min(points, (run.initialEndurance ?? run.endurance) - run.endurance));
   const inventory = run.inventory.filter((_, index) => index !== potion);
   return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory,
     ...(infection ? { desiertoInfectionTurn: null } : {}) };

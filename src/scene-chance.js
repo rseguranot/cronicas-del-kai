@@ -3,10 +3,11 @@ import { advance } from './engine.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery, meleeWeapons } from './castillo-rules.js';
 import { junglaBrewCheck, junglaCrossbowCheck, junglaTrial } from './jungla-rules.js';
-import { bowMasteryBonus, bowReady, isBow, spendArrow } from './magnakai-inventory.js';
+import { bowMasteryBonus, bowReady, isBow, magnakaiArrowBonus, spendArrow } from './magnakai-inventory.js';
 import { desiertoTombTincture, sceneForRun, swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
-import { taunorShot, taunorShotBonus } from './taunor-shot.js';
+import { taunorShot } from './taunor-shot.js';
+import { kazonaraCheck } from './soren-voyage.js';
 import { varettaRiddle } from './varetta-wager.js';
 import { desiertoArmPenalty, desiertoArmUnavailable } from './desierto-wound.js';
 
@@ -472,9 +473,11 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu.test(text))) {
     return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
   }
+  const boardingCheck = book.id === 'ls-6' && kazonaraCheck(scene, run);
+  if (boardingCheck) return boardingCheck;
   const shotAtYawshath = book.id === 'ls-6' && taunorShot(scene, run.scene);
   if (shotAtYawshath && bowReady(run, isBow)) {
-    const bonus = taunorShotBonus(run);
+    const bonus = magnakaiArrowBonus(run);
     const label = run.tableRoll == null ? 'Disparar una flecha' : 'Resolver el disparo guardado';
     return { kind: 'taunor-shot', buttons: [{ bonus, label: label + (bonus ? ' · +' + bonus : '') }],
       check: shotAtYawshath };
@@ -575,7 +578,8 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
-  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword',
+  const savedRoll = ['kazonara-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
+    'senores-burning-sail', 'senores-thrown-sword',
     'torgar-amulet', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge'].includes(rule.kind) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
@@ -655,7 +659,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (['castillo-corridor', 'desierto-aviary', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
+  if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
     'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
@@ -664,7 +668,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const index = target ? sceneForRun(book, run).choices.findIndex(choice => choice.to === target) : outcome;
     const next = advance(book, run, index);
     if (next === run) return null;
-    const shot = rule.check.arrow ? spendArrow(next, rule.kind === 'taunor-shot' ? isBow : undefined) : next;
+    const shot = rule.check.arrow ? spendArrow(next, ['taunor-shot', 'kazonara-check'].includes(rule.kind) ? isBow : undefined) : next;
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw: savedRoll == null ? raw : null };
   }

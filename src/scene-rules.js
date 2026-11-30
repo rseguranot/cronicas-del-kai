@@ -1373,7 +1373,7 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
-    const injury = { 44: 2, 54: 2, 187: 3, 222: 12, 278: 3, 282: 1 }[run.scene];
+    const injury = { 44: 2, 51: 2, 54: 2, 187: 3, 222: 12, 278: 3, 282: 1 }[run.scene];
     if (injury && run.quarlenInjuryTurn !== run.turn &&
         sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), quarlenInjuryTurn: run.turn };

@@ -4108,3 +4108,78 @@ test('Oede trata el brazo o recupera resistencia después de combatir, con dosis
   assert.equal(rested.desiertoGangrene, 2);
   assert.strictEqual(useDesiertoOede(book, rested, 'endurance'), rested);
 });
+
+test('el abordaje del Kazonara usa una flecha y aplica los modificadores de la ficha', () => {
+  const choices = (...targets) => targets.map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    224: { text: [], choices: choices('170', '92', '286') },
+    170: { text: ['Maestría en el Manejo de Armas referida al arco, suma 3. Arte de Cazar suma 1.'], choices: choices('23', '265') },
+    286: { text: [], choices: choices('314', '142') },
+    142: { text: ['Concentración o Adivinación, resta 2. Si tienes un escudo, resta 3.'], choices: choices('184', '51') },
+    51: { text: ['Pierdes 2 puntos de RESISTENCIA.'] },
+    23: { text: [] }, 92: { text: [] }, 184: { text: [] }, 265: { text: [] }, 314: { text: [] }
+  } };
+  const run = { scene: '224', turn: 9, gold: 0, endurance: 18, inventory: ['Espada'], disciplines: [] };
+  assert.deepEqual(sceneForRun(book, run).choices.map(choice => choice.to), ['92', '286']);
+  assert.equal(advance(book, { ...run, scene: '170' }, 0).scene, '92');
+  const equipped = { ...run, inventory: ['Arco de Plata de Duadon', 'Carcaj', '2 Flechas'],
+    disciplines: ['Maestría en el Manejo de Armas', 'Arte de Cazar'], magnakaiMasteries: ['Arco'] };
+  const archer = advance(book, equipped, 0);
+  assert.equal(archer.scene, '170');
+  assert.equal(scriptedChance(book, archer).buttons[0].bonus, 7);
+  const hit = resolveScriptedRoll(book, archer, 7, () => 0).run;
+  assert.equal(hit.scene, '265');
+  assert.ok(hit.inventory.includes('1 Flecha'));
+  const novice = { ...archer, inventory: ['Arco', 'Carcaj', '2 Flechas'], disciplines: [] };
+  const miss = resolveScriptedRoll(book, { ...novice, tableRoll: 5 }, 0, () => .99).run;
+  assert.equal(miss.scene, '23');
+  assert.ok(miss.inventory.includes('1 Flecha'));
+  assert.equal(advance(book, { ...equipped, scene: '286' }, 0).scene, '314');
+  const stern = advance(book, { ...run, scene: '286' }, 0);
+  assert.equal(stern.scene, '142');
+  const wounded = resolveScriptedRoll(book, stern, 0, () => .5).run;
+  assert.equal(wounded.scene, '51');
+  assert.equal(wounded.endurance, 16);
+  assert.equal(applySceneEntry(book, wounded), wounded);
+  const defended = { ...stern, inventory: ['Escudo'], disciplines: ['Concentración', 'Adivinación'] };
+  assert.equal(scriptedChance(book, defended).buttons[0].bonus, -5);
+  assert.equal(resolveScriptedRoll(book, defended, -5, () => .9).run.scene, '184');
+});
+
+test('en el Kazonara solo una victoria abre los refuerzos y el botín cura cuatro puntos', () => {
+  const choices = (...targets) => targets.map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    92: { text: ['Pirata del río: DESTREZA EN EL COMBATE 17 RESISTENCIA 23'], choices: choices('286', '77', '215') },
+    215: { text: ['Piratas del río: DESTREZA EN EL COMBATE 19 RESISTENCIA 28'], choices: choices('286', '111') },
+    254: { text: ['Piratas: DESTREZA EN EL COMBATE 18 RESISTENCIA 27'], choices: choices('77') },
+    77: { text: ['Piratas: DESTREZA EN EL COMBATE 20 RESISTENCIA 30'], choices: choices('297') },
+    111: { text: ['Poción suficiente para restablecer 4 puntos perdidos de RESISTENCIA.'], choices: choices('77') }
+  } };
+  const run = { scene: '92', turn: 9, gold: 0, initialEndurance: 25, endurance: 15,
+    combatSkill: 20, inventory: ['Espada'], disciplines: [] };
+  const duel = combatEncounter(book, run);
+  assert.equal(combatStatus(run, duel).canEscape, true);
+  const fight = (state, damage, encounter = duel) => resolveBookCombat(state, encounter,
+    [Array.from({ length: 13 }, () => [damage, 0])], { random: () => 0 });
+  const third = fight(fight(fight(run, 5), 5), 5);
+  assert.equal(combatDestination(third, duel), null);
+  assert.equal(combatStatus(third, duel).canEscape, true);
+  assert.equal(combatDestination(fight(third, 8), duel), '215');
+  assert.equal(combatDestination(fight(fight(run, 12), 11), duel), '77');
+  const late = { ...run, scene: '215' };
+  const battle = combatEncounter(book, late);
+  assert.equal(combatStatus(late, battle).canEscape, false);
+  assert.equal(combatStatus(fight(fight(late, 2, battle), 2, battle), battle).canEscape, true);
+  const ambush = { ...run, scene: '254' };
+  assert.equal(combatEncounter(book, ambush).openingPenalty, 2);
+  assert.equal(combatEncounter(book, { ...ambush, disciplines: ['Arte de Cazar'] }).openingPenalty, 0);
+  assert.equal(combatEncounter(book, { ...run, scene: '77' }).mindBlastImmune, true);
+  const loot = { ...run, scene: '111' };
+  const drank = collectFind(book, loot, 'kazonara:111:beber');
+  assert.equal(drank.endurance, 19);
+  assert.equal(collectFind(book, drank, 'kazonara:111:guardar'), drank);
+  const stored = collectFind(book, loot, 'kazonara:111:guardar');
+  const healed = drinkHealingPotion(book, stored);
+  assert.equal(healed.endurance, 19);
+  assert.deepEqual(healed.inventory, run.inventory);
+});

@@ -22,7 +22,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, piedraHealingPotion, quarlenLossOptions, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
 import { consumeLaumwort, eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
@@ -1409,6 +1409,7 @@ function showSheet() {
 function showBackpack() {
   const { book } = active;
   const healed = drinkHealingPotion(book, run);
+  const piedraPotion = book.id === 'ls-6' && run.inventory.find(item => piedraHealingPotion.test(item.trim()));
   const nourished = mealOptions(book, run).length ? run : eatYanisMeal(book, run);
   const encounter = combatEncounter(book, run);
   const laumwort = (encounter && !combatStatus(run, encounter).won) || torgarFallOptions(book, run).length ? run : consumeLaumwort(book, run);
@@ -1447,7 +1448,7 @@ function showBackpack() {
       await applyTurn(next);
       if (run === next) dialog.close();
     }, 'secondary') : null,
-    book.id !== 'ls-8' && healed !== run ? button(`Beber ${book.id === 'ls-6' ? 'el Agua de Taunor' :
+    book.id !== 'ls-8' && healed !== run ? button(`Beber ${piedraPotion ? (/^agua/iu.test(piedraPotion.trim()) ? 'el Agua de Taunor' : 'la Poción de Laumspur') :
       ['ls-5', 'ls-7'].includes(book.id) ? 'la Poción de Laumspur' : 'la poción curativa'} · ${
       run.desiertoInfectionTurn != null ? 'Trata la infección' : `+${healed.endurance - run.endurance} resistencia`}`, async () => {
       if (changing) return;

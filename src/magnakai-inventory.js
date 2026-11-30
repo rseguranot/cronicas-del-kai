@@ -74,6 +74,11 @@ export function bowMasteryBonus(run) {
     run.magnakaiMasteries?.includes('Arco') ? 3 : 0;
 }
 
+export function magnakaiArrowBonus(run) {
+  const duadon = run.inventory.some(item => /^arco de (?:plata de duadon|roble y plata)$/iu.test(item.trim()));
+  return bowMasteryBonus(run) + (duadon ? 3 : 0);
+}
+
 export function spendArrow(run, acceptsBow, count = 1) {
   if (!Number.isSafeInteger(count) || count < 1 || !bowReady(run, acceptsBow)) return run;
   const remaining = arrowsInQuiver(run.inventory) - count;

@@ -1,4 +1,4 @@
-import { bowMasteryBonus, bowReady, isBow } from './magnakai-inventory.js';
+import { bowReady, isBow } from './magnakai-inventory.js';
 
 const shots = {
   95: { targets: '155,12', thresholds: [4], outcomes: ['La flecha falla', 'La flecha alcanza la pierna'] },
@@ -12,11 +12,6 @@ export function taunorShot(scene, section) {
   const shot = Object.hasOwn(shots, section) ? shots[section] : null;
   return shot && scene.choices?.map(choice => choice.to).join(',') === shot.targets &&
     /manejo de armas referida al arco.*suma 3/iu.test(scene.text.join(' ')) ? { ...shot, arrow: true, successFrom: 1 } : null;
-}
-
-export function taunorShotBonus(run) {
-  const duadon = run.inventory.some(item => /^arco de (?:plata de duadon|roble y plata)$/iu.test(item.trim()));
-  return bowMasteryBonus(run) + (duadon ? 3 : 0);
 }
 
 export function taunorApproach(scene, run) {
