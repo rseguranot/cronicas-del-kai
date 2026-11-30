@@ -467,6 +467,20 @@ export function sceneForRun(book, run) {
         ...take, label: 'Dejar ' + item + ' y recoger el sable', handOverWeapon: index
       }))), skip] };
     }
+    if (run.scene === '166' && targets === '197,315' &&
+        /sentido de orientaci[oó]n.*adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^(?:sentido de orientaci[oó]n|adivinaci[oó]n)$/iu) ?
+        { to: '197', label: 'Examinar el sello de la tumba' } : { to: '315', label: 'Estudiar los símbolos de Baylon' }] };
+    }
+    if ((run.scene === '272' && targets === '2,103,298' || run.scene === '331' && targets === '2,298,187') &&
+        /posees un petardo/iu.test(scene.choices[0].label)) {
+      const enemy = run.scene === '272' ? { to: '103', label: 'Combatir a los Agtahs anfibios' } :
+        { to: '187', label: 'Combatir a las ratas del caos' };
+      return { ...scene, choices: [
+        ...(petardCount(run.inventory) > 0 ? [{ to: '2', label: 'Lanzar un Petardo' }] : []),
+        enemy, { to: '298', label: 'Volver al Gran Sepulcro' }
+      ] };
+    }
     if (run.scene === '246' && targets === '213,298,55' &&
         /adivinaci[oó]n.*arte de cazar.*sentido de orientaci[oó]n/iu.test(scene.choices[0].label)) {
       const senses = knows(/^(?:adivinaci[oó]n|arte de cazar|sentido de orientaci[oó]n)$/iu);
@@ -2086,6 +2100,14 @@ export function applySceneEntry(book, run) {
         inventory.splice(index, 1, ...(remaining ? [remaining] : []));
         return { ...run, inventory, tiempoJetuRemedyTurn: run.turn };
       }
+    }
+    if (run.scene === '166' && !run.tiempoBaylonVisited &&
+        sectionContains(book, '166', /cerradura de la puerta es semejante a la del gran sepulcro/iu)) {
+      return { ...run, tiempoBaylonVisited: true };
+    }
+    if (run.scene === '2' && ['272', '331'].includes(run.last?.from) && run.tiempoPetardTurn !== run.turn &&
+        sectionContains(book, '2', /lanzas el petardo contra el muro de la tumba/iu)) {
+      return { ...run, inventory: spendPetard(run.inventory), tiempoPetardTurn: run.turn };
     }
     if (run.scene === '101' && run.endurance > 0 && run.endurance < run.initialEndurance &&
         (sectionContains(book, '101', /recobras la resistencia que ten[ií]as al empezar/iu) ||

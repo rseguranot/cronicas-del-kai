@@ -13,6 +13,7 @@ const tiempoBaylonOnly = args.includes('--baylon-sepulcro-tiempo');
 const tiempoCryptOnly = args.includes('--camara-tiempo');
 const tiempoRoofOnly = args.includes('--azotea-tiempo');
 const tiempoNecropolisOnly = args.includes('--necropolis-tiempo');
+const tiempoBaylonTombOnly = args.includes('--tumba-baylon-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -56,7 +57,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar',
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
   '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
-  '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo'].includes(arg)).map(Number);
+  '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo', '--tumba-baylon-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -64,7 +65,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
-if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -3275,6 +3276,94 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTiempoBaylonTomb(book, run) {
+      const choices = page.locator('.choice');
+      const ownSections = new Set([2, 34, 133, 166, 197, 272, 298, 315, 331]);
+      const start = { ...run, dialogueStep: 0, heard: [], inventory: ['Espada', '2 Petardos'], combatSkill: 48,
+        endurance: 37, initialEndurance: 37, disciplines: [], magnakaiMasteries: null };
+      const mentor = ['Medicina', 'Adivinación', 'Arte de Cazar', 'Control Animal',
+        'Invisibilidad', 'Concentración', 'Sentido de Orientación'];
+      const restore = (section, changes = {}) =>
+        restoreOfflineRun(book, { ...start, scene: String(section), ...changes });
+      async function go(choice, target) {
+        await readDialogue();
+        await choice.click();
+        await scene(target).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        if (ownSections.has(target)) await assertOriginalSceneMedia(book.id, target, {
+          effect: target !== 315, visible: ![166, 315].includes(target)
+        });
+        return getRun(book.id);
+      }
+      const escape = choices.filter({ hasText: /abandonar.*combate|tumba de baylon/iu });
+      const round = button('Tirar para el próximo asalto');
+      async function decisiveRoll() {
+        const value = await page.evaluate(async id => {
+          const { load } = await import('./src/storage.js');
+          const { combatTable } = await import('./src/combat-table.js');
+          const table = await combatTable(await load('books', id));
+          return table.findIndex(row => row.at(-1)[0] === null && row.at(-1)[1] === 0);
+        }, book.id);
+        assert.ok(value >= 0);
+        await page.evaluate(n => { Math.random = () => (n + .5) / 10; }, value);
+      }
+      async function win(expectedEndurance) {
+        await decisiveRoll();
+        await round.click();
+        await choices.last().waitFor();
+        const won = await getRun(book.id);
+        assert.equal(won.bookCombat.enemyEndurance, 0);
+        assert.equal(won.endurance, expectedEndurance);
+        await go(choices.last(), 133);
+        await go(choices.first(), 27);
+      }
+
+      for (const [index, section] of [[0, 272], [1, 331]]) {
+        await restore(55);
+        await go(choices.nth(index), section);
+        const blast = await go(button('Lanzar un Petardo'), 2);
+        assert.deepEqual(blast.inventory, ['Espada', '1 Petardo']);
+        await reopenSavedSection(book, 2);
+        assert.deepEqual(await getRun(book.id), blast);
+        await go(choices.first(), 34);
+        await win(start.endurance - 2);
+      }
+
+      await restore(55, { inventory: ['Espada'] });
+      await go(choices.first(), 272);
+      assert.equal(await button('Lanzar un Petardo').count(), 0);
+      await go(button('Combatir a los Agtahs anfibios'), 103);
+      await restore(55, { inventory: ['Espada'] });
+      await go(choices.nth(1), 331);
+      assert.equal(await button('Lanzar un Petardo').count(), 0);
+      await go(button('Combatir a las ratas del caos'), 187);
+
+      await restore(246);
+      await go(button('Enfrentarte a los guardianes'), 298);
+      await decisiveRoll();
+      const escaped = await go(escape, 166);
+      assert.equal(escaped.endurance, start.endurance - 2);
+      assert.equal(escaped.tiempoBaylonVisited, true);
+      await reopenSavedSection(book, 166);
+      assert.deepEqual(await getRun(book.id), escaped);
+      await go(button('Estudiar los símbolos de Baylon'), 315);
+      await button('Ver los símbolos de la puerta').click();
+      await page.getByRole('dialog').getByRole('img', { name: 'Dibujo para resolver el acertijo' }).evaluate(img => img.decode());
+      await page.keyboard.press('Escape');
+      await go(button('Elegir el grupo B'), 253);
+
+      await restore(213, { disciplines: mentor });
+      await go(choices.last(), 166);
+      await go(button('Examinar el sello de la tumba'), 197);
+      await go(choices.first(), 315);
+      await restore(298, { disciplines: mentor, tiempoBaylonVisited: true });
+      assert.equal(await escape.count(), 0);
+      await win(start.endurance);
+      await restore(298, { disciplines: mentor.slice(0, 6), tiempoBaylonVisited: true });
+      await win(start.endurance - 2);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     async function checkTorgarRavine(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
@@ -3449,7 +3538,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
-      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly) {
+      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly) {
         await reopenOffline(book, 1);
         if (tiempoBaylonOnly) {
           await checkTiempoBaylon(book, run);
@@ -3460,9 +3549,12 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         } else if (tiempoRoofOnly) {
           await checkTiempoRoof(book, run);
           console.log(`${engine.name()} · Azotea del Sepulcro sin conexión`);
-        } else {
+        } else if (tiempoNecropolisOnly) {
           await checkTiempoNecropolis(book, run);
           console.log(`${engine.name()} · Primera Piedra de la Ciencia y necrópolis sin conexión`);
+        } else {
+          await checkTiempoBaylonTomb(book, run);
+          console.log(`${engine.name()} · Criptas de Tolakos y tumba de Baylon sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

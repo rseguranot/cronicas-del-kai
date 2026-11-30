@@ -244,5 +244,14 @@ export const tiempoScenes = {
   101: { description: 'Una piedra dorada resplandece sobre el musgo húmedo' },
   213: { description: 'Dos sepulcros intactos se alzan entre las criptas en ruinas', ambientOnly: true },
   246: { description: 'La bruma oscurece la puerta grisazul al final del camino' },
-  346: { description: 'El grabado del sable recoge la luz sobre la losa húmeda', ambientOnly: true }
+  346: { description: 'El grabado del sable recoge la luz sobre la losa húmeda', ambientOnly: true },
+  2: { description: 'Las chispas y el polvo iluminan la pared de la cripta' },
+  34: { description: 'El polvo del cementerio cruza el camino hacia el Gran Sepulcro' },
+  133: { description: 'La escalera se oscurece al cerrarse la pesada puerta' },
+  166: { description: 'Un camino de cascotes sube hasta la terraza de la tumba de Baylon' },
+  197: { description: 'Un fulgor índigo se filtra entre las junturas de la cerradura de Baylon' },
+  272: { description: 'La yedra desciende desde la cúpula de Juilor hasta los charcos' },
+  298: { description: 'La bruma gira sobre las piedras arañadas ante la puerta del Gran Sepulcro' },
+  315: { description: 'El cuartel de arcilla húmeda queda al alcance de la mano', ambientOnly: true },
+  331: { description: 'La puerta abierta de Sedron deja ver una cámara oscura' }
 };

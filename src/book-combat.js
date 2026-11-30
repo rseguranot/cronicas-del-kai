@@ -252,9 +252,15 @@ const tiempoScarletWarrior = {
   automaticKillDestination: '123'
 };
 
+const tiempoOctagtahs = {
+  names: ['Octagtahs'], victories: ['133'],
+  endurancePerRound: 2, mentorMedicineAvoidsEnduranceLoss: true
+};
+
 const tiempoEncounters = {
   10: { names: ['Banda de Agtahs'], victories: ['114'], mindBlastImmune: true, disarmedRounds: 2 },
   22: tiempoScarletWarrior,
+  34: tiempoOctagtahs,
   37: { names: ['Jefe de la Banda de Agtahs'], victories: ['254'], escape: '303', escapeFrom: 3, mindBlastImmune: true },
   68: { names: ['Batidores Agtahs'], victories: ['101'], mindBlastImmune: true,
     openingPenalty: 3, openingPenaltyRounds: 2, openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
@@ -276,6 +282,7 @@ const tiempoEncounters = {
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
   273: { names: ['Agtah Rayado'], victories: ['201'], mindBlastImmune: true },
   274: tiempoScarletWarrior,
+  298: { ...tiempoOctagtahs, escape: '166' },
   319: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true, openingPenalty: 3, openingPenaltyRounds: 2,
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' }
 };
@@ -529,6 +536,9 @@ export function combatEncounter(book, run) {
   return { ...encounter, enemies, magnakai, ...context,
     ...(encounter.electricWounds && concentration && (run.disciplines?.length ?? 0) >= 9 ? { electricWounds: false } : {}),
     ...(encounter.sheathedSunSword && !run.inventory.some(item => sunSwordName.test(item.trim())) ? { freeEscape: null } : {}),
+    ...(volume === tiempoEncounters && run.scene === '298' && run.tiempoBaylonVisited ? { escape: null } : {}),
+    ...(encounter.mentorMedicineAvoidsEnduranceLoss && (run.disciplines?.length ?? 0) >= 7 &&
+      run.disciplines.some(name => /^medicina$/iu.test(name.trim())) ? { endurancePerRound: 0 } : {}),
     ...(encounter.disarmedUnlessHunting && hunting ? { disarmedRounds: 0 } : {}),
     ...(encounter.openingPenaltyAvoidedByHunting && hunting ? { openingPenalty: 0 } : {}),
     ...(armPenalty ? { armPenalty } : {}),

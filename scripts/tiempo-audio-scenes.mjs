@@ -444,5 +444,22 @@ export const tiempoAudioScenes = [
   { id: 213, air: 0.425, ripple: 0.043, ticks: 0.035, base: 87.67, motifGap: 1.291, notes: [0, 3, 9, 14, 12] },
   { id: 246, air: 0.496, ripple: 0.093, ticks: 0.038, base: 74.89, motifGap: 0.929, notes: [0, 2, 8, 11, 15],
     effect: 'distant-clamor', times: [0.369, 0.771, 1.183] },
-  { id: 346, air: 0.326, ripple: 0.081, ticks: 0.022, base: 91.74, motifGap: 1.263, notes: [0, 5, 8, 14, 17] }
+  { id: 346, air: 0.326, ripple: 0.081, ticks: 0.022, base: 91.74, motifGap: 1.263, notes: [0, 5, 8, 14, 17] },
+  { id: 2, air: 0.526, ripple: 0.072, ticks: 0.031, base: 58.67, motifGap: 1.034, notes: [0, 1, 9, 13, 5],
+    effect: 'thunder', times: [0.307, 0.509, 0.961], foleyLayers: [['tiles', 0.42, 0.06, [0.414, 0.749, 1.298]]] },
+  { id: 34, air: 0.424, ripple: 0.045, ticks: 0.036, base: 73.18, motifGap: 1.080, notes: [0, 2, 10, 14, 6],
+    effect: 'hall-steps', times: [0.382, 0.647, 1.141] },
+  { id: 133, air: 0.283, ripple: 0.068, ticks: 0.021, base: 95.73, motifGap: 1.368, notes: [0, 5, 11, 16, 10],
+    effect: 'grille', times: [0.513, 0.932, 1.326] },
+  { id: 166, air: 0.361, ripple: 0.082, ticks: 0.039, base: 86.54, motifGap: 1.187, notes: [0, 3, 11, 14, 7],
+    effect: 'hall-steps', times: [0.252, 0.603, 0.851, 1.228] },
+  { id: 197, air: 0.243, ripple: 0.065, ticks: 0.017, base: 63.34, motifGap: 1.443, notes: [0, 1, 7, 12, 6],
+    effect: 'hum', times: [0.459, 0.812, 1.208] },
+  { id: 272, air: 0.402, ripple: 0.152, ticks: 0.048, base: 106.84, motifGap: 1.147, notes: [0, 2, 11, 17, 8],
+    effect: 'growl', times: [0.385, 0.644, 0.978, 1.425] },
+  { id: 298, air: 0.459, ripple: 0.071, ticks: 0.032, base: 65.92, motifGap: 0.913, notes: [0, 1, 6, 13, 15],
+    effect: 'growl', times: [0.291, 0.701, 1.064] },
+  { id: 315, air: 0.215, ripple: 0.054, ticks: 0.015, base: 77.18, motifGap: 1.399, notes: [0, 4, 10, 15, 6] },
+  { id: 331, air: 0.383, ripple: 0.110, ticks: 0.067, base: 98.27, motifGap: 1.059, notes: [0, 1, 8, 14, 5],
+    effect: 'flee-critters', times: [0.321, 0.563, 0.861, 1.407] }
 ];
