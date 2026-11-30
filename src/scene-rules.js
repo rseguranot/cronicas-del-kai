@@ -167,7 +167,7 @@ export function sceneForRun(book, run) {
   if (isCaldero(book)) return calderoScene(run, scene);
   if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '184' &&
       scene.choices?.map(choice => choice.to).join(',') === '72,225' &&
-      sectionContains(book, '184', /si tienes un arco y deseas emplearlo/iu)) {
+      /si tienes un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
     const melee = { to: '225', label: 'Combatir cuerpo a cuerpo' };
     return { ...scene, choices: bowReady(run) ?
       [{ to: '72', label: 'Disparar una flecha', spendArrow: true }, melee] : [melee] };

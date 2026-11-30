@@ -397,8 +397,10 @@ test('Los combates de la estepa conservan la resistencia de cada rival y admiten
 
 test('El disparo de la estepa exige munición y consume una sola flecha', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
-    184: { text: ['Si tienes un Arco y deseas emplearlo, pasa al 72.'],
-      choices: [{ to: '72', label: 'Usar el arco' }, { to: '225', label: 'Combatir' }] },
+    184: { text: [], choices: [
+      { to: '72', label: 'Si tienes un Arco y deseas emplearlo, pasa al 72.' },
+      { to: '225', label: 'En caso contrario, pasa al 225.' }
+    ] },
     72: { text: [] }, 225: { text: [] }
   } };
   const run = { scene: '184', turn: 2, endurance: 20, gold: 5, inventory: ['Arco', 'Carcaj', '2 Flechas'] };
