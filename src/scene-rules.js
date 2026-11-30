@@ -245,6 +245,15 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: desiertoTollOptions(run).length >= 2 ?
         [{ ...pay, label: 'Entregar dos objetos a los guardias', desiertoToll: true }, leave] : [leave] };
     }
+    const price = {
+      265: { destinations: '397,256', match: /darle una corona de oro/iu, cost: 1, label: 'Dar una corona a la mendiga' },
+      276: { destinations: '326,202', match: /dar a la vieja 5 coronas de oro/iu, cost: 5, label: 'Pagar cinco coronas a Soushilla' }
+    }[run.scene];
+    if (price && destinations === price.destinations && price.match.test(scene.choices[0].label)) {
+      const [pay, leave] = scene.choices;
+      return { ...scene, choices: run.gold >= price.cost ?
+        [{ ...pay, label: price.label, gold: -price.cost }, leave] : [leave] };
+    }
     if (run.scene === '54' && destinations === '68,154,179' &&
         /si necesitas la hierba oede/iu.test(scene.choices[0].label)) {
       const needsOede = desiertoArmUnavailable(book, run);
@@ -1223,25 +1232,34 @@ export function applySceneEntry(book, run) {
       34: [1, /resta 1 punto de tu resistencia/iu],
       38: [1, /pierdes 1 punto de resistencia/iu],
       50: [2, /pierdes 2 puntos de resistencia/iu],
+      51: [1, /pierdes 1 punto de resistencia/iu],
+      72: [1, /pierdes 1 punto de resistencia/iu],
       86: [1, /pierdes 1 punto de resistencia/iu],
       159: [2, /pierdes 2 puntos de resistencia/iu],
       162: [1, /pierdes 1 punto de resistencia antes de continuar/iu],
+      164: [1, /pierdes 1 punto de resistencia/iu],
+      183: [2, /pierdes 2 puntos de resistencia/iu],
       192: [2, /pierdes 2 puntos de resistencia/iu],
       238: [1, /pierdes 1 punto de resistencia/iu],
       251: [6, /pierdes 6 puntos de resistencia/iu],
       254: [2, /pierdes 2 puntos de resistencia/iu],
       273: [1, /pierdes 1 punto de resistencia/iu],
+      278: [3, /pierdes 3 puntos de resistencia/iu],
+      284: [3, /pierdes 3 puntos de resistencia/iu],
       285: [2, /pierdes 2 puntos de resistencia/iu],
       287: [1, /pierdes 1 punto de resistencia/iu],
       297: [4, /pierdes 4 puntos de\s*resistencia/iu],
       350: [3, /pierdes 3 puntos de resistencia/iu],
       354: [2, /pierdes 2 puntos de resistencia/iu],
       368: [3, /pierdes 3 puntos de resistencia/iu],
+      369: [6, /pierdes 6 puntos de resistencia/iu],
       370: [3, /pierdes 3 puntos de resistencia/iu],
       371: [4, /pierdes 4 puntos de resistencia/iu],
       372: [1, /pierdes 1 punto de resistencia/iu],
+      379: [6, /pierdes 6 puntos de resistencia/iu],
       380: [2, /pierdes 2 puntos de resistencia a causa de esa monstruosa resaca/iu],
       40: [2, /pierdes 1 objeto de la mochila.*2 puntos de resistencia/iu],
+      108: [2, /pierdes 2 puntos de resistencia debido a los efectos del corrosivo gas/iu],
       385: [12, /pierdes 12 puntos de resistencia/iu]
     }[run.scene];
     if (injury && sectionContains(book, run.scene, injury[1])) {
@@ -1279,7 +1297,8 @@ export function applySceneEntry(book, run) {
   }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.endurance && run.desiertoRecoveryTurn !== run.turn) {
     const rest = { 93: [1, /suma 1 punto a tu resistencia/iu], 359: [2, /suma 2 puntos a tu resistencia/iu],
-      130: [1, /restablece 1 punto de tu resistencia/iu] }[run.scene];
+      103: [2, /te restablece 2 puntos de resistencia/iu], 130: [1, /restablece 1 punto de tu resistencia/iu],
+      211: [2, /suma 2 puntos a tu resistencia/iu], 237: [1, /suma 1 punto de resistencia/iu] }[run.scene];
     if (rest && sectionContains(book, run.scene, rest[1])) {
       const endurance = Math.max(run.endurance, Math.min(run.endurance + rest[0], run.initialEndurance ?? Infinity));
       return collectSceneRewards(book, { ...run, endurance, desiertoRecoveryTurn: run.turn });
@@ -1303,7 +1322,8 @@ export function applySceneEntry(book, run) {
     const capture = run.scene === '176' && !run.desiertoConfiscation &&
       sectionContains(book, '176', /te despojan de la mochila, de las armas, del dinero/iu) ||
       run.scene === '89' && sectionContains(book, '89', /desarmado y despojado de todo tu equipo/iu) ||
-      run.scene === '69' && sectionContains(book, '69', /vendido tu equipo/iu);
+      run.scene === '69' && sectionContains(book, '69', /vendido tu equipo/iu) ||
+      run.scene === '10' && sectionContains(book, '10', /te quitan la mochila, las armas, las coronas de oro/iu);
     if (capture) {
       return { ...run, inventory: [], gold: 0, backpackLost: true,
         desiertoConfiscation: run.desiertoConfiscation ??

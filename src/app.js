@@ -22,7 +22,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, torgarFallOptions, useJunglaRemedy } from './scene-finds.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
 import { consumeLaumwort, eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
@@ -1389,6 +1389,14 @@ function showBackpack() {
       await applyTurn(next);
       if (run === next) dialog.close();
     }) : null,
+    ...desiertoRemedyOptions(book, run).map(({ id, label, heal }) =>
+      button(label + ' · +' + heal + ' resistencia', async () => {
+        if (changing) return;
+        const next = useDesiertoRemedy(book, run, id);
+        if (next === run) return;
+        await applyTurn(next);
+        if (run === next) dialog.close();
+      }, 'secondary')),
     ...(book.id === 'ls-8' ? junglaRemedyOptions(book, run).map(option => button(option.label, async () => {
       if (changing) return;
       const next = useJunglaRemedy(book, run, option.id);

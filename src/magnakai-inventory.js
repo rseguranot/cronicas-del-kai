@@ -97,11 +97,13 @@ export function removeSpecialObject(inventory, index) {
   return hasOtherQuiver ? [...remainingInventory, remainingArrows === 1 ? '1 Flecha' : remainingArrows + ' Flechas'] : remainingInventory;
 }
 
+const bulkyTowel = /^toalla$/iu;
+
 function backpackCount(item) {
   const label = item.trim();
   if (isWeapon(label) || special.test(label) || /^recibo$/iu.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b(?! de tharro$)/iu.test(label)) return 0;
   const stack = bottles.exec(label);
-  return stack ? quantity(stack) : mealCount(label) || 1;
+  return stack ? quantity(stack) : bulkyTowel.test(label) ? 2 : mealCount(label) || 1;
 }
 
 export function backpackPositions(inventory) {
@@ -110,6 +112,7 @@ export function backpackPositions(inventory) {
     const count = backpackCount(item);
     const first = position + 1;
     position += count;
+    if (bulkyTowel.test(item.trim())) return first <= 8 ? [{ position: first, label: item }] : [];
     return Array.from({ length: Math.max(0, Math.min(count, 9 - first)) }, (_, index) => ({
       position: first + index,
       label: count > 1 ? item + ' · unidad ' + (index + 1) : item
@@ -138,7 +141,7 @@ export function selectBackpackPositions(inventory, positions) {
     const selected = positions.filter(position => position >= slot && position < slot + count).length;
     slot += count;
     if (!selected) return [];
-    if (selected === count) return [item];
+    if (selected === count || bulkyTowel.test(item.trim())) return [item];
     return [mealCount(item) ? removeMealUnits(item, count - selected) : bozaLabel(selected)];
   });
 }
@@ -150,7 +153,7 @@ export function loseBackpackPositions(inventory, positions) {
     const lost = positions.filter(position => position >= slot && position < slot + count).length;
     slot += count;
     if (!lost) return [item];
-    if (lost === count) return [];
+    if (lost === count || bulkyTowel.test(item.trim())) return [];
     return [mealCount(item) ? removeMealUnits(item, lost) : bozaLabel(count - lost)];
   });
 }

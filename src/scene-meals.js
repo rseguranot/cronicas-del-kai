@@ -38,7 +38,10 @@ const abismoStops = {
   324: /debes hacer una comida antes de dormir o perder[aá]s 3 puntos de resistencia/iu,
   339: /debes hacer una comida o perder 3 puntos de resistencia/iu
 };
-const desiertoStops = { 137: /debes comer ahora o perder[aá]s 3 puntos de resistencia/iu };
+const desiertoStops = {
+  137: /debes comer ahora o perder[aá]s 3 puntos de resistencia/iu,
+  320: /debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu
+};
 const castilloStops = { 5: /debes comer o perder[aá]s 3 puntos de resistencia/iu };
 const junglaStops = {
   129: /debes tomar ahora una comida o perder[aá]s 3 puntos de resistencia/iu,

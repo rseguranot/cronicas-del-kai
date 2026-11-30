@@ -416,9 +416,10 @@ export function combatStatus(run, encounter) {
 }
 
 export function drinkCombatLaumspur(book, run, encounter) {
-  if (!['ls-2', 'ls-4', 'ls-7', 'ls-9'].includes(book.id) || !encounter || encounter.contestLoss || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
-  const potion = book.id !== 'ls-2' ? run.inventory.findIndex(item => /^poci[oó]n de laumspur$/iu.test(item.trim())) :
-    run.inventory.indexOf('Poción de Laumspur');
+  if (!['ls-2', 'ls-4', 'ls-5', 'ls-7', 'ls-9'].includes(book.id) || !encounter || encounter.contestLoss || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
+  const name = book.id === 'ls-5' ? /^poci[oó]n curativa de laumspur$/iu : /^poci[oó]n de laumspur$/iu;
+  const potion = book.id === 'ls-2' ? run.inventory.indexOf('Poción de Laumspur') :
+    run.inventory.findIndex(item => name.test(item.trim()));
   const restored = Math.min(book.id === 'ls-2' ? 5 : 4, (run.initialEndurance ?? Number.MAX_SAFE_INTEGER) - run.endurance);
   if (potion < 0 || restored <= 0) return run;
   return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored),
@@ -428,7 +429,7 @@ export function drinkCombatLaumspur(book, run, encounter) {
 export function drinkCombatAlether(book, run, encounter) {
   if (!['ls-3', 'ls-5', 'ls-8'].includes(book.id) || (book.id === 'ls-3' && run.scene === '304') || !encounter || encounter.archery || encounter.fixedSkill != null || run.endurance <= 0 ||
       run.aletherTurn === run.turn || combatStatus(run, encounter).round > 0) return run;
-  const potion = run.inventory.findIndex(item => /^poci[oó]n de aleth?er$/iu.test(item.trim()));
+  const potion = run.inventory.findIndex(item => /^poci[oó]n de al[eé]th?er$/iu.test(item.trim()));
   if (potion < 0) return run;
   return { ...run, aletherTurn: run.turn, aletherBonus: book.id === 'ls-3' ? 4 : 2, inventory: run.inventory.filter((_, index) => index !== potion) };
 }

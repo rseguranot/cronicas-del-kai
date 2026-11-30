@@ -907,7 +907,31 @@ const desiertoTowerFinds = {
   ]
 };
 
+const desiertoPharmacy = {
+  larnuma: ['Aceite de Larnuma', 3],
+  laumspur: ['Poción de Laumspur', 5],
+  rendalim: ['Elixir de Rendalim', 7],
+  alether: ['Poción de Aléter', 4],
+  horca: ['Poción de Arbusto de la Horca', 2],
+  tintura: ['Tintura de Hierbas de las Tumbas', 1],
+  calacena: ['Tintura de Calacena', 2]
+};
+
+function desiertoPharmacyDoses(scene, products) {
+  return products.map(id => {
+    const [item, price] = desiertoPharmacy[id];
+    return { id: 'desierto:' + scene + ':' + id, label: 'Comprar ' + item + ' · ' + price + (price === 1 ? ' corona' : ' coronas'),
+      item, gold: -price, slots: 1, duplicate: true, repeatable: true };
+  });
+}
+
 const desiertoFinds = {
+  71: { matches: /conservar la toalla.*2 objetos de la mochila/iu, items: [
+    { id: 'desierto:71:toalla', label: 'Guardar la Toalla · 2 espacios', item: 'Toalla', slots: 2, unique: true }
+  ] },
+  211: { matches: /botella de kourshah, p[aá]gale 5 coronas/iu, items: [
+    { id: 'desierto:211:kourshah', label: 'Comprar una botella de Kourshah · 5 coronas', item: 'Botella de Kourshah', gold: -5, slots: 1, duplicate: true }
+  ] },
   130: { matches: /arrancas la mascarilla de hierbas/iu, items: [
     { id: 'desierto:130:mascarilla', label: 'Guardar la Mascarilla de Hierbas', item: 'Mascarilla de Hierbas', special: true, unique: true, automatic: true }
   ] },
@@ -921,6 +945,11 @@ const desiertoFinds = {
   ] },
   281: { matches: /anota la maza enjoyada en tu carta de acci[oó]n/iu, items: [
     { id: 'desierto:281:maza', label: 'Aceptar la Maza enjoyada', item: 'Maza enjoyada', special: true, unique: true }
+  ] },
+  388: { matches: /espadas: 5 coronas de oro la pieza/iu, items: [
+    { id: 'desierto:388:espada', label: 'Comprar una Espada · 5 coronas', item: 'Espada', gold: -5, weapon: true, repeatable: true },
+    { id: 'desierto:388:daga', label: 'Comprar una Daga · 3 coronas', item: 'Daga', gold: -3, weapon: true, repeatable: true },
+    { id: 'desierto:388:espadon', label: 'Comprar un Espadón · 9 coronas', item: 'Espadón', gold: -9, weapon: true, repeatable: true }
   ] },
   400: { matches: /cuando alzas el libro sagrado/iu, items: [
     { id: 'desierto:400:libro', item: 'Libro del Magnakai', special: true, unique: true, automatic: true }
@@ -957,7 +986,7 @@ const desiertoFinds = {
     { id: 'desierto:111:llave', label: 'Guardar la Llave de Cobre', item: 'Llave de Cobre', special: true, unique: true }
   ] },
   27: { matches: /poci[oó]n de laumspur.+5 coronas/iu,
-    items: [{ id: 'desierto:27:laumspur', label: 'Comprar Poción de Laumspur · 5 coronas', item: 'Poción de Laumspur', gold: -5, slots: 1, duplicate: true, repeatable: true }] },
+    items: desiertoPharmacyDoses('27', ['larnuma', 'laumspur', 'rendalim']) },
   56: { matches: /el estuche contiene un jakan/iu,
     items: [{ id: 'desierto:56:jakan', label: 'Guardar el Jakan', item: 'Jakan', weapon: true }] },
   102: { matches: /registro concienzudo de los cad[aá]veres/iu, items: [
@@ -968,9 +997,17 @@ const desiertoFinds = {
     { id: 'desierto:102:llaves', label: 'Guardar las Llaves de Carcelero', item: 'Llaves de Carcelero', special: true, unique: true }
   ] },
   131: { matches: /poci[oó]n curativa de laumspur/iu,
-    items: [{ id: 'desierto:131:laumspur', label: 'Guardar la Poción de Laumspur', item: 'Poción de Laumspur', slots: 1, duplicate: true }] },
+    items: [
+      { id: 'desierto:131:peine', label: 'Guardar el Peine de Plata', item: 'Peine de Plata', slots: 1, unique: true },
+      { id: 'desierto:131:reloj', label: 'Guardar el Reloj de Arena', item: 'Reloj de Arena', slots: 1, unique: true },
+      { id: 'desierto:131:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true },
+      { id: 'desierto:131:laumspur', label: 'Guardar la Poción Curativa de Laumspur', item: 'Poción Curativa de Laumspur', slots: 1, duplicate: true },
+      { id: 'desierto:131:prisma', label: 'Guardar el Prisma', item: 'Prisma', slots: 1, unique: true },
+      ...[1, 2, 3].map(number => ({ id: 'desierto:131:comida:' + number, label: 'Guardar una Comida', meals: 1, slots: 1,
+        afterFind: number > 1 ? 'desierto:131:comida:' + (number - 1) : null }))
+    ] },
   154: { matches: /poci[oó]n de laumspur.+5 coronas/iu,
-    items: [{ id: 'desierto:154:laumspur', label: 'Comprar Poción de Laumspur · 5 coronas', item: 'Poción de Laumspur', gold: -5, slots: 1, duplicate: true, repeatable: true }] },
+    items: desiertoPharmacyDoses('154', ['alether', 'horca', 'laumspur', 'larnuma', 'tintura', 'calacena']) },
   182: { matches: /reposan una lanza y un espad[oó]n/iu, items: [
     { id: 'desierto:182:lanza', label: 'Guardar la Lanza', item: 'Lanza', weapon: true },
     { id: 'desierto:182:espadon', label: 'Guardar el Espadón', item: 'Espadón', weapon: true }
@@ -1263,6 +1300,28 @@ export function useJunglaRemedy(book, run, id) {
     ...(temple ? { junglaTempleRemedyTurn: run.turn } : {}) };
 }
 
+const desiertoRemedies = [
+  { id: 'larnuma', item: /^(?:frasco de )?aceite de larnuma$/iu, label: 'Aplicar el Aceite de Larnuma', points: 2 },
+  { id: 'rendalim', item: /^elixir de rendalim$/iu, label: 'Beber el Elixir de Rendalim', points: 6 },
+  { id: 'kourshah', item: /^botella de kourshah$/iu, label: 'Beber el Kourshah', points: 4 }
+];
+
+export function desiertoRemedyOptions(book, run) {
+  const missing = (run.initialEndurance ?? run.endurance) - run.endurance;
+  if (book.id !== 'ls-5' || book.mode !== 'manual' || !run.endurance || missing <= 0) return [];
+  return desiertoRemedies.flatMap(remedy => {
+    const index = run.inventory.findIndex(item => remedy.item.test(item.trim()));
+    return index === -1 ? [] : [{ ...remedy, index, heal: Math.min(remedy.points, missing) }];
+  });
+}
+
+export function useDesiertoRemedy(book, run, id) {
+  const remedy = desiertoRemedyOptions(book, run).find(option => option.id === id);
+  if (!remedy) return run;
+  return { ...run, endurance: run.endurance + remedy.heal, combatLoss: Math.max(0, (run.combatLoss ?? 0) - remedy.heal),
+    inventory: run.inventory.filter((_, index) => index !== remedy.index) };
+}
+
 export function drinkHealingPotion(book, run) {
   if (book.id === 'ls-8') return useJunglaRemedy(book, run, 'larnuma');
   const infection = book.id === 'ls-5' && run.desiertoInfectionTurn != null;
@@ -1274,7 +1333,8 @@ export function drinkHealingPotion(book, run) {
   const laumspur = book.id === 'ls-5' || book.id === 'ls-7';
   const taunor = book.id === 'ls-6';
   const potionName = taunor ? /^agua de taunor$/iu :
-    kalte ? kalteRedPotion : laumspur ? /^poci[oó]n (?:curativa )?de laumspur$/iu : /^poci[oó]n curativa$/iu;
+    kalte ? kalteRedPotion : book.id === 'ls-5' && !infection ? /^poci[oó]n de laumspur$/iu :
+    laumspur ? /^poci[oó]n (?:curativa )?de laumspur$/iu : /^poci[oó]n curativa$/iu;
   const potion = run.inventory.findIndex(item => potionName.test(item.trim()));
   if (potion < 0) return run;
   const restored = Math.max(0, Math.min(taunor ? 6 : kalte ? 5 : laumspur ? 4 : 3, (run.initialEndurance ?? run.endurance) - run.endurance));
