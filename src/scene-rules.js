@@ -2401,10 +2401,11 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
-    const injury = { 37: 12, 44: 2, 51: 2, 54: 2, 85: 2, 153: 5, 164: 2, 174: 5, 187: 3, 197: 2, 222: 12, 278: 3, 282: 1, 310: 2, 313: 8 }[run.scene] ??
+    const injury = { 37: 12, 44: 2, 51: 2, 54: 2, 85: 2, 153: 5, 164: 2, 174: 5, 187: 3, 197: 2, 222: 12, 278: 3, 282: 1, 310: 2, 313: 8, 315: 4 }[run.scene] ??
       rhemColdInjury(book.scenes[run.scene], run);
-    if (injury && run.quarlenInjuryTurn !== run.turn &&
-        sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'))) {
+    const injuryText = run.scene === '315' ? /fuerza mental que (?:te|le) hace perder 4 puntos de resistencia/iu :
+      new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu');
+    if (injury && run.quarlenInjuryTurn !== run.turn && sectionContains(book, run.scene, injuryText)) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), quarlenInjuryTurn: run.turn };
     }
     if (run.scene === '82' && run.last?.from === '10' && !run.kazonaraPaidPassage &&

@@ -305,5 +305,19 @@ export const piedraScenes = {
   94: { description: 'Un tornillo de banco sobresale en el anexo angosto' },
   208: { description: 'Los fragmentos de una vasija quedan al pie de la pared' },
   37: { description: 'Los cristales rotos brillan en un charco junto al banco' },
-  8: { description: 'Una bolsa, un frasco y un rollo de pergamino descansan bajo el farol' }
+  8: { description: 'Una bolsa, un frasco y un rollo de pergamino descansan bajo el farol' },
+  125: { description: 'Tres jarras de barro esperan en un rincón junto al hogar' },
+  30: { description: 'Cuatro jarras grandes ocupan la bandeja de madera' },
+  260: { description: 'Una silla retirada deja libre la entrada al reservado' },
+  130: { description: 'Un taburete queda junto a la mesa iluminada por el fuego' },
+  230: { description: 'Las jarras vacías se recortan contra las brasas del hogar' },
+  159: { description: 'Una mesa volcada y un taburete caído cortan el paso' },
+  48: { description: 'Un tubo de cuero y unas monedas quedan junto a la pata de la mesa' },
+  294: { description: 'Una vela arde junto a la cuesta que baja entre los almacenes' },
+  108: { description: 'Una escalera oscura se aparta de la calle del puerto' },
+  67: { description: 'Las velas rojas apenas iluminan los peldaños de la calle', ambientOnly: true },
+  255: { description: 'Una luz roja se refleja en los charcos junto a la reja' },
+  315: { description: 'Las luces del muelle se reflejan en la cuesta mojada' },
+  194: { description: 'Unas velas caídas marcan el cruce húmedo entre los almacenes' },
+  145: { description: 'Una bolsa y un anillo de rubí quedan sobre un amarre de piedra' }
 };

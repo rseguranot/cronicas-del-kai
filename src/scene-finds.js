@@ -1317,6 +1317,20 @@ const taunorFinds = {
     items: [{ id: 'varetta:16:mapa', label: 'Guardar el Mapa de Varetta', item: 'Mapa de Varetta',
       special: true, unique: true, automatic: true }]
   },
+  48: {
+    matches: /5 coronas de oro y un mapa de tekaro/iu,
+    items: [
+      { id: 'quarlen:48:oro', gold: 5, goldLimit: 50 },
+      { id: 'quarlen:48:mapa', label: 'Guardar el Mapa de Tekaro', item: tekaroMap, slots: 1, unique: true }
+    ]
+  },
+  145: {
+    matches: /12 coronas de oro y un anillo de rub[ií]es/iu,
+    items: [
+      { id: 'quarlen:145:oro', gold: 12, goldLimit: 50 },
+      { id: 'quarlen:145:anillo', label: 'Guardar el Anillo de Rubíes', item: 'Anillo de Rubíes', special: true, unique: true }
+    ]
+  },
   40: {
     matches: /encuentras 27 coronas de oro, una botella de vino y un espejo/iu,
     items: [

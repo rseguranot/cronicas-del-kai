@@ -16,6 +16,18 @@ export function varettaStreetChoices(scene, run) {
     return { ...scene, choices: [{ ...choice, label: aware ? test.label : 'Continuar' }] };
   }
   const text = scene.text.join(' ');
+  if (run.scene === '30' && targets === '230,159' && /son ocho coronas/iu.test(text)) {
+    const [pay, refuse] = scene.choices;
+    return { ...scene, choices: [
+      ...(run.gold >= 8 ? [{ ...pay, gold: -8, label: 'Pagar la ronda · 8 coronas' }] : []),
+      { ...refuse, label: run.gold >= 8 ? 'Negarte a pagar' : 'No puedes pagar la ronda' }
+    ] };
+  }
+  if (run.scene === '67' && targets === '255,315' && /pantalla ps[ií]quica/iu.test(scene.choices[0].label)) {
+    const protectedMind = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
+    const choice = scene.choices[protectedMind ? 0 : 1];
+    return { ...scene, choices: [{ ...choice, label: protectedMind ? 'Resistir con Pantalla Psíquica' : 'Soportar el ataque' }] };
+  }
   if (run.scene === '307' && targets === '279' && /cada hogaza de pan cuesta 2 coronas de oro/iu.test(text)) {
     const meals = run.backpackLost ? [] : packedMealOptions(run);
     return { ...scene, choices: [

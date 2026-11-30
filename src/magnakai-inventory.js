@@ -93,11 +93,15 @@ export function spendArrow(run, acceptsBow, count = 1) {
   return { ...run, inventory: [...run.inventory.filter(item => !arrows.test(item.trim())), remaining === 1 ? '1 Flecha' : remaining + ' Flechas'] };
 }
 
+function isSpecialObject(name) {
+  return special.test(name) || /^anillo de rub[ií]es$/iu.test(name);
+}
+
 export function specialObjects(inventory) {
   return inventory.flatMap((item, index) => {
     const stack = petards.exec(item.trim());
     if (stack) return quantity(stack) ? [{ item, index, count: quantity(stack) }] : [];
-    return special.test(item.trim()) ? [{ item, index, count: 1 }] : [];
+    return isSpecialObject(item.trim()) ? [{ item, index, count: 1 }] : [];
   });
 }
 
@@ -140,7 +144,7 @@ const bulkyTowel = /^toalla$/iu;
 
 function backpackCount(item) {
   const label = item.trim();
-  if (isWeapon(label) || special.test(label) || /^recibo$/iu.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b(?! de (?:tharro|sommerlund|tekaro|luyen)$)/iu.test(label)) return 0;
+  if (isWeapon(label) || isSpecialObject(label) || /^recibo$/iu.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b(?! de (?:tharro|sommerlund|tekaro|luyen)$)/iu.test(label)) return 0;
   if (bulkyTowel.test(label)) return 2;
   const stack = bottles.exec(label);
   return stack ? quantity(stack) : aletherFruitUnits(label) ?? (mealCount(label) || 1);

@@ -183,6 +183,8 @@ const piedraEncounters = {
     resumeManualRound: true },
   37: { names: ['Chanda el taxidermista'], victories: ['8'], escape: '279', resumeManualRound: true },
   208: { names: ['Chanda el taxidermista'], victories: ['8'], escape: '279', resumeManualRound: true },
+  159: { names: ['Mercenarios de Varetta'], victories: ['48'], resumeManualRound: true },
+  194: { names: ['Acólitos de Vashna'], victories: ['145'], escape: '289', animalSkillBonus: 2, resumeManualRound: true },
   71: { names: ['Barbarroja'], victories: ['237'], escape: '279', animalSkillBonus: 2, resumeManualRound: true },
   78: { names: ['Roark'], victories: ['180'], stopAtEndurance: 11 },
   47: { names: ['Guardaespaldas'], victories: ['263'], resumeManualRound: true },
