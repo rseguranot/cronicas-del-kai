@@ -261,5 +261,11 @@ export const desiertoAudioScenes = [
   { id: 303, air: .34, ripple: .016, ticks: .033, base: 118.46, motifGap: .76, notes: [0, 3, 7, 9],
     effect: 'scree', times: [.24, .79, 1.26] },
   { id: 324, air: .52, ripple: .010, ticks: .046, base: 70.78, motifGap: .61, notes: [0, 2, 6, 10],
-    effect: 'stone', times: [.28, .62, 1.16], foleyLayers: [['scree', .32, .27, [.35, .89]]] }
+    effect: 'stone', times: [.28, .62, 1.16], foleyLayers: [['scree', .32, .27, [.35, .89]]] },
+  { id: 331, air: .21, ripple: .011, ticks: .012, base: 72.71, motifGap: .94, notes: [0, 3, 7, 11],
+    effect: 'cloth', times: [.30, .63, 1.21] },
+  { id: 373, air: .28, ripple: .017, ticks: .022, base: 101.63, motifGap: .88, notes: [0, 2, 7, 9],
+    effect: 'hum', times: [.27, .74, 1.38] },
+  { id: 320, air: .54, ripple: .013, ticks: .033, base: 85.39, motifGap: .69, notes: [0, 4, 6, 11],
+    effect: 'scree', times: [.27, .64, 1.20, 1.54], foleyLayers: [['stone', .18, .42, [.39, .91]]] }
 ];

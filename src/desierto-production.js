@@ -232,5 +232,8 @@ export const desiertoScenes = {
   214: { description: 'La luz fría del amanecer alcanza una repisa de roca caliza' },
   260: { description: 'Estratos rojizos y oliváceos quedan expuestos en una cuenca circular' },
   303: { description: 'Los barrancos de arenisca clara convergen hacia una abertura' },
-  324: { description: 'Una franja de grava basáltica queda entre los escarpes' }
+  324: { description: 'Una franja de grava basáltica queda entre los escarpes' },
+  331: { description: 'La luz de la noche alcanza unas repisas de arenisca clara' },
+  373: { description: 'El amanecer ilumina los escarpes ocres más allá de la llanura de grava' },
+  320: { description: 'Una loma de arenisca une dos cordilleras bajo una bruma leve' }
 };
