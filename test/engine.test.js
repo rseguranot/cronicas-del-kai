@@ -44,6 +44,32 @@ test('La espada desplazada en la cripta solo vuelve por recuperación o victoria
   assert.equal(reconcileDesiertoSunSword(book, defeated), defeated);
 });
 
+test('La llegada a Thas resuelve la comida, la herida y la entrada a la cámara', () => {
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    35: { text: ['Debes consumir una comida o perder 3 puntos de Resistencia.'], choices: [choice('86')] },
+    86: { text: ['Muestras magullamientos y arañazos: pierdes 2 puntos de Resistencia.'],
+      choices: [choice('311', 'Si posees Pantalla Psíquica y rango de Tutor'), choice('58')] },
+    294: { text: [], choices: [choice('46', 'Si tienes un Arco y deseas emplearlo'), choice('278'), choice('94')] },
+    46: { text: ['Tu vida y tu búsqueda concluyen trágicamente aquí.'], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', scene: '35', endurance: 18, initialEndurance: 20, inventory: ['Comida'] };
+  const fed = takeMeal(book, run, 'ration');
+  assert.deepEqual(fed.inventory, []);
+  const city = advance(book, fed, 0);
+  assert.equal(city.endurance, 16);
+  assert.deepEqual(applySceneEntry(book, city), city);
+  assert.equal(sceneForRun(book, { ...city, disciplines: ['Pantalla Psíquica'] }).choices[0].to, '58');
+  const tutor = ['Pantalla Psíquica', 'Medicina', 'Adivinación', 'Invisibilidad', 'Concentración'];
+  assert.equal(sceneForRun(book, { ...city, disciplines: tutor }).choices[0].to, '311');
+  assert.equal(takeMeal(book, { ...run, inventory: [] }, 'skip').endurance, 15);
+  const gate = { ...city, scene: '294', inventory: ['Arco', 'Carcaj', '0 Flechas'] };
+  assert.equal(sceneForRun(book, gate).choices[0].to, '278');
+  const final = advance(book, { ...gate, inventory: ['Arco', 'Carcaj', '1 Flecha'] }, 0);
+  assert.equal(final.scene, '46');
+  assert.equal(final.endurance, 0);
+});
+
 test('El botín de los Ookors respeta el inventario y las unidades disponibles', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     203: { text: ['Descubres los siguientes objetos que pueden serte útiles.'], choices: [] },

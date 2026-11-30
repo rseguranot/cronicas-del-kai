@@ -90,5 +90,14 @@ export const tiempoScenes = {
   203: { description: 'Hojas mojadas y piedras claras se esparcen sobre el suelo del claro' },
   240: { description: 'Hierba inclinada y ramas oscuras flanquean la entrada de un sendero' },
   325: { description: 'La luz entra por un arco abierto y alcanza los pasos de madera' },
-  337: { description: 'La lluvia refleja la luz sobre las losas ante una puerta de madera' }
+  337: { description: 'La lluvia refleja la luz sobre las losas ante una puerta de madera' },
+  35: { description: 'Un sendero húmedo sube por lomas de hierba bajo el cielo cubierto' },
+  58: { description: 'Columnas rosadas rodean una plataforma donde se dispersa la luz' },
+  86: { description: 'Un paso estrecho conduce de la puerta de piedra al pie de la torre' },
+  153: { description: 'El arroyo gira hacia una ladera junto a un sendero en subida' },
+  186: { description: 'La niebla baja rodea los tejados escalonados de una ciudad en el valle' },
+  222: { description: 'Terrazas de piedra clara se apiñan tras una muralla en el valle' },
+  250: { description: 'Bandas de luz tenue se superponen sobre las paredes de una cámara' },
+  294: { description: 'El sendero bordea una muralla de piedra antes de internarse en la arboleda' },
+  311: { description: 'Ondas violetas se reflejan en el suelo bajo un arco sin puerta' }
 };

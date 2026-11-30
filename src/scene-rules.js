@@ -444,6 +444,17 @@ export function sceneForRun(book, run) {
         { to: '301', label: 'Regresar al monolito' }
       ] };
     }
+    if (run.scene === '86' && targets === '311,58' && /pantalla ps[ií]quica.*tutor/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [rank >= 5 && knows(/^pantalla ps[ií]quica$/iu) ?
+        { to: '311', label: 'Examinar la barrera con Pantalla Psíquica' } : { to: '58', label: 'Entrar en la cámara' }] };
+    }
+    if (run.scene === '294' && targets === '46,278,94' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ to: '46', label: 'Usar el arco' }] : []),
+        { to: '278', label: 'Prepararte para defenderte' },
+        { to: '94', label: 'Alzar las manos y rendirte' }
+      ] };
+    }
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
     const targets = scene.choices?.map(choice => choice.to).join(',');
@@ -1740,6 +1751,16 @@ export function applySceneEntry(book, run) {
     const wound = { 102: 3, 174: 1 }[run.scene];
     if (wound && sectionContains(book, run.scene, new RegExp('pierdes ' + wound + ' puntos? de resistencia', 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - wound), tiempoIntrusionTurn: run.turn };
+    }
+  }
+  if (book.id === 'ls-11' && book.mode === 'manual') {
+    if (run.scene === '86' && run.tiempoThasInjuryTurn !== run.turn &&
+        sectionContains(book, '86', /magullamientos y ara[ñn]azos.*pierdes 2 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2), tiempoThasInjuryTurn: run.turn };
+    }
+    if (run.scene === '46' && run.endurance &&
+        sectionContains(book, '46', /tu vida y tu b[uú]squeda concluyen tr[aá]gicamente aqu[ií]/iu)) {
+      return { ...run, endurance: 0 };
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '83' &&
