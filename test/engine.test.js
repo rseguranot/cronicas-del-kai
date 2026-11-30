@@ -19,6 +19,20 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('El refugio de Prisioneros del Tiempo permite comer o perder resistencia una sola vez', () => {
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    334: { text: ['Debes consumir una Comida o perder 3 puntos de RESISTENCIA.'] }
+  } };
+  const run = { scene: '334', turn: 5, endurance: 20, disciplines: ['Arte de Cazar'], inventory: [] };
+  assert.deepEqual(mealOptions(book, run).map(option => option.id), ['skip']);
+  const hungry = takeMeal(book, run, 'skip');
+  assert.equal(hungry.endurance, 17);
+  assert.equal(takeMeal(book, hungry, 'skip'), hungry);
+  const fed = takeMeal(book, { ...run, inventory: ['2 Comidas'] }, 'ration');
+  assert.deepEqual(fed.inventory, ['Comida']);
+  assert.equal(fed.endurance, 20);
+});
+
 test('La catarata se lleva la mochila y la herida se cobra una vez', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     94: { text: ['Has perdido la Mochila junto con todo su contenido.'] },

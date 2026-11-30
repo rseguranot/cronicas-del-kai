@@ -1,4 +1,14 @@
 const captions = {
+  20: 'La abertura de la empalizada deja ver el patio de Ruanon',
+  47: 'Un fragmento de remo flota bajo una columna de burbujas',
+  94: 'La catarata cubre de niebla una orilla de guijarros',
+  151: 'Una curva del túnel se abre a un pozo iluminado',
+  158: 'La ladera de guijarros queda junto al agua revuelta',
+  181: 'La luz de la llanura se apaga junto a la granja quemada',
+  216: 'Los remos descansan sobre una barca rodeada de remolinos',
+  234: 'Las burbujas suben por encima de las rocas cubiertas de limo',
+  300: 'El carromato se aparta de la entrada de la fortificación',
+  313: 'Unas tiras de tela descansan junto a un remo en la popa',
   8: 'Una anilla de hierro sujeta la barca al pie de los escalones',
   26: 'Una escalera de madera queda al borde del túnel',
   32: 'Un remo astillado flota junto a la orilla del río subterráneo',
@@ -217,7 +227,7 @@ export function abismoProduction(section) {
     effect: ['1', '4', '48', '54', '95', '120', '157', '162', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(section === '121' ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
-    ...(['17', '99', '192', '242'].includes(section) ? { musicOnce: true } : {}),
+    ...(['17', '99', '181', '192', '242'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null

@@ -261,7 +261,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             6, 15, 18, 21, 55, 82, 113, 134, 150, 161, 164, 226, 252, 264, 281, 288, 291, 297, 337, 349,
             27, 52, 68, 80, 91, 130, 187, 191, 254, 299, 101, 121, 156, 180, 200, 213, 248, 326, 331,
             17, 41, 45, 61, 115, 133, 194, 212, 241, 265, 276, 307, 343,
-            8, 26, 32, 36, 88, 136, 155, 189, 225, 240, 277, 304, 321];
+            8, 26, 32, 36, 88, 136, 155, 189, 225, 240, 277, 304, 321,
+            20, 47, 94, 151, 158, 181, 216, 234, 300, 313];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -279,7 +280,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 616);
+        assert.equal(cachedResources.length, 656);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -338,7 +339,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await page.evaluate(async ({ id, saved, section, inventory, endurance }) => {
             const { save } = await import('./src/storage.js');
             await save('runs', id, { ...saved, scene: String(section), turn: saved.turn + 1, endurance,
-              inventory, dialogueStep: 0, bookCombat: null, last: null });
+              inventory, backpackLost: false, dialogueStep: 0, tableRoll: null, bookCombat: null, last: null });
           }, { id: book.id, saved, section, inventory, endurance });
           await page.reload();
           await button(`Opciones de ${book.title}`).click();
@@ -371,6 +372,17 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await resumeAt(36, ['Espada']);
         await page.getByText(/Vence en 3 asaltos o menos/u).waitFor();
         await button('Tirar para el próximo asalto').waitFor();
+        for (const [value, section, endurance] of [[.01, 94, 20], [.85, 158, 17]]) {
+          await resumeAt(240, ['Espada', 'Pergamino', 'Pico', 'Comida']);
+          await page.evaluate(value => { Math.random = () => value; }, value);
+          await button('Tirar y continuar').click();
+          await assertOriginalSceneMedia(book.id, section);
+          await reopenSavedSection(book, section);
+          const survivor = await getRun(book.id);
+          assert.equal(survivor.endurance, endurance);
+          assert.equal(survivor.backpackLost, true);
+          assert.deepEqual(survivor.inventory, ['Espada', 'Pergamino']);
+        }
         await resumeAt(68, ['Espada', '6 Comidas']);
         await scene(68).locator('.choice').filter({ hasText: /registrar.*cobertizo/iu }).click();
         await scene(213).waitFor();
@@ -1032,11 +1044,17 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           assert.equal(await button('Usar una fuente de luz').count(), 0);
           await followWithSheet(choices.first(), 334);
           const hungry = await getRun(book.id);
-          await button('Ficha').click();
-          await page.getByRole('dialog').getByLabel('Resistencia', { exact: true }).fill(String(hungry.endurance - 3));
-          await button('Guardar ficha').click();
-          await page.getByRole('dialog').waitFor({ state: 'hidden' });
+          const supplies = hungry.inventory.filter(item => !/\b(?:comidas?|raci[oó]n(?:es)?)\b/iu.test(item));
+          await restoreBranchPoint({ ...hungry, inventory: supplies });
+          await button('Seguir sin comer (−3 resistencia)').click();
+          await page.locator('main:not([inert])').waitFor();
           assert.equal((await getRun(book.id)).endurance, hungry.endurance - 3);
+          await followWithSheet(choices.first(), 112);
+          await restoreBranchPoint({ ...hungry, inventory: [...supplies, 'Comida'] });
+          await button('Comer una ración').click();
+          await page.locator('main:not([inert])').waitFor();
+          assert.deepEqual((await getRun(book.id)).inventory, supplies);
+          assert.equal((await getRun(book.id)).endurance, hungry.endurance);
           await followWithSheet(choices.first(), 112);
           await restoreBranchPoint(storm);
           await followWithSheet(choices.last(), 89);
