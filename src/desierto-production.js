@@ -295,5 +295,11 @@ export const desiertoScenes = {
   267: { description: 'Dos crestas de arenisca descienden hacia cauces separados' },
   330: { description: 'Una nube oscura cubre la meseta de estratos ocres y grises' },
   394: { description: 'La bruma gris se disipa entre las laderas de arenisca' },
-  243: { description: 'El alba ilumina el salar y las crestas de color violeta' }
+  243: { description: 'El alba ilumina el salar y las crestas de color violeta' },
+  392: { description: 'Dos cauces secos se separan bajo laderas rojizas' },
+  364: { description: 'Una cresta de arenisca apenas se distingue bajo el cielo nocturno' },
+  218: { description: 'Repisas claras rodean una hondonada a la luz difusa' },
+  283: { description: 'El cielo del atardecer ilumina una abertura en la roca' },
+  291: { description: 'Estratos ocres rodean la ladera en sombra' },
+  359: { description: 'La primera luz del alba cruza el salar al pie de las colinas' }
 };

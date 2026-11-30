@@ -387,5 +387,17 @@ export const desiertoAudioScenes = [
   { id: 394, air: .42, ripple: .018, ticks: .023, base: 91.43, motifGap: .88, notes: [0, 4, 6, 11],
     effect: 'scree', times: [.34, .77, 1.18] },
   { id: 243, air: .40, ripple: .016, ticks: .019, base: 117.57, motifGap: .93, notes: [0, 4, 7, 12],
-    effect: 'hum', times: [.31, .62, 1.32] }
+    effect: 'hum', times: [.31, .62, 1.32] },
+  { id: 392, air: .30, ripple: .057, ticks: .023, base: 101.47, motifGap: .72, notes: [0, 2, 6, 10],
+    effect: 'bank-splash', times: [.30, .67, 1.19] },
+  { id: 364, air: .22, ripple: .011, ticks: .020, base: 58.79, motifGap: .67, notes: [0, 1, 5, 9],
+    effect: 'hum', times: [.26, .75, 1.41] },
+  { id: 218, air: .37, ripple: .014, ticks: .019, base: 112.63, motifGap: .92, notes: [0, 3, 7, 11],
+    effect: 'cloth', times: [.24, .61, 1.28] },
+  { id: 283, air: .32, ripple: .017, ticks: .024, base: 95.24, motifGap: .83, notes: [0, 2, 7, 9],
+    effect: 'hall-steps', times: [.31, .68, 1.10, 1.43] },
+  { id: 291, air: .19, ripple: .015, ticks: .014, base: 106.81, motifGap: .93, notes: [0, 4, 7, 10],
+    effect: 'cloth', times: [.28, .62, 1.34] },
+  { id: 359, air: .38, ripple: .024, ticks: .013, base: 121.72, motifGap: .98, notes: [0, 4, 9, 12],
+    effect: 'hall-steps', times: [.36, .79, 1.25] }
 ];
