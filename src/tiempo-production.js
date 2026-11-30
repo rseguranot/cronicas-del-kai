@@ -82,5 +82,13 @@ export const tiempoScenes = {
   215: { description: 'Una empalizada cerrada se alza sobre una senda de piedra' },
   256: { description: 'La luz fría del atardecer atraviesa los troncos de la ladera' },
   301: { description: 'La bruma se reúne junto a las rocas y los árboles de la ribera' },
-  309: { description: 'La luz cálida se filtra sobre el musgo en un claro del bosque' }
+  309: { description: 'La luz cálida se filtra sobre el musgo en un claro del bosque' },
+  16: { description: 'Raíces anchas y helechos bordean un claro en la luz de la mañana' },
+  142: { description: 'Un sendero mojado se curva tras las hojas bajas del bosque' },
+  167: { description: 'La bruma se disipa entre los troncos junto a un sendero plateado' },
+  194: { description: 'Una abertura entre los troncos ilumina la tierra bajo un cielo cargado', effectAfterDialogue: true },
+  203: { description: 'Hojas mojadas y piedras claras se esparcen sobre el suelo del claro' },
+  240: { description: 'Hierba inclinada y ramas oscuras flanquean la entrada de un sendero' },
+  325: { description: 'La luz entra por un arco abierto y alcanza los pasos de madera' },
+  337: { description: 'La lluvia refleja la luz sobre las losas ante una puerta de madera' }
 };

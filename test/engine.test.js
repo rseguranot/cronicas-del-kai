@@ -44,6 +44,30 @@ test('La espada desplazada en la cripta solo vuelve por recuperación o victoria
   assert.equal(reconcileDesiertoSunSword(book, defeated), defeated);
 });
 
+test('El botín de los Ookors respeta el inventario y las unidades disponibles', () => {
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    203: { text: ['Descubres los siguientes objetos que pueden serte útiles.'], choices: [] },
+    194: { text: ['Ookors: DESTREZA EN EL COMBATE 21 RESISTENCIA 45'], choices: [{ to: '203', label: 'Seguir' }] }
+  } };
+  const run = { ...newRun(book), phase: 'story', scene: '203', combatSkill: 24, endurance: 18, initialEndurance: 20,
+    inventory: ['Espada', 'Daga', '5 Comidas'] };
+  assert.equal(combatEncounter(book, { ...run, scene: '194' }).enemies[0].endurance, 45);
+  const first = collectFind(book, run, 'tiempo:203:lanza:0:cambio:Daga');
+  assert.deepEqual(first.inventory, ['Espada', '5 Comidas', 'Lanza']);
+  assert.equal(collectFind(book, first, 'tiempo:203:lanza:0:cambio:Espada'), first);
+  const second = collectFind(book, first, 'tiempo:203:lanza:1:cambio:Espada');
+  assert.equal(second.inventory.filter(item => item === 'Lanza').length, 2);
+  assert.equal(collectFind(book, second, 'tiempo:203:comida:2'), second);
+  const shell = collectFind(book, second, 'tiempo:203:caracola');
+  const packed = [0, 1, 2].reduce((state, index) => collectFind(book, state, 'tiempo:203:comida:' + index), shell);
+  assert.equal(backpackSlots(packed.inventory), 8);
+  assert.ok(packed.inventory.includes('7 Comidas'));
+  assert.equal(collectFind(book, { ...packed, inventory: [] }, 'tiempo:203:caracola').inventory.length, 0);
+  const provisioned = [0, 1, 2].reduce((state, index) => collectFind(book, state, 'tiempo:203:comida:' + index), run);
+  assert.ok(provisioned.inventory.includes('8 Comidas'));
+  assert.equal(collectFind(book, { ...provisioned, inventory: [] }, 'tiempo:203:comida:0').inventory.length, 0);
+});
+
 test('Las Senaras ocupan espacio y recuperan hasta tres puntos al consumirlas', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     129: { text: ['Cada Comida de Senaras te devolverá 3 puntos de Resistencia.'], choices: [] },

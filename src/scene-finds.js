@@ -1282,6 +1282,15 @@ const taunorFinds = {
   276: broninChamber
 };
 
+const ookorLootPrefix = 'tiempo:203:';
+const ookorWeapons = [['Lanza', 6], ['Espada', 2], ['Hacha', 1]].flatMap(([item, stock]) =>
+  Array.from({ length: stock }, (_, index) => {
+    const key = ookorLootPrefix + item.toLowerCase() + ':';
+    return { id: key + index, label: 'Guardar ' + (item === 'Hacha' ? 'el ' : 'la ') + item,
+      item, weapon: true, replaceWeapon: true, duplicate: true, exclusive: key + index + ':recogida', enduranceRequired: true,
+      ...(index ? { afterFind: key + (index - 1) + ':recogida' } : {}) };
+  }));
+
 const tiempoFinds = {
   119: {
     matches: /ha quedado bastante para una comida/iu,
@@ -1292,6 +1301,17 @@ const tiempoFinds = {
     matches: /cada comida de senaras te devolver[aá] 3 puntos de resistencia/iu,
     items: [{ id: 'tiempo:129:senaras', label: 'Guardar una comida de Senaras', meals: 1,
       mealLabel: 'Comida de Senaras', slots: 1, enduranceRequired: true, repeatable: true }]
+  },
+  203: {
+    matches: /descubres los siguientes objetos que pueden serte [uú]tiles/iu,
+    items: [
+      ...ookorWeapons,
+      ...Array.from({ length: 3 }, (_, index) => ({
+        id: ookorLootPrefix + 'comida:' + index, label: 'Guardar una comida', meals: 1, slots: 1, enduranceRequired: true,
+        ...(index ? { afterFind: ookorLootPrefix + 'comida:' + (index - 1) } : {})
+      })),
+      { id: ookorLootPrefix + 'caracola', label: 'Guardar la Caracola', item: 'Caracola', slots: 1, enduranceRequired: true }
+    ]
   },
   231: {
     matches: /encuentras bajo los almohadones una daga yoacor/iu,
