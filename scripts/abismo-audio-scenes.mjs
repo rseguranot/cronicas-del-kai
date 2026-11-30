@@ -236,5 +236,21 @@ export const abismoAudioScenes = [
   { id: 237, air: .33, ripple: .084, ticks: .043, base: 72.03, motifGap: .642, notes: [0, 5, 8, 11, 3], effect: 'grille', times: [.29, .76, 1.36] },
   { id: 335, air: .21, ripple: .103, ticks: .051, base: 71.42, motifGap: .791, notes: [0, 4, 6, 10, 3], effect: 'wood', times: [.21, .73, 1.34] },
   { id: 346, air: .45, ripple: .098, ticks: .031, base: 84.91, motifGap: .942, notes: [0, 2, 7, 9, 4], effect: 'hall-steps', times: [.38, .79, 1.15, 1.67] },
-  { id: 348, air: .23, ripple: .028, ticks: .052, base: 68.92, motifGap: .837, notes: [0, 1, 5, 8, 7], effect: 'hall-steps', times: [.36, .68, 1.04, 1.42] }
+  { id: 348, air: .23, ripple: .028, ticks: .052, base: 68.92, motifGap: .837, notes: [0, 1, 5, 8, 7], effect: 'hall-steps', times: [.36, .68, 1.04, 1.42] },
+  { id: 14, air: .39, ripple: .41, ticks: .051, base: 84.51, motifGap: .584, notes: [0, 2, 7, 9, 4], effect: 'blade-tip',
+    times: [.21, .51, .97, 1.33], foleyLayers: [['scree', .21, .37, [.18, .69]]] },
+  { id: 31, air: .29, ripple: .78, ticks: .018, base: 58.28, motifGap: .693, notes: [0, 2, 8, 9, 4], effect: 'stream-reveal',
+    times: [.20, .55, .93, 1.45] },
+  { id: 146, air: .42, ripple: .55, ticks: .057, base: 69.72, motifGap: .615, notes: [0, 1, 7, 10, 5], effect: 'bolt-hit',
+    times: [.32, .54, .81, 1.07], foleyLayers: [['bank-splash', .43, .47, [.29, .86]]] },
+  { id: 166, air: .42, ripple: .59, ticks: .033, base: 76.02, motifGap: .884, notes: [0, 4, 6, 11, 5], effect: 'stream-reveal',
+    times: [.32, .70, 1.04, 1.44] },
+  { id: 232, air: .42, ripple: .22, ticks: .029, base: 94.12, motifGap: .897, notes: [0, 2, 7, 13, 6], effect: 'hall-steps',
+    times: [.26, .55, .91, 1.29] },
+  { id: 272, air: .31, ripple: .43, ticks: .021, base: 74.35, motifGap: 1.051, notes: [0, 2, 7, 11, 4], effect: 'bank-splash',
+    times: [.29, .66, 1.11, 1.45], foleyLayers: [['stone', .23, .30, [.24, .59]]] },
+  { id: 316, air: .51, ripple: .68, ticks: .041, base: 61.06, motifGap: .628, notes: [0, 2, 6, 11, 3], effect: 'bank-splash',
+    times: [.27, .59, 1.04, 1.34], foleyLayers: [['blade-tip', .30, .34, [.25, .66]]] },
+  { id: 329, air: .22, ripple: .74, ticks: .013, base: 55.19, motifGap: 1.175, notes: [0, 1, 7, 10, 2], effect: 'stone',
+    times: [.34, .68, 1.08, 1.34], foleyLayers: [['bank-splash', .40, .25, [.26, .80]]] }
 ];

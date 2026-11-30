@@ -104,6 +104,7 @@ const kalteEncounters = {
 };
 
 const abismoEncounters = {
+  14: { names: ['Guerrero Bandido'], victories: ['146'], escape: '31', unarmedPenalty: 4, resumeManualRound: true },
   26: { names: ['Gusano de Piedra'], victories: ['321'], psychicImmune: true, unarmedPenalty: 4 },
   36: { names: ['Dogo de Vassagonia'], victories: ['155', '277'], victoryDeadline: 3,
     deadlineGoal: 'para salir antes de que llegue el resto de la jauría', unarmedPenalty: 4 },
@@ -129,7 +130,9 @@ const abismoEncounters = {
   285: { names: ['Guardián'], victories: ['71'], unarmedPenalty: 4 },
   287: { names: ['Guerrero Bandido'], victories: ['75'], unarmedPenalty: 4 },
   299: { names: ['Jefe de los bandidos'], victories: ['121'], unarmedPenalty: 4 },
-  308: { names: ['Elix'], victories: ['127'], unarmedPenalty: 4 }
+  308: { names: ['Elix'], victories: ['127'], unarmedPenalty: 4 },
+  316: { names: ['Guerrero Bandido'], victories: ['146'], escape: '31', skillPenalty: 2, unarmedPenalty: 6,
+    penaltyLabel: 'Mal apoyo en las rocas', resumeManualRound: true }
 };
 
 const sunSwordName = /^(?:sommerswerd|espada del sol|espada de sommer)$/iu;

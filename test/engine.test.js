@@ -1135,6 +1135,47 @@ test('El cruce de Maaken aplica la resistencia y el combate respeta los asaltos 
   assert.equal(resolveBookCombat(first, drowning, table).endurance, 10);
 });
 
+test('El vado del Xane aplica el rango, el terreno, la huida y la pérdida de un arma', () => {
+  const choice = to => ({ to, label: to === '166' ? 'Si has alcanzado Guerrero del Kai' : 'Continuar' });
+  const bandit = (skill, endurance) => ({
+    text: [`Guerrero Bandido: DESTREZA EN EL COMBATE ${skill} RESISTENCIA ${endurance}`],
+    choices: ['31', '146'].map(choice)
+  });
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    113: { choices: ['166', '14', '316', '232'].map(choice) },
+    14: bandit(17, 28),
+    316: bandit(16, 26),
+    272: { text: ['Has perdido 5 puntos de Resistencia y has perdido también un Arma.'] },
+    329: { text: ['Aquí acaban tu vida y tu misión.'] }
+  } };
+  const run = { scene: '113', turn: 4, endurance: 18, combatSkill: 20, inventory: ['Espada', 'Espada del Sol'], disciplines: [] };
+  const ranks = count => ({ ...run, disciplines: Array(count).fill('Disciplina') });
+  assert.deepEqual(sceneForRun(book, ranks(7)).choices.map(({ to }) => to), ['14', '316', '232']);
+  assert.deepEqual(sceneForRun(book, ranks(8)).choices.map(({ to }) => to), ['166']);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [4, 1]));
+  for (const [scene, enemySkill, enemyEndurance, penalty] of [['14', 17, 28, 0], ['316', 16, 26, 2]]) {
+    const atFight = { ...run, scene, inventory: ['Espada'] };
+    const encounter = combatEncounter(book, atFight);
+    assert.equal(encounter.enemies[0].endurance, enemyEndurance);
+    assert.equal(encounter.skillPenalty ?? 0, penalty);
+    assert.deepEqual(combatEscapeDestinations(encounter), ['31']);
+    const afterEscape = resolveBookCombat(atFight, encounter, table, { escape: true, random: () => 0 });
+    assert.equal(afterEscape.endurance, 17);
+    assert.equal(afterEscape.bookCombat.last.difference, 20 - enemySkill - penalty);
+    assert.equal(combatStatus(afterEscape, encounter).enemyEndurance, enemyEndurance);
+  }
+  const swept = applySceneEntry(book, { ...run, scene: '272' });
+  assert.equal(swept.endurance, 13);
+  assert.deepEqual(swept.inventory, ['Espada del Sol']);
+  assert.equal(applySceneEntry(book, swept), swept);
+  const choiceOfWeapon = applySceneEntry(book, { ...run, scene: '272', inventory: ['Espada', 'Maza', 'Escudo'] });
+  assert.deepEqual(brokenWeaponOptions(book, choiceOfWeapon), ['Espada', 'Maza']);
+  const selected = discardBrokenWeapon(book, choiceOfWeapon, 'Maza');
+  assert.deepEqual(selected.inventory, ['Espada', 'Escudo']);
+  assert.deepEqual(brokenWeaponOptions(book, selected), []);
+  assert.equal(applySceneEntry(book, { ...swept, scene: '329' }).endurance, 0);
+});
+
 test('El cobertizo de Maaken cobra dos espacios por cada herramienta grande', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     213: { text: ['El Pico y la Pala ocupan el mismo espacio que dos Objetos de la Mochila.'] }

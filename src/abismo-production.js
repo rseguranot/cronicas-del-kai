@@ -1,4 +1,12 @@
 const captions = {
+  14: 'La espuma salpica las rocas redondeadas bajo los pinos',
+  31: 'El agua oscura se precipita por un estrechamiento de los rápidos',
+  146: 'Una hilera de piedras cruza el cauce hacia la orilla iluminada',
+  166: 'Los afluentes caen sobre terrazas de roca y una barra de grava',
+  232: 'Un sendero de ribera conduce a un cobertizo de madera',
+  272: 'Una orilla tranquila se abre bajo las montañas al anochecer',
+  316: 'Los cantos rodados apenas asoman entre las olas y la niebla',
+  329: 'La espuma se quiebra contra un peñasco oscuro en mitad del cauce',
   83: 'Una luz pálida rebota en la roca al otro lado del túnel',
   199: 'La galería se divide junto a unos soportes de madera',
   237: 'Una rampa de piedra bordea la puerta reforzada del corredor',
@@ -271,7 +279,7 @@ export function abismoProduction(section) {
     effect: ['1', '4', '48', '54', '95', '120', '157', '162', '199', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(['50', '71', '121'].includes(section) ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
-    ...(['17', '99', '181', '192', '242', '267', '334'].includes(section) ? { musicOnce: true } : {}),
+    ...(['17', '99', '181', '192', '242', '267', '329', '334'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null

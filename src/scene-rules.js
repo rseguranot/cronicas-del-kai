@@ -1181,6 +1181,13 @@ export function sceneForRun(book, run) {
   }
   if (book.id === 'ls-4' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '113' && destinations === '166,14,316,232' && /guerrero del kai/iu.test(scene.choices[0].label)) {
+      const labels = ['Evaluar el riesgo como Guerrero del Kai', 'Sorprender a los bandidos',
+        'Cruzar por las rocas sin ser visto', 'Seguir la orilla'];
+      const trained = (run.disciplines?.length ?? 0) >= 8;
+      return { ...scene, choices: scene.choices.map((choice, index) => ({ ...choice, label: labels[index] }))
+        .filter((_, index) => trained === (index === 0)) };
+    }
     if ((run.scene === '123' && destinations === '315') || (run.scene === '117' && destinations === '22,99,256')) {
       const { orb, torch } = maakenLight(run.inventory);
       const crossing = run.scene === '117';
@@ -2334,10 +2341,16 @@ export function applySceneEntry(book, run) {
         sectionContains(book, run.scene, new RegExp(`recobras ${recovery} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(run.endurance, Math.min(run.endurance + recovery, run.initialEndurance ?? Infinity)), abismoRestTurn: run.turn };
     }
-    const injury = { 52: 1, 67: 1, 75: 2, 158: 3, 176: 3, 236: 4, 263: 4, 284: 3, 340: 2, 341: 4 }[run.scene];
+    if (run.scene === '329' && run.endurance > 0 &&
+        sectionContains(book, '329', /acaban tu vida y tu misi[oó]n/iu)) return { ...run, endurance: 0 };
+    const injury = { 52: 1, 67: 1, 75: 2, 158: 3, 176: 3, 236: 4, 263: 4, 272: 5, 284: 3, 340: 2, 341: 4 }[run.scene];
     const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&
-      sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'));
+      sectionContains(book, run.scene, new RegExp(`(?:pierdes|has perdido) ${injury} puntos? de resistencia`, 'iu'));
     const next = injuredOnEntry ? { ...run, endurance: Math.max(0, run.endurance - injury), abismoInjuryTurn: run.turn } : run;
+    if (next.scene === '272' && next.endurance > 0) {
+      const weapons = brokenWeaponOptions(book, next);
+      return weapons.length === 1 ? discardBrokenWeapon(book, next, weapons[0]) : next;
+    }
     if (!next.backpackLost && ['94', '158'].includes(next.scene) &&
         sectionContains(book, next.scene, /has perdido la mochila (?:junto )?con todo (?:su|el) contenido|has perdido la mochila y todo su contenido/iu)) {
       return { ...next, backpackLost: true, inventory: next.inventory.filter(item => abismoBackpackSlots([item]) === 0) };
