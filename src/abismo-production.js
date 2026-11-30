@@ -13,6 +13,8 @@ const captions = {
   66: 'El barro y las piedras mojadas bordean un camino junto al cercado',
   243: 'Desde la terraza se ven los muros sin techo y la llanura',
   124: 'La niebla roza la pradera frente a la empalizada',
+  333: 'Las rodadas cruzan la hierba húmeda junto al muro bajo',
+  107: 'El camino de grava se pierde entre muros de caliza',
   35: 'La pasarela apenas se distingue entre las sombras del pozo',
   147: 'Los tablones irregulares cruzan el pozo hacia un farol distante',
   172: 'Una luz lejana se refleja en la curva del pasadizo oscuro',
@@ -311,7 +313,7 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '4', '5', '11', '48', '54', '57', '60', '95', '120', '157', '162', '173', '190', '199', '210', '239', '250', '266', '279', '315', '318', '327'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '4', '5', '11', '48', '54', '57', '60', '95', '107', '120', '157', '162', '173', '190', '199', '210', '239', '250', '266', '279', '315', '318', '327'].includes(section) ? null : `${base}-effect.mp3`,
     ...(['50', '71', '121'].includes(section) ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
     ...(['17', '99', '144', '181', '192', '242', '267', '329', '334'].includes(section) ? { musicOnce: true } : {}),
