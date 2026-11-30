@@ -9,11 +9,26 @@ export function desiertoArmPenalty(book, run) {
   return isDesierto(book) && run.desiertoGangrene === 2 ? 3 : 0;
 }
 
+const fightInSection = (run, fight) => fight && fight.scene === run.scene && (fight.turn ?? run.turn) === run.turn;
+
+export function recoverDesiertoEndurance(run, points) {
+  const restored = Math.max(0, Math.min(points, (run.initialEndurance ?? Infinity) - run.endurance));
+  if (!restored) return run;
+  return { ...run, endurance: run.endurance + restored,
+    ...(run.combatLoss == null ? {} : { combatLoss: Math.max(0, run.combatLoss - restored) }) };
+}
+
+export function desiertoHealingAfterPassage(book, run) {
+  if (!isDesierto(book) || !run.endurance || run.initialEndurance == null || !run.combatLoss ||
+      !run.disciplines?.some(name => /^curaci[oó]n$/iu.test(name.trim())) ||
+      [run.bookCombat, run.combat].some(fight => fightInSection(run, fight))) return run;
+  return recoverDesiertoEndurance(run, 1);
+}
+
 export function desiertoAfterCombat(run) {
   for (const fight of [run.bookCombat, run.combat]) {
     if (!fight) continue;
-    if (fight.scene === run.scene && (fight.turn ?? run.turn) === run.turn &&
-        (fight.enemyEndurance ?? fight.enemy) === 0) return true;
+    if (fightInSection(run, fight) && (fight.enemyEndurance ?? fight.enemy) === 0) return true;
     if (fight.turn === run.turn - 1 && fight.scene === run.last?.from) return true;
   }
   return run.scene === '2' && run.last?.from === '57';
@@ -37,7 +52,7 @@ export function useDesiertoOede(book, run, id) {
   if (!option) return run;
   const index = run.inventory.findIndex(item => desiertoOede.test(item.trim()));
   const next = { ...run, inventory: run.inventory.filter((_, at) => at !== index) };
-  if (id === 'arm') delete next.desiertoGangrene;
-  else next.endurance += option.recovered;
+  if (id === 'endurance') return recoverDesiertoEndurance(next, option.recovered);
+  delete next.desiertoGangrene;
   return next;
 }

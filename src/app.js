@@ -1479,7 +1479,9 @@ function showCombatRound() {
     const values = new FormData(event.currentTarget);
     try {
       const next = applyCombatRound(run, ...['enemy', 'received', 'dealt'].map(name => Number(values.get(name))));
-      if (active?.book.id === 'ls-2') next.combatLoss = Math.min(Number.MAX_SAFE_INTEGER, (run.combatLoss ?? 0) + (run.endurance - next.endurance));
+      if (['ls-2', 'ls-5'].includes(active?.book.id)) {
+        next.combatLoss = Math.min(Number.MAX_SAFE_INTEGER, (run.combatLoss ?? 0) + (run.endurance - next.endurance));
+      }
       await commit(next);
       run = next;
       renderReader();

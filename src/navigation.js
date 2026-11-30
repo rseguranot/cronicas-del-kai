@@ -1,6 +1,7 @@
 import { calderoWager } from './caldero-rules.js';
 import { asksForAnswer } from './reader-choices.js';
 import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
+import { desiertoHealingAfterPassage } from './desierto-wound.js';
 import { applySceneEntry } from './scene-rules.js';
 
 const terminal = /(?:\baqu[ií] (?:acaba|termina|concluye|finaliza) (?:tu|la)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaba|termina|ha terminado|llega a su fin|finaliza)\b|\btu (?:misi[oó]n|aventura|vida|b[uú]squeda) y tu (?:misi[oó]n|aventura|vida|b[uú]squeda) (?:acaban|terminan) aqu[ií](?=$|[\s.!?])|\bhas fracasado en tu misi[oó]n\b|\bfin de tu (?:misi[oó]n|aventura|vida|b[uú]squeda)\b|(?:^|[.!?]\s*)fin\s*[.!]?\s*$)/iu;
@@ -66,9 +67,10 @@ export function reachableSections(book, { includePuzzles = false } = {}) {
 
 export function jumpToSection(book, run, target) {
   if (!Object.hasOwn(book.scenes, target) || target === run.scene) return run;
+  const recovered = desiertoHealingAfterPassage(book, run);
   return applySceneEntry(book, {
-    ...run, scene: target, turn: run.turn + 1, dialogueStep: 0, tableRoll: null,
-    endurance: magnakaiEnduranceAfterPassage(book, run),
+    ...recovered, scene: target, turn: run.turn + 1, dialogueStep: 0, tableRoll: null,
+    endurance: magnakaiEnduranceAfterPassage(book, recovered),
     last: { from: run.scene, label: 'Salto indicado por el libro', roll: run.tableRoll ?? null, success: null }
   });
 }

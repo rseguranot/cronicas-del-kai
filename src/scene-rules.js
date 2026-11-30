@@ -14,7 +14,7 @@ import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
 import { sorenVoyage } from './soren-voyage.js';
 import { tekaroCryptKeyPattern } from './varetta-observatory.js';
-import { desiertoArmUnavailable, desiertoOede } from './desierto-wound.js';
+import { desiertoArmUnavailable, desiertoOede, recoverDesiertoEndurance } from './desierto-wound.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
@@ -1254,8 +1254,7 @@ export function advanceDialogue(book, run) {
   if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '302' && dialogueStep === 1 &&
       run.endurance > 0 && run.desiertoRecoveryTurn !== run.turn &&
       sectionContains(book, '302', /carne con calabac[ií]n.*suma 3 puntos a tu resistencia/iu)) {
-    const endurance = Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Infinity));
-    return { ...next, endurance, desiertoRecoveryTurn: run.turn };
+    return { ...recoverDesiertoEndurance(next, 3), desiertoRecoveryTurn: run.turn };
   }
   if (!isKalte(book)) return next;
   if (run.scene === '251' && dialogueStep === 2 && sectionContains(book, '251', /pierdes 2 puntos de resistencia/iu)) {
@@ -1550,8 +1549,7 @@ export function applySceneEntry(book, run) {
       103: [2, /te restablece 2 puntos de resistencia/iu], 130: [1, /restablece 1 punto de tu resistencia/iu],
       211: [2, /suma 2 puntos a tu resistencia/iu], 237: [1, /suma 1 punto de resistencia/iu] }[run.scene];
     if (rest && sectionContains(book, run.scene, rest[1])) {
-      const endurance = Math.max(run.endurance, Math.min(run.endurance + rest[0], run.initialEndurance ?? Infinity));
-      return collectSceneRewards(book, { ...run, endurance, desiertoRecoveryTurn: run.turn });
+      return collectSceneRewards(book, { ...recoverDesiertoEndurance(run, rest[0]), desiertoRecoveryTurn: run.turn });
     }
   }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '4' && ['59', '138', '174'].includes(run.last?.from) &&
@@ -1566,7 +1564,7 @@ export function applySceneEntry(book, run) {
   }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '161' && ['20', '135'].includes(run.last?.from) && !run.endurance &&
       run.bookCombat?.scene === run.last.from && sectionContains(book, '161', /restablece la mitad de los puntos de resistencia/iu)) {
-    return { ...run, endurance: Math.ceil((run.bookCombat.openingEndurance ?? run.combatLoss ?? 0) / 2) };
+    return recoverDesiertoEndurance(run, Math.ceil((run.bookCombat.openingEndurance ?? run.combatLoss ?? 0) / 2));
   }
   if (book.id === 'ls-5' && book.mode === 'manual') {
     const capture = run.scene === '176' && !run.desiertoConfiscation &&

@@ -7,6 +7,7 @@ import { applySceneEntry, loseDesiertoCube, sceneForRun } from './scene-rules.js
 import { characterGuide, magnakaiWeapons } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
 import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
+import { desiertoHealingAfterPassage } from './desierto-wound.js';
 import { isBow, loseBackpackPositions, spendArrow } from './magnakai-inventory.js';
 import { consumePackedMeal } from './scene-meals.js';
 import { validPortholes } from './scene-portholes.js';
@@ -190,7 +191,8 @@ export function advance(book, run, index, random = Math.random, { tollPositions 
     outcome.handOverWeapon == null ? run :
       { ...run, inventory: run.inventory.filter((_, position) => position !== outcome.handOverWeapon) };
   const fed = outcome.packedMeal ? consumePackedMeal(book, paid, outcome.packedMeal) : paid;
-  const departing = loseDesiertoCube(book, fed);
+  const recovered = desiertoHealingAfterPassage(book, fed);
+  const departing = loseDesiertoCube(book, recovered);
   const armed = outcome.spendArrow ? spendArrow(departing, book.id === 'ls-6' ? isBow : undefined,
     typeof outcome.spendArrow === 'number' ? outcome.spendArrow : 1) : departing;
   const rewarded = collectSceneRewards(book, calderoDepthLoss(book, armed, outcome.calderoDepthPayment));
@@ -207,7 +209,7 @@ export function advance(book, run, index, random = Math.random, { tollPositions 
   }
   return applySceneEntry(book, {
     ...rewarded, scene: outcome.to, turn: run.turn + 1, inventory,
-    endurance: Math.max(0, magnakaiEnduranceAfterPassage(book, fed) + (outcome.endurance ?? 0)),
+    endurance: Math.max(0, magnakaiEnduranceAfterPassage(book, recovered) + (outcome.endurance ?? 0)),
     gold: Math.max(0, rewarded.gold + (outcome.gold ?? (!check ? -(decision.payment ?? 0) : 0))),
     tableRoll: null,
     dialogueStep: 0,

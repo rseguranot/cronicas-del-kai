@@ -4090,6 +4090,27 @@ test('la tirada de Dahir usa los umbrales de resistencia sin mover los límites 
   assert.match(bonus(14).label, /−2$/u);
 });
 
+test('Curación del Desierto restaura heridas de combate al salir de una sección sin lucha', () => {
+  const book = { id: 'ls-5', mode: 'manual', start: '1', scenes: {
+    1: { text: [], choices: [{ to: '2', label: 'Continuar' }] },
+    2: { text: [], choices: [{ to: '331', label: 'Continuar' }] },
+    331: { text: [], choices: [] },
+    373: { text: [], choices: [{ to: '1', label: 'Continuar' }] }
+  } };
+  const run = { ...newRun(book), phase: 'story', turn: 7, endurance: 15, initialEndurance: 24,
+    disciplines: ['Curación'], combatLoss: 2, combat: { scene: '1', turn: 7, enemy: 0 } };
+  const afterFight = advance(book, run, 0);
+  assert.deepEqual([afterFight.endurance, afterFight.combatLoss], [15, 2]);
+  const byChoice = advance(book, afterFight, 0);
+  assert.deepEqual([byChoice.endurance, byChoice.combatLoss], [16, 1]);
+  const byPuzzle = answerPuzzle(book, byChoice, { answers: ['373'] }, '373');
+  assert.deepEqual([byPuzzle.endurance, byPuzzle.combatLoss], [17, 0]);
+  const next = advance(book, byPuzzle, 0);
+  assert.deepEqual([next.endurance, next.combatLoss], [17, 0]);
+  assert.strictEqual(answerPuzzle(book, byChoice, { answers: ['373'] }, '372'), byChoice);
+  assert.equal(advance(book, { ...afterFight, disciplines: [] }, 0).endurance, 15);
+});
+
 test('Oede trata el brazo o recupera resistencia después de combatir, con dosis única', () => {
   const book = { id: 'ls-5', mode: 'manual' };
   const run = { scene: '80', turn: 9, inventory: ['Hierba de Oede', 'Escudo'], endurance: 15,
