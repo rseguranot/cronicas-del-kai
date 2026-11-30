@@ -1196,6 +1196,45 @@ test('El vado del Xane aplica el rango, el terreno, la huida y la pérdida de un
   assert.equal(applySceneEntry(book, { ...swept, scene: '329' }).endurance, 0);
 });
 
+test('Maaken distingue el puntal, la retirada tras el primer guardián y los dos ramales', () => {
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const guards = [
+    'Guardián del Túnel 1: DESTREZA EN EL COMBATE 16 RESISTENCIA 22',
+    'Guardián del Túnel 2: DESTREZA EN EL COMBATE 15 RESISTENCIA 21'
+  ];
+  const fork = { choices: [choice('60', 'Si posees Sexto Sentido o Rastreo'), choice('199'), choice('208')] };
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    173: { text: [], choices: [choice('275', 'Si posees la Sommerswerd'), choice('143'), choice('179')] },
+    143: { text: guards, choices: [choice('87'), choice('230')] },
+    179: { text: [], choices: [] },
+    275: { text: ['Pierdes 1 punto de Resistencia.'], choices: [] },
+    224: fork, 87: fork
+  } };
+  const run = { scene: '173', turn: 4, gold: 0, endurance: 20, combatSkill: 20, disciplines: [], inventory: ['Espada'] };
+  const tool = { ...run, inventory: ['Espada', 'Pico', 'Pala'] };
+  assert.equal(resolveScriptedRoll(book, run, 0, () => .6).run.scene, '143');
+  assert.equal(resolveScriptedRoll(book, tool, 2, () => .5).run.scene, '179');
+  const saved = resolveScriptedRoll(book, { ...tool, tableRoll: 0 }, 2, () => .99);
+  assert.equal(saved.raw, null);
+  assert.equal(saved.run.scene, '143');
+  const sword = { ...run, inventory: ['Sommerswerd'] };
+  assert.equal(scriptedChance(book, sword), null);
+  const crushed = advance(book, sword, 0);
+  assert.equal(crushed.scene, '275');
+  assert.equal(crushed.endurance, 19);
+  assert.equal(applySceneEntry(book, crushed), crushed);
+  const encounter = combatEncounter(book, saved.run);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [30, 0]));
+  assert.equal(combatStatus(saved.run, encounter).canEscapeFreely, false);
+  const victory = resolveBookCombat(saved.run, encounter, table);
+  assert.equal(combatStatus(victory, encounter).canEscapeFreely, true);
+  assert.equal(combatStatus(resolveBookCombat(victory, encounter, table), encounter).won, true);
+  for (const scene of ['87', '224']) {
+    assert.deepEqual(sceneForRun(book, { ...run, scene }).choices.map(({ to }) => to), ['199', '208']);
+    assert.deepEqual(sceneForRun(book, { ...run, scene, disciplines: ['Rastreo'] }).choices.map(({ to }) => to), ['60']);
+  }
+});
+
 test('Las provisiones de las dos entradas de Maaken se agotan de forma independiente', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     79: { text: ['El embalaje contiene cinco Antorchas y una caja de Yesca.'], choices: [{ to: '117' }] },

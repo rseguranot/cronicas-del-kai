@@ -1,4 +1,13 @@
 const captions = {
+  60: 'Una luz tenue dobla por el paso estrecho de la izquierda',
+  87: 'Un saliente de roca divide los dos ramales de la mina',
+  143: 'El puntal de madera sigue firme junto a la oscuridad del túnel',
+  173: 'Un grueso madero sostiene la bóveda de la galería',
+  179: 'Una nube de polvo se alza por encima de la roca y las astillas',
+  208: 'La galería se cierra en un muro de pizarra sin excavar',
+  224: 'Los dos ramales se separan en la penumbra de la mina',
+  230: 'Un recodo angosto deja atrás la cámara del combate',
+  275: 'El polvo y los puntales astillados cubren el paso',
   11: 'La galería acaba en una pared de roca sin excavar',
   79: 'El follaje cubre parte de la boca de la mina al caer la tarde',
   93: 'Una mesa de madera queda iluminada por lámparas en la cámara de roca',
@@ -281,7 +290,7 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '4', '11', '48', '54', '95', '120', '157', '162', '190', '199', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '4', '11', '48', '54', '60', '95', '120', '157', '162', '173', '190', '199', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(['50', '71', '121'].includes(section) ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
     ...(['17', '99', '181', '192', '242', '267', '329', '334'].includes(section) ? { musicOnce: true } : {}),

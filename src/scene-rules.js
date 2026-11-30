@@ -1210,6 +1210,21 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: scene.choices.map((choice, index) => ({ ...choice, label: labels[index] }))
         .filter((_, index) => trained === (index === 0)) };
     }
+    if (run.scene === '173' && destinations === '275,143,179' && /sommerswerd/iu.test(scene.choices[0].label)) {
+      const hasSword = run.inventory.some(item => sunSword.test(item.trim()));
+      return { ...scene, skipTableRoll: hasSword, choices: hasSword ?
+        [{ ...scene.choices[0], label: 'Cortar el puntal con la Sommerswerd' }] : scene.choices.slice(1) };
+    }
+    if (run.scene === '143' && destinations === '87,230') {
+      return { ...scene, choices: [{ ...scene.choices[0], label: 'Eludir el segundo combate' },
+        { ...scene.choices[1], label: 'Seguir tras vencer a los dos guardianes' }] };
+    }
+    if (['87', '224'].includes(run.scene) && destinations === '60,199,208' &&
+        /sexto sentido.*rastreo/iu.test(scene.choices[0].label)) {
+      const alerted = run.disciplines?.some(name => /^(?:sexto sentido|rastreo)$/iu.test(name.trim()));
+      return { ...scene, choices: alerted ? [{ ...scene.choices[0], label: 'Tomar el paso que indica el Kai' }] :
+        [{ ...scene.choices[1], label: 'Tomar el ramal izquierdo' }, { ...scene.choices[2], label: 'Tomar el ramal derecho' }] };
+    }
     if ((run.scene === '123' && destinations === '315') || (run.scene === '117' && destinations === '22,99,256')) {
       const { orb, torch } = maakenLight(run.inventory);
       const crossing = run.scene === '117';
@@ -2365,7 +2380,7 @@ export function applySceneEntry(book, run) {
     }
     if (run.scene === '329' && run.endurance > 0 &&
         sectionContains(book, '329', /acaban tu vida y tu misi[oó]n/iu)) return { ...run, endurance: 0 };
-    const injury = { 52: 1, 67: 1, 75: 2, 158: 3, 176: 3, 236: 4, 263: 4, 272: 5, 284: 3, 340: 2, 341: 4 }[run.scene];
+    const injury = { 52: 1, 67: 1, 75: 2, 158: 3, 176: 3, 236: 4, 263: 4, 272: 5, 275: 1, 284: 3, 340: 2, 341: 4 }[run.scene];
     const sweptAway = run.scene === '272' && book.scenes['272']?.choices?.some(choice => choice.to === '79' &&
       /has perdido 5 puntos de resistencia/iu.test(choice.label));
     const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&

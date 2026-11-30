@@ -227,6 +227,12 @@ export function scriptedChance(book, run) {
     return { kind: 'maaken-crossing', buttons: [{ bonus, label: 'Tantear la pasarela a oscuras' }],
       check: { threshold: 7, outcomes: ['Pierdes pie en la pasarela', 'Alcanzas el otro extremo'] } };
   }
+  if (book.id === 'ls-4' && run.scene === '173' && choices.map(choice => choice.to).join(',') === '275,143,179' &&
+      !sceneForRun(book, run).skipTableRoll) {
+    const bonus = run.inventory.some(item => /^(?:pico|pala)$/iu.test(item.trim())) ? 2 : 0;
+    return { kind: 'maaken-prop', buttons: [{ bonus, label: bonus ? 'Golpear el puntal con una herramienta · +2' : 'Golpear el puntal' }],
+      check: { threshold: 7, outcomes: ['El puntal aguanta', 'El puntal se parte'] } };
+  }
   if (book.id === 'ls-4' && run.scene === '309' && choices.map(choice => choice.to).join(',') === '138,244' &&
       scene.text.some(text => /disciplina de camuflaje, a[ñn]ade 4/iu.test(text))) {
     const bonus = knows(run, /^camuflaje$/iu) ? 4 : 0;
@@ -763,7 +769,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const savedChimneyRoll = rule.kind === 'desierto-spiders' || rule.kind === 'desierto-tower' && run.scene === '23';
-  const savedRoll = savedChimneyRoll || ['kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
+  const savedRoll = savedChimneyRoll || ['maaken-prop', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
@@ -876,7 +882,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success,
       label: rule.check.outcomes[outcome] } }, raw: savedRoll == null ? raw : null };
   }
-  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-prop', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
     'torgar-amulet', 'torgar-assault', 'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile',
     'tiempo-beam', 'tiempo-river-cart', 'tiempo-scout-dart', 'tiempo-roof-shot'].includes(rule.kind)) {

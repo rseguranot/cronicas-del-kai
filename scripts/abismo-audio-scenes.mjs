@@ -260,5 +260,21 @@ export const abismoAudioScenes = [
     effect: 'blade-tip', times: [.17, .49, .73, 1.07], foleyLayers: [['hall-steps', .24, .25, [.32, .58]]] },
   { id: 97, air: .32, ripple: .076, ticks: .056, base: 65.21, motifGap: .577, notes: [0, 1, 6, 10, 5],
     effect: 'hall-steps', times: [.20, .42, .65, .99, 1.28] },
-  { id: 190, air: .26, ripple: .104, ticks: .042, base: 101.08, motifGap: .794, notes: [0, 4, 7, 9, 3] }
+  { id: 190, air: .26, ripple: .104, ticks: .042, base: 101.08, motifGap: .794, notes: [0, 4, 7, 9, 3] },
+  { id: 60, air: .24, ripple: .076, ticks: .025, base: 74.85, motifGap: .883, notes: [0, 2, 7, 11, 5] },
+  { id: 87, air: .41, ripple: .061, ticks: .039, base: 63.21, motifGap: .557, notes: [0, 1, 6, 10, 3],
+    effect: 'hall-steps', times: [.28, .47, .85, 1.19, 1.4] },
+  { id: 143, air: .31, ripple: .033, ticks: .055, base: 87.46, motifGap: .612, notes: [0, 3, 7, 9, 4],
+    effect: 'hall-steps', times: [.20, .44, .75, 1.10, 1.43] },
+  { id: 173, air: .18, ripple: .052, ticks: .029, base: 55.28, motifGap: 1.027, notes: [0, 4, 6, 9, 2] },
+  { id: 179, air: .49, ripple: .108, ticks: .041, base: 70.83, motifGap: .627, notes: [0, 1, 5, 11, 6],
+    effect: 'roof-collapse', times: [.31, .63, .92, 1.42], foleyLayers: [['wood', .28, .22, [.31, .74, 1.05]]] },
+  { id: 208, air: .28, ripple: .074, ticks: .063, base: 66.09, motifGap: .668, notes: [0, 2, 5, 10, 1],
+    effect: 'hall-steps', times: [.25, .42, .77, 1.09, 1.50], foleyLayers: [['scree', .20, .34, [.26, .81]]] },
+  { id: 224, air: .35, ripple: .051, ticks: .064, base: 91.24, motifGap: .576, notes: [0, 2, 6, 8, 5],
+    effect: 'hall-steps', times: [.21, .39, .57, .75, 1.23] },
+  { id: 230, air: .45, ripple: .105, ticks: .057, base: 80.12, motifGap: .485, notes: [0, 4, 7, 10, 2],
+    effect: 'hall-steps', times: [.24, .42, .60, .83, 1.16] },
+  { id: 275, air: .43, ripple: .095, ticks: .066, base: 59.38, motifGap: .712, notes: [0, 1, 7, 11, 5],
+    effect: 'roof-collapse', times: [.22, .46, .72, 1.33], foleyLayers: [['blade-tip', .35, .12, [.23, .56]]] }
 ];

@@ -118,12 +118,16 @@ const abismoEncounters = {
   114: { names: ['Guerrero Bandido'], victories: ['295'], unarmedPenalty: 4 },
   133: { names: ['Patrulla de Bandidos'], victories: ['265'], escape: '307', damageDestination: '17', unarmedPenalty: 4 },
   138: { names: ['Guardián Borracho'], victories: ['152'], freeEscape: '81', unarmedPenalty: 4 },
+  143: { names: ['Guardián del Túnel 1', 'Guardián del Túnel 2'], victories: ['230'],
+    freeEscape: '87', freeEscapeAfterEnemies: 1, unarmedPenalty: 4, resumeManualRound: true },
   169: { names: ['Guerrero Bandido'], victories: ['123'], unarmedPenalty: 4 },
   176: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
   194: { names: ['Pulpo gigante'], victories: ['32'], rollForBreath: true, unarmedPenalty: 4 },
   196: { names: ['Guerrero Bandido'], victories: ['217'], unarmedPenalty: 4 },
   202: { names: ['Guardián 1', 'Guardián 2', 'Guardián 3', 'Guardián 4', 'Guardián 5', 'Guardián 6'],
     victories: ['237'], escape: '342', unarmedPenalty: 4 },
+  208: { names: ['Guardián del Túnel 1', 'Guardián del Túnel 2', 'Guardián del Túnel 3'],
+    victories: ['199'], unarmedPenalty: 4, resumeManualRound: true },
   233: { names: ['Guerrero Bandido'], victories: ['312'], unarmedPenalty: 4 },
   234: { names: ['Pulpo Gigante'], victories: ['32'], rollForBreath: true, unarmedPenalty: 4 },
   277: { names: ['Dogos de Vassagonia'], victories: ['155'], unarmedPenalty: 4 },
@@ -559,7 +563,8 @@ export function combatStatus(run, encounter) {
     current, enemy, enemyEndurance,
     kaiEndurance: saved?.contestEndurance ?? encounter.contestStart ?? run.endurance,
     round, last: saved?.last, won,
-    canEscapeFreely: Boolean(run.endurance > 0 && !won && encounter.freeEscape),
+    canEscapeFreely: Boolean(run.endurance > 0 && !won && encounter.freeEscape &&
+      current >= (encounter.freeEscapeAfterEnemies ?? 0)),
     canEscape: Boolean(run.endurance > 0 && !won && combatEscapeDestinations(encounter).length &&
       (encounter.escapeAfter == null || round === encounter.escapeAfter) && round >= (encounter.escapeFrom ?? 0))
   };
