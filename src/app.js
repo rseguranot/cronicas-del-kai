@@ -23,7 +23,7 @@ import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './p
 import { sceneProduction } from './scene-production.js';
 import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, discardMaakenItem, discardQuarlenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, useJunglaRemedy } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
-import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
+import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { spinWheel, wheelOffer } from './scene-wheel.js';
 import { playPortholes, portholesOffer } from './scene-portholes.js';
@@ -374,11 +374,14 @@ async function openBook(id, restart = false) {
     active = packageData;
     const compatible = validRun(active.book, saved) && (!saved.edition || saved.edition === edition);
     run = { ...(!restart && compatible ? saved : newRun(active.book)), edition };
+    const rememberStar = id === 'ls-5' && !run.desiertoReceivedCrystalStar &&
+      (receivedCrystalStar(run) || receivedCrystalStar(progress.get('ls-1')));
+    if (rememberStar) run.desiertoReceivedCrystalStar = true;
     updateMode('reader');
     if (catalog.some(item => item.id === id)) {
       lastBook = id;
       save('settings', 'last-book', id).catch(report);
-      if (!saved || restart) await commit(run);
+      if (!saved || restart || (compatible && rememberStar)) await commit(run);
       if (revision !== viewRevision) return;
     }
     if (dialog.open) dialog.close();
@@ -1275,6 +1278,7 @@ function showSheet() {
     const updated = { ...run, endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       initialEndurance: initial ? Number(initial) : run.initialEndurance,
       combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: ['ls-4', 'ls-5', 'ls-7', 'ls-8', 'ls-9'].includes(book.id) ? listTerms('inventory') : terms('inventory') };
+    if (book.id === 'ls-5' && (receivedCrystalStar(run) || receivedCrystalStar(updated))) updated.desiertoReceivedCrystalStar = true;
     const next = run.initialEndurance == null && updated.initialEndurance != null && sceneRestoresEndurance(book, run.scene) ? applySceneEntry(book, updated) : updated;
     if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
     try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }

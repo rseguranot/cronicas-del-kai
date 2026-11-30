@@ -65,6 +65,7 @@ export function validRun(book, run) {
     (run.abismoInjuryTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoInjuryTurn) && run.abismoInjuryTurn <= run.turn)) &&
     (run.abismoRestTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoRestTurn) && run.abismoRestTurn <= run.turn)) &&
     (run.maakenLossTurn == null || (book.id === 'ls-4' && nonnegative(run.maakenLossTurn) && run.maakenLossTurn <= run.turn)) &&
+    (run.desiertoReceivedCrystalStar == null || (book.id === 'ls-5' && run.desiertoReceivedCrystalStar === true)) &&
     (run.desiertoBronzeCode == null || (book.id === 'ls-5' && run.desiertoBronzeCode === 67)) &&
     (run.desiertoRecoveryTurn == null || (book.id === 'ls-5' && nonnegative(run.desiertoRecoveryTurn) && run.desiertoRecoveryTurn <= run.turn)) &&
     (run.desiertoConfiscation == null || (book.id === 'ls-5' && nonnegative(run.desiertoConfiscation.gold) &&

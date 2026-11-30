@@ -26,11 +26,17 @@ const isKalte = book => book.id === 'ls-3' && book.mode === 'manual';
 const kalteSleepPotion = /^poci[oó]n (?:verde )?de (?:arbusto de la horca|diente de sue[ñn]o)$/iu;
 const kalteRope = /^(?:rollo de )?cuerda$/iu;
 const fireOrb = /^esfera de fuego(?: de kalte)?$/iu;
+const crystalStar = /^(?:(?:el|la)\s+)?(?:colgante|medall[oó]n) de la estrella de cristal$/iu;
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 const portBaxPassword = /responder[aá] con la palabra [«“‘]ocaso[»”’]/iu;
 const voyageRecovery = /s[oó]lo recuperas la mitad de los puntos perdidos en combate/iu;
 const altarDischarge = /unos rayos azules surgen de los pilares negros/iu;
+
+export function receivedCrystalStar(run) {
+  return Boolean(run?.desiertoReceivedCrystalStar || run?.collectedFinds?.includes('349:medallon') ||
+    run?.inventory?.some(item => crystalStar.test(item.trim())));
+}
 
 function maakenLight(inventory) {
   return {
@@ -145,6 +151,11 @@ export function sceneForRun(book, run) {
   if (isCaldero(book)) return calderoScene(run, scene);
   if (book.id === 'ls-5' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '221' && destinations === '336,275' &&
+        /medall[oó]n de la estrella de cristal/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [receivedCrystalStar(run) ? { to: '336', label: 'Reconocer al mago' } :
+          { to: '275', label: 'Observar quién dirige el barco' }] };
+    }
     if (run.scene === '215' && destinations === '246,301,375') {
       const key = run.inventory.some(item => /^llave de cobre$/iu.test(item.trim()));
       return { ...scene, choices: [
@@ -655,7 +666,7 @@ export function sceneForRun(book, run) {
     }
     if (run.scene === '70' && scene.choices?.map(choice => choice.to).join(',') === '219,44' &&
         /medall[oó]n de la estrella de cristal/iu.test(scene.choices[0].label)) {
-      const carriesStar = run.inventory.some(item => /^(?:el\s+)?(?:medall[oó]n|colgante) de la estrella de cristal$/iu.test(item.trim()));
+      const carriesStar = run.inventory.some(item => crystalStar.test(item.trim()));
       return { ...scene, choices: carriesStar ? [{ to: '219', label: 'Usar la Estrella de Cristal' }] :
         [{ to: '44', label: 'Continuar' }] };
     }
@@ -919,6 +930,9 @@ export function advanceDialogue(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-5' && book.mode === 'manual' && !run.desiertoReceivedCrystalStar && receivedCrystalStar(run)) {
+    run = { ...run, desiertoReceivedCrystalStar: true };
+  }
   if (book.id === 'ls-10' && book.mode === 'manual' && run.scene === '208' && run.torgarInjuryTurn !== run.turn &&
       sectionContains(book, '208', /pierdes 2 puntos de resistencia/iu)) {
     return { ...run, endurance: Math.max(0, run.endurance - 2), torgarInjuryTurn: run.turn };
@@ -976,6 +990,7 @@ export function applySceneEntry(book, run) {
       50: [2, /pierdes 2 puntos de resistencia/iu],
       159: [2, /pierdes 2 puntos de resistencia/iu],
       238: [1, /pierdes 1 punto de resistencia/iu],
+      254: [2, /pierdes 2 puntos de resistencia/iu],
       273: [1, /pierdes 1 punto de resistencia/iu],
       285: [2, /pierdes 2 puntos de resistencia/iu],
       287: [1, /pierdes 1 punto de resistencia/iu],
@@ -992,6 +1007,7 @@ export function applySceneEntry(book, run) {
     if (run.scene === '18' && sectionContains(book, '18', /tu vida y tu esperanza de salvar a tu pa[ií]s/iu) ||
         run.scene === '5' && sectionContains(book, '5', /tu fuga y tu vida acaban aqu[ií]/iu) ||
         run.scene === '259' && sectionContains(book, '259', /al desangrarte hasta morir/iu) ||
+        run.scene === '261' && sectionContains(book, '261', /estrellarte contra la dura y reseca superficie salada/iu) ||
         run.scene === '293' && sectionContains(book, '293', /se ha desangrado y est[aá] muerto/iu) ||
         run.scene === '366' && sectionContains(book, '366', /est[aá]s muerto/iu)) {
       return { ...run, endurance: 0 };

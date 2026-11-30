@@ -183,21 +183,37 @@ export function printedCombatants(scene) {
   });
 }
 
+function printedPsychicDuel(scene, enemies) {
+  const victory = scene.choices?.[0];
+  if (enemies.length !== 1 || scene.choices?.length !== 1 || !/^si vences en (?:el combate|la pelea)[,]/iu.test(victory.label)) return null;
+  const penalty = scene.text.map(line =>
+    /a menos que poseas la disciplina de defensa ps[ií]quica,\s*resta (\d+) puntos? de tu destreza en el combate durante (?:esta pelea|este combate)/iu.exec(line)).find(Boolean);
+  if (!penalty || !scene.text.some(line => /\bes inmune al ataque ps[ií]quico\b/iu.test(line)) ||
+      !scene.text.some(line => /\b(?:debes luchar a muerte|no puedes eludir el combate|el combate es inevitable)\b/iu.test(line))) return null;
+  return { names: [enemies[0].name], victories: [victory.to], psychicPenalty: Number(penalty[1]),
+    psychicPenaltyStart: 0, psychicImmune: true, unarmedPenalty: 4 };
+}
+
 export function combatEncounter(book, run) {
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
     book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-4' ? abismoEncounters : book.id === 'ls-5' ? desiertoEncounters :
       book.id === 'ls-6' ? piedraEncounters : book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : book.id === 'ls-9' ? calderoEncounters :
         book.id === 'ls-10' ? torgarEncounters : null;
-  if (!volume || book.mode !== 'manual' || !Object.hasOwn(volume, run.scene)) return null;
-  const original = volume[run.scene];
+  if (!volume || book.mode !== 'manual') return null;
+  const scene = book.scenes[run.scene];
+  if (!scene) return null;
+  const configured = Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
+  if (!configured && volume !== desiertoEncounters) return null;
+  const printed = printedCombatants(scene);
+  const original = configured ?? printedPsychicDuel(scene, printed);
+  if (!original) return null;
   const lacksControl = original.animalPenalty && !run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));
   const surprise = volume === desiertoEncounters && run.scene === '334' && run.last?.from === '226';
   const encounter = lacksControl ? { ...original, skillPenalty: original.animalPenalty, penaltyLabel: original.animalPenaltyLabel ?? 'Presión de los Vordaks' } :
     surprise ? { ...original, freeRounds: 2 } : original;
-  const scene = book.scenes[run.scene];
   if (encounter.contestLoss && (!scene.choices?.some(choice => choice.to === encounter.contestLoss) ||
       run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim())))) return null;
-  const enemies = printedCombatants(scene).map(enemy => encounter.combatFootnote ? {
+  const enemies = printed.map(enemy => encounter.combatFootnote ? {
     ...enemy, name: enemy.name.replace(new RegExp('\\s*[\\[(]?' + encounter.combatFootnote + '[\\])]?$','u'), '')
   } : enemy);
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||

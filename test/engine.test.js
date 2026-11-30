@@ -11,7 +11,7 @@ import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-setup.js';
 import { availableFinds, collectFind, discardBrokenWeapon, discardQuarlenItem, drinkHealingPotion, quarlenLossOptions, useJunglaRemedy } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
-import { advanceDialogue, applySceneEntry, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
+import { advanceDialogue, applySceneEntry, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { acceptJunglaLodestone } from '../src/jungla-rules.js';
 import { spinWheel } from '../src/scene-wheel.js';
@@ -2372,4 +2372,36 @@ test('Boran cede el duelo a Paido si sigue vivo al terminar el segundo asalto', 
   assert.equal(combatEncounter(book, undead).skillPenalty, 3);
   assert.equal(combatEncounter(book, { ...undead, disciplines: ['Control Animal'] }).skillPenalty, undefined);
   assert.equal(resolveBookCombat(undead, combatEncounter(book, undead), table).bookCombat.last.dealt, 6);
+});
+
+test('el duelo impreso aplica Defensa psíquica e inmunidad al Ataque psíquico', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 80: { text: [
+    'Debes luchar a muerte.',
+    'Custodio: DESTREZA EN EL COMBATE 17 RESISTENCIA 25',
+    'A menos que poseas la disciplina de Defensa psíquica, resta 2 puntos de tu destreza en el combate durante esta pelea. Es inmune al Ataque psíquico.'
+  ], choices: [{ to: '81', label: 'Si vences en el combate, avanza.' }] } } };
+  const run = { scene: '80', turn: 8, inventory: ['Espada'], endurance: 20, combatSkill: 21, disciplines: ['Ataque psíquico'] };
+  const encounter = combatEncounter(book, run);
+  assert.deepEqual(encounter.victories, ['81']);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [4, 0]));
+  assert.equal(resolveBookCombat(run, encounter, table).bookCombat.last.difference, 2);
+  const protectedRun = { ...run, disciplines: [...run.disciplines, 'Defensa psíquica'] };
+  assert.equal(resolveBookCombat(protectedRun, encounter, table).bookCombat.last.difference, 4);
+  book.scenes[80].choices.push({ to: '82', label: 'Huir del duelo' });
+  assert.equal(combatEncounter(book, run), null);
+});
+
+test('la Estrella de Cristal cuenta si se recibió antes y ya no está en el inventario', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 221: {
+    text: ['Se acerca una nave.'],
+    choices: [{ to: '336', label: 'Si posees un Medallón de la Estrella de Cristal, sigue por aquí.' }, { to: '275' }]
+  } } };
+  const run = { ...newRun({ ...book, start: '221' }), phase: 'story' };
+  assert.deepEqual(sceneForRun(book, run).choices.map(({ to }) => to), ['275']);
+  const received = applySceneEntry(book, { ...run, inventory: ['Colgante de la Estrella de Cristal'] });
+  const lost = { ...received, inventory: [] };
+  assert.ok(receivedCrystalStar(lost));
+  assert.ok(receivedCrystalStar({ inventory: [], collectedFinds: ['349:medallon'] }));
+  assert.ok(validRun(book, lost));
+  assert.deepEqual(sceneForRun(book, lost).choices.map(({ to }) => to), ['336']);
 });
