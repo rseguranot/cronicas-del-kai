@@ -2677,7 +2677,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await button('Disparar la segunda flecha').click();
             await scene(destination).waitFor();
             const result = await getRun(book.id);
-            assert.ok(result.inventory.includes('0 Flechas'));
+            assert.deepEqual(result.inventory, destination === 245 ? ['Espada', 'Carcaj', '0 Flechas'] :
+              ['Espada', 'Arco', 'Carcaj', '1 Flecha']);
             await reopenSavedSection(book, destination);
             assert.deepEqual(await getRun(book.id), result);
           }

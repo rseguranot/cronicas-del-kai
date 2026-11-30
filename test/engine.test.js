@@ -54,7 +54,8 @@ test('La costa exige rango para las disciplinas y descuenta cada disparo una sol
     49: { text: [], choices: [{ to: '107', label: 'Si tienes al menos una Flecha' }, { to: '268' }] },
     107: { text: ['Añade las bonificaciones pertinentes por tu habilidad con el Arco.'], choices: [{ to: '245' }, { to: '211' }] },
     14: { text: [], choices: [{ to: '215', label: 'Invisibilidad y rango de Tutor' }, { to: '111' }] },
-    211: { text: [], choices: [] }
+    211: { text: [], choices: [] },
+    245: { text: [], choices: [] }
   } };
   const run = { ...newRun(book), scene: '125', turn: 4, endurance: 18, disciplines: ['Arte de Cazar'],
     inventory: ['Arco', 'Carcaj', '2 Flechas'] };
@@ -71,7 +72,10 @@ test('La costa exige rango para las disciplinas y descuenta cada disparo una sol
   assert.deepEqual(destinations({ ...first, inventory: ['Arco', 'Carcaj', '0 Flechas'] }), ['268']);
   const second = resolveScriptedRoll(book, advance(book, first, 0), 0, () => .75).run;
   assert.equal(second.scene, '211');
-  assert.deepEqual(second.inventory, ['Arco', 'Carcaj', '0 Flechas']);
+  assert.deepEqual(second.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+  const missed = resolveScriptedRoll(book, advance(book, first, 0), 0, () => .65).run;
+  assert.equal(missed.scene, '245');
+  assert.deepEqual(missed.inventory, ['Carcaj', '0 Flechas']);
   assert.deepEqual(destinations({ ...run, scene: '14', disciplines: veteran.slice(0, 4) }), ['111']);
   assert.deepEqual(destinations({ ...run, scene: '14', disciplines: veteran.slice(0, 5) }), ['215']);
 });

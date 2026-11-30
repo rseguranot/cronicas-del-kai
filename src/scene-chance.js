@@ -440,7 +440,7 @@ export function scriptedChance(book, run) {
     const bonus = magnakaiArrowBonus(run);
     const label = run.tableRoll == null ? 'Disparar la segunda flecha' : 'Resolver el disparo guardado';
     return { kind: 'senores-coast-shot', buttons: [{ bonus, label: label + (bonus ? ' · +' + bonus : '') }],
-      check: { arrow: true, threshold: 7, outcomes: ['El ave esquiva la flecha', 'Aciertas al ave'] } };
+      check: { threshold: 7, outcomes: ['Pierdes la flecha y el arco', 'Aciertas y recuperas la flecha'] } };
   }
   if (book.id === 'ls-12' && ['253', '290', '334'].includes(run.scene) && choices.map(choice => choice.to).join(',') === '122,53,321' &&
       /arte de cazar, (?:suma|a[ñn]ade) 2.*c[ií]rculo de la ciencia del esp[ií]ritu, (?:suma|a[ñn]ade) 3/iu.test(scene.text.join(' '))) {
@@ -675,7 +675,14 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const index = target ? sceneForRun(book, run).choices.findIndex(choice => choice.to === target) : outcome;
     const next = advance(book, run, index);
     if (next === run) return null;
-    const shot = rule.check.arrow ? spendArrow(next, ['taunor-shot', 'kazonara-check'].includes(rule.kind) ? isBow : undefined) : next;
+    let shot = rule.check.arrow ? spendArrow(next, ['taunor-shot', 'kazonara-check'].includes(rule.kind) ? isBow : undefined) : next;
+    if (rule.kind === 'senores-coast-shot' && outcome === 0) {
+      const inventory = spendArrow(next).inventory;
+      const bow = inventory.find(item => /^arco de plata de duadon$/iu.test(item.trim())) ??
+        inventory.find(item => /^arco$/iu.test(item.trim()));
+      const bowIndex = inventory.indexOf(bow);
+      shot = { ...next, inventory: inventory.filter((_, index) => index !== bowIndex) };
+    }
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
       label: rule.check.outcomes[outcome] } }, raw: savedRoll == null ? raw : null };
   }
