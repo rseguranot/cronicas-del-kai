@@ -360,5 +360,22 @@ export const desiertoScenes = {
   55: { description: 'La grava asciende entre dos farallones rojizos hacia la luz fría' },
   71: { description: 'Una luz azul tenue alcanza la arenisca redondeada del barranco' },
   103: { description: 'Una poza clara refleja la primera luz junto a la ladera cálida' },
-  175: { description: 'La luz anaranjada alcanza el polvo de una ladera de arenisca' }
+  175: { description: 'La luz anaranjada alcanza el polvo de una ladera de arenisca' },
+  23: { description: 'El vapor mineral asciende por una fisura entre capas cobrizas' },
+  54: { description: 'Un valle de caliza gris se abre a una cuenca bajo la bruma' },
+  162: { description: 'El vapor pálido cubre las vetas altas de una grieta' },
+  68: { description: 'La luz cálida alcanza una superficie mineral entre estratos claros' },
+  77: { description: 'Una claridad lechosa apenas alcanza el fondo de una grieta oscura' },
+  114: { description: 'La luz ocre se refleja en las repisas planas de una caverna' },
+  154: { description: 'La luz alta recorre las estrías claras junto a la arena' },
+  179: { description: 'Las sombras se alargan sobre la arenisca plegada del barranco' },
+  192: { description: 'El vapor difumina una repisa ocre sobre una garganta azulada' },
+  27: { description: 'La luz ámbar se refleja en la grava clara entre vetas de caliza' },
+  92: { description: 'La luz añil del anochecer cubre una cuenca entre farallones rojizos' },
+  160: { description: 'Tres cauces secos se separan entre colinas de arenisca clara' },
+  197: { description: 'Estratos rojos inclinados se adentran en una grieta en sombra' },
+  261: { description: 'El crepúsculo cubre los valles bajo un paso de montaña' },
+  49: { description: 'El polvo se eleva entre las paredes plegadas de un cañón ocre' },
+  79: { description: 'Una repisa de arena clara domina las crestas bajo luz difusa' },
+  126: { description: 'Perfiles redondeados de arenisca enmarcan un barranco entre brumas' }
 };

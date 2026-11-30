@@ -5568,6 +5568,23 @@ test('las chimeneas del Desierto aplican una tirada guardada una sola vez', () =
   assert.deepEqual([right.raw, right.run.scene, right.run.last.roll], [null, '114', 7]);
 });
 
+test('las dos entradas del palacio exigen Camuflaje y Caza para pasar inadvertido', () => {
+  for (const [scene, alternative] of [['79', '86'], ['126', '19']]) {
+    const choices = [
+      { to: '170', label: 'Si posees las disciplinas de Camuflaje y Caza' },
+      { to: alternative, label: 'Probar la otra entrada' },
+      { to: '119', label: 'Atacar' }
+    ];
+    const book = { id: 'ls-5', mode: 'manual', start: scene, scenes: { [scene]: { text: [], choices } } };
+    const run = { ...newRun(book), phase: 'story', scene };
+    for (const disciplines of [[], ['Camuflaje'], ['Caza']]) {
+      assert.deepEqual(sceneForRun(book, { ...run, disciplines }).choices.map(choice => choice.to), [alternative, '119']);
+    }
+    const stealth = { ...run, disciplines: ['Camuflaje', 'Caza'] };
+    assert.deepEqual(sceneForRun(book, stealth).choices.map(choice => choice.to), ['170']);
+  }
+});
+
 test('Curación permite reconocer el aceite de los baños antes de elegir cómo usarlo', () => {
   const choices = [
     { to: '6', label: 'Si posees la disciplina de Curación' },

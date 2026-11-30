@@ -1206,6 +1206,14 @@ export function sceneForRun(book, run) {
         scene.choices[2]
       ] };
     }
+    if ((run.scene === '79' && destinations === '170,86,119' ||
+        run.scene === '126' && destinations === '170,19,119') &&
+        /disciplinas de camuflaje y caza/iu.test(scene.choices[0].label)) {
+      const disciplines = run.disciplines?.map(name => name.trim().toLowerCase()) ?? [];
+      const canEnter = disciplines.includes('camuflaje') && disciplines.includes('caza');
+      return { ...scene, choices: canEnter ?
+        [{ ...scene.choices[0], label: 'Entrar con Camuflaje y Caza' }] : scene.choices.slice(1) };
+    }
     const starRoutes = (run.scene === '221' && destinations === '336,275') ||
       (['288', '382'].includes(run.scene) && destinations === '399,294');
     if (starRoutes && /medall[oó]n de la estrella de cristal/iu.test(scene.choices[0].label)) {
