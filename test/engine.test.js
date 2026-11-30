@@ -1409,6 +1409,25 @@ test('El duelo de la barricada recupera el dominio del arma en el tercer asalto'
   assert.equal(third.bookCombat.last.difference, 5);
 });
 
+test('El capitán del torreón permite huir tras dos asaltos y su ataque psíquico depende de la defensa', () => {
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    77: { text: ['Capitán de Vassagonia: DESTREZA EN EL COMBATE 22 RESISTENCIA 28'],
+      choices: [{ to: '98', label: 'Eludir el combate' }, { to: '10', label: 'Si vences' }] }
+  } };
+  const state = { scene: '77', turn: 4, combatSkill: 22, endurance: 30, inventory: ['Espada'],
+    disciplines: ['Ataque Psíquico'] };
+  const encounter = combatEncounter(book, state);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, 1]));
+  const first = resolveBookCombat(state, encounter, table);
+  assert.equal(first.bookCombat.last.difference, 0);
+  assert.equal(first.endurance, 28);
+  assert.equal(combatStatus(first, encounter).canEscape, false);
+  const second = resolveBookCombat(first, encounter, table);
+  assert.equal(combatStatus(second, encounter).canEscape, true);
+  const protectedState = { ...state, disciplines: [...state.disciplines, 'Defensa Psíquica'] };
+  assert.equal(resolveBookCombat(protectedState, encounter, table).endurance, 29);
+});
+
 test('Los disparos del torreón y el patio aplican Maestría a la tirada guardada', () => {
   const shot = destinations => ({
     text: ['Si posees la disciplina de Maestría con las Armas, añade 2 al número obtenido.'],

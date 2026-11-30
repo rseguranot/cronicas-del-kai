@@ -38,6 +38,15 @@ const captions = {
   218: 'La luz cobriza recorre los tejados desde una terraza vacía',
   323: 'Un farol ilumina los adoquines de una entrada abovedada',
   336: 'El cielo se refleja junto a una rejilla de hierro bajo el tejado',
+  174: 'La niebla se levanta tras el barril de madera del muro',
+  148: 'El polvo cruza la ladera más allá de la cerca',
+  137: 'Los faroles iluminan un patio de piedra al anochecer',
+  77: 'Una franja de sol llega a la escalera curva del torreón',
+  128: 'Los escalones de piedra bajan hasta un descansillo iluminado',
+  12: 'La luz cae sobre un banco de trabajo y sus herrajes',
+  98: 'Una puerta de madera entreabierta deja ver el umbral',
+  10: 'La luz fría se refleja en los goznes bajo el arco',
+  103: 'Una puerta abierta recorta la luz al fondo de la sala',
   35: 'La pasarela apenas se distingue entre las sombras del pozo',
   147: 'Los tablones irregulares cruzan el pozo hacia un farol distante',
   172: 'Una luz lejana se refleja en la curva del pasadizo oscuro',
@@ -293,6 +302,9 @@ const captions = {
 };
 
 const speakers = {
+  174: ['Tú'],
+  148: ['Capitán D’Val', 'Soldados'],
+  137: ['Capitán D’Val', 'Capitán D’Val'],
   71: ['Explorador'],
   50: ['Tú'],
   116: ["Capitán D’Val", "Capitán D’Val", "Capitán D’Val", "Capitán D’Val"],

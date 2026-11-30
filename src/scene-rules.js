@@ -2504,14 +2504,14 @@ export function applySceneEntry(book, run) {
     if (run.scene === '127' && run.last?.from === '308' && sectionContains(book, '308', /es un elix/iu)) {
       return { ...run, abismoFoughtElix: true };
     }
-    const recovery = { 74: 1, 157: 1, 322: 2 }[run.scene];
+    const recovery = { 74: 1, 137: 6, 157: 1, 322: 2 }[run.scene];
     if (recovery && run.endurance && run.abismoRestTurn !== run.turn &&
-        sectionContains(book, run.scene, new RegExp(`recobras ${recovery} puntos? de resistencia`, 'iu'))) {
+        sectionContains(book, run.scene, new RegExp(`(?:recobras|te devuelven) ${recovery} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(run.endurance, Math.min(run.endurance + recovery, run.initialEndurance ?? Infinity)), abismoRestTurn: run.turn };
     }
     if (run.scene === '329' && run.endurance > 0 &&
         sectionContains(book, '329', /acaban tu vida y tu misi[oó]n/iu)) return { ...run, endurance: 0 };
-    const injury = { 52: 1, 67: 1, 75: 2, 158: 3, 176: 3, 236: 4, 263: 4, 272: 5, 275: 1, 284: 3, 340: 2, 341: 4 }[run.scene];
+    const injury = { 52: 1, 67: 1, 75: 2, 103: 4, 158: 3, 176: 3, 236: 4, 263: 4, 272: 5, 275: 1, 284: 3, 340: 2, 341: 4 }[run.scene];
     const sweptAway = run.scene === '272' && book.scenes['272']?.choices?.some(choice => choice.to === '79' &&
       /has perdido 5 puntos de resistencia/iu.test(choice.label));
     const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&

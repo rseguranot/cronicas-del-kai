@@ -104,6 +104,8 @@ const kalteEncounters = {
 };
 
 const abismoEncounters = {
+  77: { names: ['Capitán de Vassagonia'], victories: ['10'], escape: '98', escapeAfter: 2,
+    psychicImmune: true, psychicDamage: 1, unarmedPenalty: 4, resumeManualRound: true },
   14: { names: ['Guerrero Bandido'], victories: ['146'], escape: '31', unarmedPenalty: 4, resumeManualRound: true },
   26: { names: ['Gusano de Piedra'], victories: ['321'], psychicImmune: true, unarmedPenalty: 4 },
   36: { names: ['Dogo de Vassagonia'], victories: ['155', '277'], victoryDeadline: 3,

@@ -869,6 +869,16 @@ function maakenBridgeLoot(section, matches) {
 }
 
 const abismoFinds = {
+  12: {
+    matches: /antes de emprender tu peligrosa misi[oó]n.*te ofrece los siguientes objetos/iu,
+    items: [
+      { id: 'abismo:12:comida', label: 'Guardar tres comidas', meals: 3, slots: 3 },
+      { id: 'abismo:12:cuerda', label: 'Guardar la Cuerda', item: 'Cuerda', slots: 1, unique: true },
+      { id: 'abismo:12:laumspur', label: 'Guardar la Poción de Laumspur', item: 'Poción de Laumspur', slots: 1 },
+      { id: 'abismo:12:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true },
+      { id: 'abismo:12:lanza', label: 'Guardar la Lanza', item: 'Lanza', weapon: true }
+    ]
+  },
   231: maakenBridgeLoot(231, /al registrarlo encuentras/iu),
   280: maakenBridgeLoot(280, /das la vuelta al cuerpo del guardi[aá]n/iu),
   10: { matches: /un hermoso medall[oó]n de [óo]nice/iu, items: [
