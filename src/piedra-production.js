@@ -1,4 +1,12 @@
 export const piedraScenes = {
+  73: { description: 'La calzada llega a una iglesia solitaria junto a la tapia de un cementerio' },
+  173: { description: 'Un jirón de tela queda prendido cerca de las moras que crecen junto a la verja' },
+  337: { description: 'Una piedra desplazada sobresale de la tapia junto al portón abierto' },
+  40: { description: 'Unas monedas, una botella y un espejo quedan juntos sobre la piedra' },
+  191: { description: 'Un riachuelo corta la calzada entre piedras planas y alisos' },
+  102: { description: 'Las luces rojas y verdes de las embarcaciones se reflejan en el muelle de Soren' },
+  10: { description: 'Una hamaca y un cabo enrollado quedan a un extremo de la cubierta' },
+  82: { description: 'La luz de los faroles alcanza los pesebres y la paja en la bodega del barco' },
   318: { description: 'El canal gira hacia una cámara verdosa con hebras suspendidas en el arco' },
   32: { description: 'Unas hebras finas se curvan sobre el agua a la entrada de la cámara' },
   4: { description: 'Un fragmento de hierro ennegrecido queda entre las hebras y la piedra húmeda' },
