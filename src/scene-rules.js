@@ -683,6 +683,20 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [alerted ? { ...alert, label: 'Advertir a Jarel con Sentido de Orientación' } :
         { ...surprise, label: 'Intentar liberar la lancha' }] };
     }
+    if (run.scene === '220' && targets === '161,3' &&
+        /sentido de orientaci[oó]n.*grado de mentor/iu.test(scene.choices[0].label)) {
+      const disciplines = run.disciplines ?? [];
+      const canHide = disciplines.length >= 7 && disciplines.some(name => /^sentido de orientaci[oó]n$/iu.test(name.trim()));
+      const [hide, follow] = scene.choices;
+      return { ...scene, choices: [canHide ? { ...hide, label: 'Borrar tu rastro con Sentido de Orientación' } :
+        { ...follow, label: 'Seguir por el bosque' }] };
+    }
+    if (['58', '268'].includes(run.scene) && targets === '276,325' &&
+        /disciplina del magnakai de medicina/iu.test(scene.choices[0].label)) {
+      const [herb, river] = scene.choices;
+      return { ...scene, choices: [run.disciplines?.some(name => /^medicina$/iu.test(name.trim())) ?
+        { ...herb, label: 'Reconocer la Laumwort con Medicina' } : { ...river, label: 'Cruzar el río' }] };
+    }
     if (run.scene === '240' && targets === '112,172' &&
         /control animal.*(?:grado|rango).*primado/iu.test(scene.choices[0].label)) {
       const disciplines = run.disciplines ?? [];

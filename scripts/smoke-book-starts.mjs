@@ -37,11 +37,13 @@ const torgarCetzaReservesMediaOnly = args.includes('--medios-reservas-cetza-torg
 const torgarTaintorMediaOnly = args.includes('--medios-taintor-torgar');
 const torgarMarshMediaOnly = args.includes('--medios-cienaga-torgar');
 const torgarTorgMediaOnly = args.includes('--medios-rio-torg');
+const torgarRavineMediaOnly = args.includes('--medios-garganta-torgar');
+const torgarCacheMediaOnly = args.includes('--medios-todos-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
   torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly || torgarTempleMediaOnly ||
   torgarInvocationMediaOnly || torgarClearingMediaOnly || torgarFordTrailMediaOnly || torgarPirsiMediaOnly || torgarCetzaBridgeMediaOnly ||
   torgarCetzaChargeMediaOnly || torgarCetzaRescueMediaOnly || torgarCetzaStreetsMediaOnly || torgarCetzaReservesMediaOnly ||
-  torgarTaintorMediaOnly || torgarMarshMediaOnly || torgarTorgMediaOnly;
+  torgarTaintorMediaOnly || torgarMarshMediaOnly || torgarTorgMediaOnly || torgarRavineMediaOnly || torgarCacheMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
@@ -49,7 +51,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-invocacion-torgar', '--medios-calvero-torgar', '--medios-tumulo-vado-torgar', '--medios-taberna-torgar',
   '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar',
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
-  '--medios-rio-torg'].includes(arg)).map(Number);
+  '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -2898,6 +2900,153 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarRavine(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const surge = button('Usar Acometida Psíquica · −2 de resistencia');
+      const withMedia = new Set([3, 30, 31, 58, 81, 117, 161, 220, 268, 276, 325, 340]);
+      const ambientOnly = new Set([161, 276]);
+      const fixture = { ...run, scene: '77', dialogueStep: 0, heard: [], initialEndurance: 55,
+        endurance: 45, combatSkill: 53, disciplines: [], inventory: ['Espada', 'Comida'] };
+      const spirit = ['Acometida Psíquica', 'Pantalla Psíquica', 'Concentración', 'Adivinación'];
+      const mentor = [...spirit, 'Sentido de Orientación', 'Arte de Cazar', 'Invisibilidad'];
+
+      async function go(choice, to) {
+        await readDialogue();
+        await choice.click();
+        await scene(to).waitFor();
+        if (withMedia.has(to)) await assertOriginalSceneMedia(book.id, to, { effect: !ambientOnly.has(to) });
+        return getRun(book.id);
+      }
+
+      async function strike(action = round) {
+        await page.evaluate(() => { Math.random = () => .95; });
+        await action.click();
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+
+      await restoreOfflineRun(book, fixture);
+      const clearing = await go(choices.first(), 117);
+      const ford = await go(choices.first(), 58);
+      await go(button('Cruzar el río'), 325);
+      await go(choices.last(), 62);
+      await restoreOfflineRun(book, { ...ford, disciplines: ['Medicina'] });
+      await go(button('Reconocer la Laumwort con Medicina'), 276);
+      await button('Comer Laumwort').click();
+      await page.locator('main:not([inert])').waitFor();
+      assert.equal((await getRun(book.id)).endurance, fixture.endurance + 2);
+      await button('Guardar una Comida de Laumwort').click();
+      await page.locator('.item-gain').filter({ hasText: 'Laumwort' }).waitFor();
+      const herb = await getRun(book.id);
+      await reopenSavedSection(book, 276);
+      assert.deepEqual(await getRun(book.id), herb);
+      await go(choices.first(), 325);
+      await go(choices.first(), 123);
+
+      await restoreOfflineRun(book, { ...fixture, scene: '254' });
+      const beaten = await strike();
+      assert.equal(beaten.bookCombat.enemyEndurance, 0);
+      const chase = await go(choices.first(), 220);
+      await restoreOfflineRun(book, { ...chase, disciplines: mentor });
+      assert.equal(await choices.count(), 1);
+      await go(button('Borrar tu rastro con Sentido de Orientación'), 161);
+      const river = await go(choices.first(), 268);
+      await go(button('Cruzar el río'), 325);
+      await restoreOfflineRun(book, { ...river, disciplines: ['Medicina'] });
+      await go(button('Reconocer la Laumwort con Medicina'), 276);
+      await restoreOfflineRun(book, { ...chase, disciplines: mentor.slice(0, 6) });
+      await go(button('Seguir por el bosque'), 3);
+      await restoreOfflineRun(book, { ...chase, disciplines: [...mentor.filter(discipline => discipline !== 'Sentido de Orientación'), 'Control Animal'] });
+      await go(button('Seguir por el bosque'), 3);
+
+      await restoreOfflineRun(book, clearing);
+      await go(choices.last(), 3);
+      const cliff = await go(choices.first(), 31);
+      const caught = await go(choices.first(), 81);
+      await restoreOfflineRun(book, { ...caught, disciplines: ['Ataque Psíquico'] });
+      const attack = await strike();
+      assert.equal(attack.bookCombat.last.difference, fixture.combatSkill + 4 - 28);
+      assert.equal(attack.bookCombat.last.dealt, 45);
+      await go(choices.first(), 268);
+
+      await restoreOfflineRun(book, { ...caught, disciplines: spirit });
+      const empowered = await strike(surge);
+      assert.equal(empowered.bookCombat.last.difference, fixture.combatSkill + 12 - 28);
+      assert.equal(empowered.endurance, caught.endurance - 2);
+      await go(choices.first(), 268);
+
+      const baggage = ['Cuerda', '3 Comidas', 'Espada', 'Carcaj', '2 Flechas', 'Antorcha', 'Yesca', 'Chisquero', 'Botella de Agua', 'Látigo'];
+      await restoreOfflineRun(book, { ...caught, gold: 9, inventory: baggage });
+      await page.evaluate(() => { Math.random = () => .99; });
+      const fall = await go(choices.first(), 340);
+      assert.equal(fall.endurance, caught.endurance - fall.bookCombat.last.received - 4);
+      assert.equal(fall.gold, 5);
+      assert.deepEqual(fall.inventory, ['Cuerda', 'Comida', 'Espada', 'Carcaj', '2 Flechas', 'Yesca', 'Botella de Agua', 'Látigo']);
+      await reopenSavedSection(book, 340);
+      assert.deepEqual(await getRun(book.id), fall);
+      assert.equal(await choices.count(), 0);
+      await button('Perder Carcaj').click();
+      const downstream = await go(choices.first(), 294);
+      assert.deepEqual(downstream.inventory, ['Cuerda', 'Comida', 'Espada', 'Yesca', 'Botella de Agua', 'Látigo']);
+
+      await restoreOfflineRun(book, { ...cliff, endurance: 4 });
+      const fatal = await go(choices.last(), 340);
+      assert.equal(fatal.endurance, 0);
+      assert.equal(await choices.count(), 0);
+
+      // Section 30 remains outside the official main link graph.
+      await restoreOfflineRun(book, { ...fixture, scene: '30' });
+      await assertOriginalSceneMedia(book.id, 30);
+      await go(choices.first(), 136);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
+    async function checkTorgarMediaCache(book) {
+      const inventory = await page.evaluate(async volume => {
+        const { sceneProduction, sceneProductionVariants } = await import('./src/scene-production.js');
+        const images = new Set();
+        const tracks = new Set();
+        for (let number = 1; number <= 350; number++) {
+          const section = String(number);
+          const production = sceneProduction(volume, section);
+          if (!production?.image || !production.ambient || !production.music) throw new Error('Faltan medios en ' + section);
+          for (const entry of [production, ...sceneProductionVariants(volume, section).map(variant => sceneProduction(volume, section, variant))]) {
+            images.add(entry.image);
+            for (const track of [entry.ambient, entry.music, entry.effect]) if (track) tracks.add(track);
+            for (const message of entry.dialogue ?? []) {
+              if (message.portrait) images.add(message.portrait);
+              if (message.voice) tracks.add(message.voice);
+            }
+          }
+        }
+        const resources = [...images].map(url => ({ url, image: true })).concat([...tracks].map(url => ({ url, image: false })));
+        for (let offset = 0; offset < resources.length; offset += 12) {
+          await Promise.all(resources.slice(offset, offset + 12).map(async ({ url, image }) => {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Recurso inaccesible sin red: ' + url);
+            if (image) {
+              const art = new Image();
+              art.src = URL.createObjectURL(await response.blob());
+              try {
+                await art.decode();
+                if (art.naturalWidth < (url.includes('-portrait.') ? 384 : 1200)) throw new Error('Imagen inválida: ' + url);
+              } finally {
+                URL.revokeObjectURL(art.src);
+              }
+            } else if (response.headers.get('Content-Type') !== 'audio/mpeg' || (await response.arrayBuffer()).byteLength <= 1024) {
+              throw new Error('Pista inválida: ' + url);
+            }
+          }));
+        }
+        return { online: navigator.onLine, images: images.size, tracks: tracks.size };
+      }, book.id);
+      assert.equal(inventory.online, false);
+      assert.ok(inventory.images >= 350);
+      assert.ok(inventory.tracks >= 700);
+      console.log(JSON.stringify(inventory));
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -3050,6 +3199,14 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarTorgMediaOnly) {
           await checkTorgarTorg(book, run);
           console.log(`${engine.name()} · Cruce del Torg, Ciqualis y sus desenlaces sin conexión`);
+        }
+        if (torgarRavineMediaOnly) {
+          await checkTorgarRavine(book, run);
+          console.log(`${engine.name()} · Oso, Laumwort, garganta y pérdida de equipo sin conexión`);
+        }
+        if (torgarCacheMediaOnly) {
+          await checkTorgarMediaCache(book);
+          console.log(`${engine.name()} · Inventario de medios de las 350 secciones de Torgar sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;
