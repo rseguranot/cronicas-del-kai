@@ -905,6 +905,11 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: tracks ?
         [{ ...scene.choices[0], label: 'Reconocer la casa con Rastreo' }] : scene.choices.slice(1) };
     }
+    if (['241', '337'].includes(run.scene) && destinations === '365,225,272' && /sexto sentido/iu.test(scene.choices[0].label)) {
+      const sensesIntent = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
+      return { ...scene, choices: sensesIntent ?
+        [{ ...scene.choices[0], label: 'Atender al Sexto sentido' }] : scene.choices.slice(1) };
+    }
     if (run.scene === '335' && destinations === '204,268,390' && /sexto sentido/iu.test(scene.choices[0].label)) {
       const sensesDanger = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
       return { ...scene, choices: sensesDanger ?

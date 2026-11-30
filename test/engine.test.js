@@ -23,6 +23,20 @@ import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('Sexto sentido precede a la invitación en las dos llegadas a Ikaresh', () => {
+  const choices = [
+    { to: '365', label: 'Si posees Sexto sentido' },
+    { to: '225', label: 'Aceptar' },
+    { to: '272', label: 'Seguir el camino' }
+  ];
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 241: { choices }, 337: { choices } } };
+  for (const scene of ['241', '337']) {
+    const options = disciplines => sceneForRun(book, { scene, disciplines }).choices.map(({ to }) => to);
+    assert.deepEqual(options([]), ['225', '272']);
+    assert.deepEqual(options(['Sexto sentido']), ['365']);
+  }
+});
+
 test('La jala exige una corona y recupera un punto de resistencia una vez', () => {
   const book = { id: 'ls-5', mode: 'manual', start: '362', scenes: {
     362: { text: ['Cada copa cuesta 1 corona.'], choices: [
