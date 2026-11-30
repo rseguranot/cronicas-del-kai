@@ -441,7 +441,7 @@ function score(scene) {
 
 function foley(scene) {
   if (scene.effect === 'ritual-voices') {
-    const distance = scene.voiceDistance;
+    const distance = scene.voiceDistance ?? .72;
     const singers = [[.12, 98.7, 1.18], [.28, 131.2, .96], [.61, 147.5, 1.4], [.94, 103.4, 1.11]];
     const choir = time => singers.reduce((sum, [start, pitch, duration], index) => {
       const age = time - start;

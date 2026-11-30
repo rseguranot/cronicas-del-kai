@@ -1,7 +1,7 @@
 param(
   [string]$Profile = 'personal',
   [string]$Region = 'us-east-1',
-  [ValidateSet('ls-1','ls-2','ls-3')]
+  [ValidateSet('ls-1','ls-2','ls-3','ls-10')]
   [string]$Volume = 'ls-1',
   [switch]$Draft,
   [switch]$Replace
@@ -251,6 +251,17 @@ if ($Volume -eq 'ls-3') {
     @{ File = '267-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '108%'; Body = '¡Ah! ¡Arrojadla ahora, antes de que nos alcance su maleficio! <break time="230ms"/> Los Ancianos maldijeron esa piedra. Su belleza solo atrae desgracias.' }
     @{ File = '350-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '91%'; Body = '¿Cómo es que ya estás aquí? <break time="260ms"/> Esperábamos verte dentro de diez días.' }
     @{ File = '350-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '84%'; Body = 'Digamos que, juntos, el Kai y el Gremio sabemos burlar al tiempo.' }
+  )
+}
+
+if ($Volume -eq 'ls-10') {
+  $Lines = @(
+    @{ File = '263-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'Desde esta piedra alzo mi ruego. <break time="250ms"/> Danos tu fuerza para quebrar a quienes marchan contra nosotros.' }
+    @{ File = '263-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '107%'; Body = '¡Tagazin, el umbral está abierto! <break time="210ms"/> ¡Cruza la bruma y muéstrate ante nosotros!' }
+    @{ File = '116-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '78%'; Body = '¿Qué asunto merece que me arranques de mi dominio?' }
+    @{ File = '147-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = 'Esa flecha no te servirá. <break time="240ms"/> Depón el arco y aún podrás salir con vida.' }
+    @{ File = '174-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '84%'; Body = 'Quieto. <break time="320ms"/> Entrégate ahora y te dejaré salir con vida.' }
+    @{ File = '41-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '109%'; Body = '¡No me abandones ahora! <break time="150ms"/> ¡Aparta a este intruso de mí!' }
   )
 }
 

@@ -25,12 +25,15 @@ const torgarBrolMediaOnly = args.includes('--medios-brol-torgar');
 const torgarBrolRoutesOnly = args.includes('--medios-alternativas-brol-torgar');
 const torgarChasmMediaOnly = args.includes('--medios-sima-espiritus-torgar');
 const torgarTempleMediaOnly = args.includes('--medios-tunel-zigurat-torgar');
+const torgarInvocationMediaOnly = args.includes('--medios-invocacion-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
-  torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly || torgarTempleMediaOnly;
+  torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly || torgarTempleMediaOnly ||
+  torgarInvocationMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
-  '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar', '--medios-tunel-zigurat-torgar'].includes(arg)).map(Number);
+  '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar', '--medios-tunel-zigurat-torgar',
+  '--medios-invocacion-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -1645,6 +1648,144 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarInvocation(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const withMedia = new Set([20, 26, 41, 95, 116, 128, 147, 174, 210, 213, 233, 263, 286, 298, 333, 341]);
+      const ambientOnly = new Set([128, 298]);
+      const powers = ['Adivinación', 'Pantalla Psíquica', 'Ataque Psíquico', 'Acometida Psíquica', 'Arte de Cazar',
+        'Concentración', 'Medicina'];
+      const fixture = { ...run, scene: '263', dialogueStep: 0, heard: [], initialEndurance: 55, endurance: 55, combatSkill: 46,
+        inventory: ['Sommerswerd', 'Arco', 'Carcaj', '2 Flechas'], disciplines: powers };
+
+      async function media(to) {
+        if (withMedia.has(to)) await assertOriginalSceneMedia(book.id, to, { effect: !ambientOnly.has(to) });
+      }
+
+      async function go(choice, to) {
+        await readDialogue();
+        await choice.click();
+        await scene(to).waitFor();
+        await media(to);
+        return getRun(book.id);
+      }
+
+      async function talk(section, speaker, portrait, count = 1) {
+        const messages = scene(section).locator('.chat-message');
+        assert.equal(await messages.count(), 1);
+        assert.equal(await choices.count(), 0);
+        for (let index = 0; index < count; index++) {
+          const message = messages.nth(index);
+          assert.equal(await message.locator('strong').innerText(), speaker);
+          assert.equal(await message.getByRole('button', { name: 'Escuchar mensaje', exact: true }).count(), 1);
+          assert.equal(await message.getByRole('button', { name: 'Escuchar dramatización', exact: true }).count(), 1);
+          const sprite = `media/scenes/${book.id}/${portrait}-portrait.jpg`;
+          assert.equal(await message.locator('img.chat-avatar').getAttribute('src'), sprite);
+          const hasSound = await page.evaluate(async ({ sprite, recording }) => {
+            const avatar = new Image();
+            avatar.src = sprite;
+            await avatar.decode();
+            const sound = await fetch(recording);
+            if (avatar.naturalWidth < 384 || !sound.ok || sound.headers.get('Content-Type') !== 'audio/mpeg') return false;
+            const bytes = await sound.arrayBuffer();
+            const Decoder = window.OfflineAudioContext ?? window.webkitOfflineAudioContext;
+            if (!Decoder) return bytes.byteLength >= 2000;
+            const voice = await new Decoder(1, 24000, 24000).decodeAudioData(bytes);
+            return voice.duration > 1 && voice.getChannelData(0).some(sample => Math.abs(sample) > .01);
+          }, { sprite, recording: `media/scenes/${book.id}/${section}-voz-${index + 1}.mp3` });
+          assert.ok(hasSound, `Falta retrato o dramatización en ${section}, turno ${index + 1}.`);
+          await dialogue.click();
+          await page.waitForFunction(previous => !document.querySelector('.chat-continue') ||
+            document.querySelectorAll('.chat-message').length > previous, index + 1);
+        }
+        assert.equal(await dialogue.count(), 0);
+      }
+
+      async function roll(label, raw, to) {
+        await page.evaluate(number => { Math.random = () => (number + .5) / 10; }, raw);
+        return go(button(label), to);
+      }
+
+      async function fight(value, action = round) {
+        await readDialogue();
+        await page.evaluate(raw => { Math.random = () => raw; }, value);
+        await action.click();
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+
+      await restoreOfflineRun(book, fixture);
+      await media(263);
+      await talk(263, 'Roark', 263, 2);
+      await go(button('Interpretar el residuo con Adivinación'), 298);
+      const summoned = await go(choices.first(), 116);
+      await talk(116, 'Tagazin', 116);
+      const shielded = await go(button('Rechazar el ataque con Pantalla Psíquica'), 26);
+      assert.equal(shielded.endurance, fixture.endurance - 1);
+      await reopenSavedSection(book, 26);
+      assert.deepEqual(await getRun(book.id), shielded);
+      const fired = await go(button('Disparar una flecha a Tagazin'), 147);
+      assert.deepEqual(fired.inventory, ['Sommerswerd', 'Arco', 'Carcaj', '1 Flecha']);
+      await talk(147, 'Tagazin', 116);
+      await go(button('Desenvainar la Sommerswerd'), 286);
+      assert.equal((await fight(.55)).bookCombat.last.difference, 46 + 8 - 45);
+      assert.equal((await fight(.55, button('Usar Acometida Psíquica · −2 de resistencia'))).bookCombat.last.difference, 46 + 8 + 4 - 45);
+      for (let count = 0; count < 8 && await scene(286).count(); count++) await fight(.99);
+      await scene(20).waitFor();
+      await media(20);
+      const faded = await getRun(book.id);
+      assert.ok(faded.bookCombat.enemyEndurance > 0 && faded.bookCombat.enemyEndurance <= 20);
+      await go(choices.first(), 341);
+
+      await restoreOfflineRun(book, { ...fixture, disciplines: powers.slice(0, 6) });
+      await readDialogue();
+      assert.equal(await choices.count(), 1);
+      await go(button('Seguir observando la invocación'), 116);
+
+      await restoreOfflineRun(book, { ...summoned, disciplines: ['Arte de Cazar', 'Concentración'],
+        inventory: ['Hacha', 'Daga', 'Arco', 'Carcaj', '0 Flechas'] });
+      const exposed = await go(button('Resistir el ataque psíquico'), 213);
+      assert.equal(exposed.endurance, fixture.endurance - 5);
+      assert.equal(await button('Disparar una flecha a Tagazin').count(), 0);
+      await go(button('Esperar a Tagazin sin disparar'), 174);
+      await talk(174, 'Tagazin', 116);
+      const combatWithoutSword = await go(choices.first(), 333);
+      const strike = await go(choices.first(), 210);
+      assert.equal(strike.endurance, exposed.endurance - 2);
+      await reopenSavedSection(book, 210);
+      assert.deepEqual(await getRun(book.id), strike);
+      await button('Descartar Daga').click();
+      await page.locator('main:not([inert])').waitFor();
+      const disarmed = await getRun(book.id);
+      assert.deepEqual(disarmed.inventory, ['Hacha', 'Arco', 'Carcaj', '0 Flechas']);
+      const pendant = await go(choices.first(), 128);
+      await restoreOfflineRun(book, { ...pendant, tableRoll: 3 });
+      const lost = await roll('Resolver la tirada guardada con Hacha · +3', 9, 95);
+      assert.equal(lost.last.roll, 6);
+      assert.equal(lost.endurance, 0);
+      for (const disciplines of [pendant.disciplines, ['Arte de Cazar']]) {
+        await restoreOfflineRun(book, { ...pendant, disciplines });
+        const seized = await roll('Golpear con Hacha · +3', 4, 233);
+        assert.equal(seized.endurance, pendant.endurance - (disciplines.includes('Concentración') ? 0 : 3));
+        await reopenSavedSection(book, 233);
+        assert.deepEqual(await getRun(book.id), seized);
+        await go(choices.first(), 188);
+        await go(choices.first(), 341);
+      }
+
+      await restoreOfflineRun(book, { ...combatWithoutSword, inventory: ['Hacha'] });
+      const duel = await go(choices.last(), 41);
+      await talk(41, 'Roark', 263);
+      for (let count = 0; count < 3 && await round.count(); count++) await fight(.99);
+      await go(choices.first(), 326);
+      await go(choices.first(), 341);
+      await restoreOfflineRun(book, { ...duel, combatSkill: 14 });
+      for (let count = 0; count < 3; count++) await fight(.35);
+      await scene(10).waitFor();
+      assert.equal((await getRun(book.id)).endurance, 0);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -1749,6 +1890,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarTempleMediaOnly) {
           await checkTorgarTunnelAndTemple(book, run);
           console.log(`${engine.name()} · Túnel y reconocimiento del zigurat sin conexión`);
+        }
+        if (torgarInvocationMediaOnly) {
+          await checkTorgarInvocation(book, run);
+          console.log(`${engine.name()} · Invocación, dramatizaciones y salida del zigurat sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

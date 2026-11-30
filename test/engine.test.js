@@ -1504,6 +1504,17 @@ test('Torgar resuelve la mordedura por rango, consume una dosis de Oede y exige 
   assert.deepEqual(mealOptions(book, { ...noFood, disciplines: solaris }).map(option => option.id), ['hunt']);
 });
 
+test('Torgar muestra la petición de Roark como una intervención antes del duelo', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    41: { text: ['Roark te observa con odio y miedo. ‘No me dejes’ gime, alzando su arma.'],
+      choices: [{ to: '326', label: 'Victoria' }, { to: '10', label: 'Derrota' }] }
+  } };
+  const { parts, lines } = readingContent(sceneForRun(book, { scene: '41', inventory: [] }), true);
+  assert.deepEqual(lines.map(line => line.text), ['No me dejes']);
+  assert.deepEqual(parts, [{ text: 'Roark te observa con odio y miedo.' }, { chat: [0] },
+    { text: 'gime, alzando su arma.' }]);
+});
+
 test('Torgar conserva la respuesta de las Stornlands entre los dos encuentros del zigurat', () => {
   const encounter = (yes, no) => ({ text: [], choices: [
     { to: yes, label: 'Si en una aventura anterior recorriste las Stornlands' },

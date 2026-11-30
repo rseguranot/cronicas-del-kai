@@ -488,6 +488,25 @@ export function sceneForRun(book, run) {
         { ...melee, label: 'Enfrentarte a los Krorn cuerpo a cuerpo' }
       ] };
     }
+    if (run.scene === '263' && targets === '298,116' && /adivinaci[oó]n.*grado de mentor/iu.test(scene.choices[0].label)) {
+      const [vision, wait] = scene.choices;
+      const divines = (run.disciplines?.length ?? 0) >= 7 &&
+        run.disciplines.some(name => /^adivinaci[oó]n$/iu.test(name.trim()));
+      return { ...scene, choices: [divines ? { ...vision, label: 'Interpretar el residuo con Adivinación' } :
+        { ...wait, label: 'Seguir observando la invocación' }] };
+    }
+    if (run.scene === '116' && targets === '26,213' && /posees la disciplina del magnakai de pantalla ps[ií]quica/iu.test(scene.choices[0].label)) {
+      const [shield, endure] = scene.choices;
+      const protectedMind = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
+      return { ...scene, choices: [protectedMind ? { ...shield, label: 'Rechazar el ataque con Pantalla Psíquica' } :
+        { ...endure, label: 'Resistir el ataque psíquico' }] };
+    }
+    if (run.scene === '41' && targets === '326,10' && sectionContains(book, '41', /roark te observa con odio y miedo/iu)) {
+      return { ...scene, text: scene.text.flatMap(text => {
+        const plea = text.match(/^(.+?[.!?])\s+([‘«“][^’»”]+[’»”]\s+gime\b.*)$/u);
+        return plea ? plea.slice(1) : [text];
+      }) };
+    }
     if (['26', '213'].includes(run.scene) && targets === '147,174' &&
         /(?:tienes|posees) un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
       const [bow, wait] = scene.choices;
