@@ -667,6 +667,27 @@ export function scriptedChance(book, run) {
     return { kind: 'senores-road-leap', buttons: [{ bonus, label: 'Derribar al jinete' + (bonus ? ' · +3' : '') }],
       check: { threshold: 4, outcomes: ['El jinete esquiva el salto', 'Derribas al jinete'] } };
   }
+  if (book.id === 'ls-12' && ['92', '178', '257'].includes(run.scene)) {
+    const rank = run.disciplines?.length ?? 0;
+    const animal = rank >= 9 && knows(run, /^control animal$/iu);
+    const rooftop = {
+      92: { targets: '189,65', text: /invisibilidad, a[ñn]ade 3/iu,
+        bonus: (knows(run, /^invisibilidad$/iu) ? 3 : 0) + (rank >= 7 ? 2 : 0), threshold: 7,
+        label: 'Convencer al centinela', outcomes: ['El centinela descubre el engaño', 'El centinela se marcha'] },
+      178: { targets: '158,11', text: /c[ií]rculo de la ciencia de fuego/iu,
+        bonus: (hasMagnakaiCircle(run.disciplines, 'fuego') && hasMagnakaiCircle(run.disciplines, 'solaris') ? 1 : 0) +
+          (animal ? 3 : 0), threshold: 8, label: 'Acercarte sin alertar al centinela',
+        outcomes: ['El centinela se vuelve', 'Sorprendes al centinela'] },
+      257: { targets: '333,112', text: /rango de archimaestro, suma 4/iu,
+        bonus: animal ? 4 : 0, threshold: 5, label: 'Montar al Zlanbeast',
+        outcomes: ['La montura te hiere', 'La montura se deja montar'] }
+    }[run.scene];
+    if (choices.map(choice => choice.to).join(',') === rooftop.targets && scene.text.some(line => rooftop.text.test(line))) {
+      const { bonus, label, threshold, outcomes } = rooftop;
+      return { kind: 'senores-rooftop-check', buttons: [{ bonus, label: label + (bonus ? ' · +' + bonus : '') }],
+        check: { threshold, outcomes } };
+    }
+  }
   if (book.id === 'ls-12' && ['253', '290', '334'].includes(run.scene) && choices.map(choice => choice.to).join(',') === '122,53,321' &&
       /arte de cazar, (?:suma|a[ñn]ade) 2.*c[ií]rculo de la ciencia del esp[ií]ritu, (?:suma|a[ñn]ade) 3/iu.test(scene.text.join(' '))) {
     const bonus = (knows(run, /^arte de cazar$/iu) ? 2 : 0) + (hasMagnakaiCircle(run.disciplines, 'espiritu') ? 3 : 0);
@@ -825,7 +846,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   const savedChimneyRoll = rule.kind === 'desierto-spiders' || rule.kind === 'desierto-tower' && run.scene === '23';
   const savedRoll = savedChimneyRoll || ['maaken-prop', 'maaken-bridge-charge', 'abismo-field-roll', 'abismo-field-arrow', 'abismo-hatch', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
-    'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
+    'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield', 'senores-rooftop-check',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
     'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && ['70', '96', '293'].includes(run.scene)) ? run.tableRoll : null;
@@ -931,7 +952,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   if (['abismo-field-arrow', 'castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
     'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide',
     'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap',
-    'senores-mental-shield', 'tiempo-hide'].includes(rule.kind)) {
+    'senores-mental-shield', 'senores-rooftop-check', 'tiempo-hide'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;

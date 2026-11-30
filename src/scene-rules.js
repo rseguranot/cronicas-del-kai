@@ -223,6 +223,11 @@ export function sceneForRun(book, run) {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     const rank = run.disciplines?.length ?? 0;
     const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (run.scene === '240' && targets === '310,92,178' && /si tienes un arco/iu.test(scene.choices[0].label)) {
+      const [shot, ...alternatives] = scene.choices;
+      return { ...scene, choices: bowReady(run) ?
+        [{ ...shot, label: 'Disparar al centinela', spendArrow: true }, ...alternatives] : alternatives };
+    }
     if (run.scene === '166' && targets === '282,229' && !run.inventory.some(item => senoresCrystal.test(item.trim())) &&
         specialObjects(run.inventory).reduce((count, item) => count + item.count, 0) >= 12 &&
         sectionContains(book, '166', /anota el cristal explosivo.*objeto especial/iu)) {
@@ -2115,6 +2120,10 @@ export function applySceneEntry(book, run) {
     if (run.scene === '183' && run.senoresColdNightTurn !== run.turn &&
         sectionContains(book, '183', /noche a la intemperie te cuesta 4 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 4), senoresColdNightTurn: run.turn };
+    }
+    if (run.scene === '333' && run.senoresMountWoundTurn !== run.turn &&
+        sectionContains(book, '333', /te embiste con el pico.*pierdes 4 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 4), senoresMountWoundTurn: run.turn };
     }
     if (run.scene === '9' && run.senoresSwordWoundTurn !== run.turn &&
         sectionContains(book, '9', /lacera el hombro.*pierdes 3 puntos de resistencia/iu)) {

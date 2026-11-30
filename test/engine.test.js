@@ -1439,6 +1439,38 @@ test('El capitán del torreón permite huir tras dos asaltos y su ataque psíqui
   assert.equal(resolveBookCombat(protectedState, encounter, table).endurance, 29);
 });
 
+test('La huida por la azotea distingue la munición, el rango y las heridas de la montura', () => {
+  const scene = (text, targets) => ({ text: [text], choices: targets.map(to => ({ to, label: 'Continuar' })) });
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    240: { text: [], choices: [{ to: '310', label: 'Si tienes un Arco y deseas usarlo' }, { to: '92' }, { to: '178' }] },
+    92: scene('Si posees Invisibilidad, añade 3 al número elegido.', ['189', '65']),
+    178: scene('Si has completado el Círculo de la Ciencia de Fuego podrás mejorar la tirada.', ['158', '11']),
+    257: scene('Si tienes rango de Archimaestro, suma 4 a ese número.', ['333', '112']),
+    333: scene('Te embiste con el pico y pierdes 4 puntos de Resistencia.', ['36'])
+  } };
+  const run = { scene: '240', turn: 2, endurance: 30, combatSkill: 25, gold: 0, disciplines: [], inventory: ['Espada'] };
+  assert.deepEqual(sceneForRun(book, run).choices.map(option => option.to), ['92', '178']);
+  const equipped = { ...run, inventory: ['Arco', 'Carcaj', '2 Flechas'] };
+  const shot = advance(book, equipped, 0);
+  assert.equal(shot.scene, '310');
+  assert.deepEqual(shot.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+  const ranked = ['Invisibilidad', 'Control Animal', 'Maestría en el Manejo de Armas', 'Arte de Cazar',
+    'Sentido de Orientación', 'Medicina', 'Adivinación', 'Concentración', 'Pantalla Psíquica'];
+  for (const [from, disciplines, roll, to] of [
+    ['92', [], 6, '189'], ['92', ranked.slice(0, 7), 2, '65'],
+    ['178', ranked.slice(0, 8), 6, '158'], ['178', ranked, 4, '11'],
+    ['257', [], 4, '333'], ['257', ranked, 1, '112']
+  ]) {
+    const state = { ...run, scene: from, disciplines, tableRoll: roll };
+    const [{ bonus }] = scriptedChance(book, state).buttons;
+    const resolved = resolveScriptedRoll(book, state, bonus, () => assert.fail('Conserva la tirada guardada'));
+    assert.equal(resolved.run.scene, to);
+  }
+  const hurt = applySceneEntry(book, { ...run, scene: '333' });
+  assert.equal(hurt.endurance, 26);
+  assert.equal(applySceneEntry(book, hurt).endurance, 26);
+});
+
 test('Los disparos del torreón y el patio aplican Maestría a la tirada guardada', () => {
   const shot = destinations => ({
     text: ['Si posees la disciplina de Maestría con las Armas, añade 2 al número obtenido.'],

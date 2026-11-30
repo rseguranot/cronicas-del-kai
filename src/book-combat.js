@@ -302,6 +302,8 @@ const tiempoEncounters = {
 };
 
 const senoresEncounters = {
+  158: { names: ['Caballero de la Muerte Centinela'], victories: ['139'], unarmedPenalty: 4 },
+  189: { names: ['Caballero de la Muerte Centinela'], victories: ['139'], unarmedPenalty: 4 },
   2: { names: ['Egorgh'], victories: ['153'], psychicSkillMultiplier: 2 },
   4: { names: ['Infante de Marina Drakkarim'], victories: ['91'], escape: '58', escapeFrom: 2, mindBlastImmune: true },
   5: { names: ['Oficial de Marina Drakkar'], victories: ['232', '148'], disarmedRounds: 1,

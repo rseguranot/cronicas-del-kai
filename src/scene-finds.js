@@ -1475,7 +1475,21 @@ function argazadSupplies(section, weapons, arrows, kikas, matches) {
   ] };
 }
 
+function rooftopSentinelFinds(matches) {
+  const prefix = 'senores:tejado:';
+  return { matches, items: [
+    ...['Lanza', 'Hacha', 'Daga'].map(item => ({ id: prefix + item.toLowerCase(), label: 'Guardar ' + item,
+      item, weapon: true, replaceWeapon: true, exclusive: prefix + item.toLowerCase() })),
+    ...['Botella de Vino', 'Tabaquera', 'Pipa', 'Llave de Hierro'].map(item =>
+      ({ id: prefix + item.toLowerCase(), label: 'Guardar ' + item, item, slots: 1, unique: true })),
+    { id: prefix + 'kikas', label: 'Recoger 60 Kikas', kikas: 60, enduranceRequired: true },
+    { id: prefix + 'comida', label: 'Guardar una comida', meals: 1, slots: 1 }
+  ] };
+}
+
 const senoresFinds = {
+  139: rooftopSentinelFinds(/registras su cuerpo con rapidez/iu),
+  310: rooftopSentinelFinds(/un registro r[aá]pido de su cad[aá]ver/iu),
   79: argazadSupplies(79, ['Espada', 'Daga', 'Arco'], 4, 30, /descubres varios objetos que pueden serte [uú]tiles/iu),
   271: argazadSupplies(271, ['Espada', 'Hacha', 'Espadón', 'Arco', 'Daga', 'Maza'], 6, 400, /examinas otra vez las cajas del carro/iu),
   166: {
