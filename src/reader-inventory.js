@@ -1,0 +1,43 @@
+import { mealCount } from './scene-meals.js';
+
+function inventoryCounts(inventory) {
+  const items = new Map();
+  for (const entry of inventory) {
+    const stacked = entry.match(/^(?:(\d+)\s+)?(flechas?|petardos?|jarritas? de boza)$/iu);
+    const food = mealCount(entry);
+    const name = food ? entry.replace(/^(?:\d+|una|dos|tres|cuatro)\s+/iu, '')
+      .replace(/^comidas\b/iu, 'Comida').replace(/^raciones\b/iu, 'Ración').replace(/ especiales\b/iu, ' especial')
+      : stacked ? stacked[2].replace(/^(flecha|petardo|jarrita)s\b/iu, '$1') : entry;
+    const key = name.trim().toLowerCase();
+    const previous = items.get(key);
+    items.set(key, { name, count: (stacked ? Number(stacked[1] ?? 1) : food || 1) + (previous?.count ?? 0) });
+  }
+  return items;
+}
+
+export function inventoryChanges(before, after) {
+  const old = inventoryCounts(before.inventory);
+  const current = inventoryCounts(after.inventory);
+  const changes = [];
+  for (const key of new Set([...old.keys(), ...current.keys()])) {
+    const delta = (current.get(key)?.count ?? 0) - (old.get(key)?.count ?? 0);
+    if (delta) changes.push({ name: (current.get(key) ?? old.get(key)).name, delta });
+  }
+  if (before.backpackLost !== true && after.backpackLost === true) changes.push({ name: 'Mochila', delta: -1 });
+  if (before.backpackLost === true && after.backpackLost !== true) changes.push({ name: 'Mochila', delta: 1 });
+  const gold = after.gold - before.gold;
+  if (gold) changes.push({ name: Math.abs(gold) === 1 ? 'Corona' : 'Coronas', delta: gold });
+  return changes;
+}
+
+export function itemIllustration(name) {
+  if (/\b(?:arco|flechas?|carcaj)\b/iu.test(name)) return 'bow';
+  if (/\b(?:hacha|maza|martillo|lanza)\b/iu.test(name)) return 'axe';
+  if (/\b(?:espada|espad[oó]n|daga|puñal|sommerswerd|jakan)\b/iu.test(name)) return 'sword';
+  if (/\b(?:escudo|casco|yelmo|cota)\b/iu.test(name)) return 'shield';
+  if (/\bmochila\b/iu.test(name)) return 'pack';
+  if (/\b(?:poci[oó]n|frasco|taunor|elixir|ant[ií]doto)\b/iu.test(name)) return 'potion';
+  if (/\bcoronas?\b/iu.test(name)) return 'coins';
+  if (mealCount(name)) return 'food';
+  return 'object';
+}

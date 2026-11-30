@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium, devices, webkit } from 'playwright-core';
 import { catalog } from '../src/catalog.js';
+import { mealCount } from '../src/scene-meals.js';
 
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
 const args = process.argv.slice(3);
 const campaign = args.includes('--campaign');
 const preparationOnly = args.includes('--preparacion');
-const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion'].includes(arg)).map(Number);
+const readerToolsOnly = args.includes('--reader-tools');
+const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
+if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -216,7 +219,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar').click();
         await button(book.title, page.getByRole('dialog')).click();
         await heading('Introducción').waitFor({ timeout: local ? 25000 : 90000 });
-        await button('← Biblioteca').click();
+        await button('Inicio').click();
         await button(`Opciones de ${book.title}`).click();
         await button('Guardar sin conexión', page.getByRole('dialog')).click();
         await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: downloadTimeout });
@@ -235,8 +238,63 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
+      if (readerToolsOnly) {
+        const tools = page.getByRole('navigation', { name: 'Herramientas de lectura' });
+        const dialog = page.getByRole('dialog');
+        assert.equal(await tools.getByRole('button').count(), 7);
+        assert.equal(await page.getByRole('button', { name: /biblioteca/iu }).count(), 0);
+        assert.ok(await tools.evaluate(nav => nav.scrollWidth <= nav.clientWidth && nav.getBoundingClientRect().right <= innerWidth));
+        await button('Ficha', tools).click();
+        assert.equal(await dialog.locator('input, textarea, select').count(), 0);
+        assert.doesNotMatch(await dialog.innerText(), /\bnull\b/u);
+        assert.equal(await dialog.locator('.sheet-stats dd').count(), 3);
+        await dialog.locator('.sheet-hero img').evaluate(img => img.decode());
+        if (process.env.KAI_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.KAI_SCREENSHOT_DIR}/ficha-${engine.name()}.png` });
+        await button('Cerrar', dialog).click();
+        await button('Mapa', tools).click();
+        const map = button('Ampliar mapa', dialog);
+        await map.locator('img').evaluate(img => img.decode());
+        await map.click();
+        await button('Reducir mapa', dialog).waitFor();
+        await button('Cerrar', dialog).click();
+        await reopenOffline(book, 1);
+        await button('Cargar partida', tools).click();
+        await dialog.getByText('Todavía no hay copias con nombre.').waitFor();
+        await button('Cerrar', dialog).click();
+        await restoreOfflineRun(book, { ...run, scene: '184', inventory: ['Hacha', 'Poción curativa'], endurance: run.endurance - 5 });
+        await readDialogue();
+        let filePickers = 0;
+        page.on('filechooser', () => filePickers++);
+        const before = await getRun(book.id);
+        await button('Guardar partida', tools).click();
+        await dialog.getByLabel('Nombre de la partida').fill('Antes del hallazgo');
+        await button('Guardar copia', dialog).click();
+        await dialog.waitFor({ state: 'hidden' });
+        await button('Guardar la espada').click();
+        await page.locator('.item-gain').filter({ hasText: 'Espada' }).waitFor();
+        await button('Mochila', tools).click();
+        await dialog.getByText('Espada', { exact: true }).waitFor();
+        await button('Cerrar', dialog).click();
+        const afterFind = await getRun(book.id);
+        await restoreOfflineRun(book, { ...afterFind, scene: '130', turn: afterFind.turn + 1,
+          dialogueStep: 0, inventory: [...afterFind.inventory, 'Comida'],
+          disciplines: afterFind.disciplines.filter(name => name !== 'Caza') });
+        await readDialogue();
+        await button('Comer una ración').click();
+        await page.locator('.item-loss').filter({ hasText: 'Comida' }).waitFor();
+        await button('Cargar partida', tools).click();
+        await button('Antes del hallazgo', dialog).click();
+        await button('Cargar copia', dialog).click();
+        await dialog.waitFor({ state: 'hidden' });
+        await scene(184).waitFor();
+        assert.deepEqual(await getRun(book.id), before);
+        assert.equal(filePickers, 0);
+        assert.deepEqual(errors, []);
+        console.log(`${engine.name()} · ficha, mapa, inventario y copias sin conexión`);
+        continue;
+      }
       if (preparationOnly) {
-        await button('← Biblioteca').click();
+        await button('Inicio').click();
         console.log(`${engine.name()} · Preparación de ${book.title}`);
         continue;
       }
@@ -244,7 +302,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(await button('Usar Sexto sentido').count(), 0);
         await button('Seguir el camino de la izquierda').click();
         await scene(275).waitFor();
-        await button('← Biblioteca').click();
+        await button('Inicio').click();
         await button(`Opciones de ${book.title}`).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
         await button('Reiniciar').click();
@@ -463,6 +521,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await resumeAt(67, []);
         const escaped = engine === webkit;
         if (!escaped) {
+          await button('Opciones de lectura').click();
           await button('Audio').click();
           await button('Activar sonido', page.getByRole('dialog')).click();
         }
@@ -507,8 +566,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await scene(322).waitFor();
         assert.equal((await getRun(book.id)).endurance, 19);
         assert.equal(await button('Guardar un Pico · 2 espacios').count(), 0);
-        await button('Ficha').click();
-        await page.getByText('Mochila · 7 de 8 espacios', { exact: true }).waitFor();
+        await button('Mochila').click();
+        await page.getByText('Espacios ocupados: 7 de 8', { exact: true }).waitFor();
         await button('Cerrar', page.getByRole('dialog')).click();
         const light = engine === webkit ? 'Esfera de Fuego de Kalte' : 'Caja de Yescas';
         await resumeAt(117, ['Antorcha', light], 17);
@@ -999,11 +1058,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();
+        await button('Opciones de lectura').click();
         await button('Texto').click();
         await page.getByRole('combobox', { name: 'Tamaño de lectura' }).selectOption('grande');
         assert.equal(await page.locator('html').getAttribute('data-text-size'), 'grande');
         await page.keyboard.press('Escape');
-        await button('Audio').click();
+        await button('Opciones de lectura').click();
+          await button('Audio').click();
         await page.getByRole('slider', { name: 'Ambiente' }).waitFor();
         await page.keyboard.press('Escape');
         async function resumeQuarlen(section, gold) {
@@ -1094,7 +1155,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await assertOriginalSceneMedia(book.id, 338);
         assert.deepEqual((await getRun(book.id)).inventory, ['Agua de Taunor', 'Bastón de Roble']);
         await reopenSavedSection(book, 338);
-        await button('Ficha').click();
+        await button('Mochila').click();
         await button('Beber el Agua de Taunor · +6 resistencia').click();
         assert.equal((await getRun(book.id)).endurance, 24);
         assert.deepEqual((await getRun(book.id)).inventory, ['Bastón de Roble']);
@@ -1106,7 +1167,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const followTorgarChoice = (choice, section, media) => followSavedChoice(book, choice, section, media);
         const choices = page.locator('.choice');
         async function restartTorgar() {
-          await button('← Biblioteca').click();
+          await button('Inicio').click();
           await button(`Opciones de ${book.title}`).click();
           await button('Nueva partida', page.getByRole('dialog')).click();
           await button('Reiniciar').click();
@@ -1291,14 +1352,14 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           }
         }
         const whip = loot.inventory.find(item => item === 'Látigo');
-        const ration = /^(?:comidas?|raci[oó]n(?:es)?)$/iu;
         async function finishTorgarStop({ hasWhip, hasFood }) {
           const arrived = await getRun(book.id);
           assert.equal(arrived.scene, '250');
           assert.equal(arrived.inventory.includes(whip), hasWhip);
-          const inventoryWithoutFood = arrived.inventory.filter(item => !ration.test(item));
+          const inventoryWithoutFood = arrived.inventory.filter(item => mealCount(item) === 0);
           const atStop = { ...arrived, inventory: hasFood ? [...inventoryWithoutFood, 'Comida'] : inventoryWithoutFood };
           await restoreOfflineRun(book, atStop);
+          await readDialogue();
           const expectedEndurance = atStop.endurance - (hasFood ? 0 : 3);
           const eat = button(hasFood ? 'Comer una ración' : 'Seguir sin comer (−3 resistencia)');
           await eat.click();
@@ -1679,7 +1740,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.ok(await page.locator('.choice').count(), book.title);
       }
       await assertNoPage();
-      await button('← Biblioteca').click();
+      await button('Inicio').click();
       if (campaign && book.number < 4) {
         const current = await getRun(book.id);
         priorDisciplines = current.disciplines;

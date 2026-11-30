@@ -12,7 +12,7 @@ import { acceptCalderoInvitation, calderoInvitation, calderoWagerOptions } from 
 import { castilloWeaponChoices, leaveCastilloWeapon } from './castillo-labyrinth.js';
 import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
-import { combatAsset, combatEffects } from './combat-audio.js';
+import { combatAsset } from './combat-audio.js';
 import { selectArcheryBow } from './archery-contest.js';
 import { canUsePsychicSurge, combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, printedCombatants, resolveBookCombat, torchLit } from './book-combat.js';
 import { combatTable } from './combat-table.js';
@@ -24,7 +24,7 @@ import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './p
 import { sceneProduction } from './scene-production.js';
 import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, discardMaakenItem, discardQuarlenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, useJunglaRemedy } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
-import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneRestoresEndurance, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
+import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { spinWheel, wheelOffer } from './scene-wheel.js';
 import { playPortholes, portholesOffer } from './scene-portholes.js';
@@ -32,6 +32,7 @@ import { saveSceneMedia } from './offline-media.js';
 import { characterGuide, continuingMagnakaiSheet, disciplineDescription, hasMagnakaiMastery, magnakaiBonuses, magnakaiCarryItems, magnakaiWeapons, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
 import { illustrateHuidaIntro } from './huida-intro.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
+import { inventoryChanges, itemIllustration } from './reader-inventory.js';
 
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#dialog');
@@ -64,6 +65,7 @@ let importing = false;
 let offlineReady = false;
 let audioEnabled = false;
 let saveQueue = Promise.resolve();
+let inventoryNotice;
 
 function element(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -110,7 +112,7 @@ function pick(slot) {
 
 function showDialog(title, ...children) {
   dialogContent.replaceChildren(element('div', { class: 'dialog-head' }, element('h2', { id: 'dialog-title' }, title), button('Cerrar', () => dialog.close(), 'quiet')),
-    ...children, element('p', { role: 'status', class: 'dialog-note', hidden: true }));
+    ...children.flat().filter(child => child != null && child !== false), element('p', { role: 'status', class: 'dialog-note', hidden: true }));
   dialog.setAttribute('aria-labelledby', 'dialog-title');
   if (!dialog.open) dialog.showModal();
 }
@@ -235,17 +237,16 @@ function showNewGame() {
 }
 
 async function showLoad(slot) {
-  const canLoad = findBook(slot.id) || accessKey;
   const snapshots = element('div', { 'aria-live': 'polite' }, element('p', {}, 'Buscando las partidas guardadas…'));
-  showDialog('Cargar partida', snapshots, element('div', { class: 'actions' },
-    canLoad ? button('Elegir archivo de partida', () => pickRun(slot), 'quiet') :
-      button('Abrir el libro primero', () => prepare(slot, 'read'), 'quiet'),
-    button('Restaurar respaldo', pickBackup, 'quiet')));
+  const saved = progress.get(slot.id);
+  showDialog('Cargar partida', saved && active?.book.id !== slot.id ?
+    button('Continuar partida automática', () => prepare(slot, 'read')) : null, snapshots);
   try {
     const checkpoints = await bookCheckpoints(slot.id);
-    snapshots.replaceChildren(checkpoints.length ? element('div', { class: 'actions' }, checkpoints.map(checkpoint =>
-      button(checkpoint.name, () => restoreCheckpoint(slot, checkpoint)))) :
-      element('p', {}, 'Todavía no tienes copias guardadas con nombre para este libro.'));
+    snapshots.replaceChildren(checkpoints.length ? element('div', { class: 'checkpoint-list' }, checkpoints.map(checkpoint =>
+      button([element('strong', {}, checkpoint.name), element('small', {}, new Date(checkpoint.savedAt).toLocaleString('es'))],
+        () => restoreCheckpoint(slot, checkpoint), 'secondary', { 'aria-label': checkpoint.name }))) :
+      element('p', {}, saved ? 'Todavía no hay copias con nombre.' : 'Todavía no hay partidas guardadas para este libro.'));
   } catch (error) { if (snapshots.isConnected) report(error); }
 }
 
@@ -269,7 +270,8 @@ function showSaveCheckpoint() {
     } catch (error) { if (form.isConnected) report(error); }
     finally { submit.disabled = false; }
   } }, element('label', { class: 'field' }, 'Nombre de la partida',
-    element('input', { name: 'name', maxlength: 60, required: true })),
+    element('input', { name: 'name', maxlength: 60, required: true,
+      value: `Copia · ${new Date().toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' })}` })),
   element('button', { type: 'submit', class: 'primary' }, 'Guardar copia')));
 }
 
@@ -313,6 +315,7 @@ function renderLibrary(section = 'start') {
   stopNarration();
   active = undefined;
   run = undefined;
+  inventoryNotice = undefined;
   for (const url of objectUrls.values()) URL.revokeObjectURL(url);
   objectUrls.clear();
   updateMode(section);
@@ -374,6 +377,7 @@ async function openBook(id, restart = false) {
     for (const url of objectUrls.values()) URL.revokeObjectURL(url);
     objectUrls.clear();
     active = packageData;
+    inventoryNotice = undefined;
     const compatible = validRun(active.book, saved) && (!saved.edition || saved.edition === edition);
     run = { ...(!restart && compatible ? saved : newRun(active.book)), edition };
     const needsInitialSheet = id === 'ls-1' && run.phase === 'setup' && run.initialEndurance == null;
@@ -410,8 +414,7 @@ function commit(next) {
 async function choose(index) {
   if (changing || !active) return;
   const { book } = active;
-  if (mealOptions(book, run).length || crushedKaltePackOptions(book, run).length || outOfEndurance() ||
-      (run.initialEndurance == null && sceneRestoresEndurance(book, run.scene))) return;
+  if (mealOptions(book, run).length || crushedKaltePackOptions(book, run).length || outOfEndurance()) return;
   const choices = sceneForRun(book, run).choices ?? [];
   const encounter = combatEncounter(book, run);
   let departing = run;
@@ -544,6 +547,9 @@ async function applyTurn(next, { focusDialogue = false, dice = null } = {}) {
     }
     if (revision !== viewRevision) return;
     if (next.turn !== run.turn || focusDialogue) stopNarration();
+    const changes = run.phase === 'story' || !run.phase ? inventoryChanges(run, next) : [];
+    if (changes.length) inventoryNotice = { turn: next.turn, changes };
+    else if (next.turn !== run.turn) inventoryNotice = undefined;
     run = next;
     main.inert = false;
     renderReader(!focusDialogue);
@@ -901,7 +907,7 @@ function renderPreparation(focus) {
   const missingEquipment = !intro && catalogBook && !equipment;
   if (isHuida && !intro) form.dispatchEvent(new Event('change'));
   main.replaceChildren(element('div', { class: 'reader-layout' },
-    element('div', { class: 'reader-top' }, button('← Biblioteca', () => renderLibrary('library'), 'quiet'),
+    element('div', { class: 'reader-top' }, button('Inicio', () => renderLibrary(), 'quiet'),
       button('Guía', () => showReference(), 'quiet')),
     element('article', { class: 'reading' }, element('p', { class: 'eyebrow' }, book.title), title,
       intro ? story : missingEquipment ? element('p', {}, 'Conéctate a internet y vuelve a abrir el libro para actualizar sus datos de preparación.') : form,
@@ -962,7 +968,7 @@ function renderReader(focus = false) {
   if (run.phase && run.phase !== 'story') return renderPreparation(focus);
   const { book } = active;
   const scene = sceneForRun(book, run);
-  const recoveryPending = run.initialEndurance == null && sceneRestoresEndurance(book, run.scene);
+  const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const nextVolume = completedVolume(book, run.scene);
   const sequel = nextVolume ? catalog.find(item => item.id === nextVolume) : null;
   const encounter = combatEncounter(book, run);
@@ -979,7 +985,8 @@ function renderReader(focus = false) {
   const artwork = resolveMedia(scene.image);
   const ownArt = production && !scene.image?.startsWith('personal/') ? production : null;
   const art = ownArt?.image ?? artwork ?? profile.image;
-  const sceneTitle = scene.title && !/^secci[oó]n\s+\d+$/iu.test(scene.title) ? scene.title : book.title;
+  const sceneTitle = route === 'ending' && !sequel ? 'Fin de la aventura' :
+    scene.title && !/^secci[oó]n\s+\d+$/iu.test(scene.title) ? scene.title : book.title;
   const title = element('h1', { tabindex: '-1' }, sceneTitle);
   const composition = ownArt || artwork ? null : sceneComposition(book.id, run.scene, profile);
   const artClass = !ownArt && artwork && !book.original ? 'scene-art edition-art' : composition ? 'scene-art composed-art' : 'scene-art';
@@ -1048,7 +1055,6 @@ function renderReader(focus = false) {
   const rewardLabel = (rewardName === 'Anillo de Cristal Gris' ? 'el ' : 'la ') + rewardName;
   const claimSpecialReward = junglaObject ? acceptJunglaReward : acceptCalderoInvitation;
   const meal = mealOptions(book, run);
-  const route = book.mode === 'manual' ? routeStatus(scene) : null;
   const puzzle = puzzleSpec ? button('Resolver acertijo', () => showPuzzle(puzzleSpec), 'secondary') : null;
   const referenceArt = resolveMedia(scene.referenceArt ?? book.scenes[puzzleSpec?.imageScene]?.image);
   const recovered = battle?.won ? drinkCombatLaumspur(book, run, encounter) : run;
@@ -1113,20 +1119,19 @@ function renderReader(focus = false) {
       button('Usar Acometida Psíquica · −2 de resistencia', () => performCombatRound(encounter, null, true), 'secondary') : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
     !battle.won && run.endurance && (!archery || archery.bow) ? ((encounter.fixedSkill ?? run.combatSkill) == null
-      ? button('Completar destreza en la ficha', showSheet, 'primary')
+      ? element('p', {}, 'Esta partida procede de una versión sin destreza registrada. Puedes cargar una copia con la ficha completa o reiniciar.')
       : button(archery ? 'Resolver una ronda de tiro' : encounter.contestLoss ? 'Resolver una ronda del pulso' : 'Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
   const next = outOfEndurance() ? element('div', { class: 'actions end reader-next' },
     element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', () => confirmRestart(), 'primary')) :
     table === undefined ? element('p', { role: 'status' }, 'Preparando la tabla de combate…') :
-    recoveryPending ? element('div', { class: 'actions end reader-next' }, button('Registrar resistencia inicial', showSheet, 'primary')) :
     kalteSledSuppliesPending(book, run) ? element('div', { class: 'actions end reader-next' },
       button('Dejar el trineo y seguir a pie', () => { if (!changing) applyTurn({ ...run, sledDepartureTurn: run.turn }); }, 'primary')) :
     sequel ? element('div', { class: 'actions end reader-next' },
       button(`Abrir ${sequel.title}`, () => prepare(sequel, 'read'), 'primary'),
-      button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
+      button('Volver al inicio', () => renderLibrary(), 'quiet')) :
     route === 'ending' ? element('div', { class: 'actions end reader-next' },
       button('Reiniciar partida', () => confirmRestart(), 'primary'),
-      button('Volver a la biblioteca', () => renderLibrary('library'), 'quiet')) :
+      button('Volver al inicio', () => renderLibrary(), 'quiet')) :
     combatPanel ? element('div', {}, combatPanel, element('div', { class: 'choices', 'aria-label': 'Decisiones' },
       battle.won && encounter.afterRoll && rule?.routes ? roll : null, choiceList)) :
     specialReward ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': rewardName },
@@ -1193,24 +1198,16 @@ function renderReader(focus = false) {
     rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : registerRound || choiceList.length || roll || puzzle ?
     element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, registerRound, roll, choiceList, puzzle) :
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
-      element('div', { class: 'actions end reader-next' }, button('Volver a la biblioteca', () => renderLibrary('library'), 'primary'), button('Reiniciar partida', () => confirmRestart(), 'quiet')));
+      element('div', { class: 'actions end reader-next' }, button('Volver al inicio', () => renderLibrary(), 'primary'), button('Reiniciar partida', () => confirmRestart(), 'quiet')));
   const downloadable = catalog.find(item => item.id === book.id && !installed.has(book.id));
-  const mobileTool = (icon, label, action, name = label) => element('button', {
-    type: 'button', class: 'quiet', 'aria-label': name, onclick: action
-  }, element('span', { 'aria-hidden': 'true' }, icon), label);
-  const mobileTools = element('nav', { class: 'reader-top mobile-reader-tools', 'aria-label': 'Herramientas de lectura' },
-    mobileTool('▥', 'Biblioteca', () => renderLibrary('library'), '← Biblioteca'),
-    mobileTool('▤', 'Ficha', showSheet), mobileTool('♪', 'Audio', showAudioSettings), mobileTool('Aa', 'Texto', showTextSettings));
-  const desktopTools = element('div', { class: 'reader-top desktop-reader-tools' }, button('← Biblioteca', () => renderLibrary('library'), 'quiet'),
-      element('div', { class: 'actions' }, button(audioEnabled ? 'Silenciar' : 'Activar sonido', toggleSound, 'quiet'),
-        book.mode === 'manual' || book.reference?.length ? button('Guía', () => showReference(), 'quiet') : null, button('Ficha', showSheet, 'secondary')));
-  main.replaceChildren(element('div', { class: 'reader-layout story-layout' }, mobileTools, desktopTools,
+  main.replaceChildren(element('div', { class: 'reader-layout story-layout' }, readerToolbar(book),
     element('article', { class: 'reading', 'data-scene': run.scene }, element('header', { class: 'reading-heading' },
       sceneTitle !== book.title ? element('p', { class: 'eyebrow' }, book.title) : null, title), last,
       downloadable ? button('Guardar sin conexión', () => downloadOptions(downloadable), 'secondary reader-download') : null,
       run.last?.automatic ? element('p', { class: 'route-result' }, actionLabel(run.last.label)) : null,
       desiertoInfection && run.scene !== '63' ? element('p', { class: 'route-result' }, 'Infección de la herida · −2 de resistencia al avanzar') : null,
       sceneArt,
+      inventoryNotice?.turn === run.turn ? showInventoryChanges(inventoryNotice.changes) : null,
       book.mode === 'manual' && prose.length ? element('div', { class: 'actions narration-tools' },
         button('Escuchar escena', () => readAloud(prose), 'quiet'), button('Detener lectura', stopNarration, 'quiet')) : null,
       element('div', { class: 'story-text' }, visibleParts.map(part => {
@@ -1284,37 +1281,17 @@ function toggleSound() {
 function showSheet() {
   const { book } = active;
   const encounter = combatEncounter(book, run);
-  const automaticCombat = encounter && combatTables.get(active);
-  const healed = drinkHealingPotion(book, run);
-  const field = (title, key, type = 'text') => element('label', { class: 'field' }, title,
-    element('input', { name: key, type, min: type === 'number' ? 0 : null, value: run[key], maxlength: type === 'text' ? 120 : null }));
-  const form = element('form', { onsubmit: async event => {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const listTerms = key => String(values.get(key)).split(',').map(item => item.trim()).filter(Boolean);
-    const terms = key => [...new Set(listTerms(key))];
-    const skill = values.get('combatSkill');
-    const initial = values.get('initialEndurance');
-    const updated = { ...run, endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
-      initialEndurance: initial ? Number(initial) : run.initialEndurance,
-      combatSkill: skill === '' ? null : Number(skill), disciplines: terms('disciplines'), notes: String(values.get('notes')), inventory: ['ls-4', 'ls-5', 'ls-7', 'ls-8', 'ls-9'].includes(book.id) ? listTerms('inventory') : terms('inventory') };
-    if (book.id === 'ls-5' && (receivedCrystalStar(run) || receivedCrystalStar(updated))) updated.desiertoReceivedCrystalStar = true;
-    const next = run.initialEndurance == null && updated.initialEndurance != null && sceneRestoresEndurance(book, run.scene) ? applySceneEntry(book, updated) : updated;
-    if (!validRun(book, next)) return notify('Usa números enteros no negativos en la ficha.');
-    try { await commit(next); run = next; dialog.close(); renderReader(); } catch (error) { report(error); }
-  } }, element('div', { class: 'stats' }, field('Resistencia', 'endurance', 'number'), field('Oro', 'gold', 'number'), field('Destreza de combate', 'combatSkill', 'number'),
-    (['ls-1', 'ls-2', 'ls-3'].includes(book.id) || (run.initialEndurance == null && sceneRestoresEndurance(book, run.scene))) ?
-      field('Resistencia inicial', 'initialEndurance', 'number') : null),
-    element('label', { class: 'field' }, 'Disciplinas (separadas por comas)', element('input', { name: 'disciplines', value: (run.disciplines ?? []).join(', '), maxlength: 2000 })),
-    element('label', { class: 'field' }, 'Inventario (separado por comas)', element('input', { name: 'inventory', value: run.inventory.join(', '), maxlength: 3000 })),
-    element('label', { class: 'field' }, 'Notas', element('textarea', { name: 'notes', rows: 4, maxlength: 8000 }, run.notes)),
-    element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Guardar ficha'),
-      button('Guardar partida con nombre', showSaveCheckpoint, 'secondary'),
-      button('Cargar partida', () => showLoad(catalog.find(slot => slot.id === book.id) ?? book), 'secondary'),
-      button('Exportar partida', exportRun, 'quiet')));
-  showDialog('Ficha de aventura', book.mode === 'manual' ? element('p', {}, 'Anota aquí el equipo, las disciplinas y los ajustes que indique el libro.') : null,
-    run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
-    book.id === 'ls-4' && !run.backpackLost ? element('p', {}, `Mochila · ${abismoBackpackSlots(run.inventory)} de 8 espacios`) : null,
+  const stat = (label, value) => element('div', {}, element('dt', {}, label), element('dd', {}, value ?? '—'));
+  showDialog('Ficha de aventura',
+    element('div', { class: 'sheet-hero' }, cover('media/reader/lobo.jpg'),
+      element('div', {}, element('p', { class: 'eyebrow' }, book.title),
+        element('h3', {}, 'Lobo Solitario'))),
+    element('dl', { class: 'sheet-stats' },
+      stat('Resistencia', run.initialEndurance == null ? run.endurance : run.endurance + ' / ' + run.initialEndurance),
+      stat('Destreza', run.combatSkill), stat('Oro', run.gold)),
+    run.disciplines?.length ? element('section', {}, element('h3', {}, 'Disciplinas'),
+      element('ul', { class: 'sheet-disciplines' }, run.disciplines.map(name => element('li', {}, name)))) : null,
+    run.notes?.trim() ? element('section', {}, element('h3', {}, 'Notas de la partida'), element('p', {}, run.notes)) : null,
     book.id === 'ls-5' && run.desiertoConfiscation ? element('p', {},
       ['Equipo confiscado', ...run.desiertoConfiscation.inventory, run.desiertoConfiscation.gold === 1 ? '1 corona' : `${run.desiertoConfiscation.gold} coronas`].join(' · ')) : null,
     book.id === 'ls-8' && run.junglaMoons ? element('p', {}, 'Cambio suelto · ' + run.junglaMoons + (run.junglaMoons === 1 ? ' luna' : ' lunas')) : null,
@@ -1332,7 +1309,18 @@ function showSheet() {
       !encounter?.unarmed && weaponMasteryReady(run) ? ' La llevas equipada y aporta +2 de destreza en combate.' : null) : null,
     run.magnakaiMasteries?.length && hasMagnakaiMastery(run.disciplines ?? []) ?
       element('p', {}, `Armas que dominas: ${run.magnakaiMasteries.join(', ')}.`) : null,
-    form,
+    button('Ver mochila', showBackpack, 'quiet'));
+}
+
+function showBackpack() {
+  const { book } = active;
+  const healed = drinkHealingPotion(book, run);
+  const gear = run.inventory.filter(Boolean);
+  showDialog('Mochila',
+    run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
+    book.id === 'ls-4' && !run.backpackLost ? element('p', {}, 'Espacios ocupados: ' + abismoBackpackSlots(gear) + ' de 8') : null,
+    gear.length ? element('ul', { class: 'backpack-list' }, gear.map(name => element('li', {}, itemArt(name), element('span', {}, name)))) :
+      element('p', {}, 'No llevas equipo.'),
     ...(book.id === 'ls-8' ? junglaRemedyOptions(book, run).map(option => button(option.label, async () => {
       if (changing) return;
       const next = useJunglaRemedy(book, run, option.id);
@@ -1348,21 +1336,7 @@ function showSheet() {
       if (next === run) return;
       await applyTurn(next);
       if (run === next) dialog.close();
-    }, 'secondary') : null,
-    book.mode === 'manual' && !sceneTrial(book, run.scene) && !scriptedChance(book, run) && !automaticCombat && !wheelOffer(book, run) ? button('Número al azar (0 a 9)', () => {
-      if (changing) return;
-      dialog.close();
-      chance({ routes: null });
-    }, 'quiet') : null,
-    automaticCombat ? null : button('Registrar ronda', showCombatRound),
-    element('details', {}, element('summary', {}, 'Efectos de combate'), element('div', { class: 'actions combat-previews' },
-      Object.entries(combatEffects).map(([id, { label }]) => button(label, () => {
-        if (!settings.volume.efectos) return notify('Sube el volumen de Efectos en Ajustes.');
-        unlockAudio();
-        playEffect(combatAsset(id), settings.volume.efectos).catch(report);
-      }, 'secondary')))),
-    book.original ? null : button('Personalizar escena', editSceneMedia, 'secondary'),
-    book.license ? element('details', {}, element('summary', {}, 'Licencia de la edición'), element('p', {}, book.license)) : null, button('Reiniciar partida', () => confirmRestart(), 'quiet'));
+    }, 'secondary') : null);
 }
 
 function showCombatRound() {
@@ -1569,6 +1543,59 @@ function showTextSettings() {
     button('Guía', () => showReference(), 'quiet') : null);
 }
 
+function readerToolbar(book) {
+  const slot = catalog.find(item => item.id === book.id) ?? book;
+  const canRoll = book.mode === 'manual' && !sceneTrial(book, run.scene) && !scriptedChance(book, run) &&
+    !(combatEncounter(book, run) && combatTables.get(active)) && !wheelOffer(book, run);
+  const control = (icon, label, action) => button([
+    element('span', { class: 'reader-icon', 'aria-hidden': 'true' }, icon),
+    element('span', { class: 'reader-tool-label', 'aria-hidden': 'true' }, label)
+  ], action, 'reader-tool', { 'aria-label': label, 'aria-haspopup': label === 'Inicio' ? null : 'dialog' });
+  return element('nav', { class: 'reader-top reader-toolbar', 'aria-label': 'Herramientas de lectura' },
+    control('⌂', 'Inicio', () => renderLibrary()),
+    control('♙', 'Ficha', showSheet),
+    control('🎒︎', 'Mochila', showBackpack),
+    control('🗺︎', 'Mapa', showMap),
+    control('▣', 'Guardar partida', showSaveCheckpoint),
+    control('↶', 'Cargar partida', () => showLoad(slot)),
+    control('⋯', 'Opciones de lectura', () => showDialog('Opciones de lectura',
+      element('div', { class: 'actions' }, button('Audio', showAudioSettings), button('Texto', showTextSettings),
+        button('Guía', () => showReference()), button('Reiniciar partida', () => confirmRestart(), 'quiet')),
+      canRoll ? button('Número al azar (0 a 9)', () => {
+        if (changing) return;
+        dialog.close();
+        chance({ routes: null });
+      }, 'quiet') : null,
+      !book.original ? button('Personalizar escena', editSceneMedia, 'quiet') : null,
+      button('Exportar partida', exportRun, 'quiet'),
+      book.license ? element('details', {}, element('summary', {}, 'Licencia de la edición'), element('p', {}, book.license)) : null)));
+}
+
+function showMap() {
+  const map = active.book.reference?.find(section => section.key === 'map');
+  const images = (map?.images ?? []).map(path => resolveMedia(path)).filter(Boolean);
+  showDialog('Mapa', images.length ? images.map(path => {
+    const image = cover(path, { alt: map.title });
+    return element('div', { class: 'reader-map' }, button(image, event => {
+      const control = event.currentTarget;
+      const enlarged = control.classList.toggle('map-enlarged');
+      control.setAttribute('aria-label', enlarged ? 'Reducir mapa' : 'Ampliar mapa');
+    }, 'map-toggle', { 'aria-label': 'Ampliar mapa' }));
+  }) : element('p', {}, 'Esta edición no incluye un mapa ilustrado.'),
+    ...(map?.text ?? []).map(readingParagraph).filter(Boolean).map(text => element('p', {}, text)));
+}
+
+function itemArt(name) {
+  return element('span', { class: `item-art item-${itemIllustration(name)}`, 'aria-hidden': 'true' });
+}
+
+function showInventoryChanges(changes) {
+  return element('ul', { class: 'inventory-changes', role: 'status', 'aria-label': 'Cambios de equipo' },
+    changes.map(({ name, delta }) => element('li', { class: delta > 0 ? 'item-gain' : 'item-loss' },
+      itemArt(name), element('div', {}, element('small', {}, delta > 0 ? 'Obtuviste' : 'Perdiste'),
+        element('strong', {}, Math.abs(delta) === 1 ? name : `${Math.abs(delta)} × ${name}`)))));
+}
+
 function showSettings() {
   const localBooks = [...installed.values()].map(({ book }) => element('div', { class: 'stored-row' }, element('span', {}, book.title), button('Quitar copia', () => confirmRemoval(book), 'quiet')));
   showDialog('Ajustes', element('fieldset', {}, element('legend', {}, 'Volumen'), audioSliders()),
@@ -1579,7 +1606,8 @@ function showSettings() {
     textSizeControl(),
     element('fieldset', {}, element('legend', {}, 'Respaldo personal'),
       element('p', {}, 'Guarda tus partidas, ajustes y recursos personales. Conserva también los archivos de los libros para restaurar la biblioteca.'),
-      element('div', { class: 'actions' }, button('Exportar respaldo', exportBackup), button('Restaurar respaldo', pickBackup))),
+      element('div', { class: 'actions' }, button('Exportar respaldo', exportBackup), button('Restaurar respaldo', pickBackup),
+        lastBook ? button('Importar archivo de partida', () => pickRun(catalog.find(slot => slot.id === lastBook))) : null)),
     element('p', {}, offlineReady ? 'La app está preparada para abrirse sin conexión.' : 'Abre la app con conexión para preparar la copia local.'),
     localBooks.length ? element('div', { class: 'stored-books' }, element('h3', {}, 'Archivos en este dispositivo'), localBooks) : null,
     accessKey ? button('Copiar enlace para otro dispositivo', copyAccessLink) : null,
