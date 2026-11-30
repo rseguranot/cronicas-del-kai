@@ -10,6 +10,7 @@ import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMea
 import { portholesOffer } from './scene-portholes.js';
 import { bowReady } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
+import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { desiertoArmUnavailable, desiertoOede } from './desierto-wound.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
@@ -405,6 +406,18 @@ export function sceneForRun(book, run) {
     const approach = taunorApproach(scene, run);
     if (approach !== scene) return approach;
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    const riddle = varettaRiddle(book, run);
+    if (riddle) return varettaRiddleChoices(scene, riddle, run.gold);
+    if (run.scene === '199' && destinations === '245,253' && !run.gold) {
+      return { ...scene, choices: [{ ...scene.choices[1], label: 'Ir al mostrador' }] };
+    }
+    if (['299', '316', '347'].includes(run.scene) && /^114,(?:161,282|282,161)$/u.test(destinations) &&
+        /arte de cazar/iu.test(scene.choices[0].label)) {
+      const aware = run.disciplines?.some(name => /^arte de cazar$/iu.test(name.trim()));
+      return { ...scene, choices: aware ? [{ to: '114', label: 'Reaccionar con Arte de Cazar' }] :
+        [...(run.gold ? [{ to: '161', label: 'Entregar todas las coronas' }] : []),
+          { to: '282', label: 'Defenderte de los ladrones' }] };
+    }
     if (run.scene === '169' && destinations === '65,222,285' &&
         /c[ií]rculo de fuego/iu.test(scene.choices[0].label)) {
       const [circle, defend, descend] = scene.choices;
@@ -1211,11 +1224,14 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
-    const injury = { 54: 2, 187: 3, 222: 12, 278: 3 }[run.scene];
+    const injury = { 54: 2, 187: 3, 222: 12, 278: 3, 282: 1 }[run.scene];
     if (injury && run.quarlenInjuryTurn !== run.turn &&
-        sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos de resistencia`, 'iu'))) {
+        sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), quarlenInjuryTurn: run.turn };
     }
+    if (run.scene === '88') return collectFind(book, run, 'varetta:88:oro');
+    if (run.scene === '161' && (run.gold || run.endurance) &&
+        sectionContains(book, '161', /al entregar tu bolsa al ladr[oó]n/iu)) return { ...run, gold: 0, endurance: 0 };
     const fatal = Object.hasOwn(taunorFatal, run.scene) ? taunorFatal[run.scene] : null;
     if (run.endurance && fatal && sectionContains(book, run.scene, fatal)) return { ...run, endurance: 0 };
     if (run.scene === '35' && sectionContains(book, '35', /las ratas han ro[ií]do un agujero.*todos los alimentos/iu)) {

@@ -141,6 +141,8 @@ const piedraEncounters = {
   343: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, escapeFrom: 3 },
   71: { names: ['Barbarroja'], victories: ['237'], escape: '279', animalSkillBonus: 2, resumeManualRound: true },
   78: { names: ['Roark'], victories: ['180'], stopAtEndurance: 11 },
+  114: { names: ['Ladrón'], victories: ['88'], surpriseBonus: 2, resumeManualRound: true },
+  282: { names: ['Ladrones'], victories: ['88'], resumeManualRound: true },
   270: { names: ['Seres de ultratumba'], victories: ['326'], combatFootnote: 6, undead: true, psychicImmune: true,
     openingPenalty: 2, openingPenaltyRounds: 2, openingPenaltyLabel: 'Ataque por sorpresa',
     coldWithoutConcentration: 2 }

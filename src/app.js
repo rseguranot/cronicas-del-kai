@@ -1043,8 +1043,11 @@ function renderReader(focus = false) {
   const portholes = portholesOffer(book, run);
   const puzzleSpec = readerPuzzle(book, run.scene, scene);
   const rule = book.mode === 'manual' && !trial && !scripted && !wheel && !portholes ? tableRule(scene) : null;
-  const coinDistraction = scripted?.kind === 'coin-distraction';
-  const roll = coinDistraction ? null : scripted?.requiresCombatSkill && run.combatSkill == null ?
+  const coinAction = scripted?.kind === 'coin-distraction' ?
+    { label: 'Coronas que vas a lanzar', submit: 'Lanzar las coronas', empty: 'Seguir sin lanzar monedas', maximum: run.gold } :
+    scripted?.kind === 'varetta-wager' ?
+      { label: 'Coronas que vas a apostar', submit: 'Confirmar apuesta', maximum: scripted.maximum } : null;
+  const roll = coinAction ? null : scripted?.requiresCombatSkill && run.combatSkill == null ?
     (book.id === 'ls-5' ? button('Generar destreza inicial', recoverDesiertoCombatSkill, 'primary') : element('p', {}, 'La partida guardada carece de destreza inicial.')) : scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
     trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
     rule ? button(rule.routes ? scene.rollAction ?? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
@@ -1222,13 +1225,13 @@ function renderReader(focus = false) {
       }, 'secondary'))) :
     meal.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Comida' },
       meal.map(option => button(option.label, () => resolveMeal(option.id), 'secondary'))) :
-    coinDistraction ? element('form', { class: 'actions reader-next', onsubmit: event => {
+    coinAction ? element('form', { class: 'actions reader-next', onsubmit: event => {
       event.preventDefault();
-      const amount = new FormData(event.currentTarget).get('distraction');
+      const amount = new FormData(event.currentTarget).get('amount');
       if (amount !== '') attemptScriptedRoll(Number(amount));
-    } }, run.gold ? element('label', { class: 'field' }, 'Coronas que vas a lanzar',
-      element('input', { name: 'distraction', type: 'number', inputmode: 'numeric', min: 1, max: run.gold, value: 1, required: true })) : null,
-    element('button', { type: 'submit', class: 'primary' }, run.gold ? 'Lanzar las coronas' : 'Seguir sin lanzar monedas')) :
+    } }, coinAction.maximum ? element('label', { class: 'field' }, coinAction.label,
+      element('input', { name: 'amount', type: 'number', inputmode: 'numeric', min: 1, max: coinAction.maximum, value: 1, required: true })) : null,
+    element('button', { type: 'submit', class: 'primary' }, coinAction.maximum ? coinAction.submit : coinAction.empty)) :
     scene.donation ? element('form', { class: 'actions reader-next', onsubmit: event => {
       event.preventDefault();
       if (changing) return;
@@ -1242,7 +1245,9 @@ function renderReader(focus = false) {
     wheel ? element('div', {}, renderWheel(book, wheel), element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
     portholes ? element('div', {}, renderPortholes(book, portholes), element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
     rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : registerRound || choiceList.length || roll || puzzle ?
-    element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, registerRound, roll, choiceList, puzzle) :
+    element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' },
+      scene.wagerAmount ? element('p', {}, `Apuesta: ${scene.wagerAmount} ${scene.wagerAmount === 1 ? 'corona' : 'coronas'}`) : null,
+      registerRound, roll, choiceList, puzzle) :
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
       element('div', { class: 'actions end reader-next' }, button('Volver al inicio', () => renderLibrary(), 'primary'), button('Reiniciar partida', () => confirmRestart(), 'quiet')));
   const downloadable = catalog.find(item => item.id === book.id && !installed.has(book.id));

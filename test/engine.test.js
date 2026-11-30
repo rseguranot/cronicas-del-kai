@@ -1182,6 +1182,82 @@ test('Barbarroja combina Control Animal y aléter sin modificar la destreza de f
   assert.equal(prepareCombatAlether(book, manual, encounter), manual);
 });
 
+test('Varetta guarda la apuesta del acertijo antes de resolver exactamente una respuesta', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    199: { text: [], choices: ['245', '253'].map(choice) },
+    245: { text: ['Primero decide cuántas Coronas de Oro vas a apostar.'], choices: ['50', '113', '223', '62'].map(choice) },
+    50: { text: [], choices: [choice('253')] }, 113: { text: [], choices: [choice('253')] },
+    223: { text: [], choices: [choice('253')] }, 62: { text: [], choices: [choice('253')] },
+    253: { text: [], choices: [] }
+  } };
+  const opening = { ...newRun(book), scene: '245', phase: 'story', turn: 21, gold: 6 };
+  assert.equal(advance(book, opening, 0), opening);
+  assert.equal(resolveScriptedRoll(book, opening, 0), null);
+  assert.equal(resolveScriptedRoll(book, opening, 7), null);
+  assert.equal(resolveScriptedRoll(book, opening, 1.5), null);
+  const { run: staked, raw } = resolveScriptedRoll(book, opening, 4, () => assert.fail('El acertijo no usa azar.'));
+  assert.equal(raw, null);
+  assert.equal(staked.scene, '245');
+  assert.equal(staked.gold, 6);
+  assert.equal(validRun(book, staked), true);
+  assert.equal(resolveScriptedRoll(book, staked, 1), null);
+  for (const [index, section] of ['50', '113', '223', '62'].entries()) {
+    const resolved = advance(book, staked, index);
+    assert.equal(resolved.scene, section);
+    assert.equal(resolved.gold, section === '62' ? 10 : 2);
+    assert.equal(advance(book, resolved, 0).gold, resolved.gold);
+  }
+  const abundant = { ...opening, gold: 49 };
+  const backed = resolveScriptedRoll(book, abundant, 49).run;
+  assert.equal(advance(book, backed, 3).gold, 50);
+  const empty = { ...opening, gold: 0 };
+  assert.equal(advance(book, empty, 0).scene, '253');
+  assert.equal(advance(book, { ...empty, scene: '199' }, 0).scene, '253');
+  assert.equal(advance(book, { ...staked, turn: 22 }, 0).scene, '245');
+});
+
+test('los ladrones de Varetta respetan Arte de Cazar, la herida y el botín único', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const ambush = choices => ({ text: [], choices: [{ to: '114', label: 'Si posees Arte de Cazar' }, ...choices.map(choice)] });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    299: ambush(['161', '282']), 316: ambush(['282', '161']), 347: ambush(['161', '282']),
+    114: { text: ['Ladrón: DESTREZA EN EL COMBATE 15 RESISTENCIA 22'], choices: [choice('88')] },
+    282: { text: ['Pierdes 1 punto de RESISTENCIA.', 'Ladrones: DESTREZA EN EL COMBATE 18 RESISTENCIA 25'], choices: [choice('88')] },
+    161: { text: ['Al entregar tu bolsa al ladrón sientes dolor.'], choices: [] },
+    88: { text: ['Tu rápida victoria sobre los ladrones te proporciona 5 Coronas de Oro.'], choices: [choice('211')] },
+    211: { text: [] }
+  } };
+  const run = { scene: '299', turn: 21, endurance: 18, gold: 4, combatSkill: 19, inventory: ['Espada'], disciplines: [] };
+  for (const scene of ['299', '316', '347']) {
+    const arrival = { ...run, scene };
+    assert.equal(advance(book, arrival, 0).gold, 0);
+    assert.equal(advance(book, arrival, 0).endurance, 0);
+    const wounded = advance(book, arrival, 1);
+    assert.equal(wounded.scene, '282');
+    assert.equal(wounded.endurance, 17);
+    assert.equal(applySceneEntry(book, wounded), wounded);
+    assert.deepEqual(sceneForRun(book, { ...arrival, gold: 0 }).choices.map(c => c.to), ['282']);
+    const alert = advance(book, { ...arrival, disciplines: ['Arte de Cazar'] }, 0);
+    assert.equal(alert.scene, '114');
+    assert.equal(alert.endurance, 18);
+  }
+  const fighter = { ...run, scene: '114' };
+  const encounter = combatEncounter(book, fighter);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 1]));
+  const first = resolveBookCombat(fighter, encounter, table, { random: () => .5 });
+  const second = resolveBookCombat(first, encounter, table, { random: () => .5 });
+  assert.equal(first.bookCombat.last.difference, second.bookCombat.last.difference + 2);
+  const hunters = combatEncounter(book, { ...fighter, scene: '282' });
+  assert.equal(hunters.enemies[0].skill, 18);
+  assert.equal(combatStatus(fighter, encounter).canEscape, false);
+  const reward = applySceneEntry(book, { ...run, scene: '88' });
+  assert.equal(reward.gold, 9);
+  assert.equal(applySceneEntry(book, reward), reward);
+  assert.equal(advance(book, reward, 0).gold, 9);
+  assert.equal(applySceneEntry(book, { ...run, scene: '88', gold: 48 }).gold, 50);
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

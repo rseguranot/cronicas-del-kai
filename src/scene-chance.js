@@ -7,6 +7,7 @@ import { bowMasteryBonus, bowReady, isBow, spendArrow } from './magnakai-invento
 import { desiertoTombTincture, sceneForRun, swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
 import { taunorShot, taunorShotBonus } from './taunor-shot.js';
+import { varettaRiddle } from './varetta-wager.js';
 import { desiertoArmPenalty, desiertoArmUnavailable } from './desierto-wound.js';
 
 const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hacer un último esfuerzo'];
@@ -169,6 +170,10 @@ export function scriptedChance(book, run) {
   if (book.mode !== 'manual') return null;
   const scene = book.scenes[run.scene];
   const choices = scene.choices ?? [];
+  const riddle = varettaRiddle(book, run);
+  if (riddle?.maximum && !riddle.amount) {
+    return { kind: 'varetta-wager', buttons: [], maximum: riddle.maximum };
+  }
   if (book.id === 'ls-4' && run.scene === '67' && choices.map(choice => choice.to).join(',') === '292,242,263,278' &&
       !sceneForRun(book, run).skipTableRoll) {
     const bonus = knows(run, /^(?:caza|poder mental sobre la materia)$/iu) ? 2 : 0;
@@ -496,6 +501,10 @@ export function scriptedChance(book, run) {
 
 export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) {
   const rule = scriptedChance(book, run);
+  if (rule?.kind === 'varetta-wager') {
+    if (!run.endurance || !Number.isSafeInteger(bonus) || bonus < 1 || bonus > rule.maximum) return null;
+    return { run: { ...run, varettaWager: { turn: run.turn, amount: bonus } }, raw: null };
+  }
   if (rule?.kind === 'coin-distraction') {
     if (!run.endurance || !Number.isSafeInteger(bonus) || bonus < (run.gold ? 1 : 0) || bonus > run.gold) return null;
     if (!bonus) return { run: advance(book, run, 1), raw: null };
