@@ -123,6 +123,7 @@ const abismoEncounters = {
     freeEscape: '87', freeEscapeAfterEnemies: 1, unarmedPenalty: 4, resumeManualRound: true },
   147: { names: ['Guardián del Puente'], victories: ['280'], unarmedPenalty: 4, resumeManualRound: true,
     freeRounds: 1, freeRoundsLabel: 'La sorpresa evita que pierdas Resistencia en el primer asalto.' },
+  153: { names: ['Guerrero de Vassagonia'], victories: ['174'], disarmedRounds: 2, unarmedPenalty: 4, resumeManualRound: true },
   169: { names: ['Guerrero Bandido'], victories: ['123'], unarmedPenalty: 4 },
   176: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
   186: { names: ['Guerrero de Vassagonia'], victories: ['243'], escape: '66', unarmedPenalty: 4, resumeManualRound: true },
@@ -692,7 +693,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const lanceMastery = /^lanza$/iu.test(run.weaponMastery ?? '') && run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const masteredWeapon = encounter.forcedLance ? lanceMastery : weaponMasteryReady(run);
   const mastery = encounter.magnakai ? (sunSword ? 8 : 0) + (disarmed ? 0 : encounter.mastery) :
-    sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && masteredWeapon ? 2 : 0);
+    sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && !disarmed && masteredWeapon ? 2 : 0);
   const alether = run.aletherTurn === run.turn ? (run.aletherBonus ?? 4) : 0;
   const adgana = !encounter.archery && run.adgana?.turn === run.turn && run.adgana.roll == null ? (run.adgana.doses === 1 ? 6 : 3) : 0;
   const psychicSkill = (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) * (encounter.psychicSkillMultiplier ?? 1);

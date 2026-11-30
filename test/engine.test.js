@@ -1391,6 +1391,24 @@ test('La defensa del recinto resuelve los límites de asaltos y admite victoria 
   }
 });
 
+test('El duelo de la barricada recupera el dominio del arma en el tercer asalto', () => {
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    153: { text: ['Guerrero de Vassagonia: DESTREZA EN EL COMBATE 17 RESISTENCIA 26'],
+      choices: [{ to: '174', label: 'Si vences' }] }
+  } };
+  const run = { scene: '153', turn: 4, combatSkill: 20, endurance: 26, inventory: ['Espada'], weaponMastery: 'Espada',
+    disciplines: ['Dominio en el manejo de armas'] };
+  const encounter = combatEncounter(book, run);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, 1]));
+  assert.deepEqual(encounter.victories, ['174']);
+  const first = resolveBookCombat(run, encounter, table);
+  assert.equal(first.bookCombat.last.difference, -1);
+  const second = resolveBookCombat(first, encounter, table);
+  assert.equal(second.bookCombat.last.difference, -1);
+  const third = resolveBookCombat(second, encounter, table);
+  assert.equal(third.bookCombat.last.difference, 5);
+});
+
 test('Los disparos del torreón y el patio aplican Maestría a la tirada guardada', () => {
   const shot = destinations => ({
     text: ['Si posees la disciplina de Maestría con las Armas, añade 2 al número obtenido.'],

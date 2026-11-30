@@ -1197,7 +1197,9 @@ function renderReader(focus = false) {
     book.id === 'ls-8' && battle.round === 0 && encounter.freeRounds ? element('p', {}, 'Tu ataque inicial impide que pierdas resistencia en el primer asalto.') : null,
     encounter.poisonLabel ? element('p', {}, encounter.poisonLabel + ' · Daño recibido en combate ×' + encounter.receivedMultiplier) : null,
     battle.round < (encounter.disarmedRounds ?? 0) && !encounter.unarmed ?
-      element('p', {}, (book.id === 'ls-8' ? 'Ataque por sorpresa' : 'Arma caída') + ' · −4 de destreza durante los dos primeros asaltos') : null,
+      element('p', {}, (book.id === 'ls-8' ? 'Ataque por sorpresa' : 'Combate sin arma') +
+        ' · −4 de destreza ' + (encounter.disarmedRounds === 1 ? 'en el primer asalto' :
+          'durante los primeros ' + encounter.disarmedRounds + ' asaltos')) : null,
     !battle.won && (encounter.fixedSkill ?? run.combatSkill) != null && canUsePsychicSurge(run, encounter) ?
       button('Usar Acometida Psíquica · −2 de resistencia', () => performCombatRound(encounter, null, true), 'secondary') : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
