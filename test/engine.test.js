@@ -270,6 +270,17 @@ test('La daga de Torgar separa los dos combates con Halgar y la herida solo se a
   }
 });
 
+test('La caída de Torgar resta tres puntos por visita y conserva la pérdida al reabrir', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    134: { text: ['Pierdes 3 puntos de RESISTENCIA.'] }
+  } };
+  const run = { scene: '134', turn: 12, endurance: 5 };
+  const injured = applySceneEntry(book, run);
+  assert.equal(injured.endurance, 2);
+  assert.equal(applySceneEntry(book, injured), injured);
+  assert.equal(applySceneEntry(book, { ...injured, turn: 13 }).endurance, 0);
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

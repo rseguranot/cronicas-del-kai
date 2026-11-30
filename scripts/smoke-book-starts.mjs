@@ -1117,11 +1117,12 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 185, { effect: false });
         await restoreOfflineRun(book, greeting);
-        await followTorgarChoice(choices.last(), 134);
-        const fall = await getRun(book.id);
-        await page.getByText(/pierdes 3 puntos de resistencia/iu).waitFor();
-        const injured = await saveTorgarSheet([['Resistencia', fall.endurance - 3]]);
-        assert.equal(injured.endurance, fall.endurance - 3);
+        await choices.last().click();
+        await assertTorgarMedia(134);
+        const injured = await getRun(book.id);
+        assert.equal(injured.endurance, greeting.endurance - 3);
+        await reopenSavedSection(book, 134);
+        assert.deepEqual(await getRun(book.id), injured);
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 327, { effect: false });
         await restoreOfflineRun(book, { ...injured, inventory: [...new Set([...injured.inventory, whip])] });

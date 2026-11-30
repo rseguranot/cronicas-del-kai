@@ -933,9 +933,11 @@ export function applySceneEntry(book, run) {
   if (book.id === 'ls-5' && book.mode === 'manual' && !run.desiertoReceivedCrystalStar && receivedCrystalStar(run)) {
     run = { ...run, desiertoReceivedCrystalStar: true };
   }
-  if (book.id === 'ls-10' && book.mode === 'manual' && run.scene === '208' && run.torgarInjuryTurn !== run.turn &&
-      sectionContains(book, '208', /pierdes 2 puntos de resistencia/iu)) {
-    return { ...run, endurance: Math.max(0, run.endurance - 2), torgarInjuryTurn: run.turn };
+  if (book.id === 'ls-10' && book.mode === 'manual' && run.torgarInjuryTurn !== run.turn) {
+    const injury = { 134: 3, 208: 2 }[run.scene];
+    if (injury && sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos de resistencia`, 'iu'))) {
+      return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };
+    }
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.quarlenBillTurn !== run.turn) {
     if (run.scene === '141' && run.last?.from === '5' && run.gold >= 2 && sectionContains(book, '141', quarlenTournamentFee)) {
