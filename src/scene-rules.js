@@ -214,6 +214,15 @@ export function sceneForRun(book, run) {
       [{ to: '72', label: 'Disparar una flecha', spendArrow: true }, melee] : [melee] };
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
+    if (['62', '123'].includes(run.scene) && scene.choices?.map(choice => choice.to).join(',') === '48,317' &&
+        /tienes una cuerda y deseas (?:utilizarla|emplearla)/iu.test(scene.choices[0].label)) {
+      const [rope, jump] = scene.choices;
+      const hasRope = !run.backpackLost && run.inventory.some(item => /^cuerda$/iu.test(item.trim()));
+      return { ...scene, choices: [
+        ...(hasRope ? [{ ...rope, label: 'Cruzar con la Cuerda' }] : []),
+        { ...jump, label: 'Cruzar de un salto' }
+      ] };
+    }
     if (run.scene === '340' && run.torgarFall?.turn === run.turn && (!run.endurance || torgarFallOptions(book, run).length)) {
       return { ...scene, choices: [] };
     }
@@ -1096,8 +1105,8 @@ export function applySceneEntry(book, run) {
     run = { ...run, desiertoReceivedCrystalStar: true };
   }
   if (book.id === 'ls-10' && book.mode === 'manual' && run.torgarInjuryTurn !== run.turn) {
-    const injury = { 77: 5, 134: 3, 208: 2, 254: 6 }[run.scene];
-    if (injury && sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos de resistencia`, 'iu'))) {
+    const injury = { 15: 1, 77: 5, 134: 3, 208: 2, 215: 2, 254: 6, 257: 6 }[run.scene];
+    if (injury && sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };
     }
   }

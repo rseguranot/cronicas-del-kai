@@ -616,7 +616,7 @@ export function discardSoakedObject(book, run, index) {
 
 export function meleeWeapons(run, encounter) {
   return encounter.borrowPaidoSword ? ['Espada'] : run.inventory.filter(item => !encounter.forcedUnarmed && handWeapon(item) &&
-    (!encounter.oneHanded || !twoHanded.test(item.trim())));
+    (!encounter.oneHanded || !twoHanded.test(item.trim())) && (!encounter.allowedWeapons || encounter.allowedWeapons.test(item.trim())));
 }
 
 export function castilloCombatSkill(run, encounter, activeWeapon) {
@@ -648,6 +648,6 @@ export function castilloCombatSkill(run, encounter, activeWeapon) {
     ...(encounter.openingPenalty && !encounter.openingPenaltyUnavoidable && hasDiscipline(run, 'Arte de Cazar') ? { openingPenalty: 0 } : {}),
     freeEscape: encounter.needsPetard && !petardCount(run.inventory) ? null :
       encounter.freeEscape ?? (hasDiscipline(run, 'Invisibilidad') ? encounter.invisibleEscape : null),
-    ...(handWeapons.length ? {} : { unarmed: true, skillPenalty: 4 + whipPenalty + (encounter.skillPenalty ?? 0),
+    ...(handWeapons.length ? {} : { unarmed: true, skillPenalty: (encounter.unarmedSkillCost ?? 4) + whipPenalty + (encounter.skillPenalty ?? 0),
       ...(encounter.penaltyLabel ? { penaltyLabel: encounter.penaltyLabel + ' y combate sin arma' } : {}) }) };
 }

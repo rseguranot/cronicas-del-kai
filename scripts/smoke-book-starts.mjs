@@ -1611,6 +1611,75 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await reopenSavedSection(book, 325);
           assert.deepEqual(await getRun(book.id), healed);
         }
+        const island = await getRun(book.id);
+        const packedCrossing = { ...island, inventory: ['Cuerda', 'Lanza', 'Espada', 'Comida'],
+          disciplines: ['Arte de Cazar'], combatSkill: 38 };
+        let byRope, byJump;
+        for (const [index, approach] of [123, 62].entries()) {
+          await restoreOfflineRun(book, packedCrossing);
+          const edge = await followTorgarRules(choices.nth(index), approach);
+          assert.equal(await choices.count(), 2);
+          if (index === 0) byRope = await followTorgarRules(button('Cruzar con la Cuerda'), 48);
+          else await followTorgarRules(button('Cruzar de un salto'), 317);
+          await restoreOfflineRun(book, { ...edge, inventory: edge.inventory.filter(item => item !== 'Cuerda') });
+          assert.equal(await choices.count(), 1);
+          byJump = await followTorgarRules(button('Cruzar de un salto'), 317);
+        }
+        async function rollChasm(before, label, raw, destination, loss = 0) {
+          await restoreOfflineRun(book, before);
+          assert.equal(await choices.count(), 0);
+          await page.evaluate(value => { Math.random = () => value; }, raw);
+          await button(label).click();
+          await scene(destination).waitFor();
+          const after = await getRun(book.id);
+          assert.equal(after.endurance, before.endurance - loss);
+          assert.deepEqual(after.inventory, before.inventory);
+          await reopenSavedSection(book, destination);
+          assert.deepEqual(await getRun(book.id), after);
+          return after;
+        }
+        const reachedWall = await rollChasm({ ...byRope, tableRoll: 4 }, 'Resolver la tirada guardada', .95, 304);
+        assert.equal(reachedWall.last.roll, 4);
+        await nextTorgarRound.waitFor();
+        await page.evaluate(() => { Math.random = () => .55; });
+        await nextTorgarRound.click();
+        await page.locator('main:not([inert])').waitFor();
+        assert.equal((await getRun(book.id)).bookCombat.last.difference, 38 - 16 - 3);
+        await winTorgarFight();
+        await followTorgarRules(choices.first(), 72);
+        const afterRopeFight = await followTorgarRules(choices.first(), 50);
+        assert.ok(afterRopeFight.inventory.includes('Cuerda'));
+        await rollChasm(byRope, 'Balancearte con la Cuerda', .55, 289);
+        await followTorgarRules(choices.first(), 50);
+        for (const [index, jump] of [27, 103].entries()) {
+          await restoreOfflineRun(book, byJump);
+          const inAir = await followTorgarRules(choices.nth(index), jump);
+          const label = (jump === 27 ? 'Saltar sin la mochila y las armas' : 'Saltar con el equipo') + ' · +3 por Arte de Cazar';
+          if (jump === 27) {
+            const caught = await rollChasm(inAir, label, .05, 54);
+            const tutorMaster = ['Arte de Cazar', 'Maestría en el Manejo de Armas', 'Medicina', 'Concentración', 'Adivinación'];
+            await restoreOfflineRun(book, { ...caught, disciplines: tutorMaster });
+            await nextTorgarRound.waitFor();
+            await page.evaluate(() => { Math.random = () => .55; });
+            await nextTorgarRound.click();
+            await page.locator('main:not([inert])').waitFor();
+            assert.equal((await getRun(book.id)).bookCombat.last.difference, 38 - 16 - 5);
+            await winTorgarFight();
+            await followTorgarRules(choices.first(), 237);
+            const recovered = await followTorgarRules(choices.first(), 50);
+            assert.deepEqual(recovered.inventory, byJump.inventory);
+            await rollChasm(inAir, label, .15, 15, 1);
+            await followTorgarRules(choices.first(), 50);
+          } else {
+            await rollChasm(inAir, label, .35, 154);
+            const injured = await followTorgarRules(choices.first(), 257);
+            assert.equal(injured.endurance, inAir.endurance - 6);
+            await reopenSavedSection(book, 257);
+            assert.deepEqual(await getRun(book.id), injured);
+            await rollChasm(inAir, label, .45, 215, 2);
+            await followTorgarRules(choices.first(), 50);
+          }
+        }
         const wolf = { ...afterPack, scene: '329', dialogueStep: 0, inventory: ['Espada', 'Arco', 'Carcaj', '0 Flechas'] };
         await restoreOfflineRun(book, wolf);
         await readDialogue();

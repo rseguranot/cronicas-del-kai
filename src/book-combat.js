@@ -1,5 +1,5 @@
 import { desiertoArmPenalty, desiertoArmUnavailable } from './desierto-wound.js';
-import { hasMagnakaiCircle, weaponMasteryReady } from './character-setup.js';
+import { hasMagnakaiCircle, hasMagnakaiMastery, weaponMasteryReady } from './character-setup.js';
 import { castilloCombatSkill, castilloEncounters, meleeWeapons } from './castillo-rules.js';
 import { calderoEncounters } from './caldero-rules.js';
 import { junglaEncounters } from './jungla-rules.js';
@@ -151,9 +151,13 @@ const torgarWolf = {
   limitNotice: 'Resuelve como máximo cuatro asaltos.'
 };
 
+const excavapiedras = { names: ['Excavapiedras'], skillPenalty: 3, penaltyLabel: 'Posición precaria' };
+const chasmSpecialWeapons = /^(?:sommerswerd|espada de sommer|espada del sol|maza enjoyada)$/iu;
+
 const torgarEncounters = {
   23: { names: ['Guerrillero montado'], victories: ['239'] },
   33: { names: ['Halgar'], victories: ['145'] },
+  54: { ...excavapiedras, victories: ['237'], allowedWeapons: chasmSpecialWeapons, tutorUnarmed: true },
   81: { names: ['Jauría de akataces'], victories: ['268'], escape: '340',
     psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 },
   118: { names: ['Guerrilleros Montados'], victories: ['239'], escape: '39', escapeAfter: 2, animalSkillBonus: 2 },
@@ -163,6 +167,8 @@ const torgarEncounters = {
   208: { names: ['Halgar'], victories: ['145'] },
   216: { names: ['Guerrilleros'], victories: ['170'], escape: '23' },
   254: { names: ['Akataces'], victories: ['220'], psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 },
+  304: { ...excavapiedras, victories: ['72'], tutorUnarmed: true,
+    allowedWeapons: /^(?:espada|maza|hacha|daga|espad[ií]n|martillo de guerra)\b|^sommerswerd$/iu },
   312: { names: ['Lobo de Taintor (herido)'], victories: ['178'] },
   336: { ...torgarWolf, disarmedRounds: 1 },
   349: torgarWolf
@@ -301,8 +307,9 @@ export function combatEncounter(book, run) {
   if (!original) return null;
   const lacksControl = original.animalPenalty && !run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));
   const surprise = volume === desiertoEncounters && run.scene === '334' && run.last?.from === '226';
+  const tutorUnarmed = original.tutorUnarmed && (run.disciplines?.length ?? 0) >= 5 && hasMagnakaiMastery(run.disciplines);
   const encounter = lacksControl ? { ...original, skillPenalty: original.animalPenalty, penaltyLabel: original.animalPenaltyLabel ?? 'Presión de los Vordaks' } :
-    surprise ? { ...original, freeRounds: 2 } : original;
+    surprise ? { ...original, freeRounds: 2 } : tutorUnarmed ? { ...original, unarmedSkillCost: 2 } : original;
   if (encounter.contestLoss && (!scene.choices?.some(choice => choice.to === encounter.contestLoss) ||
       run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim())))) return null;
   const enemies = printed.map(enemy => encounter.combatFootnote ? {

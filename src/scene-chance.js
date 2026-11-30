@@ -13,6 +13,15 @@ const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hace
 const hasSixthSense = run => run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
 const knows = (run, discipline) => run.disciplines?.some(name => discipline.test(name.trim()));
 
+const torgarChasm = {
+  27: { targets: '54,15', text: /arte de cazar, a[ñn]ade 3/iu, threshold: 4,
+    label: 'Saltar sin la mochila y las armas', outcomes: ['Quedas colgado de las raíces', 'Alcanzas la otra orilla'] },
+  48: { targets: '304,289', text: /entre 0 y 4/iu, threshold: 5,
+    label: 'Balancearte con la Cuerda', outcomes: ['El Excavapiedras sale de la pared', 'Cruzas y recuperas la Cuerda'] },
+  103: { targets: '154,215', text: /arte de cazar, suma 3/iu, threshold: 7,
+    label: 'Saltar con el equipo', outcomes: ['El borde se desmorona', 'Alcanzas la otra orilla con el equipo'] }
+};
+
 const desiertoTowerChecks = {
   15: { targets: '151,175', edition: /guardi[aá]n u otro superior, resta 1/iu, threshold: 8, reverse: true,
     bonus: run => (run.disciplines?.length ?? 0) >= 7 ? -1 : 0,
@@ -326,6 +335,14 @@ export function scriptedChance(book, run) {
     return { kind: 'torgar-dagger', buttons: [{ bonus, label: bonus ? 'Esquivar la daga con Arte de Cazar · +3' : 'Esquivar la daga' }],
       check: { threshold: 5, outcomes: ['La daga te roza', 'Esquivas la daga'] } };
   }
+  const chasm = book.id === 'ls-10' && Object.hasOwn(torgarChasm, run.scene) ? torgarChasm[run.scene] : null;
+  if (chasm && choices.map(choice => choice.to).join(',') === chasm.targets &&
+      (scene.text.some(line => chasm.text.test(line)) || choices.some(choice => chasm.text.test(choice.label)))) {
+    const bonus = run.scene !== '48' && knows(run, /^arte de cazar$/iu) ? 3 : 0;
+    const action = run.tableRoll == null ? chasm.label : 'Resolver la tirada guardada';
+    return { kind: 'torgar-chasm', buttons: [{ bonus, label: action + (bonus ? ' · +3 por Arte de Cazar' : '') }],
+      check: { threshold: chasm.threshold, outcomes: chasm.outcomes } };
+  }
   if (book.id === 'ls-10' && run.scene === '70' && bowReady(run) && choices.map(choice => choice.to).join(',') === '336,349,195' &&
       scene.text.some(text => /bonificaciones.+lanzamiento de proyectiles/iu.test(text))) {
     const mentorBonus = (run.disciplines?.length ?? 0) >= 7 && knows(run, /^maestr[ií]a en el manejo de armas$/iu) ? 2 : 0;
@@ -487,7 +504,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
-  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot'].includes(rule.kind) ? run.tableRoll : null;
+  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'torgar-chasm'].includes(rule.kind) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {
@@ -578,7 +595,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
-    'torgar-bow', 'torgar-dagger', 'torgar-jarel', 'tiempo-reptile'].includes(rule.kind)) {
+    'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-jarel', 'tiempo-reptile'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
@@ -590,7 +607,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const success = rule.check.reverse || (rule.kind === 'kalte-check' && ['94', '96', '142'].includes(run.scene)) ?
       outcome === 0 : outcome === rule.check.outcomes.length - 1;
     return { run: { ...resolved, last: { ...resolved.last, automatic: true, roll: result, success,
-      label: rule.check.outcomes[outcome] } }, raw };
+      label: rule.check.outcomes[outcome] } }, raw: savedRoll == null ? raw : null };
   }
   if (rule.kind === 'castillo-tree') {
     const result = raw + bonus;

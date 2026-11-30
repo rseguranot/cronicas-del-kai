@@ -668,6 +668,70 @@ test('La caída de Torgar aplica las posiciones originales y exige un solo objet
   assert.equal(advance(book, fatal, 0), fatal);
 });
 
+test('En la sima de Torgar la Cuerda es opcional y las tiradas conservan el equipo', () => {
+  const choices = (...targets) => targets.map(to => ({ to, label: 'Continuar' }));
+  const approach = verb => ({ text: [], choices: [{ to: '48', label: 'Si tienes una cuerda y deseas ' + verb },
+    { to: '317', label: 'En caso contrario' }] });
+  const book = { id: 'ls-10', start: '123', mode: 'manual', scenes: {
+    123: approach('utilizarla'), 62: approach('emplearla'), 317: { text: [], choices: choices('27', '103') },
+    27: { text: ['Si posees Arte de Cazar, añade 3.'], choices: choices('54', '15') },
+    48: { text: ['Si el número está entre 0 y 4'], choices: choices('304', '289') },
+    103: { text: ['Si posees Arte de Cazar, suma 3.'], choices: choices('154', '215') },
+    15: { text: ['Pierdes 1 punto de RESISTENCIA.'] }, 54: { text: [] },
+    154: { text: [], choices: choices('257') }, 215: { text: ['Pierdes 2 puntos de RESISTENCIA.'] },
+    257: { text: ['Pierdes 6 puntos de RESISTENCIA.'] }, 289: { text: [] }, 304: { text: [] }
+  } };
+  const start = { ...newRun(book), phase: 'story', inventory: ['Cuerda', 'Espada'], disciplines: ['Arte de Cazar'] };
+  for (const scene of ['62', '123']) {
+    const edge = { ...start, scene };
+    assert.deepEqual(sceneForRun(book, edge).choices.map(({ to }) => to), ['48', '317']);
+    assert.deepEqual(sceneForRun(book, { ...edge, inventory: ['Espada'] }).choices.map(({ to }) => to), ['317']);
+    assert.deepEqual(sceneForRun(book, { ...edge, backpackLost: true }).choices.map(({ to }) => to), ['317']);
+  }
+  for (const [scene, raw, bonus, destination, damage] of [
+    ['48', 4, 0, '304', 0], ['48', 5, 0, '289', 0],
+    ['27', 0, 3, '54', 0], ['27', 1, 3, '15', 1],
+    ['103', 3, 3, '154', 0], ['103', 4, 3, '215', 2]
+  ]) {
+    const atJump = { ...start, scene };
+    const { run } = resolveScriptedRoll(book, atJump, bonus, () => (raw + .5) / 10);
+    assert.equal(run.scene, destination);
+    assert.equal(run.last.roll, raw + bonus);
+    assert.equal(run.endurance, start.endurance - damage);
+    assert.deepEqual(run.inventory, start.inventory);
+    assert.equal(applySceneEntry(book, run), run);
+    if (destination === '154') assert.equal(advance(book, run, 0).endurance, start.endurance - 6);
+  }
+  const saved = { ...start, scene: '103', tableRoll: 3 };
+  const rolled = resolveScriptedRoll(book, saved, 3, () => assert.fail('La partida ya conserva la tirada'));
+  assert.equal(rolled.run.scene, '154');
+  assert.equal(rolled.raw, null);
+  assert.equal(rolled.run.tableRoll, null);
+  assert.equal(resolveScriptedRoll(book, { ...saved, disciplines: [] }, 0, () => .95).run.last.roll, 3);
+});
+
+test('El Excavapiedras limita las armas accesibles y conserva la bonificación de Tutor', () => {
+  const rival = to => ({ text: ['Excavapiedras: DESTREZA EN EL COMBATE 16 RESISTENCIA 50'],
+    choices: [{ to, label: 'Victoria' }] });
+  const book = { id: 'ls-10', mode: 'manual', scenes: { 54: rival('237'), 304: rival('72') } };
+  const mastery = 'Maestría en el Manejo de Armas';
+  const tutor = [mastery, 'Medicina', 'Arte de Cazar', 'Adivinación', 'Concentración'];
+  for (const [scene, inventory, disciplines, penalty] of [
+    ['54', ['Espada', 'Arco de Plata de Duadon'], [], 7],
+    ['54', ['Espada'], tutor, 5], ['54', ['Sommerswerd'], [], 3], ['54', ['Maza enjoyada'], [], 3],
+    ['304', ['Lanza', 'Arco'], [], 7], ['304', ['Hacha', 'Lanza'], [], 3],
+    ['304', ['Sommerswerd'], [], 3], ['304', ['Lanza'], tutor.slice(0, 4), 7]
+  ]) {
+    const run = { scene, turn: 3, endurance: 20, combatSkill: 24, inventory, disciplines, magnakaiMasteries: ['Lanza', 'Espada', 'Daga'] };
+    const encounter = combatEncounter(book, run);
+    assert.equal(encounter.skillPenalty, penalty);
+    assert.equal(encounter.unarmed, penalty > 3 ? true : undefined);
+    assert.equal(encounter.mastery, 0);
+    assert.deepEqual(encounter.victories, [scene === '54' ? '237' : '72']);
+    assert.equal(encounter.enemies[0].endurance, 50);
+  }
+});
+
 test('El botín de Torgar permite elegir cada objeto una vez y respeta el espacio y el oro', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     145: { text: ['Bolsa de cuero con 36 lunas (9 coronas de oro).'] }
