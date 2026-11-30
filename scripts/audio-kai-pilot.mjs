@@ -440,6 +440,19 @@ function score(scene) {
 }
 
 function foley(scene) {
+  if (scene.effect === 'ritual-voices') {
+    const distance = scene.voiceDistance;
+    const singers = [[.12, 98.7, 1.18], [.28, 131.2, .96], [.61, 147.5, 1.4], [.94, 103.4, 1.11]];
+    const choir = time => singers.reduce((sum, [start, pitch, duration], index) => {
+      const age = time - start;
+      if (age < 0 || age > duration) return sum;
+      const syllable = Math.sin(Math.PI * age / duration) ** 1.55;
+      const warble = phase => Math.sin(tau * (phase * age + .09 * Math.sin(tau * (3.7 + index * .26) * age)));
+      return sum + .16 * syllable * (.33 * warble(pitch) + distance * (.52 * warble(pitch * 2) + .24 * warble(pitch * 3)));
+    }, 0);
+    return time => distance * choir(time) + (.51 - distance * .17) * choir(time - .16) + .16 * choir(time - .33);
+  }
+
   if (scene.effect === 'shout-and-growl') {
     const warning = foley({ ...scene, effect: 'rough-shout' });
     const pack = foley({ ...scene, id: scene.id + 1, effect: 'growl' });

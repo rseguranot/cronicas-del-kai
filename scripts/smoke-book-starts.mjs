@@ -24,12 +24,13 @@ const torgarCetzaMediaOnly = args.includes('--medios-cetza-torgar');
 const torgarBrolMediaOnly = args.includes('--medios-brol-torgar');
 const torgarBrolRoutesOnly = args.includes('--medios-alternativas-brol-torgar');
 const torgarChasmMediaOnly = args.includes('--medios-sima-espiritus-torgar');
+const torgarTempleMediaOnly = args.includes('--medios-tunel-zigurat-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
-  torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly;
+  torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly || torgarTempleMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
-  '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar'].includes(arg)).map(Number);
+  '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar', '--medios-tunel-zigurat-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -1530,6 +1531,120 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarTunnelAndTemple(book, run) {
+      const choices = page.locator('.choice');
+      const withMedia = new Set([35, 65, 89, 104, 141, 182, 192, 200, 205, 222, 235, 246, 279, 306, 314, 343]);
+      const ambientOnly = new Set([192, 205, 314]);
+      const origin = { ...run, scene: '257', initialEndurance: 35, endurance: 28, inventory: ['Espada', 'Comida'],
+        disciplines: ['Control Animal'], torgarStornlands: null };
+
+      async function go(choice, to) {
+        await readDialogue();
+        await choice.click();
+        await scene(to).waitFor();
+        if (withMedia.has(to)) await assertOriginalSceneMedia(book.id, to, { effect: !ambientOnly.has(to) });
+        return getRun(book.id);
+      }
+
+      async function roll(label, raw, to) {
+        await page.evaluate(number => { Math.random = () => (number + .5) / 10; }, raw);
+        return go(button(label), to);
+      }
+
+      await restoreOfflineRun(book, origin);
+      const tunnel = await go(choices.first(), 141);
+      assert.equal(await choices.count(), 3);
+      await go(button('Adormecer a la serpiente con Control Animal'), 35);
+      const hungry = await go(choices.first(), 205);
+      await button('Comer una ración').click();
+      await page.locator('main:not([inert])').waitFor();
+      const clearing = await go(choices.first(), 50);
+      assert.equal(clearing.endurance, hungry.endurance);
+      assert.deepEqual(clearing.inventory, ['Espada']);
+      await go(button('Acercarte a la puerta de cristal'), 89);
+      const directTemple = await go(choices.first(), 200);
+      assert.equal(await choices.count(), 2);
+      assert.equal((await go(button('Ya recorriste las Stornlands'), 104)).torgarStornlands, true);
+      await go(choices.first(), 263);
+
+      await restoreOfflineRun(book, { ...tunnel, disciplines: [] });
+      assert.equal(await button('Adormecer a la serpiente con Control Animal').count(), 0);
+      await go(button('Retroceder y escalar la pared'), 135);
+      await restoreOfflineRun(book, { ...tunnel, disciplines: [] });
+      const viper = await go(button('Pasar junto al nido'), 235);
+      const solaris = ['Arte de Cazar', 'Invisibilidad', 'Sentido de Orientación'];
+      await restoreOfflineRun(book, { ...viper, disciplines: solaris, tableRoll: 2 });
+      const bite = await roll('Resolver la tirada guardada · +3', 9, 182);
+      assert.equal(bite.last.roll, 5);
+      assert.equal(bite.tableRoll, null);
+      await restoreOfflineRun(book, { ...viper, disciplines: solaris });
+      assert.equal((await roll('Esquivar a la serpiente · +3', 3, 279)).last.roll, 6);
+      await go(choices.first(), 205);
+
+      const primate = [...solaris, 'Medicina'];
+      const mentor = [...primate, 'Adivinación', 'Concentración', 'Control Animal'];
+      await restoreOfflineRun(book, { ...bite, disciplines: mentor });
+      const healed = await go(button('Neutralizar el veneno con Medicina'), 192);
+      assert.equal(healed.endurance, bite.endurance - 3);
+      await reopenSavedSection(book, 192);
+      assert.deepEqual(await getRun(book.id), healed);
+      await go(choices.first(), 205);
+
+      await restoreOfflineRun(book, { ...bite, disciplines: primate, inventory: ['Espada', 'Hierba de Oede', 'Hierba de Oede'] });
+      const slowed = await go(button('Retrasar el veneno con Medicina'), 246);
+      const treated = await go(button('Tomar la Hierba de Oede'), 205);
+      assert.equal(treated.endurance, slowed.endurance);
+      assert.deepEqual(treated.inventory, ['Espada', 'Hierba de Oede']);
+      await reopenSavedSection(book, 205);
+      assert.deepEqual(await getRun(book.id), treated);
+      await button('Cazar para comer').click();
+      await page.locator('main:not([inert])').waitFor();
+      assert.equal((await getRun(book.id)).endurance, treated.endurance);
+      await restoreOfflineRun(book, { ...treated, disciplines: [] });
+      await button('Seguir sin comer (−3 resistencia)').click();
+      await page.locator('main:not([inert])').waitFor();
+      assert.equal((await getRun(book.id)).endurance, treated.endurance - 3);
+
+      await restoreOfflineRun(book, { ...slowed, inventory: ['Espada'] });
+      const poisoned = await go(choices.first(), 343);
+      assert.equal(poisoned.endurance, 0);
+      assert.equal(await choices.count(), 0);
+      await restoreOfflineRun(book, { ...bite, disciplines: ['Medicina', 'Concentración', 'Invisibilidad'] });
+      assert.equal((await go(choices.first(), 343)).endurance, 0);
+
+      await restoreOfflineRun(book, { ...clearing, disciplines: ['Adivinación'] });
+      await go(button('Examinar el zigurat con Adivinación'), 314);
+      const scouts = await go(choices.first(), 306);
+      for (const [answer, recognition, remembered] of [
+        ['Ya recorriste las Stornlands', 65, true],
+        ['Nunca estuviste en las Stornlands', 222, false]
+      ]) {
+        await restoreOfflineRun(book, scouts);
+        const departure = await go(button(answer), recognition);
+        assert.equal(departure.torgarStornlands, remembered);
+        await go(choices.first(), 89);
+        const inside = await go(choices.first(), 200);
+        await reopenSavedSection(book, 200);
+        assert.deepEqual(await getRun(book.id), inside);
+        assert.equal(await choices.count(), 1);
+        await go(choices.first(), remembered ? 104 : 263);
+      }
+
+      await page.evaluate(async earlier => {
+        const { save } = await import('./src/storage.js');
+        await save('runs', 'ls-6', earlier);
+      }, { ...run, scene: '350', endurance: 12, edition: undefined });
+      await restoreOfflineRun(book, scouts);
+      assert.equal((await getRun(book.id)).torgarStornlands, true);
+      assert.equal(await choices.count(), 1);
+      await go(button('Reconocer el emblema'), 65);
+      await restoreOfflineRun(book, { ...directTemple, torgarStornlands: false });
+      assert.equal((await getRun(book.id)).torgarStornlands, false);
+      await go(button('Seguir observando'), 263);
+      await page.evaluate(async () => (await import('./src/storage.js')).remove('runs', 'ls-6'));
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -1630,6 +1745,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarChasmMediaOnly) {
           await checkTorgarSpiritIsland(book, run);
           console.log(`${engine.name()} · Sima y zigurat de la isla de los Espíritus sin conexión`);
+        }
+        if (torgarTempleMediaOnly) {
+          await checkTorgarTunnelAndTemple(book, run);
+          console.log(`${engine.name()} · Túnel y reconocimiento del zigurat sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

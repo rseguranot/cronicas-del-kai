@@ -628,6 +628,16 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [run.inventory.some(item => sunSword.test(item.trim())) ?
         { ...sun, label: 'Desenvainar la Sommerswerd' } : { ...ordinary, label: 'Ayudar al príncipe Graygor' }] };
     }
+    if (run.scene === '141' && targets === '35,235,135' &&
+        /posees la disciplina del magnakai de control animal/iu.test(scene.choices[0].label)) {
+      const [calm, climb, retreat] = scene.choices;
+      const controls = run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));
+      return { ...scene, choices: [
+        ...(controls ? [{ ...calm, label: 'Adormecer a la serpiente con Control Animal' }] : []),
+        { ...climb, label: 'Pasar junto al nido' },
+        { ...retreat, label: 'Retroceder y escalar la pared' }
+      ] };
+    }
     if (run.scene === '182' && scene.choices?.map(choice => choice.to).join(',') === '192,246,343' &&
         /medicina.*grado de mentor/iu.test(scene.choices[0].label)) {
       const rank = run.disciplines?.some(name => /^medicina$/iu.test(name.trim())) ? run.disciplines.length : 0;
