@@ -1279,6 +1279,65 @@ test('los ladrones de Varetta respetan Arte de Cazar, la herida y el botín úni
   assert.equal(applySceneEntry(book, { ...run, scene: '88', gold: 48 }).gold, 50);
 });
 
+test('Varetta cobra las habitaciones, acepta un objeto y aplica la pérdida o el descanso', () => {
+  const go = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    17: { text: ['DORMITORIO COMÚN: 2 Coronas de Oro por noche'], choices: ['144', '202', '251'].map(go) },
+    144: { text: ['Descubres que te falta un objeto de la mochila.'], choices: [go('300')] },
+    202: { text: ['El descanso nocturno te restablece 1 punto de RESISTENCIA.'], choices: [go('300')] },
+    251: { text: ['El descanso nocturno te restablece 3 puntos de RESISTENCIA.'], choices: [go('300')] },
+    300: { text: [] }
+  } };
+  const room = { scene: '17', turn: 12, gold: 5, endurance: 18, initialEndurance: 20,
+    inventory: ['Espada', '2 Comidas', 'Mapa de Varetta', 'Agua de Taunor'], disciplines: [] };
+  assert.deepEqual(sceneForRun(book, { ...room, gold: 2 }).choices.map(choice => choice.to), ['144']);
+  assert.deepEqual(sceneForRun(book, { ...room, gold: 3 }).choices.map(choice => choice.to), ['144', '202']);
+  for (const [option, section, gold, endurance] of [[0, '144', 3, 18], [1, '202', 2, 19], [2, '251', 0, 20]]) {
+    const night = advance(book, room, option);
+    assert.equal(night.scene, section);
+    assert.equal(night.gold, gold);
+    assert.equal(night.endurance, endurance);
+    assert.equal(applySceneEntry(book, night), night);
+  }
+  const poor = { ...room, gold: 1 };
+  const barter = sceneForRun(book, poor).choices;
+  assert.deepEqual(barter.map(choice => choice.to), ['144', '144', '144', '144']);
+  const surrenderSword = advance(book, poor, 0);
+  assert.deepEqual(surrenderSword.inventory, ['2 Comidas', 'Mapa de Varetta', 'Agua de Taunor']);
+  const surrenderMeal = advance(book, poor, 1);
+  assert.equal(surrenderMeal.gold, 1);
+  assert.deepEqual(surrenderMeal.inventory, ['Espada', 'Comida', 'Mapa de Varetta', 'Agua de Taunor']);
+  const theft = sceneForRun(book, surrenderMeal).choices;
+  assert.equal(theft.length, 2);
+  assert.equal(theft.some(choice => /Mapa de Varetta|Espada/u.test(choice.label)), false);
+  const morning = advance(book, surrenderMeal, 0);
+  assert.equal(morning.scene, '300');
+  assert.deepEqual(morning.inventory, ['Espada', 'Mapa de Varetta', 'Agua de Taunor']);
+  const empty = { ...poor, inventory: ['Mapa de Varetta', 'Sommerswerd'] };
+  assert.equal(advance(book, empty, 0), empty);
+  assert.match(sceneForRun(book, empty).unavailableReason, /dos coronas/u);
+  assert.equal(advance(book, { ...surrenderMeal, inventory: ['Espada', 'Mapa de Varetta'] }, 0).scene, '300');
+});
+
+test('el Mapa de Varetta cuesta cinco coronas y se conserva como objeto especial', () => {
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    165: { text: ['Cuesta 5 Coronas de Oro.'], choices: [{ to: '16', label: 'Comprar' }, { to: '262', label: 'Rechazar' }] },
+    16: { text: ['Desenrollas el Mapa de Varetta.'], choices: [{ to: '135', label: 'Seguir' }] },
+    135: { text: [] }, 262: { text: [] }
+  } };
+  const opening = { scene: '165', turn: 10, gold: 5, endurance: 20, inventory: ['8 Comidas'], disciplines: [] };
+  const owned = advance(book, opening, 0);
+  assert.equal(owned.scene, '16');
+  assert.equal(owned.gold, 0);
+  assert.deepEqual(owned.inventory, ['8 Comidas', 'Mapa de Varetta']);
+  assert.equal(backpackSlots(owned.inventory), 8);
+  assert.equal(applySceneEntry(book, owned), owned);
+  assert.equal(advance(book, owned, 0).gold, 0);
+  const rejected = advance(book, { ...opening, gold: 4 }, 0);
+  assert.equal(rejected.scene, '262');
+  assert.deepEqual(rejected.inventory, opening.inventory);
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

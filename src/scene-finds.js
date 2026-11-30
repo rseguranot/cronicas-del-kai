@@ -1084,6 +1084,11 @@ const taunorFinds = {
     matches: /quedarte con la antorcha/iu,
     items: [{ id: 'taunor:3:antorcha', label: 'Guardar la Antorcha', item: 'Antorcha', slots: 1, unique: true }]
   },
+  16: {
+    matches: /desenrollas el mapa de varetta/iu,
+    items: [{ id: 'varetta:16:mapa', label: 'Guardar el Mapa de Varetta', item: 'Mapa de Varetta',
+      special: true, unique: true, automatic: true }]
+  },
   88: {
     matches: /tu r[aá]pida victoria sobre los ladrones te proporciona 5 coronas de oro/iu,
     items: [{ id: 'varetta:88:oro', gold: 5, goldLimit: 50, automatic: true }]

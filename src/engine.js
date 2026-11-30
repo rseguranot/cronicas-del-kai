@@ -64,6 +64,7 @@ export function validRun(book, run) {
     (run.phase == null || (['intro', 'setup', 'story'].includes(run.phase) && (run.phase === 'story' || (run.scene === book.start && run.turn === 0)))) &&
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
+    (run.varettaRestTurn == null || (book.id === 'ls-6' && nonnegative(run.varettaRestTurn) && run.varettaRestTurn <= run.turn)) &&
     (run.varettaWager == null || (book.id === 'ls-6' && nonnegative(run.varettaWager.turn) && run.varettaWager.turn <= run.turn &&
       Number.isSafeInteger(run.varettaWager.amount) && run.varettaWager.amount > 0 && run.varettaWager.amount <= 50)) &&
     (run.abismoInjuryTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoInjuryTurn) && run.abismoInjuryTurn <= run.turn)) &&
@@ -180,7 +181,11 @@ export function advance(book, run, index, random = Math.random, { tollPositions 
   const roll = check ? Math.floor(random() * check.sides) + (check.zeroBased ? 0 : 1) : null;
   const success = check ? roll >= check.threshold : null;
   const outcome = check ? (success ? check.success : check.failure) : choice;
-  const paid = choice.desiertoToll ? { ...run, inventory: loseBackpackPositions(run.inventory, tollPositions) } : run;
+  const backpackPayment = choice.desiertoToll ? tollPositions :
+    outcome.handOverBackpackPosition == null ? [] : [outcome.handOverBackpackPosition];
+  const paid = backpackPayment.length ? { ...run, inventory: loseBackpackPositions(run.inventory, backpackPayment) } :
+    outcome.handOverWeapon == null ? run :
+      { ...run, inventory: run.inventory.filter((_, position) => position !== outcome.handOverWeapon) };
   const fed = outcome.packedMeal ? consumePackedMeal(book, paid, outcome.packedMeal) : paid;
   const departing = loseDesiertoCube(book, fed);
   const armed = outcome.spendArrow ? spendArrow(departing, book.id === 'ls-6' ? isBow : undefined) : departing;
@@ -188,7 +193,7 @@ export function advance(book, run, index, random = Math.random, { tollPositions 
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
   const preserveDuplicates = ['ls-4', 'ls-5'].includes(book.id) || isCastillo(book) || isJungla(book) || isCaldero(book) ||
-    (book.id === 'ls-10' && run.scene === '246');
+    (book.id === 'ls-10' && run.scene === '246') || outcome.handOverBackpackPosition != null || outcome.handOverWeapon != null;
   const drops = outcome.drop ?? [];
   const inventory = preserveDuplicates ? [...existing, ...additions.filter(item => !existing.includes(item))] :
     [...new Set([...existing, ...additions])].filter(item => !drops.includes(item));

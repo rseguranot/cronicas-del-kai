@@ -11,6 +11,7 @@ import { portholesOffer } from './scene-portholes.js';
 import { bowReady } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
+import { varettaLodging } from './varetta-lodging.js';
 import { desiertoArmUnavailable, desiertoOede } from './desierto-wound.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
@@ -408,6 +409,13 @@ export function sceneForRun(book, run) {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
     const riddle = varettaRiddle(book, run);
     if (riddle) return varettaRiddleChoices(scene, riddle, run.gold);
+    const lodging = varettaLodging(scene, run);
+    if (lodging !== scene) return lodging;
+    if (run.scene === '165' && destinations === '16,262' && sectionContains(book, '165', /cuesta 5 coronas de oro/iu)) {
+      const leave = { ...scene.choices[1], label: 'Rechazar el precio del mapa' };
+      return { ...scene, choices: run.gold >= 5 ?
+        [{ ...scene.choices[0], label: 'Comprar el Mapa de Varetta · 5 coronas', gold: -5 }, leave] : [leave] };
+    }
     if (run.scene === '199' && destinations === '245,253' && !run.gold) {
       return { ...scene, choices: [{ ...scene.choices[1], label: 'Ir al mostrador' }] };
     }
@@ -1235,6 +1243,13 @@ export function applySceneEntry(book, run) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), quarlenInjuryTurn: run.turn };
     }
     if (run.scene === '88') return collectFind(book, run, 'varetta:88:oro');
+    if (run.scene === '16') return collectFind(book, run, 'varetta:16:mapa');
+    const recovered = { 202: 1, 251: 3 }[run.scene];
+    if (recovered && run.endurance > 0 && run.varettaRestTurn !== run.turn &&
+        sectionContains(book, run.scene, new RegExp(`el descanso nocturno te restablece ${recovered} puntos? de resistencia`, 'iu'))) {
+      const endurance = Math.max(run.endurance, Math.min(run.initialEndurance ?? Number.MAX_SAFE_INTEGER, run.endurance + recovered));
+      return { ...run, endurance, varettaRestTurn: run.turn };
+    }
     if (run.scene === '161' && (run.gold || run.endurance) &&
         sectionContains(book, '161', /al entregar tu bolsa al ladr[oó]n/iu)) return { ...run, gold: 0, endurance: 0 };
     const fatal = Object.hasOwn(taunorFatal, run.scene) ? taunorFatal[run.scene] : null;

@@ -1249,7 +1249,8 @@ function renderReader(focus = false) {
       scene.wagerAmount ? element('p', {}, `Apuesta: ${scene.wagerAmount} ${scene.wagerAmount === 1 ? 'corona' : 'coronas'}`) : null,
       registerRound, roll, choiceList, puzzle) :
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
-      element('div', { class: 'actions end reader-next' }, button('Volver al inicio', () => renderLibrary(), 'primary'), button('Reiniciar partida', () => confirmRestart(), 'quiet')));
+      element('div', { class: 'actions end reader-next' }, scene.unavailableReason ? element('p', {}, scene.unavailableReason) : null,
+        button('Volver al inicio', () => renderLibrary(), 'primary'), button('Reiniciar partida', () => confirmRestart(), 'quiet')));
   const downloadable = catalog.find(item => item.id === book.id && !installed.has(book.id));
   main.replaceChildren(element('div', { class: 'reader-layout story-layout' }, readerToolbar(book),
     element('article', { class: 'reading', 'data-scene': run.scene }, element('header', { class: 'reading-heading' },
