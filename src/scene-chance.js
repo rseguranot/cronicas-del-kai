@@ -13,6 +13,7 @@ import { denkaCheck } from './denka-rules.js';
 import { kazonaraCheck } from './soren-voyage.js';
 import { varettaRiddle } from './varetta-wager.js';
 import { varettaStreetCheck } from './varetta-streets.js';
+import { rollVarettaJoust, varettaJoust } from './varetta-joust.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, isDesiertoSpiderPassage } from './desierto-wound.js';
 
 const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hacer un último esfuerzo'];
@@ -205,6 +206,12 @@ export function scriptedChance(book, run) {
   if (book.mode !== 'manual') return null;
   const scene = book.scenes[run.scene];
   const choices = scene.choices ?? [];
+  const joust = book.id === 'ls-6' && varettaJoust(scene, run);
+  if (joust?.maximum) return { kind: 'varetta-wager', buttons: [], maximum: joust.maximum, joust, directChoices: ['336'] };
+  if (book.id === 'ls-6' && run.scene === '34' && choices.length === 1 && choices[0].to === '211' &&
+      /tabla de la suerte y s[uú]male 5/iu.test(scene.text.join(' '))) {
+    return { kind: 'varetta-guard-purse', buttons: [{ bonus: 0, label: 'Contar las coronas de la bolsa' }] };
+  }
   const riddle = varettaRiddle(book, run);
   if (riddle?.maximum && !riddle.amount) {
     return { kind: 'varetta-wager', buttons: [], maximum: riddle.maximum };
@@ -751,6 +758,12 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   const rule = scriptedChance(book, run);
   if (rule?.kind === 'varetta-wager') {
     if (!run.endurance || !Number.isSafeInteger(bonus) || bonus < 1 || bonus > rule.maximum) return null;
+    if (rule.joust) {
+      const result = rollVarettaJoust(run, bonus, random, rule.joust.round);
+      if (result.run.gold && result.run.varettaJoust.round < 3) return result;
+      const next = advance(book, result.run, 0);
+      return { ...result, run: { ...next, last: result.run.last } };
+    }
     return { run: { ...run, varettaWager: { turn: run.turn, amount: bonus } }, raw: null };
   }
   if (rule?.kind === 'coin-distraction') {
@@ -781,6 +794,13 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
     'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart', 'tiempo-roof-shot'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && ['70', '96', '293'].includes(run.scene)) ? run.tableRoll : null;
+  if (rule.kind === 'varetta-guard-purse') {
+    const raw = run.tableRoll ?? Math.floor(random() * 10);
+    const gold = Math.min(50, run.gold + raw + 5);
+    const next = advance(book, { ...run, gold }, 0);
+    return { run: { ...next, last: { ...next.last, automatic: true, roll: raw, success: true } },
+      raw: run.tableRoll == null ? raw : null };
+  }
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {

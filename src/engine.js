@@ -68,6 +68,8 @@ export function validRun(book, run) {
     (run.quarlenWonTournament == null || (book.id === 'ls-6' && run.quarlenWonTournament === true)) &&
     (run.kazonaraPaidPassage == null || (book.id === 'ls-6' && typeof run.kazonaraPaidPassage === 'boolean')) &&
     (run.varettaRestTurn == null || (book.id === 'ls-6' && nonnegative(run.varettaRestTurn) && run.varettaRestTurn <= run.turn)) &&
+    (run.varettaJoust == null || (book.id === 'ls-6' && nonnegative(run.varettaJoust.turn) && run.varettaJoust.turn <= run.turn &&
+      Number.isInteger(run.varettaJoust.round) && run.varettaJoust.round >= 1 && run.varettaJoust.round <= 3)) &&
     (run.varettaWager == null || (book.id === 'ls-6' && nonnegative(run.varettaWager.turn) && run.varettaWager.turn <= run.turn &&
       Number.isSafeInteger(run.varettaWager.amount) && run.varettaWager.amount > 0 && run.varettaWager.amount <= 50)) &&
     (run.abismoInjuryTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoInjuryTurn) && run.abismoInjuryTurn <= run.turn)) &&

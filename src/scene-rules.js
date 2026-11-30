@@ -15,6 +15,7 @@ import { denkaChoices } from './denka-rules.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
 import { varettaStreetChoices } from './varetta-streets.js';
+import { varettaJoust } from './varetta-joust.js';
 import { rhemChoices, rhemColdInjury } from './rhem-rules.js';
 import { openTekaroTomb, tekaroCryptChoices } from './tekaro-crypt.js';
 import { tekaroSewerChoices } from './tekaro-sewer.js';
@@ -1080,6 +1081,14 @@ export function sceneForRun(book, run) {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
     const riddle = varettaRiddle(book, run);
     if (riddle) return varettaRiddleChoices(scene, riddle, run.gold);
+    const joust = varettaJoust(scene, run);
+    if (joust) return { ...scene, choices: [joust.choice] };
+    if (run.scene === '76' && destinations === '336,138' && sectionContains(book, '76', /necesitas 2 coronas de oro como m[ií]nimo/iu)) {
+      return { ...scene, choices: [
+        ...(run.gold >= 2 ? [{ to: '336', label: 'Quedarte en la fonda' }] : []),
+        { to: '138', label: 'Salir de la fonda' }
+      ] };
+    }
     const streets = varettaStreetChoices(scene, run);
     if (streets !== scene) return streets;
     const lodging = varettaLodging(scene, run);

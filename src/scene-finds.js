@@ -464,15 +464,21 @@ export function discardBrokenWeapon(book, run, item) {
   return { ...run, inventory: run.inventory.filter((_, position) => position !== index), weaponLossTurn: run.turn };
 }
 
+function resaleFinds(prices, run, discount) {
+  if (!prices) return [];
+  const entries = Object.entries(prices);
+  return run.inventory.flatMap((item, index) => {
+    const price = entries.find(([name]) => name.toLocaleLowerCase('es') === item.trim().toLocaleLowerCase('es'))?.[1];
+    const gold = Math.min((price ?? 0) - discount, 50 - run.gold);
+    return gold > 0 ? [{ id: 'vender:' + index, label: 'Vender ' + item + ' · +' + gold + (gold === 1 ? ' corona' : ' coronas'),
+      trade: item, gold, repeatable: true }] : [];
+  });
+}
+
 function shopFinds(prices, run, duplicate) {
   if (!prices) return [];
   const entries = Object.entries(prices);
-  const sales = run.inventory.flatMap((item, index) => {
-    const price = entries.find(([name]) => name.toLocaleLowerCase('es') === item.trim().toLocaleLowerCase('es'))?.[1];
-    const gold = Math.min((price ?? 0) - 1, 50 - run.gold);
-    return gold > 0 ? [{ id: `vender:${index}`, label: `Vender ${item} · +${gold} ${gold === 1 ? 'corona' : 'coronas'}`,
-      trade: item, gold, repeatable: true }] : [];
-  });
+  const sales = resaleFinds(prices, run, 1);
   return [...entries.map(([item, price], index) => ({ id: `comprar:${index}`, item, weapon: true, gold: -price,
     label: `Comprar ${item} · ${price} coronas`, repeatable: true, duplicate })), ...sales];
 }
@@ -1236,6 +1242,12 @@ function luyenStock(section, products, duplicate = false) {
 }
 
 const taunorFinds = {
+  76: {
+    matches: /necesitas 2 coronas de oro como m[ií]nimo/iu,
+    resale: { Espada: 3, Daga: 1, Espadón: 6, Espadín: 2, Maza: 3, 'Anillo de Rubíes': 10,
+      'Martillo de guerra': 5, Lanza: 4, Hacha: 2, Arco: 5, Estaca: 2, 'Broche de Plata': 7 },
+    items: []
+  },
   307: {
     matches: /cada hogaza de pan cuesta 2 coronas de oro/iu,
     items: [{ id: 'varetta:307:pan', label: 'Guardar una hogaza para después · 2 coronas',
@@ -1557,7 +1569,9 @@ function eligibleFinds(book, run) {
     ...backpackReward, id: backpackReward.id + ':cambio:' + position, exclusive: backpackReward.id,
     slots: 0, tradeBackpack: position, automatic: false, label: 'Dejar ' + label + ' y guardar ' + backpackReward.item
   })) : [];
-  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...supplyArrowOffers, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades, ...specialTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates),
+    ...resaleFinds(scene.resale, run, 0), ...arrowTrade, ...supplyArrowOffers, ...ringDeals, ...scrollTrades,
+    ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades, ...specialTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&

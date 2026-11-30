@@ -3686,6 +3686,47 @@ test('Medicina recupera un punto al dejar una sección sin combate y se aplica t
   }
 });
 
+test('Las apuestas de las Espadas Cruzadas respetan el límite, el empate y las tres salidas', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', start: '284', scenes: {
+    284: { text: ['La apuesta máxima es de 10 Coronas.'], choices: ['336', '347', '76'].map(choice) },
+    336: { text: [], choices: [] }, 347: { text: [], choices: [] },
+    76: { text: ['Necesitas 2 Coronas de Oro como mínimo.'], choices: ['336', '138'].map(choice) },
+    138: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), gold: 10, inventory: ['Daga', 'Broche de Plata', 'Sommerswerd'] };
+  const bet = (state, stake, first, second) => {
+    const rolls = [first, second];
+    return resolveScriptedRoll(book, state, stake, () => (rolls.shift() + .1) / 10)?.run;
+  };
+
+  assert.equal(bet(run, 11, 9, 0), undefined);
+  assert.equal(advance(book, run, 0).scene, '336');
+  const won = bet(run, 3, 9, 1);
+  assert.equal(won.gold, 16);
+  assert.equal(won.scene, '284');
+  assert.ok(validRun(book, won));
+  const tied = bet(won, 3, 6, 3);
+  assert.equal(tied.gold, 16);
+  assert.equal(tied.last.success, null);
+  assert.equal(tied.varettaJoust.round, 2);
+  const third = bet(tied, 3, 5, 3);
+  assert.equal(third.scene, '347');
+  assert.equal(third.gold, 13);
+  const broke = bet(run, 10, 0, 9);
+  assert.equal(broke.scene, '76');
+  assert.equal(broke.gold, 0);
+  assert.deepEqual(sceneForRun(book, broke).choices.map(({ to }) => to), ['138']);
+  const sold = collectFind(book, broke, 'vender:0');
+  assert.equal(sold.gold, 1);
+  assert.deepEqual(sceneForRun(book, sold).choices.map(({ to }) => to), ['138']);
+  const solvent = collectFind(book, sold, 'vender:0');
+  assert.equal(solvent.gold, 8);
+  assert.deepEqual(solvent.inventory, ['Sommerswerd']);
+  assert.deepEqual(sceneForRun(book, solvent).choices.map(({ to }) => to), ['336', '138']);
+  assert.equal(bet({ ...run, gold: 49 }, 4, 9, 1).gold, 50);
+});
+
 test('Medicina en Piedra respeta las recuperaciones explícitas y el máximo al entrar y salir', () => {
   const onward = to => [{ to, label: 'Continuar' }];
   const book = { id: 'ls-6', mode: 'manual', start: '185', scenes: {

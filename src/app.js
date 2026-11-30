@@ -1285,7 +1285,8 @@ function renderReader(focus = false) {
       if (amount !== '') attemptScriptedRoll(Number(amount));
     } }, coinAction.maximum ? element('label', { class: 'field' }, coinAction.label,
       element('input', { name: 'amount', type: 'number', inputmode: 'numeric', min: 1, max: coinAction.maximum, value: 1, required: true })) : null,
-    element('button', { type: 'submit', class: 'primary' }, coinAction.maximum ? coinAction.submit : coinAction.empty)) :
+    element('button', { type: 'submit', class: 'primary' }, coinAction.maximum ? coinAction.submit : coinAction.empty),
+    choiceList) :
     scene.donation ? element('form', { class: 'actions reader-next', onsubmit: event => {
       event.preventDefault();
       if (changing) return;
