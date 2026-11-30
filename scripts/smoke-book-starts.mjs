@@ -262,7 +262,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             27, 52, 68, 80, 91, 130, 187, 191, 254, 299, 101, 121, 156, 180, 200, 213, 248, 326, 331,
             17, 41, 45, 61, 115, 133, 194, 212, 241, 265, 276, 307, 343,
             8, 26, 32, 36, 88, 136, 155, 189, 225, 240, 277, 304, 321,
-            20, 47, 94, 151, 158, 181, 216, 234, 300, 313];
+            20, 47, 94, 151, 158, 181, 216, 234, 300, 313,
+            64, 76, 96, 116, 167, 197, 219, 268, 320, 334, 340, 341];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -280,7 +281,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 656);
+        assert.equal(cachedResources.length, 704);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -383,6 +384,25 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           assert.equal(survivor.backpackLost, true);
           assert.deepEqual(survivor.inventory, ['Espada', 'Pergamino']);
         }
+        await scene(158).locator('.choice').click();
+        await assertOriginalSceneMedia(book.id, 219);
+        await scene(219).locator('.choice').filter({ hasText: /vagoneta/iu }).first().click();
+        await assertOriginalSceneMedia(book.id, 167);
+        assert.equal((await getRun(book.id)).backpackLost, false);
+        assert.deepEqual((await getRun(book.id)).inventory, ['Espada', 'Pergamino', 'Comida']);
+        await button('Guardar una Pala · 2 espacios').click();
+        await page.locator('main:not([inert])').waitFor();
+        await reopenSavedSection(book, 167);
+        assert.deepEqual((await getRun(book.id)).inventory, ['Espada', 'Pergamino', 'Comida', 'Pala']);
+        await resumeAt(20, ['Espada']);
+        await scene(20).locator('.choice').click();
+        await assertOriginalSceneMedia(book.id, 341);
+        assert.equal((await getRun(book.id)).endurance, 16);
+        await readDialogue();
+        await scene(341).locator('.choice').click();
+        await assertOriginalSceneMedia(book.id, 116);
+        await readDialogue();
+        assert.equal(await scene(116).locator('.choice').count(), 1);
         await resumeAt(68, ['Espada', '6 Comidas']);
         await scene(68).locator('.choice').filter({ hasText: /registrar.*cobertizo/iu }).click();
         await scene(213).waitFor();

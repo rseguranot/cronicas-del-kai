@@ -260,7 +260,7 @@ export function combatStatus(run, encounter) {
 }
 
 export function drinkCombatLaumspur(book, run, encounter) {
-  if (!['ls-2', 'ls-7', 'ls-9'].includes(book.id) || !encounter || encounter.contestLoss || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
+  if (!['ls-2', 'ls-4', 'ls-7', 'ls-9'].includes(book.id) || !encounter || encounter.contestLoss || !combatStatus(run, encounter).won || run.endurance <= 0) return run;
   const potion = book.id !== 'ls-2' ? run.inventory.findIndex(item => /^poci[oó]n de laumspur$/iu.test(item.trim())) :
     run.inventory.indexOf('Poción de Laumspur');
   const restored = Math.min(book.id === 'ls-2' ? 5 : 4, (run.initialEndurance ?? Number.MAX_SAFE_INTEGER) - run.endurance);

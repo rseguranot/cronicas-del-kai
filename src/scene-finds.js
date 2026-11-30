@@ -776,6 +776,20 @@ const abismoFinds = {
     { id: 'abismo:152:comidas', label: 'Guardar dos comidas', meals: 2, slots: 2 },
     { id: 'abismo:152:llave', label: 'Guardar la Llave de Bronce', item: 'Llave de Bronce', slots: 1, unique: true }
   ] },
+  167: { matches: /descubrir una mochila de minero/iu, items: [
+    { id: 'abismo:167:mochila', backpack: true, automatic: true },
+    { id: 'abismo:167:comida', meals: 1, slots: 1, automatic: true },
+    { id: 'abismo:167:pala', label: 'Guardar una Pala · 2 espacios', item: 'Pala', slots: 2, duplicate: true }
+  ] },
+  268: { matches: /un concienzudo registro de los dos guardianes/iu, items: [
+    { id: 'abismo:268:coronas', gold: 4, goldLimit: 50 },
+    { id: 'abismo:268:lanza', label: 'Guardar la Lanza', item: 'Lanza', weapon: true },
+    { id: 'abismo:268:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true },
+    { id: 'abismo:268:hierro', label: 'Guardar la Llave de Hierro', item: 'Llave de Hierro', slots: 1, unique: true },
+    { id: 'abismo:268:bronce', label: 'Guardar la Llave de Bronce', item: 'Llave de Bronce', slots: 1, unique: true },
+    { id: 'abismo:268:comidas', label: 'Guardar dos comidas', meals: 2, slots: 2 },
+    { id: 'abismo:268:laumspur', label: 'Guardar la Poción de Laumspur', item: 'Poción de Laumspur', slots: 1, duplicate: true }
+  ] },
   7: {
     matches: /recuperas un cuerno de combate/iu,
     items: [{ id: 'abismo:7:cuerno', item: 'Cuerno de combate', automatic: true }]

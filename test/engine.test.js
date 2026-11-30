@@ -19,6 +19,18 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('La vagoneta de Maaken repone la mochila antes de guardar la comida', () => {
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    167: { text: ['Te agrada descubrir una Mochila de minero y una Pala en el fondo.'] }
+  } };
+  const run = { scene: '167', turn: 9, endurance: 17, gold: 4, backpackLost: true, inventory: ['Espada'] };
+  const recovered = applySceneEntry(book, run);
+  assert.equal(recovered.backpackLost, false);
+  assert.deepEqual(recovered.inventory, ['Espada', 'Comida']);
+  assert.deepEqual(applySceneEntry(book, recovered), recovered);
+  assert.deepEqual(collectFind(book, recovered, 'abismo:167:pala').inventory, ['Espada', 'Comida', 'Pala']);
+});
+
 test('El intento de calmar al reptil suma un punto por disciplina de Magnakai', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-11', mode: 'manual', scenes: {

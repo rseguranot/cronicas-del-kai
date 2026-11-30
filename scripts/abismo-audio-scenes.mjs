@@ -197,5 +197,17 @@ export const abismoAudioScenes = [
   { id: 216, air: .29, ripple: .62, ticks: .065, base: 84.46, motifGap: .52, notes: [0, 2, 5, 8], effect: 'wood', times: [.28, .67, 1.28] },
   { id: 234, air: .095, ripple: .96, ticks: .038, base: 55.71, motifGap: .49, notes: [0, 1, 5, 10], effect: 'river-escape', times: [.29, .74, 1.42] },
   { id: 300, air: .66, ripple: .014, ticks: .076, base: 94.67, motifGap: .43, notes: [0, 2, 7, 9], effect: 'wood', times: [.49, .78, 1.33] },
-  { id: 313, air: .22, ripple: .83, ticks: .043, base: 69.17, motifGap: .86, notes: [0, 3, 5, 8], effect: 'wood', times: [.55, .89, 1.39] }
+  { id: 313, air: .22, ripple: .83, ticks: .043, base: 69.17, motifGap: .86, notes: [0, 3, 5, 8], effect: 'wood', times: [.55, .89, 1.39] },
+  { id: 64, air: .31, ripple: .12, ticks: .049, base: 77.49, motifGap: .93, notes: [0, 2, 5, 11], effect: 'hall-steps', times: [.28, .57, 1.05, 1.40] },
+  { id: 76, air: .21, ripple: .09, ticks: .033, base: 67.51, motifGap: .69, notes: [0, 1, 5, 9], effect: 'wood', times: [.26, .89, 1.33] },
+  { id: 96, air: .42, ripple: .91, ticks: .087, base: 57.36, motifGap: .42, notes: [0, 2, 6, 8], effect: 'river-escape', times: [.21, .56, .93, 1.45] },
+  { id: 116, air: .25, ripple: .015, ticks: .038, base: 104.25, motifGap: .85, notes: [0, 3, 7, 10], effect: 'wood', times: [.54, .93, 1.42] },
+  { id: 167, air: .16, ripple: .15, ticks: .079, base: 83.41, motifGap: .79, notes: [0, 3, 5, 11], effect: 'wagon', times: [.29, .62, .91, 1.42] },
+  { id: 197, air: .23, ripple: .12, ticks: .058, base: 69.83, motifGap: .45, notes: [0, 2, 5, 8], effect: 'stone-miss', times: [.37, .74, 1.27] },
+  { id: 219, air: .44, ripple: .34, ticks: .087, base: 78.22, motifGap: .62, notes: [0, 2, 6, 10], effect: 'scree', times: [.26, .59, .90, 1.35] },
+  { id: 268, air: .25, ripple: .097, ticks: .079, base: 82.69, motifGap: .72, notes: [0, 1, 5, 10], effect: 'grille', times: [.24, .71, 1.30] },
+  { id: 320, air: .30, ripple: .15, ticks: .092, base: 68.73, motifGap: .49, notes: [0, 1, 6, 9], effect: 'curved-blade', times: [.29, .58, 1.18] },
+  { id: 334, air: .11, ripple: .93, ticks: .022, base: 53.69, motifGap: 1.01, notes: [0, 1, 4, 7], effect: 'river-escape', times: [.33, .78, 1.49] },
+  { id: 340, air: .28, ripple: .85, ticks: .035, base: 61.19, motifGap: .76, notes: [0, 1, 6, 10], effect: 'oar', times: [.44, .82, 1.38] },
+  { id: 341, air: .36, ripple: .012, ticks: .041, base: 98.63, motifGap: .80, notes: [0, 3, 5, 9], effect: 'wood', times: [.39, .74, 1.32] }
 ];

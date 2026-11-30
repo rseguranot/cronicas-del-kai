@@ -1,4 +1,16 @@
 const captions = {
+  64: 'Una escalera de caracol conecta los niveles de la cámara',
+  76: 'Las antorchas iluminan un banco y la cuerda junto a la pared',
+  96: 'El casco se alza entre el agua revuelta y la bóveda baja',
+  116: 'La luz entra por el postigo y alcanza el catre de paja',
+  167: 'Una mochila de minero y una pala descansan en la vagoneta',
+  197: 'Una piedra queda en el centro del túnel que conduce a la cámara',
+  219: 'Una pendiente de escombros lleva a la vagoneta junto al túnel',
+  268: 'Una puerta de hierro y una escalera ocupan la pared norte',
+  320: 'Una espada queda junto al borde del pozo iluminado',
+  334: 'Un jirón de tela flota entre las burbujas y la oscuridad',
+  340: 'Un banco de guijarros aparece entre la niebla del río',
+  341: 'El cuenco y las vendas esperan sobre un banco de la empalizada',
   20: 'La abertura de la empalizada deja ver el patio de Ruanon',
   47: 'Un fragmento de remo flota bajo una columna de burbujas',
   94: 'La catarata cubre de niebla una orilla de guijarros',
@@ -186,6 +198,9 @@ const captions = {
 };
 
 const speakers = {
+  116: ["Capitán D’Val", "Capitán D’Val", "Capitán D’Val", "Capitán D’Val"],
+  320: ['Explorador', 'Tú'],
+  341: ['Soldado'],
   121: ['Tú'],
   161: ['Prisionero', 'Prisionero'],
   38: ['Tú'],
@@ -227,7 +242,7 @@ export function abismoProduction(section) {
     effect: ['1', '4', '48', '54', '95', '120', '157', '162', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(section === '121' ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
-    ...(['17', '99', '181', '192', '242'].includes(section) ? { musicOnce: true } : {}),
+    ...(['17', '99', '181', '192', '242', '334'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null
