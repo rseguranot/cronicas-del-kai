@@ -477,6 +477,17 @@ export function sceneForRun(book, run) {
         memory.choices.map((choice, at) => ({ ...choice, label: memory.answers[at] })) :
         [{ ...memory.choices[index], label: memory.actions[index] }] };
     }
+    if (run.scene === '4' && targets === '324,241,108' && /arte de cazar.*rango del kai de principal/iu.test(scene.choices[0].label)) {
+      const disciplines = run.disciplines ?? [];
+      const hunt = disciplines.length >= 6 && disciplines.some(name => /^arte de cazar$/iu.test(name.trim()));
+      const orient = disciplines.length >= 5 && disciplines.some(name => /^sentido de orientaci[oó]n$/iu.test(name.trim()));
+      const [hunter, guide, road] = scene.choices;
+      const options = [
+        ...(hunt ? [{ ...hunter, label: 'Examinar el vado con Arte de Cazar' }] : []),
+        ...(orient ? [{ ...guide, label: 'Reconocer el vado con Sentido de Orientación' }] : [])
+      ];
+      return { ...scene, choices: options.length ? options : [{ ...road, label: 'Bajar por el camino de carros' }] };
+    }
     if (run.scene === '150' && targets === '323,258,42' && /adivinaci[oó]n.*rango de tutor/iu.test(scene.choices[0].label)) {
       const disciplines = run.disciplines ?? [];
       const tutor = disciplines.length >= 5 && disciplines.some(name => /^adivinaci[oó]n$/iu.test(name.trim()));
@@ -555,8 +566,13 @@ export function sceneForRun(book, run) {
       ] };
     }
     if (['8', '153', '283'].includes(run.scene) && ['131,166,251', '166,131,251'].includes(targets)) {
-      return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '131' ? [choice] :
-        bowReady(run) ? [{ ...choice, label: 'Disparar al primer arquero', spendArrow: true }] : []) };
+      const ready = bowReady(run);
+      const options = scene.choices.filter(choice => choice.to !== '131' || ready).map(choice => {
+        if (choice.to === '131') return { ...choice, label: 'Disparar al primer arquero', spendArrow: true };
+        if (choice.to === '166') return { ...choice, label: 'Huir por el vado' };
+        return choice;
+      });
+      return { ...scene, choices: options };
     }
     if (run.scene === '131' && targets === '344,166,251' && /al menos dos flechas en tu carcaj/iu.test(scene.choices[0].label)) {
       const [shoot, escape, fight] = scene.choices;
