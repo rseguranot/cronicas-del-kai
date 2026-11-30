@@ -349,7 +349,7 @@ const senoresEncounters = {
   102: mindReaper,
   114: mindReaper,
   133: { names: ['Señor de la Oscuridad Kraagenskûl (sin Helshezag)'], victories: ['240'],
-    sheathedSunSword: true, allowedWeapons: /^$/u, skillBonus: 7, mindBlastImmune: true },
+    sheathedSunSword: true, providedWeapon: 'Helshezag', skillBonus: 7, mindBlastImmune: true },
   160: helgedadLiganim,
   230: { ...helgedadRelicDuel, names: ['Señor de la Oscuridad Taktaal (herido)'], victories: ['78'] },
   275: { names: ['Señor de la Oscuridad Kraagenskûl (herido)'], victories: ['318'],
@@ -580,7 +580,7 @@ export function combatEncounter(book, run) {
   const magnakai = [piedraEncounters, castilloEncounters, junglaEncounters, calderoEncounters,
     torgarEncounters, tiempoEncounters, senoresEncounters].includes(volume);
   const selectableWeapons = magnakai && !encounter.contestLoss && encounter.fixedSkill == null &&
-    !encounter.liftDoor && !encounter.borrowPaidoSword && !encounter.forcedLance &&
+    !encounter.liftDoor && !encounter.borrowPaidoSword && !encounter.providedWeapon && !encounter.forcedLance &&
     (encounter.longWeaponPenalty || encounter.helgedadRelicBonus || run.inventory.some(item => isBroninHammer(item) || isHelshezag(item))) ?
     [...new Set(meleeWeapons(run, encounter))] : [];
   const weapons = encounter.longWeaponPenalty || encounter.helgedadRelicBonus ||

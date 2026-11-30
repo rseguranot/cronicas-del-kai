@@ -48,7 +48,9 @@ test('la Zejar-dulaga ocupa una plaza del carcaj y se gasta al dispararla', () =
 test('las dos hojas de Helgedad aplican el bono con el arma empuñada', () => {
   const book = { id: 'ls-12', mode: 'manual', scenes: {
     88: { text: ['Señor de la Oscuridad Gnaag: DESTREZA EN EL COMBATE 50 RESISTENCIA 70'],
-      choices: [{ to: '350', label: 'Si ganas el combate' }] }
+      choices: [{ to: '350', label: 'Si ganas el combate' }] },
+    133: { text: ['Señor de la Oscuridad Kraagenskûl (sin Helshezag): DESTREZA EN EL COMBATE 35 RESISTENCIA 38'],
+      choices: [{ to: '240', label: 'Si ganas el combate' }] }
   } };
   const run = { scene: '88', turn: 3, endurance: 30, initialEndurance: 30, combatSkill: 42,
     gold: 0, inventory: ['Daga de Vashna', 'Helshezag', 'Sommerswerd'], disciplines: ['Ataque Psíquico'] };
@@ -65,6 +67,11 @@ test('las dos hojas de Helgedad aplican el bono con el arma empuñada', () => {
   assert.equal(combatStatus(first, sword).last.difference, 4);
   assert.equal(first.endurance, 30);
   assert.equal(resolve(first, sword).endurance, 29);
+  const borrowed = { ...run, scene: '133', combatSkill: 38, disciplines: [], inventory: ['Sommerswerd'] };
+  const temporary = combatEncounter(book, borrowed);
+  const result = resolve(borrowed, temporary);
+  assert.equal(combatStatus(result, temporary).last.difference, 10);
+  assert.deepEqual(result.inventory, borrowed.inventory);
 });
 
 test('Helshezag es opcional en Helgedad y cobra Resistencia desde el segundo asalto', () => {

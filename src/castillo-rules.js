@@ -616,6 +616,7 @@ export function discardSoakedObject(book, run, index) {
 
 export function meleeWeapons(run, encounter) {
   if (encounter.spectralWhip) return run.inventory.filter(item => /^l[aá]tigo$/iu.test(item.trim()));
+  if (encounter.providedWeapon) return [encounter.providedWeapon];
   return encounter.borrowPaidoSword ? ['Espada'] : run.inventory.filter(item => !encounter.forcedUnarmed && handWeapon(item) &&
     (!encounter.oneHanded || !twoHanded.test(item.trim())) && (!encounter.allowedWeapons || encounter.allowedWeapons.test(item.trim())));
 }
