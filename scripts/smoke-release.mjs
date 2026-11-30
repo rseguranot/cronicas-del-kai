@@ -64,10 +64,6 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
         weapons += Number(weapon);
         selected++;
       }
-      if (slot.number === 1) {
-        await button('Sortear objeto').click();
-        await page.locator('[data-starting-item]').filter({ hasText: /\S/u }).waitFor();
-      }
       await button('Comenzar aventura').click();
       await page.locator('[data-scene="1"]').waitFor();
       assert.ok(!(await page.locator('.choice').allTextContents()).some(text => /\b(?:página|sección)\s+\d+/iu.test(text)));
@@ -81,16 +77,14 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.getByRole('dialog').getByRole('button', { name: 'Iniciar lectura', exact: true }).click();
     await page.getByRole('heading', { name: 'Introducción', exact: true }).waitFor();
     assert.ok((await page.locator('.story-text').innerText()).length > 200);
+    await page.evaluate(() => { Math.random = () => .65; });
     await button('Preparar personaje').click();
-    await button('Comenzar aventura').click();
-    await page.getByText('Elige 5 disciplinas para iniciar la partida.', { exact: true }).waitFor();
+    assert.ok(await button('Comenzar aventura').isDisabled());
     const disciplines = page.locator('input[name="discipline"]');
     for (const index of [0, 1, 3, 4]) await disciplines.nth(index).check();
     await page.getByRole('checkbox', { name: 'Dominio en el manejo de armas' }).check();
     await page.getByText('5 de 5 seleccionadas', { exact: true }).waitFor();
     assert.equal(await page.getByRole('checkbox', { name: 'Sexto sentido' }).isDisabled(), true);
-    await page.evaluate(() => { Math.random = () => .65; });
-    await button('Sortear objeto').click();
     await page.locator('[data-starting-item]').filter({ hasText: 'Poción curativa' }).waitFor();
     await button('Comenzar aventura').click();
     await page.locator('[data-scene="1"]').waitFor();
@@ -113,7 +107,6 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Preparar personaje').click();
     await page.getByText('0 de 5 seleccionadas', { exact: true }).waitFor();
     for (const index of [0, 1, 2, 3, 4]) await disciplines.nth(index).check();
-    await button('Sortear objeto').click();
     await page.locator('[data-starting-item]').filter({ hasText: /\S/u }).waitFor();
     await button('Comenzar aventura').click();
     await page.locator('[data-scene="1"]').waitFor();

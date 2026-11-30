@@ -6,7 +6,8 @@ import { catalog } from '../src/catalog.js';
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4198/');
 const args = process.argv.slice(3);
 const campaign = args.includes('--campaign');
-const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign'].includes(arg)).map(Number);
+const preparationOnly = args.includes('--preparacion');
+const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -129,10 +130,19 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       await heading('Introducción').waitFor({ timeout: local ? 25000 : 90000 });
       assert.ok((await page.locator('.story-text').innerText()).trim(), book.title);
       await assertNoPage();
+      await page.evaluate(huida => {
+        let first = true;
+        Math.random = () => {
+          if (huida && first) { first = false; return .65; }
+          return 0;
+        };
+      }, book.number === 1);
       await button('Preparar personaje').click();
       await heading('Prepara tu personaje').waitFor();
       const disciplines = page.locator('input[name="discipline"]');
       assert.equal(await disciplines.count(), 10, book.title);
+      assert.equal(await page.locator('.discipline-card details').count(), 10, book.title);
+      assert.equal(await page.locator('.character-setup input[type="number"], .character-setup input[name="inventory"]').count(), 0, book.title);
       const values = await disciplines.evaluateAll(items => items.map(item => item.value));
       const inherits = campaign && book.number > 1;
       const count = inherits ? priorDisciplines.length + 1 : book.number <= 5 ? 5 : 3;
@@ -160,10 +170,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(selected.length, equipmentCounts[book.number - 1], book.title);
       for (const item of selected) await gear.nth(item.index).check();
       if (book.number === 1) {
-        await page.evaluate(() => { Math.random = () => .65; });
-        await button('Sortear objeto').click();
         await page.locator('[data-starting-item]').filter({ hasText: 'Poción curativa' }).waitFor();
-        assert.ok(await button('Sortear objeto').isDisabled());
       }
       await page.evaluate(() => { Math.random = () => 0; });
       await button('Comenzar aventura').click();
@@ -172,8 +179,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       const run = await getRun(book.id);
       assert.equal(run.turn, 0, book.title);
       assert.deepEqual(new Set(run.disciplines), new Set(picked), book.title);
-      assert.equal(run.combatSkill, book.number <= 5 ? 10 : 11, book.title);
-      assert.ok(run.endurance >= (book.number <= 5 ? 20 : 22), book.title);
+      assert.equal(run.combatSkill, book.number <= 5 ? 11 : 12, book.title);
+      assert.ok(run.endurance >= (book.number <= 5 ? 21 : 23), book.title);
       assert.ok(run.inventory.length, book.title);
       if (book.number === 1) assert.ok(run.inventory.includes('Poción curativa'));
       if (book.number > 5) assert.deepEqual(new Set(run.magnakaiMasteries), new Set(['Lanza', 'Daga', 'Arco']));
@@ -202,7 +209,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
     }
 
     for (const book of books) {
-      if (book.number === 6) {
+      if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
         page.on('filechooser', () => filePickers++);
         assert.equal(await button('Instalar app').count(), 0);
@@ -228,6 +235,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
+      if (preparationOnly) {
+        await button('← Biblioteca').click();
+        console.log(`${engine.name()} · Preparación de ${book.title}`);
+        continue;
+      }
       if (book.number === 1) {
         assert.equal(await button('Usar Sexto sentido').count(), 0);
         await button('Seguir el camino de la izquierda').click();

@@ -54,19 +54,40 @@ export function disciplineDescription(name) {
   return entry ? descriptions[entry] : '';
 }
 
+// Compatibility with Spanish editions saved before headings and descriptions were stored together.
+const kaiParagraphs = [2, 4, 6, 8, 10, 12, 15, 17, 19, 21, 24];
+const primeraMagnakai = [4, 7, 9, 11, 13, 15, 17, 20, 22, 24, 27];
+const ciudadMagnakai = [4, 8, 10, 12, 14, 16, 18, 21, 23, 25, 28];
+const disciplineParagraphs = [
+  kaiParagraphs, kaiParagraphs, kaiParagraphs, kaiParagraphs, [...kaiParagraphs.slice(0, -1), 25],
+  primeraMagnakai, ciudadMagnakai, ciudadMagnakai, [4, 6, 8, 10, 12, 14, 16, 19, 21, 23, 26],
+  primeraMagnakai, primeraMagnakai, [...primeraMagnakai.slice(0, -1), 26]
+];
+
 export function characterGuide(book) {
   const reference = book.reference ?? [];
   const find = (key, title) => reference.find(entry => entry.key === key || entry.title === title);
   const disciplines = find('discplnz', 'Disciplinas');
   const rules = find('gamerulz', 'Reglas');
   const equipment = find('equipmnt', 'Equipo');
-  const names = [...new Set(disciplines?.headings ?? [])];
+  const volume = Number(book.id?.match(/^ls-(\d+)$/u)?.[1]);
+  const catalogVolume = volume >= 1 && volume <= 12;
+  const headings = disciplines?.headings ?? [];
+  const names = headings.length && (!catalogVolume || new Set(headings).size === 10) ? [...new Set(headings)] : catalogVolume ?
+    Object.keys(descriptions).slice(volume <= 5 ? 0 : 10, volume <= 5 ? 10 : 20) : [];
   const instruction = disciplines?.text.join(' ').match(/\b(?:has aprendido|dominas)\s+(\d+|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+de las disciplinas\b/iu);
-  const count = instruction ? Number(instruction[1]) || amounts[instruction[1].toLowerCase()] : null;
+  const count = instruction ? Number(instruction[1]) || amounts[instruction[1].toLowerCase()] :
+    catalogVolume ? (volume <= 5 ? 5 : 3) : null;
+  const paragraphs = disciplines?.text.filter(text => !/^copyright\b/iu.test(text));
+  const offsets = disciplineParagraphs[volume - 1];
+  const details = disciplines?.details ?? (offsets && paragraphs?.length === offsets.at(-1) ?
+    Object.fromEntries(names.map((name, index) =>
+      [name, paragraphs.slice(offsets[index], offsets[index + 1])])) : {});
   return {
     intro: find('tssf', 'Introducción')?.text ?? [],
     count: count && (!names.length || count <= names.length) ? count : null,
     names,
+    details,
     reference: [rules, equipment, disciplines].filter(Boolean)
   };
 }
@@ -86,14 +107,17 @@ const provisions = [
   ['Mapa de los Darklands']
 ];
 const equipmentLimits = [1, 2, 2, 6, 4, 5, 5, 5, 5, 5, 6, 6];
+const huidaEquipment = ['Espadón', 'Espada', 'Casco', 'Dos comidas', 'Cota de malla', 'Maza', 'Poción curativa', 'Estaca', 'Lanza', '12 coronas de oro']
+  .map((label, die) => ({ label, die, weapon: [0, 1, 5, 7, 8].includes(die),
+    endurance: die === 2 ? 2 : die === 4 ? 4 : 0, gold: die === 9 ? 12 : 0 }));
 const number = value => Number(value) || amounts[value.toLowerCase()] || 0;
 const capitalize = value => value[0] + value.slice(1).toLocaleLowerCase('es');
 
 export function startingEquipment(book, guide) {
   const index = Number(book.id.match(/^ls-(\d+)$/)?.[1]) - 1;
   const equipment = guide.reference.find(entry => entry.key === 'equipmnt');
-  if (!equipment || !provisions[index] || !guide.count || guide.names.length !== 10) return null;
-  const options = equipment.text.flatMap(line => {
+  if (!provisions[index] || !guide.count || guide.names.length !== 10) return null;
+  const parsed = (equipment?.text ?? []).flatMap(line => {
     const entry = line.match(/^(?:(\d)\s*=\s*)?([\p{Lu}\d][\p{Lu}\p{M}\d\s]+?)\s*\((Armas?|Objetos?[^)]*|Comidas?|Bolsa)\)/iu);
     if (!entry) return [];
     const [, die, label, type] = entry;
@@ -102,7 +126,8 @@ export function startingEquipment(book, guide) {
     return [{ label: capitalize(label), weapon: /^armas?$/iu.test(type), gold: /^bolsa$/iu.test(type) ? parseInt(label, 10) : 0,
       endurance: bonus ? number(bonus[1]) : 0, die: die == null ? null : Number(die) }];
   });
-  if (!options.length || (index === 0 && new Set(options.map(item => item.die)).size !== 10)) return null;
+  const options = index === 0 && new Set(parsed.map(item => item.die)).size !== 10 ? huidaEquipment : parsed;
+  if (!options.length) return null;
   return { randomItem: index === 0, goldBase: index === 0 ? 0 : 10, included: provisions[index],
     limit: equipmentLimits[index], optional: index === 3 || index >= 10, options, ...(book.mode === 'manual' && [6, 7, 8].includes(index) ? { quiverArrows: true } : {}) };
 }
@@ -132,9 +157,9 @@ export function continuingMagnakaiSheet(book, previous, sheet, disciplines, carr
   };
 }
 
-export function startingSheet(equipment, selected, roll = () => Math.floor(Math.random() * 10), startingItemRoll = null) {
-  const combatSkill = 10 + roll();
-  const baseEndurance = 20 + roll();
+export function startingSheet(equipment, selected, roll = (sides = 10) => Math.floor(Math.random() * sides), startingItemRoll = null) {
+  const combatSkill = 11 + roll(9);
+  const baseEndurance = 21 + roll(9);
   const baseGold = equipment.goldBase + roll();
   const die = equipment.randomItem ? startingItemRoll ?? roll() : null;
   const gear = die == null ? selected : [equipment.options.find(item => item.die === die)];

@@ -152,8 +152,23 @@ function readXhtml(entries, slot) {
         try {
           const doc = readMarkup(file);
           const node = doc.querySelector('.maintext') ?? doc.querySelector('body');
-          if (node) reference.push({ key, title: references.get(key), text: [...node.querySelectorAll('p,li')].map(textOf).filter(Boolean),
-            headings: [...node.querySelectorAll('h4,dt')].map(textOf).filter(Boolean), images: imagesFor([node], path, entries) });
+          if (node) {
+            const section = { key, title: references.get(key), text: [...node.querySelectorAll('p,li')].map(textOf).filter(Boolean),
+              headings: [...node.querySelectorAll('h4,dt')].map(textOf).filter(Boolean), images: imagesFor([node], path, entries) };
+            if (key === 'discplnz') {
+              section.details = Object.create(null);
+              let name;
+              for (const part of node.querySelectorAll('h4,dt,p,li')) {
+                const content = textOf(part);
+                if (!content || part.closest('.copyright') || /^copyright\b/iu.test(content)) continue;
+                if (part.matches('h4,dt')) {
+                  name = content;
+                  section.details[name] ??= [];
+                } else if (name) section.details[name].push(content);
+              }
+            }
+            reference.push(section);
+          }
         } catch { /* Auxiliary files vary between editions. */ }
       }
       continue;
@@ -217,7 +232,12 @@ function packageMedia(book, entries, root) {
   book.reference = Array.isArray(book.reference) ? book.reference.flatMap(entry => {
     if (!entry || typeof entry.title !== 'string' || !Array.isArray(entry.text) || !entry.text.every(line => typeof line === 'string')) return [];
     const headings = Array.isArray(entry.headings) ? entry.headings.filter(value => typeof value === 'string' && value.trim()) : [];
-    return [{ key: entry.key, title: entry.title, text: entry.text, headings, images: Array.isArray(entry.images) ? entry.images.map(attach).filter(Boolean) : [] }];
+    const details = entry.key === 'discplnz' && entry.details && typeof entry.details === 'object' ?
+      Object.fromEntries(headings.flatMap(name => Array.isArray(entry.details[name]) ?
+        [[name, entry.details[name].filter(text => typeof text === 'string' && text.trim())]] : [])) : null;
+    return [{ key: entry.key, title: entry.title, text: entry.text, headings,
+      ...(details && Object.keys(details).length ? { details } : {}),
+      images: Array.isArray(entry.images) ? entry.images.map(attach).filter(Boolean) : [] }];
   }) : [];
   return media;
 }

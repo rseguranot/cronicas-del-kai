@@ -101,22 +101,41 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Iniciar lectura').click();
     await heading('Introducción').waitFor();
     assert.ok(await page.locator('.story-text').innerText());
+    const illustrations = page.locator('.intro-story img');
+    assert.equal(await illustrations.count(), 8);
+    for (const picture of await illustrations.all()) {
+      await picture.scrollIntoViewIfNeeded();
+      assert.ok(await picture.evaluate(async image => { await image.decode(); return image.naturalWidth >= 1200; }));
+    }
+    await page.evaluate(() => {
+      const values = [.65, .35, .55, .45];
+      Math.random = () => values.shift() ?? 0;
+    });
     await button('Preparar personaje').click();
     await heading('Prepara tu personaje').waitFor();
     const disciplines = page.locator('input[name="discipline"][type="checkbox"]');
     assert.equal(await disciplines.count(), 10);
+    assert.equal(await page.locator('.character-setup input[type="number"]').count(), 0);
+    assert.deepEqual(await page.locator('.entry-stats dd').allTextContents(), ['14', '25', '4']);
+    const guideEntry = page.locator('.discipline-card').first().locator('details');
+    await guideEntry.locator('summary').click();
+    assert.match((await guideEntry.locator('p').first().textContent()) ?? '', /posibilita a un Se[ñn]or del Kai/iu);
     assert.doesNotMatch(await page.locator('.setup-reference').textContent(), /\bcon los ojos cerrados\b|\b[0-9]\s*=/iu);
     const ordinary = page.locator('.discipline-options label').filter({ hasNotText: /Sexto sentido/i });
-    await button('Sortear objeto').click();
     const startingItem = page.locator('[data-starting-item]').filter({ hasText: /\S/u });
-    await startingItem.waitFor();
+    assert.match(await startingItem.innerText(), /Poci[oó]n curativa/iu);
     const drawn = await startingItem.innerText();
+    assert.ok(await button('Comenzar aventura').isDisabled());
+    await ordinary.nth(0).getByRole('checkbox').check();
     await page.reload();
     await button('Continuar').click();
     await heading('Prepara tu personaje').waitFor();
     assert.equal(await startingItem.innerText(), drawn);
-    assert.ok(await button('Sortear objeto').isDisabled());
-    for (let index = 0; index < 5; index++) await ordinary.nth(index).getByRole('checkbox').check();
+    assert.deepEqual(await page.locator('.entry-stats dd').allTextContents(), ['14', '25', '4']);
+    assert.ok(await ordinary.nth(0).getByRole('checkbox').isChecked());
+    for (let index = 1; index < 5; index++) await ordinary.nth(index).getByRole('checkbox').check();
+    assert.equal(await page.locator('input[name="discipline"]:disabled').count(), 5);
+    await page.screenshot({ path: `${screenshots}/${engine.name()}-preparacion.png`, fullPage: true });
     await button('Comenzar aventura').click();
     await page.locator('[data-scene="1"]').waitFor();
     assert.equal(await page.locator('.story-text').count(), 1);
@@ -204,12 +223,19 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     }
     await main.getByRole('button', { name: 'Continuar', exact: true }).click();
     await page.locator('[data-scene="85"]').waitFor();
+    await page.evaluate(async () => {
+      const { load, save } = await import('./src/storage.js');
+      const data = await load('books', 'ls-1');
+      delete data.book.reference.find(section => section.key === 'discplnz').details;
+      await save('books', 'ls-1', data);
+    });
     await button('Ficha').click();
     await button('Guardar partida con nombre').click();
     await modal.getByLabel('Nombre de la partida').fill('Camino de la derecha');
     await button('Guardar copia').click();
     await modal.waitFor({ state: 'hidden' });
     await returnHome();
+    await page.reload();
     await button('Iniciar').click();
     await modal.getByRole('button', { name: 'Huida de la Oscuridad', exact: true }).click();
     await button('Reiniciar').click();
@@ -217,6 +243,8 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Preparar personaje').click();
     await heading('Prepara tu personaje').waitFor();
     assert.equal(await page.locator('input[name="discipline"]:checked').count(), 0);
+    assert.equal(await page.locator('.character-setup input[type="number"]').count(), 0);
+    assert.equal(await page.locator('.discipline-card details').count(), 10);
     await page.reload();
     await button('Cargar partida').click();
     await modal.getByRole('button', { name: 'Camino de la derecha' }).click();

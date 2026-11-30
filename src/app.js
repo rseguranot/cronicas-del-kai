@@ -30,6 +30,7 @@ import { spinWheel, wheelOffer } from './scene-wheel.js';
 import { playPortholes, portholesOffer } from './scene-portholes.js';
 import { saveSceneMedia } from './offline-media.js';
 import { characterGuide, continuingMagnakaiSheet, disciplineDescription, hasMagnakaiMastery, magnakaiBonuses, magnakaiCarryItems, magnakaiWeapons, startingEquipment, startingSheet, startingWeapon, weaponMasteryReady } from './character-setup.js';
+import { illustrateHuidaIntro } from './huida-intro.js';
 import { actionLabel, readerChoices, readingParagraph } from './reader-choices.js';
 
 const main = document.querySelector('#main');
@@ -145,7 +146,7 @@ async function acquire(slot, persist = false, onProgress) {
   if (!data) {
     data = await fetchBook(slot, accessKey);
     onlineBook = data;
-  } else if (!characterGuide(data.book).names.length && accessKey && navigator.onLine) {
+  } else if (Object.keys(characterGuide(data.book).details).length !== 10 && accessKey && navigator.onLine) {
     try {
       const fresh = await fetchBook(slot, accessKey);
       if (await editionFingerprint(fresh.book) === await editionFingerprint(data.book)) {
@@ -375,6 +376,8 @@ async function openBook(id, restart = false) {
     active = packageData;
     const compatible = validRun(active.book, saved) && (!saved.edition || saved.edition === edition);
     run = { ...(!restart && compatible ? saved : newRun(active.book)), edition };
+    const needsInitialSheet = id === 'ls-1' && run.phase === 'setup' && run.initialEndurance == null;
+    if (needsInitialSheet) run = huidaInitialSheet(run, startingEquipment(active.book, characterGuide(active.book)));
     const rememberStar = id === 'ls-5' && !run.desiertoReceivedCrystalStar &&
       (receivedCrystalStar(run) || receivedCrystalStar(progress.get('ls-1')));
     if (rememberStar) run.desiertoReceivedCrystalStar = true;
@@ -382,7 +385,7 @@ async function openBook(id, restart = false) {
     if (catalog.some(item => item.id === id)) {
       lastBook = id;
       save('settings', 'last-book', id).catch(report);
-      if (!saved || restart || (compatible && rememberStar)) await commit(run);
+      if (!saved || restart || (compatible && (rememberStar || needsInitialSheet))) await commit(run);
       if (revision !== viewRevision) return;
     }
     if (dialog.open) dialog.close();
@@ -686,38 +689,10 @@ function showConversation(indices, lines, scene, step) {
     }, 'primary chat-continue') : null);
 }
 
-function startingItemDraw(equipment) {
-  const selected = equipment.options.find(item => item.die === run.startingItemRoll);
-  const display = element('span', { class: 'draw-preview', 'aria-hidden': 'true' });
-  const result = element('p', { 'aria-live': 'polite', 'data-starting-item': '' }, selected ? selected.label : '');
-  const draw = button('Sortear objeto', async () => {
-    if (changing || run.startingItemRoll != null) return;
-    const startingItemRoll = Math.floor(Math.random() * 10);
-    const item = equipment.options.find(option => option.die === startingItemRoll);
-    const next = { ...run, startingItemRoll };
-    const revision = viewRevision;
-    changing = true;
-    draw.disabled = true;
-    try {
-      await commit(next);
-      if (revision !== viewRevision) return;
-      run = next;
-      if (settings.diceAnimation && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        for (const [index, delay] of [45, 55, 65, 85, 110, 150, 200].entries()) {
-          if (revision !== viewRevision) return;
-          display.textContent = equipment.options[(startingItemRoll + index + 2) % equipment.options.length].label;
-          await new Promise(resolve => setTimeout(resolve, delay));
-        }
-      }
-      display.textContent = '';
-      result.textContent = item.label;
-    } catch (error) {
-      draw.disabled = false;
-      report(error);
-    } finally { changing = false; }
-  }, 'secondary');
-  draw.disabled = Boolean(selected);
-  return element('div', { class: 'starting-item-draw' }, draw, display, result);
+function huidaInitialSheet(next, equipment) {
+  const startingItemRoll = next.startingItemRoll ?? Math.floor(Math.random() * 10);
+  const sheet = startingSheet(equipment, [], undefined, startingItemRoll);
+  return { ...next, ...sheet, startingItemRoll, initialEndurance: sheet.endurance };
 }
 
 function preparationText(section, randomGear) {
@@ -740,6 +715,10 @@ function renderPreparation(focus) {
   const { book } = active;
   const guide = characterGuide(book);
   const equipment = startingEquipment(book, guide);
+  const isHuida = book.id === 'ls-1';
+  const catalogBook = catalog.some(item => item.id === book.id);
+  const discoveredItem = isHuida && equipment.options.find(item => item.die === run.startingItemRoll);
+  const preparationReference = guide.reference.filter(section => !isHuida || section.key !== 'discplnz');
   const firstRun = progress.get('ls-1');
   const secondRun = progress.get('ls-2');
   const kaiVolume = book.mode === 'manual' && Number(book.id.match(/^ls-([2-5])$/u)?.[1]);
@@ -777,7 +756,12 @@ function renderPreparation(focus) {
         element('input', { type: 'checkbox', name: 'carryItem', value: index, checked: true }), item)))) : null;
   const intro = run.phase === 'intro';
   const title = element('h1', { tabindex: '-1' }, intro ? 'Introducción' : 'Prepara tu personaje');
-  const story = element('div', { class: 'story-text' }, guide.intro.map(readingParagraph).filter(Boolean).map(text => element('p', {}, text)));
+  const paragraphs = isHuida ? illustrateHuidaIntro(guide.intro) : guide.intro.map(text => ({ text }));
+  const story = element('div', { class: 'story-text intro-story' }, paragraphs.flatMap(({ text, image, alt }) => [
+    image ? cover(image, { class: 'intro-art', alt, loading: image.endsWith('/montana.jpg') ? 'eager' : 'lazy', width: 1440, height: 960 }) : null,
+    element('p', {}, readingParagraph(text))
+  ]));
+  const submit = element('button', { class: 'primary', disabled: isHuida && run.disciplines?.length !== guide.count }, 'Comenzar aventura');
   const disciplineCount = guide.count ? element('p', { 'aria-live': 'polite' }, `0 de ${guide.count} seleccionadas`) : null;
   const disciplineHelp = guide.count ? element('p', {}, 'Elige ' + guide.count + ' disciplinas.') : null;
   const masteryHelp = element('p', {}, 'Elige las tres armas que dominas.');
@@ -808,6 +792,13 @@ function renderPreparation(focus) {
       disciplineCount.textContent = selected.length + ' de ' + limit + ' seleccionadas';
       for (const box of boxes) box.disabled = inherited.includes(box.value) || (!box.checked && selected.length >= limit);
     }
+    if (isHuida) {
+      submit.disabled = selected.length !== limit;
+      if (event.target.name === 'discipline') {
+        run = { ...run, disciplines: selected.map(box => box.value) };
+        commit(run).catch(report);
+      }
+    }
     if (masteryField) {
       masteryField.hidden = masteryField.disabled = !hasMagnakaiMastery(selected.map(box => box.value));
       const weapons = [...masteryField.querySelectorAll('input')];
@@ -836,11 +827,11 @@ function renderPreparation(focus) {
     if (equipment && !equipment.randomItem && (gear.length > equipment.limit || (!equipment.optional && gear.length !== equipment.limit))) {
       return notify(equipment.optional ? `Puedes elegir hasta ${equipment.limit} objetos.` : `Elige ${equipment.limit} objetos.`);
     }
-    if (equipment?.randomItem && run.startingItemRoll == null) return notify('Pulsa «Sortear objeto» para preparar el equipo.');
     const carrySword = previousSword && values.has('keepSunSword') ? previousSword : null;
     const carriedWeapons = carried.filter(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
     if (gear.filter(item => item.weapon && !carriedWeapons.includes(item.label)).length + carriedWeapons.length + Number(Boolean(carrySword)) > 2) return notify('Puedes llevar hasta dos armas.');
-    const sheet = equipment ? startingSheet(equipment, gear, undefined, run.startingItemRoll) : {
+    const sheet = isHuida ? { combatSkill: run.combatSkill, endurance: run.initialEndurance, gold: run.gold, inventory: run.inventory } :
+      equipment ? startingSheet(equipment, gear, undefined, run.startingItemRoll) : {
       combatSkill: Number(values.get('combatSkill')), endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       inventory: [...new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))] };
     if (changing) return;
@@ -864,23 +855,35 @@ function renderPreparation(focus) {
     if (validRun(book, next)) applyTurn(next, { dice: mastery ? { value: mastery.value, sides: 10 } : null })
       .then(() => { if (mastery && run === next) notify(`Arma que dominas: ${mastery.weapon}.`); });
   } },
+  isHuida ? element('section', { class: 'entry-sheet', 'aria-label': 'Ficha inicial' },
+    element('dl', { class: 'entry-stats' }, [
+      ['Destreza de combate', run.combatSkill], ['Resistencia', run.initialEndurance], ['Oro', run.gold]
+    ].map(([label, value]) => element('div', {}, element('dt', {}, label), element('dd', {}, value == null ? '' : String(value))))),
+    element('p', { class: 'entry-inventory' }, element('strong', {}, 'Equipo inicial'), ' ', run.inventory.join(', ')),
+    discoveredItem ? element('p', { class: 'entry-draw', 'data-starting-item': '' }, 'Hallazgo inicial · ' + discoveredItem.label) : null) : null,
   campaign ? element('label', { class: 'checkbox-field' }, campaign, 'Conservar las disciplinas de la aventura anterior') : null,
   continuing ? element('label', { class: 'checkbox-field' }, continuing, 'Continuar desde ' + catalog.find(slot => slot.id === magnakaiPreviousId).title) : null,
   element('fieldset', {}, element('legend', {}, 'Disciplinas'), disciplineHelp, disciplineCount,
-    guide.names.length ? element('div', { class: 'discipline-options' }, guide.names.map(name =>
-      element('label', { class: 'checkbox-field discipline-card' },
-        element('input', { type: 'checkbox', name: 'discipline', value: name, 'aria-label': name }),
-        element('span', {}, name, disciplineDescription(name) ? element('small', {}, disciplineDescription(name)) : null)))) :
+    guide.names.length ? element('div', { class: 'discipline-options discipline-checklist' }, guide.names.map(name =>
+      element('div', { class: 'discipline-card' },
+        element('label', { class: 'checkbox-field' },
+          element('input', { type: 'checkbox', name: 'discipline', value: name, 'aria-label': name,
+            checked: isHuida && run.disciplines?.includes(name) }),
+          element('span', {}, element('strong', {}, name),
+            disciplineDescription(name) ? element('small', {}, disciplineDescription(name)) : null)),
+        guide.details[name]?.length ? element('details', {},
+          element('summary', {}, 'Descripción del libro'),
+          guide.details[name].map(text => element('p', {}, text))) : null))) :
       element('label', { class: 'field' }, 'Disciplinas separadas por comas', element('input', { name: 'discipline', maxlength: 2000 }))),
   masteryField,
   carriedField,
-  equipment ? element('fieldset', {}, element('legend', {}, 'Equipo inicial'),
+  isHuida ? null : equipment ? element('fieldset', {}, element('legend', {}, 'Equipo inicial'),
     equipment.included.length ? element('p', {}, `Recibes ${equipment.included.join(', ')}.`) : null,
     previousStar ? element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'keepStar' }),
       'Llevar la Estrella de Cristal que conseguiste en Huida de la Oscuridad') : null,
     previousSword ? element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'keepSunSword' }),
       'Llevar la Espada del Sol que conseguiste en Fuego sobre el Agua') : null,
-    equipment.randomItem ? startingItemDraw(equipment) : element('div', {},
+    element('div', {},
       element('p', {}, `Elige ${equipment.optional ? 'hasta ' : ''}${equipment.limit} objetos. Puedes llevar hasta dos armas.`),
       element('div', { class: 'discipline-options' }, equipment.options.map((item, index) =>
         element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'gear', value: index }),
@@ -891,16 +894,22 @@ function renderPreparation(focus) {
     element('div', { class: 'stats' }, number('combatSkill', 'Destreza de combate', run.combatSkill ?? ''),
       number('endurance', 'Resistencia', ''), number('gold', 'Oro', run.gold)),
     element('label', { class: 'field' }, 'Equipo separado por comas', element('input', { name: 'inventory', maxlength: 3000 }))),
-  guide.reference.length ? element('div', { class: 'setup-reference' }, guide.reference.map(section =>
+  preparationReference.length ? element('div', { class: 'setup-reference' }, preparationReference.map(section =>
     element('details', { class: 'reference-section' }, element('summary', {}, section.title),
       preparationText(section, equipment?.randomItem).map(readingParagraph).filter(Boolean).map(text => element('p', {}, text))))) : null,
-  element('div', { class: 'actions' }, element('button', { class: 'primary' }, 'Comenzar aventura')));
+  element('div', { class: isHuida ? 'actions begin-adventure' : 'actions' }, submit));
+  const missingEquipment = !intro && catalogBook && !equipment;
+  if (isHuida && !intro) form.dispatchEvent(new Event('change'));
   main.replaceChildren(element('div', { class: 'reader-layout' },
     element('div', { class: 'reader-top' }, button('← Biblioteca', () => renderLibrary('library'), 'quiet'),
       button('Guía', () => showReference(), 'quiet')),
     element('article', { class: 'reading' }, element('p', { class: 'eyebrow' }, book.title), title,
-      intro ? story : form,
-      intro ? button('Preparar personaje', () => { if (!changing) applyTurn({ ...run, phase: 'setup' }); }, 'primary begin-setup') : null)));
+      intro ? story : missingEquipment ? element('p', {}, 'Conéctate a internet y vuelve a abrir el libro para actualizar sus datos de preparación.') : form,
+      intro ? button('Preparar personaje', () => {
+        if (changing) return;
+        const next = { ...run, phase: 'setup' };
+        applyTurn(isHuida ? huidaInitialSheet(next, equipment) : next);
+      }, 'primary begin-setup') : null)));
   if (focus) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
 }
 
