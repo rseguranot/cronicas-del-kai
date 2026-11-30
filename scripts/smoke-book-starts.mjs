@@ -1715,6 +1715,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
               await assertOriginalSceneMedia(book.id, 119, { effect: false });
               assert.equal((await getRun(book.id)).endurance, wounded.endurance + 3);
               await button('Guardar la comida de Yanis · +3 resistencia al comer').click();
+              await page.locator('.item-gain').filter({ hasText: 'Comida de Yanis' }).waitFor();
               await reopenSavedSection(book, 119);
               assert.ok((await getRun(book.id)).inventory.includes('Comida de Yanis'));
               await button('Mochila').click();
@@ -1727,7 +1728,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
               await assertOriginalSceneMedia(book.id, 231);
               assert.equal((await getRun(book.id)).endurance, wounded.endurance - 3);
               await page.getByRole('button', { name: /Dejar Hacha y guardar/iu }).click();
-              await page.locator('main:not([inert])').waitFor();
+              await page.locator('.item-gain').filter({ hasText: 'Espada' }).waitFor();
               assert.deepEqual((await getRun(book.id)).inventory, ['Daga', 'Espada']);
               await restoreBranchPoint({ ...wounded, disciplines: [...wounded.disciplines, 'Medicina'], inventory: ['2 Comidas'] });
               assert.equal(await choices.count(), 1);
