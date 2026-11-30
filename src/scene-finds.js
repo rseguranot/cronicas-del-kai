@@ -1216,10 +1216,6 @@ function luyenStock(section, products, duplicate = false) {
 }
 
 const taunorFinds = {
-  3: {
-    matches: /antorcha envuelta en hule/iu,
-    items: [{ id: 'varetta:3:antorcha', label: 'Guardar la Antorcha', item: 'Antorcha', slots: 1, duplicate: true }]
-  },
   157: {
     matches: /pan suficiente para 2 comidas/iu,
     items: [{ id: 'denka:157:comidas', label: 'Guardar pan para 2 comidas', meals: 2, slots: 2 }]
