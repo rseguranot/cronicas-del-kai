@@ -223,6 +223,19 @@ export function sceneForRun(book, run) {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     const rank = run.disciplines?.length ?? 0;
     const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (run.scene === '10' && targets === '127,301' && /arte de cazar.*principal/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: rank >= 6 && knows(/^arte de cazar$/iu) ?
+        [{ ...scene.choices[0], label: 'Inspeccionar la ciudad con Arte de Cazar' }] :
+        [{ ...scene.choices[1], label: 'Buscar un lugar donde aterrizar' }] };
+    }
+    if (['162', '221'].includes(run.scene) && targets === (run.scene === '162' ? '43,27' : '108,281') &&
+        /si tienes algunas kikas/iu.test(scene.choices[0].label)) {
+      const [offer, order] = scene.choices;
+      return { ...scene, choices: [
+        ...(run.senoresKikas > 0 ? [{ ...offer, label: 'Ofrecer Kikas' }] : []),
+        { ...order, label: 'Ordenarle que te lleve ante el capataz' }
+      ] };
+    }
     if (run.scene === '240' && targets === '310,92,178' && /si tienes un arco/iu.test(scene.choices[0].label)) {
       const [shot, ...alternatives] = scene.choices;
       return { ...scene, choices: bowReady(run) ?
@@ -2092,6 +2105,10 @@ export function applySceneEntry(book, run) {
     }
     if (run.scene === '202' && run.senoresKikas > 0 && sectionContains(book, '202', /borra todas las kikas/iu)) {
       return { ...run, senoresKikas: 0 };
+    }
+    if (run.scene === '43' && run.senoresKikas > 0 && run.aarnakBribeTurn !== run.turn &&
+        sectionContains(book, '43', /borra la mitad de las kikas/iu)) {
+      return { ...run, senoresKikas: Math.ceil(run.senoresKikas / 2), aarnakBribeTurn: run.turn };
     }
     if (run.scene === '269' && run.senoresMedalTurn !== run.turn &&
         sectionContains(book, '269', /el sargento te arrebata la medalla/iu)) {

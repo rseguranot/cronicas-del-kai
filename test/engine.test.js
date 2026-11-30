@@ -1471,6 +1471,33 @@ test('La huida por la azotea distingue la munición, el rango y las heridas de l
   assert.equal(applySceneEntry(book, hurt).endurance, 26);
 });
 
+test('Las entradas de Aarnak distinguen el rango y mantienen las Kikas separadas del oro', () => {
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    10: { text: [], choices: [choice('127', 'Si tienes Arte de Cazar y rango de Principal'), choice('301')] },
+    162: { text: [], choices: [choice('43', 'Si tienes algunas Kikas'), choice('27')] },
+    221: { text: [], choices: [choice('108', 'Si tienes algunas Kikas'), choice('281')] },
+    43: { text: ['Borra la mitad de las Kikas.'], choices: [choice('346')] },
+    108: { text: ['Centinela Giak de Aarnak: DESTREZA EN EL COMBATE 17 RESISTENCIA 20'],
+      choices: [choice('52', 'Si ganas el combate')] }
+  } };
+  const state = { scene: '10', turn: 3, endurance: 32, gold: 18, inventory: [], disciplines: [] };
+  const disciplines = ['Medicina', 'Arte de Cazar', 'Invisibilidad', 'Control Animal', 'Concentración', 'Adivinación'];
+  assert.deepEqual(sceneForRun(book, { ...state, disciplines: disciplines.slice(0, 5) }).choices.map(x => x.to), ['301']);
+  assert.deepEqual(sceneForRun(book, { ...state, disciplines }).choices.map(x => x.to), ['127']);
+  for (const [scene, bribe, order] of [['162', '43', '27'], ['221', '108', '281']]) {
+    assert.deepEqual(sceneForRun(book, { ...state, scene }).choices.map(x => x.to), [order]);
+    assert.deepEqual(sceneForRun(book, { ...state, scene, senoresKikas: 7 }).choices.map(x => x.to), [bribe, order]);
+  }
+  const paid = applySceneEntry(book, { ...state, scene: '43', senoresKikas: 7 });
+  assert.equal(paid.senoresKikas, 4);
+  assert.equal(paid.gold, 18);
+  assert.equal(applySceneEntry(book, paid).senoresKikas, 4);
+  const rejected = applySceneEntry(book, { ...state, scene: '108', senoresKikas: 7 });
+  assert.equal(rejected.senoresKikas, 7);
+  assert.deepEqual(combatEncounter(book, rejected).victories, ['52']);
+});
+
 test('Los disparos del torreón y el patio aplican Maestría a la tirada guardada', () => {
   const shot = destinations => ({
     text: ['Si posees la disciplina de Maestría con las Armas, añade 2 al número obtenido.'],
