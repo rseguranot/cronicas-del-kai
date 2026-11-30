@@ -87,5 +87,21 @@ export const tiempoAudioScenes = [
     effect: 'marsh-hiss', times: [.17, .71, 1.08, 1.44] },
   { id: 340, air: .076, ripple: .016, ticks: .010, base: 90.23, motifGap: 1.081, notes: [0, 1, 8, 12, 4] },
   { id: 347, air: .671, ripple: .381, ticks: .036, base: 117.58, motifGap: .842, notes: [0, 5, 13, 3, 8],
-    effect: 'granite-door', times: [.37, .71, 1.18, 1.49] }
+    effect: 'granite-door', times: [.37, .71, 1.18, 1.49] },
+  { id: 23, air: 0.371, ripple: 0.075, ticks: 0.029, base: 81.13, motifGap: 0.719, notes: [0, 1, 8, 11, 3],
+    effect: 'cloth', times: [0.170, 0.420, 0.870, 1.320] },
+  { id: 102, air: 0.408, ripple: 0.100, ticks: 0.035, base: 88.44, motifGap: 0.775, notes: [0, 2, 9, 12, 4],
+    effect: 'hum', times: [0.188, 0.449, 0.891, 1.354] },
+  { id: 122, air: 0.445, ripple: 0.125, ticks: 0.041, base: 95.75, motifGap: 0.831, notes: [0, 3, 10, 13, 5],
+    effect: 'marble-impact', times: [0.206, 0.478, 0.912, 1.388] },
+  { id: 164, air: 0.482, ripple: 0.150, ticks: 0.047, base: 103.06, motifGap: 0.887, notes: [0, 4, 11, 14, 6],
+    effect: 'hall-steps', times: [0.224, 0.507, 0.933, 1.422] },
+  { id: 174, air: 0.519, ripple: 0.175, ticks: 0.053, base: 110.37, motifGap: 0.943, notes: [0, 5, 8, 15, 7],
+    effect: 'hot-stone', times: [0.242, 0.536, 0.954, 1.456] },
+  { id: 188, air: 0.556, ripple: 0.200, ticks: 0.059, base: 117.68, motifGap: 0.999, notes: [0, 6, 9, 11, 8],
+    effect: 'granite-door', times: [0.260, 0.565, 0.975, 1.490] },
+  { id: 208, air: 0.593, ripple: 0.225, ticks: 0.065, base: 124.99, motifGap: 1.055, notes: [0, 1, 10, 12, 9],
+    effect: 'thunder', times: [0.278, 0.594, 0.996, 1.524] },
+  { id: 268, air: 0.630, ripple: 0.250, ticks: 0.071, base: 132.30, motifGap: 1.111, notes: [0, 2, 11, 13, 10],
+    effect: 'hum', times: [0.296, 0.623, 1.017, 1.558] }
 ];

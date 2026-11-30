@@ -404,6 +404,21 @@ export function sceneForRun(book, run) {
     return { ...scene, choices: bowReady(run) ?
       [{ to: '72', label: 'Disparar una flecha', spendArrow: true }, melee] : [melee] };
   }
+  if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '268' &&
+      scene.choices?.map(choice => choice.to).join(',') === '174,102' &&
+      /pantalla ps[ií]quica/iu.test(scene.choices[0].label)) {
+    const shielded = run.disciplines?.some(discipline => /^pantalla ps[ií]quica$/iu.test(discipline.trim()));
+    return { ...scene, choices: [shielded ?
+      { to: '174', label: 'Protegerte con Pantalla Psíquica' } : { to: '102', label: 'Resistir la intrusión psíquica' }] };
+  }
+  if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '228' &&
+      scene.choices?.map(choice => choice.to).join(',') === '64,148' &&
+      /arte de cazar.*rango del magnakai de principal/iu.test(scene.choices[0].label)) {
+    const canScout = (run.disciplines?.length ?? 0) >= 6 &&
+      run.disciplines.some(discipline => /^arte de cazar$/iu.test(discipline.trim()));
+    return { ...scene, choices: [canScout ? { to: '64', label: 'Explorar el horizonte con Arte de Cazar' } :
+      { to: '148', label: 'Seguir el arroyo' }] };
+  }
   if (book.id === 'ls-10' && book.mode === 'manual') {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     if (run.scene === '93' && targets === '133,256' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
@@ -1654,6 +1669,12 @@ export function applySceneEntry(book, run) {
     }
     if (run.scene === '277' && run.endurance && sectionContains(book, '277', /tu vida y tu misi[oó]n han terminado/iu)) {
       return { ...run, endurance: 0 };
+    }
+  }
+  if (book.id === 'ls-11' && book.mode === 'manual' && run.tiempoIntrusionTurn !== run.turn) {
+    const wound = { 102: 3, 174: 1 }[run.scene];
+    if (wound && sectionContains(book, run.scene, new RegExp('pierdes ' + wound + ' puntos? de resistencia', 'iu'))) {
+      return { ...run, endurance: Math.max(0, run.endurance - wound), tiempoIntrusionTurn: run.turn };
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '83' &&

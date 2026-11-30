@@ -44,6 +44,30 @@ test('La espada desplazada en la cripta solo vuelve por recuperación o victoria
   assert.equal(reconcileDesiertoSunSword(book, defeated), defeated);
 });
 
+test('La galería del Observador aplica la defensa y descuenta la herida una vez', () => {
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    268: { text: [], choices: [choice('174', 'Si posees Pantalla Psíquica'), choice('102')] },
+    174: { text: ['Pierdes 1 punto de Resistencia.'], choices: [choice('23')] },
+    102: { text: ['Pierdes 3 puntos de Resistencia.'], choices: [choice('23')] },
+    23: { text: [], choices: [] },
+    228: { text: [], choices: [choice('64', 'Arte de Cazar y rango del Magnakai de Principal'), choice('148')] }
+  } };
+  const run = { ...newRun(book), phase: 'story', scene: '268', endurance: 20, initialEndurance: 20 };
+  const protectedRun = advance(book, { ...run, disciplines: ['Pantalla Psíquica'] }, 0);
+  assert.equal(protectedRun.scene, '174');
+  assert.equal(protectedRun.endurance, 19);
+  const exposedRun = advance(book, run, 0);
+  assert.equal(exposedRun.scene, '102');
+  assert.equal(exposedRun.endurance, 17);
+  assert.deepEqual(applySceneEntry(book, exposedRun), exposedRun);
+  assert.equal(advance(book, exposedRun, 0).endurance, 17);
+  assert.equal(advance(book, { ...run, endurance: 2 }, 0).endurance, 0);
+  const horizon = { ...run, scene: '228', disciplines: ['Arte de Cazar', 'Medicina', 'Adivinación', 'Invisibilidad', 'Concentración'] };
+  assert.equal(sceneForRun(book, horizon).choices[0].to, '148');
+  assert.equal(sceneForRun(book, { ...horizon, disciplines: [...horizon.disciplines, 'Control Animal'] }).choices[0].to, '64');
+});
+
 test('El asedio de Torgar distingue caída, herida y regreso ileso', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     330: { text: ['Si dominas el Círculo de la Ciencia de Solaris, añade 2 más.'],

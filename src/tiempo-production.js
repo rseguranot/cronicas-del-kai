@@ -54,5 +54,13 @@ export const tiempoScenes = {
   328: { description: 'Una luz fría se desvanece en la llanura tras la tormenta', ambientOnly: true },
   334: { description: 'Un abrigo de piedra se abre hacia una llanura cubierta de arena' },
   340: { description: 'Una puerta de metal sin juntas refleja una franja de luz en el pasillo', ambientOnly: true },
-  347: { description: 'Un arco de piedra aparece entre la niebla al borde de la estepa' }
+  347: { description: 'Un arco de piedra aparece entre la niebla al borde de la estepa' },
+  23: { description: 'Una galería de piedra húmeda alterna columnas con luces cobrizas' },
+  102: { description: 'La luz se disuelve al fondo de una cámara baja entre reflejos granate' },
+  122: { description: 'Las paredes curvas devuelven reflejos tornasolados sobre el mármol' },
+  164: { description: 'La luz ámbar se refracta entre los paneles altos de una galería abovedada' },
+  174: { description: 'Ondas violetas se reflejan a un lado del paso de piedra' },
+  188: { description: 'Desde el pie de la escalera se ve una gran sala iluminada' },
+  208: { description: 'Bandas de bruma gris y blanca convergen hacia un resplandor' },
+  268: { description: 'Puntos de luz flotan bajo los anillos oscuros de una cámara circular', effectAfterDialogue: true }
 };
