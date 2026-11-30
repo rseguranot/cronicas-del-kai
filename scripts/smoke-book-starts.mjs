@@ -1814,7 +1814,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.ok(weakenedTagazin.bookCombat.enemyEndurance > 0 && weakenedTagazin.bookCombat.enemyEndurance <= 20);
         await reopenSavedSection(book, 20);
         assert.deepEqual(await getRun(book.id), weakenedTagazin);
-        await followTorgarRules(choices.first(), 341);
+        const escapedTemple = await followTorgarRules(choices.first(), 341);
 
         const withoutShield = { ...temple, initialEndurance: 45, endurance: 45, combatSkill: 38,
           disciplines: [], inventory: ['Hacha', 'Arco', 'Carcaj', '0 Flechas'] };
@@ -1868,6 +1868,95 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         }
         await scene(10).waitFor();
         assert.equal((await getRun(book.id)).endurance, 0);
+        const night = { ...escapedTemple, initialEndurance: 35, endurance: 35, combatSkill: 42,
+          disciplines: [], inventory: ['Látigo'] };
+        const waryMentor = ['Pantalla Psíquica', 'Acometida Psíquica', 'Arte de Cazar', 'Medicina',
+          'Adivinación', 'Control Animal', 'Concentración'];
+        await restoreOfflineRun(book, night);
+        const nightClearing = await followTorgarRules(choices.last(), 19);
+        const unready = await followTorgarRules(choices.first(), 228);
+        assert.equal(unready.endurance, night.endurance - 2);
+        await restoreOfflineRun(book, { ...unready, inventory: [] });
+        await followTorgarRules(choices.first(), 74);
+        assert.equal((await getRun(book.id)).endurance, 0);
+        await restoreOfflineRun(book, unready);
+        await followTorgarRules(button('Usar el Látigo'), 168);
+        await nextTorgarRound.waitFor();
+        await page.evaluate(() => { Math.random = () => .55; });
+        await nextTorgarRound.click();
+        await page.locator('main:not([inert])').waitFor();
+        assert.equal((await getRun(book.id)).bookCombat.last.difference, 42 + 2 - 24);
+        await winTorgarFight();
+        await followTorgarRules(choices.first(), 156);
+        const hungryInForest = await followTorgarRules(choices.first(), 175);
+
+        await restoreOfflineRun(book, { ...nightClearing, disciplines: waryMentor, inventory: ['Sommerswerd'] });
+        const warned = await followTorgarRules(choices.first(), 93);
+        await followTorgarRules(button('Desenvainar la Sommerswerd'), 133);
+        await winTorgarFight();
+        await followTorgarRules(choices.first(), 156);
+        await restoreOfflineRun(book, { ...warned, inventory: ['Antorcha'] });
+        const defending = await followTorgarRules(choices.first(), 256);
+        await followTorgarRules(choices.first(), 24);
+        assert.equal((await getRun(book.id)).endurance, 0);
+        await restoreOfflineRun(book, { ...defending, inventory: ['Linterna'],
+          disciplines: waryMentor.filter(name => name !== 'Acometida Psíquica') });
+        await followTorgarRules(button('Iluminar el calvero'), 248);
+        await followTorgarRules(choices.first(), 55);
+        assert.equal((await getRun(book.id)).endurance, 0);
+        await restoreOfflineRun(book, { ...defending, inventory: ['Antorcha', 'Chisquero'] });
+        await followTorgarRules(button('Iluminar el calvero'), 248);
+        const surge = await followTorgarRules(choices.first(), 281);
+        const dismissed = await rollChasm({ ...surge, tableRoll: 0 }, 'Resolver la tirada guardada', .95, 156, 10);
+        assert.equal(dismissed.last.roll, 0);
+        await restoreOfflineRun(book, { ...surge, endurance: 10, tableRoll: 0 });
+        await button('Resolver la tirada guardada').click();
+        await page.getByText('Tu resistencia llegó a cero.', { exact: true }).waitFor();
+        assert.equal((await getRun(book.id)).endurance, 0);
+
+        await restoreOfflineRun(book, { ...night, disciplines: waryMentor, inventory: ['Sommerswerd', 'Látigo'] });
+        const road = await followTorgarRules(choices.first(), 181);
+        await followTorgarRules(choices.last(), 37);
+        const quarry = await followTorgarRules(choices.first(), 266);
+        assert.equal(await choices.count(), 3);
+        await followTorgarRules(choices.first(), 303);
+        await followTorgarRules(choices.first(), 175);
+        await restoreOfflineRun(book, { ...quarry, disciplines: [] });
+        await followTorgarRules(choices.first(), 71);
+        assert.equal(await choices.count(), 2);
+        await button('Desenvainar la Sommerswerd').waitFor();
+        await button('Usar el Látigo').waitFor();
+
+        await restoreOfflineRun(book, { ...hungryInForest, disciplines: ['Arte de Cazar'] });
+        await button('Cazar para comer').click();
+        await choices.first().waitFor();
+        await followTorgarRules(choices.first(), 295);
+        await restoreOfflineRun(book, { ...road, disciplines: [], inventory: ['Comida'] });
+        await followTorgarRules(choices.first(), 204);
+        await button('Comer una ración').click();
+        await choices.first().waitFor();
+        const breakfast = await followTorgarRules(choices.first(), 295);
+        assert.deepEqual(breakfast.inventory, []);
+        await restoreOfflineRun(book, { ...breakfast, disciplines: solaris });
+        assert.equal(await choices.count(), 1);
+        const whispers = await followTorgarRules(choices.first(), 194);
+        const noticed = await rollChasm({ ...whispers, tableRoll: 3 }, 'Resolver la tirada guardada · +3', .95, 67);
+        assert.equal(noticed.last.roll, 6);
+        const across = await rollChasm(whispers, 'Acercarte al vado sin hacer ruido · +3', .45, 335);
+        assert.equal(across.last.roll, 7);
+        await button('Cazar para comer').click();
+        await choices.first().waitFor();
+        await followTorgarRules(choices.first(), 125);
+        await restoreOfflineRun(book, { ...noticed, inventory: ['Arco', 'Carcaj', '0 Flechas'] });
+        assert.equal(await choices.count(), 1);
+        await followTorgarRules(choices.first(), 315);
+        await winTorgarFight();
+        await followTorgarRules(choices.first(), 84);
+        await restoreOfflineRun(book, { ...noticed, inventory: ['Arco', 'Carcaj', '2 Flechas'] });
+        const shotKrorn = await followTorgarRules(button('Disparar una flecha al Krorn'), 119);
+        assert.deepEqual(shotKrorn.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+        await winTorgarFight();
+        await followTorgarRules(choices.first(), 84);
         await page.evaluate(async () => {
           const { save } = await import('./src/storage.js');
           await save('runs', 'ls-6', { scene: '350', phase: 'story', endurance: 10, turn: 100 });

@@ -63,8 +63,11 @@ const calderoStops = {
 };
 const tiempoStops = { 334: /debes consumir una comida o perder 3 puntos de resistencia/iu };
 const torgarStops = {
+  175: /ahora debes consumir una comida o perder 3 puntos de resistencia/iu,
+  204: /ahora tienes que consumir una comida o perder 3 puntos de resistencia/iu,
   205: /ahora has de consumir una comida o perder 3 puntos de resistencia/iu,
-  250: /tienes ahora que consumir una comida o perder 3 puntos de resistencia/iu
+  250: /tienes ahora que consumir una comida o perder 3 puntos de resistencia/iu,
+  335: /has de consumir ahora una comida o perder 3 puntos de resistencia/iu
 };
 const mealStops = {
   'ls-1': stops, 'ls-2': fuegoStops, 'ls-3': kalteStops, 'ls-4': abismoStops,

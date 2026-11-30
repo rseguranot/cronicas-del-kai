@@ -368,6 +368,19 @@ export function scriptedChance(book, run) {
     return { kind: 'torgar-serpent', buttons: [{ bonus, label: action + (bonus ? ' · +' + bonus : '') }],
       check: { threshold: 6, outcomes: ['La serpiente te muerde', 'Esquivas la mordedura'] } };
   }
+  if (book.id === 'ls-10' && run.scene === '194' && choices.map(choice => choice.to).join(',') === '67,335' &&
+      scene.text.some(text => /c[ií]rculo de la ciencia de solaris, suma 3/iu.test(text))) {
+    const bonus = hasMagnakaiCircle(run.disciplines, 'solaris') ? 3 : 0;
+    const action = run.tableRoll == null ? 'Acercarte al vado sin hacer ruido' : 'Resolver la tirada guardada';
+    return { kind: 'torgar-ford', buttons: [{ bonus, label: action + (bonus ? ' · +3' : '') }],
+      check: { threshold: 7, outcomes: ['Los Krorn te descubren', 'Alcanzas el vado sin que te vean'] } };
+  }
+  if (book.id === 'ls-10' && run.scene === '281' && choices.length === 1 && choices[0].to === '156' &&
+      scene.text.some(text => /0\s*=\s*10.*r[eé]stalo de los puntos de resistencia/iu.test(text))) {
+    return { kind: 'torgar-surge', buttons: [{
+      label: run.tableRoll == null ? 'Resolver el desgaste de la Acometida Psíquica' : 'Resolver la tirada guardada', bonus: 0
+    }] };
+  }
   if (book.id === 'ls-10' && run.scene === '128' && choices.map(choice => choice.to).join(',') === '95,233' &&
       scene.text.some(text => /daga o una estaca, resta 3/iu.test(text))) {
     const hunting = knows(run, /^arte de cazar$/iu) ? 2 : 0;
@@ -557,7 +570,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm', 'senores-burning-sail',
-    'torgar-amulet', 'torgar-chasm', 'torgar-serpent'].includes(rule.kind) ? run.tableRoll : null;
+    'torgar-amulet', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge'].includes(rule.kind) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {
@@ -609,13 +622,15 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       success: Boolean(next.endurance), label: raw ? 'La herida te cuesta ' + raw + ' puntos de resistencia' :
         'Consigues atravesar la abertura sin perder resistencia' } }, raw };
   }
-  if (['shadow-gate', 'senores-shrapnel', 'senores-deck-fall'].includes(rule.kind)) {
+  if (['shadow-gate', 'senores-shrapnel', 'senores-deck-fall', 'torgar-surge'].includes(rule.kind)) {
     const loss = Math.max(0, (raw || 10) - bonus);
     const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
     const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: null,
       label: rule.kind === 'shadow-gate' ? `El paso por la Puerta de las Sombras te cuesta ${loss} de resistencia` :
-        rule.kind === 'senores-deck-fall' ? `La caída te cuesta ${loss} de resistencia` : `La metralla te cuesta ${loss} de resistencia` } }, raw };
+        rule.kind === 'senores-deck-fall' ? `La caída te cuesta ${loss} de resistencia` :
+          rule.kind === 'torgar-surge' ? `La Acometida Psíquica te cuesta ${loss} de resistencia` : `La metralla te cuesta ${loss} de resistencia` } },
+      raw: savedRoll == null ? raw : null };
   }
   if (rule.kind === 'table-money') {
     const earnings = (raw || 10) * 3 - 1;
@@ -649,7 +664,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
-    'torgar-amulet', 'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile'].includes(rule.kind)) {
+    'torgar-amulet', 'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

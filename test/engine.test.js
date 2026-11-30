@@ -1007,6 +1007,84 @@ test('Tagazin se debilita sin morir y el duelo con Roark termina antes del cuart
   assert.deepEqual(roark.victories, ['326']);
 });
 
+test('Los fantasmas de Torgar distinguen el Látigo y las fuentes de luz completas', () => {
+  const options = (...targets) => targets.map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-10', start: '228', mode: 'manual', scenes: {
+    228: { text: ['Pierdes 2 puntos de RESISTENCIA.'], choices: options('133', '168', '74') },
+    256: { text: [], choices: options('168', '248', '24') },
+    74: { text: ['Tu vida y tu búsqueda concluyen aquí.'] }
+  } };
+  const run = { ...newRun(book), phase: 'story' };
+  const attacked = applySceneEntry(book, run);
+  assert.equal(attacked.endurance, 18);
+  assert.equal(applySceneEntry(book, attacked), attacked);
+  assert.equal(advance(book, attacked, 0).endurance, 0);
+  assert.deepEqual(sceneForRun(book, { ...attacked, inventory: ['Sommerswerd', 'Látigo'] }).choices.map(choice => choice.to), ['133', '168']);
+  for (const [inventory, targets] of [
+    [['Antorcha'], ['24']], [['Chisquero'], ['24']], [['Linterna'], ['248']], [['Esfera de Fuego de Kalte'], ['248']],
+    [['Antorcha', 'Chisquero'], ['248']], [['Látigo', 'Linterna'], ['168', '248']]
+  ]) {
+    assert.deepEqual(sceneForRun(book, { ...run, scene: '256', inventory }).choices.map(choice => choice.to), targets);
+  }
+});
+
+test('Torgar aplica solo el arma espectral elegida y permite la Acometida contra los fantasmas', () => {
+  const ghosts = skill => ({ text: [`Fantasmas de Cener: DESTREZA EN EL COMBATE ${skill} RESISTENCIA 40`],
+    choices: [{ to: '156', label: 'Victoria' }] });
+  const book = { id: 'ls-10', mode: 'manual', scenes: { 133: ghosts(32), 168: ghosts(24) } };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [5, 2]));
+  const run = { scene: '133', turn: 5, endurance: 20, combatSkill: 30,
+    disciplines: ['Ataque Psíquico', 'Acometida Psíquica'], inventory: ['Sommerswerd', 'Látigo'] };
+  const bySword = resolveBookCombat(run, combatEncounter(book, run), table);
+  assert.equal(bySword.bookCombat.last.difference, 30 + 8 - 32);
+  assert.equal(bySword.bookCombat.last.dealt, 10);
+  const byWhip = { ...run, scene: '168' };
+  const ordinary = resolveBookCombat(byWhip, combatEncounter(book, byWhip), table);
+  assert.equal(ordinary.bookCombat.last.difference, 30 + 2 - 24);
+  assert.equal(ordinary.bookCombat.last.dealt, 5);
+  assert.equal(ordinary.combatLoss, 2);
+  const surge = resolveBookCombat(byWhip, combatEncounter(book, byWhip), table, { surge: true });
+  assert.equal(surge.bookCombat.last.difference, 30 + 2 + 4 - 24);
+  assert.equal(surge.bookCombat.last.received, 4);
+});
+
+test('Torgar cobra el desgaste psíquico y el alimento, y conserva la tirada del vado', () => {
+  const route = (...targets) => targets.map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-10', mode: 'manual', start: '204', scenes: {
+    204: { text: ['Ahora tienes que consumir una Comida o perder 3 puntos de RESISTENCIA.'], choices: route('295') },
+    175: { text: ['Ahora debes consumir una Comida o perder 3 puntos de RESISTENCIA.'], choices: route('295') },
+    335: { text: ['Has de consumir ahora una Comida o perder 3 puntos de RESISTENCIA.'], choices: route('125') },
+    194: { text: ['Si has completado el Círculo de la Ciencia de Solaris, suma 3.'], choices: route('67', '335') },
+    281: { text: ['Elige un número (0 = 10) y réstalo de los puntos de RESISTENCIA.'], choices: route('156') },
+    67: { text: [], choices: [{ to: '119', label: 'Si posees un arco y deseas emplearlo' }, { to: '315', label: 'En caso contrario' }] },
+    119: { text: [] }, 315: { text: [] }, 156: { text: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story' };
+  const solaris = ['Arte de Cazar', 'Invisibilidad', 'Sentido de Orientación'];
+  for (const scene of ['175', '204', '335']) {
+    const hungry = { ...run, scene };
+    assert.equal(takeMeal(book, hungry, 'skip').endurance, 17);
+    assert.deepEqual(takeMeal(book, { ...hungry, inventory: ['Comida'] }, 'ration').inventory, []);
+    assert.equal(takeMeal(book, { ...hungry, disciplines: solaris }, 'hunt').endurance, 20);
+  }
+  const warned = { ...run, scene: '194', disciplines: solaris };
+  for (const [raw, destination] of [[3, '67'], [4, '335']]) {
+    const crossed = resolveScriptedRoll(book, { ...warned, tableRoll: raw }, 3, () => assert.fail('La tirada ya está guardada.'));
+    assert.equal(crossed.run.scene, destination);
+    assert.equal(crossed.run.last.roll, raw + 3);
+    assert.equal(crossed.raw, null);
+  }
+  const surge = { ...run, scene: '281', tableRoll: 0 };
+  const saved = resolveScriptedRoll(book, surge, 0, () => assert.fail('No debe volver a tirar.'));
+  assert.equal(saved.run.scene, '156');
+  assert.equal(saved.run.endurance, 10);
+  assert.equal(saved.raw, null);
+  assert.equal(resolveScriptedRoll(book, { ...surge, endurance: 10 }).run.endurance, 0);
+  const armed = { ...run, scene: '67', inventory: ['Arco', 'Carcaj', '1 Flecha'] };
+  assert.deepEqual(advance(book, armed, 0).inventory, ['Arco', 'Carcaj', '0 Flechas']);
+  assert.deepEqual(sceneForRun(book, { ...armed, inventory: ['Arco', 'Carcaj', '0 Flechas'] }).choices.map(choice => choice.to), ['315']);
+});
+
 test('El botín de Torgar permite elegir cada objeto una vez y respeta el espacio y el oro', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     145: { text: ['Bolsa de cuero con 36 lunas (9 coronas de oro).'] }

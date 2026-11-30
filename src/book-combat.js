@@ -166,7 +166,10 @@ const torgarEncounters = {
   81: { names: ['Jauría de akataces'], victories: ['268'], escape: '340',
     psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 },
   118: { names: ['Guerrilleros Montados'], victories: ['239'], escape: '39', escapeAfter: 2, animalSkillBonus: 2 },
+  119: { names: ['Krorn'], victories: ['84'] },
   132: { names: ['Guerrilleros'], victories: ['170'], escape: '23' },
+  133: { names: ['Fantasmas de Cener'], victories: ['156'], mindBlastImmune: true, undead: true, allowedWeapons: sunSwordName },
+  168: { names: ['Fantasmas de Cener'], victories: ['156'], mindBlastImmune: true, spectralWhip: true, skillBonus: 2 },
   170: { names: ['Guerrillero Montado'], victories: ['239'] },
   187: torgarWolf,
   208: { names: ['Halgar'], victories: ['145'] },
@@ -177,6 +180,7 @@ const torgarEncounters = {
   304: { ...excavapiedras, victories: ['72'], tutorUnarmed: true,
     allowedWeapons: /^(?:espada|maza|hacha|daga|espad[ií]n|martillo de guerra)\b|^sommerswerd$/iu },
   312: { names: ['Lobo de Taintor (herido)'], victories: ['178'] },
+  315: { names: ['Krorn'], victories: ['84'] },
   336: { ...torgarWolf, disarmedRounds: 1 },
   349: torgarWolf
 };
@@ -520,7 +524,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence +
     openingPenalty + (status.round + 1) * (encounter.cumulativeRoundPenalty ?? 0) + (disarmed && !encounter.unarmed ? 4 : 0);
   const equipmentBlocked = status.round < (encounter.blockedEquipmentRounds ?? 0);
-  const sunSword = encounter.sunSword && !encounter.unarmed && !disarmed && !encounter.forcedLance &&
+  const sunSword = encounter.sunSword && !encounter.unarmed && !disarmed && !encounter.forcedLance && !encounter.spectralWhip &&
     (encounter.activeWeapon ? [encounter.activeWeapon] : run.inventory)
       .some(item => sunSwordName.test(item.trim()));
   const broninBonus = !encounter.unarmed && !disarmed && !equipmentBlocked && encounter.activeWeapon && isBroninHammer(encounter.activeWeapon) ? 1 : 0;
