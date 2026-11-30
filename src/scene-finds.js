@@ -1014,7 +1014,7 @@ const desiertoFinds = {
     { id: 'desierto:182:espadon', label: 'Guardar el Espadón', item: 'Espadón', weapon: true }
   ] },
   169: { matches: /puesto que exhibe bandas negras/iu,
-    items: [{ id: 'desierto:169:banda', label: 'Comprar Banda negra · 2 coronas', item: 'Banda negra', gold: -2, special: true, unique: true }] }
+    items: [{ id: 'desierto:169:banda', label: 'Comprar Banda negra · 2 coronas', item: 'Banda negra', gold: -2, special: true, unique: true, incompatible: /^brazalete negro$/iu }] }
 };
 
 const torgarFinds = {

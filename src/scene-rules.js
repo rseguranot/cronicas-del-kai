@@ -240,6 +240,33 @@ export function sceneForRun(book, run) {
   }
   if (book.id === 'ls-5' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '31' && destinations === '143,183' && /esfera de fuego de kalte o yesca/iu.test(scene.choices[0].label)) {
+      const [ignite, climb] = scene.choices;
+      const canIgnite = run.inventory.some(item => fireOrb.test(item.trim()) || /^yesca(?: y pedernal)?$/iu.test(item.trim()));
+      return { ...scene, choices: [canIgnite ? { ...ignite, label: 'Encender una antorcha del puesto' } :
+        { ...climb, label: 'Salir por la trampilla' }] };
+    }
+    if (run.scene === '128' && destinations === '29,84,121' && /cuerda y resuelves utilizarla/iu.test(scene.choices[0].label)) {
+      const [cross, swim, turnBack] = scene.choices;
+      return { ...scene, choices: [
+        ...(run.inventory.some(item => kalteRope.test(item.trim())) ? [{ ...cross, label: 'Cruzar con la Cuerda' }] : []),
+        swim, turnBack
+      ] };
+    }
+    if (run.scene === '188' && destinations === '172,72' && /llevas un brazalete negro/iu.test(scene.choices[0].label)) {
+      const [welcome, leave] = scene.choices;
+      const band = run.inventory.some(item => /^(?:banda negra|brazalete negro)$/iu.test(item.trim()));
+      return { ...scene, choices: [band ? { ...welcome, label: 'Acercarte a la tabernera' } : { ...leave, label: 'Salir a la calle' }] };
+    }
+    if (run.scene === '395' && destinations === '233,245,298' && /tri[aá]ngulo de piedra azul/iu.test(scene.choices[1].label)) {
+      const [prism, triangle, force] = scene.choices;
+      const usable = [
+        ...(run.inventory.some(item => /^prisma$/iu.test(item.trim())) ? [{ ...prism, label: 'Desviar la luz con el Prisma' }] : []),
+        ...(run.inventory.some(item => /^tri[aá]ngulo (?:azul de piedra|de piedra azul)$/iu.test(item.trim())) ?
+          [{ ...triangle, label: 'Encajar el Triángulo Azul de Piedra' }] : [])
+      ];
+      return { ...scene, choices: usable.length ? usable : [{ ...force, label: 'Examinar cómo forzar la puerta' }] };
+    }
     if (run.scene === '19' && destinations === '137,49' && /tacha dos objetos.*excepto comida/iu.test(scene.choices[0].label)) {
       const [pay, leave] = scene.choices;
       return { ...scene, choices: desiertoTollOptions(run).length >= 2 ?
@@ -301,7 +328,7 @@ export function sceneForRun(book, run) {
       ] };
     }
     if (run.scene === '329' && destinations === '305,387') {
-      const rope = run.inventory.some(item => /^cuerda$/iu.test(item.trim()));
+      const rope = run.inventory.some(item => kalteRope.test(item.trim()));
       return { ...scene, choices: [rope ? { to: '305', label: 'Descolgarte con la Cuerda' } :
         { to: '387', label: 'Salir a la plataforma' }] };
     }
@@ -1277,7 +1304,7 @@ export function applySceneEntry(book, run) {
     const ropeBroken = run.scene === '305' && run.last?.from === '329' && sectionContains(book, '305', /la cuerda se rompe/iu);
     const tinctureSpent = run.scene === '260' && run.last?.from === '239' && sectionContains(book, '260', /vac[ií]as la tintura/iu);
     if (ropeLeft || ropeBroken || tinctureSpent) {
-      const item = run.inventory.findIndex(item => (tinctureSpent ? desiertoTombTincture : /^(?:rollo de )?cuerda$/iu).test(item.trim()));
+      const item = run.inventory.findIndex(item => (tinctureSpent ? desiertoTombTincture : kalteRope).test(item.trim()));
       if (item >= 0) return { ...run, inventory: run.inventory.filter((_, index) => index !== item) };
     }
     if (['384', '398'].includes(run.scene) && run.last?.from === '325' &&
