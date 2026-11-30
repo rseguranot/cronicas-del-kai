@@ -12,10 +12,12 @@ import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-se
 import { availableFinds, collectFind, desiertoLossOptions, discardBrokenWeapon, discardDesiertoItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, quarlenLossOptions, torgarFallOptions, useJunglaRemedy } from '../src/scene-finds.js';
 import { consumeLaumwort, eatYanisMeal, mealOptions, takeMeal } from '../src/scene-meals.js';
 import { advanceDialogue, applySceneEntry, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
-import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
+import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, prepareCombatAlether, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { acceptJunglaLodestone } from '../src/jungla-rules.js';
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
+import { aletherFruitCount, backpackSlots, loseBackpackPositions, selectBackpackPositions } from '../src/magnakai-inventory.js';
+import { inventoryChanges } from '../src/reader-inventory.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
@@ -1047,6 +1049,69 @@ test('la venta de Varetta liquida cena, habitación y cuadra desde la decisión'
   assert.deepEqual(applySceneEntry(book, grave).inventory, [...run.inventory, 'Bastón']);
 });
 
+test('los frutos de aléter se compran de uno en uno y ocupan un espacio por puñado', () => {
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    123: { text: ['Un puñado de Frutos de Aléter cuesta 3 Coronas de Oro.'], choices: [{ to: '100', label: 'Continuar' }] },
+    100: { text: [] }
+  } };
+  const opening = { scene: '123', turn: 9, endurance: 18, gold: 12,
+    inventory: ['Agua de Taunor', 'Cuerda'], disciplines: [] };
+  let run = opening;
+  for (let i = 1; i <= 3; i++) {
+    const [offer] = availableFinds(book, run);
+    assert.ok(offer);
+    run = collectFind(book, run, offer.id);
+    assert.equal(run.gold, opening.gold - i * 3);
+    assert.equal(backpackSlots(run.inventory), 2 + i);
+    assert.equal(aletherFruitCount(run.inventory), i);
+    assert.equal(collectFind(book, run, offer.id), run);
+  }
+  assert.deepEqual(availableFinds(book, run), []);
+  assert.deepEqual(advance(book, run, 0).inventory, run.inventory);
+  assert.deepEqual(availableFinds(book, { ...run, inventory: [] }), []);
+  assert.deepEqual(availableFinds(book, { ...opening, gold: 2 }), []);
+  assert.deepEqual(availableFinds(book, { ...opening, backpackLost: true }), []);
+  const limited = { ...opening, inventory: ['7 Comidas'] };
+  const packed = collectFind(book, limited, availableFinds(book, limited)[0].id);
+  assert.equal(backpackSlots(packed.inventory), 8);
+  assert.deepEqual(availableFinds(book, packed), []);
+  assert.deepEqual(selectBackpackPositions(run.inventory, [3]), ['Frutos de Aléter']);
+  assert.deepEqual(loseBackpackPositions(run.inventory, [3]), ['Agua de Taunor', 'Cuerda', '2 Puñados de Frutos de Aléter']);
+  assert.deepEqual(inventoryChanges(run, { ...run, inventory: loseBackpackPositions(run.inventory, [3]) }),
+    [{ name: 'Frutos de Aléter', delta: -1 }]);
+});
+
+test('Barbarroja combina Control Animal y aléter sin modificar la destreza de ficha', () => {
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    71: { text: ['Barbarroja: DESTREZA EN EL COMBATE 19 RESISTENCIA 28'],
+      choices: [{ to: '279', label: 'Huir' }, { to: '237', label: 'Si vences' }] },
+    237: { text: [] }, 279: { text: [] }
+  } };
+  const run = { scene: '71', turn: 9, endurance: 20, combatSkill: 19, inventory: ['Espada', '2 Puñados de Frutos de Aléter'],
+    disciplines: ['Control Animal'] };
+  const encounter = combatEncounter(book, run);
+  assert.equal(combatStatus(run, encounter).canEscape, true);
+  assert.deepEqual(combatEscapeDestinations(encounter), ['279']);
+  const prepared = prepareCombatAlether(book, run, encounter);
+  assert.deepEqual(prepared.inventory, ['Espada', 'Frutos de Aléter']);
+  assert.equal(prepareCombatAlether(book, prepared, encounter), prepared);
+  assert.equal(prepareCombatAlether(book, run, { ...encounter, archery: {} }), run);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [2, 1]));
+  const fight = (state, fightRules = encounter) => resolveBookCombat(state, fightRules, table, { random: () => .5 });
+  const first = fight(run);
+  assert.equal(first.bookCombat.last.difference, 2);
+  assert.equal(prepareCombatAlether(book, first, encounter), first);
+  const enhanced = fight(prepared);
+  assert.equal(enhanced.bookCombat.last.difference, 4);
+  assert.equal(fight(enhanced).bookCombat.last.difference, 4);
+  assert.equal(enhanced.combatSkill, run.combatSkill);
+  assert.equal(fight({ ...prepared, turn: prepared.turn + 1 }).bookCombat.last.difference, 2);
+  const untrained = { ...run, disciplines: [] };
+  assert.equal(fight(untrained, combatEncounter(book, untrained)).bookCombat.last.difference, 0);
+  const manual = applyCombatRound(run, 28, 1, 2);
+  assert.equal(prepareCombatAlether(book, manual, encounter), manual);
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {
@@ -1478,7 +1543,7 @@ test('El Korkuna fija la destreza del asalto e impide usar el equipo', () => {
     disciplines: ['Acometida Psíquica', 'Maestría en el Manejo de Armas'], magnakaiMasteries: ['Espada'] };
   const encounter = combatEncounter(book, hero);
   const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 1]));
-  assert.equal(drinkCombatAlether(book, hero, encounter), hero);
+  assert.equal(prepareCombatAlether(book, hero, encounter), hero);
   assert.equal(useJunglaRemedy(book, hero, 'laumspur'), hero);
   const ordinary = resolveBookCombat(hero, encounter, table, { random: () => 0 });
   assert.equal(ordinary.bookCombat.last.difference, -3);
@@ -2360,9 +2425,9 @@ test('Kalte elige los tres desenlaces del explorador al terminar su único asalt
   } };
   const run = { ...newRun(book), combatSkill: 20, inventory: ['Poción de Alether'] };
   const encounter = combatEncounter(book, run);
-  const prepared = drinkCombatAlether(book, run, encounter);
+  const prepared = prepareCombatAlether(book, run, encounter);
   assert.deepEqual(prepared.inventory, []);
-  assert.equal(drinkCombatAlether(book, prepared, encounter), prepared);
+  assert.equal(prepareCombatAlether(book, prepared, encounter), prepared);
   for (const [dealt, received, target] of [[1, 2, '165'], [2, 1, '271'], [2, 2, '337']]) {
     const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [dealt, received]));
     const round = resolveBookCombat(prepared, encounter, table, { random: () => .1 });

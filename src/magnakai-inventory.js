@@ -4,6 +4,8 @@ const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|
 const arrows = /^(?:(\d+)\s+)?flechas?$/iu;
 const petards = /^(?:(\d+)\s+)?petardos?$/iu;
 const bottles = /^(?:(\d+)\s+)?jarritas? de boza$/iu;
+const aletherFruit = /^(?:(\d+)\s+)?(?:pu[ñn]ados? de )?frutos de al[eé]th?er$/iu;
+export const aletherFruitName = 'Frutos de Aléter';
 const special = /^(?:l[aá]tigo|carcaj|piedra im[aá]n|anillo de cristal gris|anillo ps[ií]quico|maza enjoyada|mascarilla de hierbas|arco de plata de duadon|silbato de plata|pase|llaves de carcelero|banda negra|invitaci[oó]n|llave m[aá]gica|llave de oro|llave de cobre|llave de hueso|llave de energ[ií]a|amuleto de platino|broche de plata|piedra de la ciencia de herdos|diamante|pergamino(?: de kezoor)?|sello de hammerdal|sommerswerd|espada del sol|espada de sommer|escudo|cota de (?:mallas?|cuero)|casco(?: de plata)?|yelmo(?: de plata)?|(?:colgante|medall[oó]n) de la estrella de cristal|libro del magnakai|esfera de fuego(?: de kalte)?|piedra centelleante|disco azul de piedra|tri[aá]ngulo azul de piedra|brazalete de oro|efigie de piedra|cubo de cristal negro|medall[oó]n de [óo]nice)$/iu;
 
 export const broninHammer = 'Martillo de guerra de bronin';
@@ -97,13 +99,35 @@ export function removeSpecialObject(inventory, index) {
   return hasOtherQuiver ? [...remainingInventory, remainingArrows === 1 ? '1 Flecha' : remainingArrows + ' Flechas'] : remainingInventory;
 }
 
+export function aletherFruitUnits(item) {
+  const stack = aletherFruit.exec(item.trim());
+  const count = stack ? quantity(stack) : null;
+  return Number.isSafeInteger(count) ? count : null;
+}
+
+export function aletherFruitCount(inventory) {
+  return inventory.reduce((total, item) => total + (aletherFruitUnits(item) ?? 0), 0);
+}
+
+function aletherFruitLabel(count) {
+  return count === 1 ? aletherFruitName : `${count} Puñados de ${aletherFruitName}`;
+}
+
+export function changeAletherFruit(inventory, delta) {
+  const count = aletherFruitCount(inventory) + delta;
+  if (!Number.isSafeInteger(count) || count < 0) return inventory;
+  const rest = inventory.filter(item => aletherFruitUnits(item) == null);
+  return count ? [...rest, aletherFruitLabel(count)] : rest;
+}
+
 const bulkyTowel = /^toalla$/iu;
 
 function backpackCount(item) {
   const label = item.trim();
   if (isWeapon(label) || special.test(label) || /^recibo$/iu.test(label) || arrows.test(label) || petards.test(label) || /^mapa\b(?! de tharro$)/iu.test(label)) return 0;
+  if (bulkyTowel.test(label)) return 2;
   const stack = bottles.exec(label);
-  return stack ? quantity(stack) : bulkyTowel.test(label) ? 2 : mealCount(label) || 1;
+  return stack ? quantity(stack) : aletherFruitUnits(label) ?? (mealCount(label) || 1);
 }
 
 export function backpackPositions(inventory) {
@@ -134,6 +158,12 @@ export function addBoza(inventory) {
     position === index ? bozaLabel(quantity(bottles.exec(item.trim())) + 1) : item);
 }
 
+function remainingBackpackStack(item, count, removed) {
+  const remaining = count - removed;
+  if (aletherFruitUnits(item) != null) return aletherFruitLabel(remaining);
+  return mealCount(item) ? removeMealUnits(item, removed) : bozaLabel(remaining);
+}
+
 export function selectBackpackPositions(inventory, positions) {
   let slot = 1;
   return inventory.flatMap(item => {
@@ -142,7 +172,7 @@ export function selectBackpackPositions(inventory, positions) {
     slot += count;
     if (!selected) return [];
     if (selected === count || bulkyTowel.test(item.trim())) return [item];
-    return [mealCount(item) ? removeMealUnits(item, count - selected) : bozaLabel(selected)];
+    return [remainingBackpackStack(item, count, count - selected)];
   });
 }
 
@@ -154,6 +184,6 @@ export function loseBackpackPositions(inventory, positions) {
     slot += count;
     if (!lost) return [item];
     if (lost === count || bulkyTowel.test(item.trim())) return [];
-    return [mealCount(item) ? removeMealUnits(item, lost) : bozaLabel(count - lost)];
+    return [remainingBackpackStack(item, count, lost)];
   });
 }

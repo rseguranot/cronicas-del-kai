@@ -1,5 +1,5 @@
 import { catalog } from './catalog.js';
-import { backpackSlots, isWeapon, specialObjects } from './magnakai-inventory.js';
+import { aletherFruitName, backpackSlots, isWeapon, specialObjects } from './magnakai-inventory.js';
 import { categories, advance, applyCombatRound, newRun, validRun } from './engine.js';
 import { collectionFile, importBook, unpackCollection } from './import.js';
 import { bookCheckpoints, list, load, remove, restoreRecords, save, saveCheckpoint, savedRuns } from './storage.js';
@@ -14,7 +14,7 @@ import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset } from './combat-audio.js';
 import { selectArcheryBow } from './archery-contest.js';
-import { canUsePsychicSurge, combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, printedCombatants, resolveBookCombat, torchLit } from './book-combat.js';
+import { canUsePsychicSurge, combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, prepareCombatAlether, printedCombatants, resolveBookCombat, torchLit } from './book-combat.js';
 import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
@@ -1086,8 +1086,8 @@ function renderReader(focus = false) {
   const puzzle = puzzleSpec ? button('Resolver acertijo', () => showPuzzle(puzzleSpec), 'secondary') : null;
   const referenceArt = resolveMedia(scene.referenceArt ?? book.scenes[puzzleSpec?.imageScene]?.image);
   const recovered = battle?.won ? drinkCombatLaumspur(book, run, encounter) : run;
-  const prepared = battle ? drinkCombatAlether(book, run, encounter) : run;
-  const aletherName = book.id === 'ls-8' ? 'Aleter' : 'Alether';
+  const prepared = battle ? prepareCombatAlether(book, run, encounter) : run;
+  const aletherName = book.id === 'ls-6' ? aletherFruitName : book.id === 'ls-8' ? 'Aleter' : 'Alether';
   const adgana = battle ? prepareCombatAdgana(book, run, encounter) : run;
   const adganaBonus = (adgana.adgana?.doses ?? 0) === 1 ? 6 : 3;
   const adganaResult = run.adgana?.turn === run.turn ? run.adgana : null;
@@ -1129,7 +1129,7 @@ function renderReader(focus = false) {
     encounter.fallOnRoll ? element('p', {}, `Si sacas ${encounter.fallOnRoll.value} en un asalto, pierdes el equilibrio.`) : null,
     encounter.stopAtEndurance == null ? null : element('p', {},
       `El combate termina cuando ${battle.enemy?.name ?? encounter.enemies[0].name} baja a ${encounter.stopAtEndurance} de resistencia.`),
-    prepared !== run ? button('Beber ' + aletherName + ' · +' + prepared.aletherBonus + ' de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
+    prepared !== run ? button((book.id === 'ls-6' ? 'Comer ' : 'Beber ') + aletherName + ' · +' + prepared.aletherBonus + ' de destreza', () => { if (!changing) applyTurn(prepared); }, 'secondary') : null,
     adgana !== run ? button('Tomar adgana · +' + adganaBonus + ' de destreza', () => { if (!changing) applyTurn(adgana); }, 'secondary') : null,
     adganaResult?.roll != null ? element('p', { role: 'status' }, 'Adgana · Tirada ' + adganaResult.roll + ' · ' +
       (adganaResult.loss ? 'Pierdes ' + adganaResult.loss + ' de resistencia básica' : 'Conservas tu resistencia básica')) :

@@ -1,7 +1,8 @@
 import { desiertoOede } from './desierto-wound.js';
 import { addMeals, mealCount, removeMealUnits, yanisMeal } from './scene-meals.js';
 import { combatEncounter, combatStatus } from './book-combat.js';
-import { addBoza, addQuiverArrows, arrowsInQuiver, backpackPositions, backpackSlots, broninHammer, isBroninHammer, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
+import { addBoza, addQuiverArrows, aletherFruitCount, aletherFruitName, arrowsInQuiver, backpackPositions, backpackSlots,
+  broninHammer, changeAletherFruit, isBroninHammer, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 export { isWeapon };
 
@@ -1083,6 +1084,15 @@ const taunorFinds = {
     matches: /quedarte con la antorcha/iu,
     items: [{ id: 'taunor:3:antorcha', label: 'Guardar la Antorcha', item: 'Antorcha', slots: 1, unique: true }]
   },
+  123: {
+    matches: /pu[ñn]ado de frutos de al[eé]th?er cuesta 3 coronas de oro/iu,
+    items: [1, 2, 3].map(number => ({
+      id: 'varetta:123:aleter:' + number,
+      afterFind: number > 1 ? 'varetta:123:aleter:' + (number - 1) : null,
+      label: 'Comprar un puñado de ' + aletherFruitName + ' · 3 coronas',
+      aletherFruit: 1, gold: -3, slots: 1, enduranceRequired: true
+    }))
+  },
   139: {
     matches: /examinas el broche de plata y decides quedarte con [eé]l/iu,
     items: [{ id: 'taunor:139:broche', label: 'Guardar el Broche de Plata', item: 'Broche de Plata',
@@ -1172,9 +1182,10 @@ function eligibleFinds(book, run) {
     (!find.special || find.tradeSpecial != null || specialCount < 12 || !limitedSpecialObjects) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (find.slots == null || slots + find.slots <= 8) &&
+    (!find.aletherFruit || aletherFruitCount(run.inventory) + find.aletherFruit <= 3) &&
     (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&
     (!find.backpack || run.backpackLost) &&
-    (!run.backpackLost || (!find.item && !find.meals && !find.boza && find.gold) || find.heal || find.weapon || find.special || find.backpack) &&
+    (!run.backpackLost || (!find.item && !find.meals && !find.boza && !find.aletherFruit && find.gold) || find.heal || find.weapon || find.special || find.backpack) &&
     (!find.weapon || ((find.trade || weapons.length < 2) && (find.duplicate || !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase())))));
 }
 
@@ -1239,6 +1250,7 @@ export function collectFind(book, run, id) {
       originalArrows === 1 ? '1 Flecha' : originalArrows + ' Flechas'] :
     find.quiverArrows ? addQuiverArrows(carried, find.quiverArrows) :
     find.meals ? addMeals(carried, find.meals, find.mealLabel) : find.boza ? addBoza(carried) :
+    find.aletherFruit ? changeAletherFruit(carried, find.aletherFruit) :
     find.item && (!hasItem || find.duplicate) ? [...carried, find.item] : carried;
   return { ...run, gold, inventory,
     ...(find.calderoMoons ? { calderoMoons: (run.calderoMoons ?? 0) + find.calderoMoons } : {}),

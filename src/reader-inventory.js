@@ -1,16 +1,18 @@
 import { mealCount } from './scene-meals.js';
+import { aletherFruitName, aletherFruitUnits } from './magnakai-inventory.js';
 
 function inventoryCounts(inventory) {
   const items = new Map();
   for (const entry of inventory) {
     const stacked = entry.match(/^(?:(\d+)\s+)?(flechas?|petardos?|jarritas? de boza)$/iu);
     const food = mealCount(entry);
-    const name = food ? entry.replace(/^(?:\d+|una|dos|tres|cuatro)\s+/iu, '')
+    const fruit = aletherFruitUnits(entry);
+    const name = fruit != null ? aletherFruitName : food ? entry.replace(/^(?:\d+|una|dos|tres|cuatro)\s+/iu, '')
       .replace(/^comidas\b/iu, 'Comida').replace(/^raciones\b/iu, 'Ración').replace(/ especiales\b/iu, ' especial')
       : stacked ? stacked[2].replace(/^(flecha|petardo|jarrita)s\b/iu, '$1') : entry;
     const key = name.trim().toLowerCase();
-    const previous = items.get(key);
-    items.set(key, { name, count: (stacked ? Number(stacked[1] ?? 1) : food || 1) + (previous?.count ?? 0) });
+    const count = stacked ? Number(stacked[1] ?? 1) : fruit ?? (food || 1);
+    items.set(key, { name, count: count + (items.get(key)?.count ?? 0) });
   }
   return items;
 }
@@ -38,6 +40,6 @@ export function itemIllustration(name) {
   if (/\bmochila\b/iu.test(name)) return 'pack';
   if (/\b(?:poci[oó]n|frasco|taunor|elixir|ant[ií]doto)\b/iu.test(name)) return 'potion';
   if (/\bcoronas?\b/iu.test(name)) return 'coins';
-  if (mealCount(name)) return 'food';
+  if (mealCount(name) || aletherFruitUnits(name)) return 'food';
   return 'object';
 }

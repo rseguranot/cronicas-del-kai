@@ -3,7 +3,7 @@ import { hasMagnakaiCircle, hasMagnakaiMastery, weaponMasteryReady } from './cha
 import { castilloCombatSkill, castilloEncounters, meleeWeapons } from './castillo-rules.js';
 import { calderoEncounters } from './caldero-rules.js';
 import { junglaEncounters } from './jungla-rules.js';
-import { isBroninHammer, isWeapon } from './magnakai-inventory.js';
+import { aletherFruitCount, changeAletherFruit, isBroninHammer, isWeapon } from './magnakai-inventory.js';
 import { archeryContest } from './archery-contest.js';
 
 const encounters = {
@@ -139,6 +139,7 @@ const piedraEncounters = {
     freeRoundsLabel: 'La caída del yawshath evita pérdidas de Resistencia durante los dos primeros asaltos.' },
   155: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, escapeFrom: 4, firstRoundUnarmed: true },
   343: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, escapeFrom: 3 },
+  71: { names: ['Barbarroja'], victories: ['237'], escape: '279', animalSkillBonus: 2, resumeManualRound: true },
   78: { names: ['Roark'], victories: ['180'], stopAtEndurance: 11 },
   270: { names: ['Seres de ultratumba'], victories: ['326'], combatFootnote: 6, undead: true, psychicImmune: true,
     openingPenalty: 2, openingPenaltyRounds: 2, openingPenaltyLabel: 'Ataque por sorpresa',
@@ -426,12 +427,17 @@ export function drinkCombatLaumspur(book, run, encounter) {
     inventory: run.inventory.filter((_, index) => index !== potion) };
 }
 
-export function drinkCombatAlether(book, run, encounter) {
-  if (!['ls-3', 'ls-5', 'ls-8'].includes(book.id) || (book.id === 'ls-3' && run.scene === '304') || !encounter || encounter.archery || encounter.fixedSkill != null || run.endurance <= 0 ||
+export function prepareCombatAlether(book, run, encounter) {
+  if (!['ls-3', 'ls-5', 'ls-6', 'ls-8'].includes(book.id) || (book.id === 'ls-3' && run.scene === '304') ||
+      !encounter || encounter.archery || encounter.contestLoss || encounter.fixedSkill != null || run.endurance <= 0 ||
       run.aletherTurn === run.turn || combatStatus(run, encounter).round > 0) return run;
+  const effect = { aletherTurn: run.turn, aletherBonus: book.id === 'ls-3' ? 4 : 2 };
+  if (book.id === 'ls-6') {
+    return !run.backpackLost && aletherFruitCount(run.inventory) ?
+      { ...run, ...effect, inventory: changeAletherFruit(run.inventory, -1) } : run;
+  }
   const potion = run.inventory.findIndex(item => /^poci[oó]n de al[eé]th?er$/iu.test(item.trim()));
-  if (potion < 0) return run;
-  return { ...run, aletherTurn: run.turn, aletherBonus: book.id === 'ls-3' ? 4 : 2, inventory: run.inventory.filter((_, index) => index !== potion) };
+  return potion < 0 ? run : { ...run, ...effect, inventory: run.inventory.filter((_, index) => index !== potion) };
 }
 
 export function prepareCombatAdgana(book, run, encounter) {
