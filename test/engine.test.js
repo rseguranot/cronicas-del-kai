@@ -23,6 +23,17 @@ import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('Curación reconoce la morada antes de elegir en Barrakeesh', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 113: { choices: [
+    { to: '53', label: 'Si posees la disciplina de Curación' },
+    { to: '157', label: 'Entrar en la morada' },
+    { to: '188', label: 'Entrar en la taberna' }
+  ] } } };
+  const choices = disciplines => sceneForRun(book, { scene: '113', disciplines }).choices.map(({ to }) => to);
+  assert.deepEqual(choices(['Curación']), ['53']);
+  assert.deepEqual(choices([]), ['157', '188']);
+});
+
 test('Sexto sentido precede a la invitación en las dos llegadas a Ikaresh', () => {
   const choices = [
     { to: '365', label: 'Si posees Sexto sentido' },

@@ -983,6 +983,11 @@ export function sceneForRun(book, run) {
         swim, turnBack
       ] };
     }
+    if (run.scene === '113' && destinations === '53,157,188' && /disciplina de curaci[oó]n/iu.test(scene.choices[0].label)) {
+      const recognizes = run.disciplines?.some(name => /^curaci[oó]n$/iu.test(name.trim()));
+      return { ...scene, choices: recognizes ?
+        [{ ...scene.choices[0], label: 'Reconocer el símbolo con Curación' }] : scene.choices.slice(1) };
+    }
     if (run.scene === '188' && destinations === '172,72' && /llevas un brazalete negro/iu.test(scene.choices[0].label)) {
       const [welcome, leave] = scene.choices;
       const band = run.inventory.some(item => /^(?:banda negra|brazalete negro)$/iu.test(item.trim()));

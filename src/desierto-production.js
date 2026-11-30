@@ -301,5 +301,14 @@ export const desiertoScenes = {
   218: { description: 'Repisas claras rodean una hondonada a la luz difusa' },
   283: { description: 'El cielo del atardecer ilumina una abertura en la roca' },
   291: { description: 'Estratos ocres rodean la ladera en sombra' },
-  359: { description: 'La primera luz del alba cruza el salar al pie de las colinas' }
+  359: { description: 'La primera luz del alba cruza el salar al pie de las colinas' },
+  88: { description: 'La luz de la tarde alcanza las repisas cobrizas del barranco' },
+  113: { description: 'Dos cauces confluyen entre repisas de arenisca ocre' },
+  53: { description: 'La luz difusa entra en un hueco ovalado de la arenisca clara' },
+  157: { description: 'La luz ambarina recorre los pliegues del abrigo rocoso' },
+  188: { description: 'Un paso de arenisca se abre hacia una llanura dorada' },
+  16: { description: 'Una franja de luz alcanza la grava del barranco de caliza gris' },
+  99: { description: 'La sombra del atardecer cruza una hondonada de roca ocre' },
+  172: { description: 'La luz reflejada tiñe de oro un abrigo natural de arenisca' },
+  72: { description: 'La sombra violeta se extiende sobre la grava al pie del saliente' }
 };
