@@ -209,5 +209,9 @@ export const desiertoScenes = {
   302: { description: "Una lámpara ilumina la mesa del camarote mientras la niebla pasa al otro lado de la ventana", speakers: [["Nolrim"]], deviceVoice: true },
   233: { description: 'Una franja de luz fría atraviesa un desfiladero de arenisca clara' },
   245: { description: 'La pizarra azulada se quiebra bajo un saliente de basalto al anochecer' },
-  289: { description: 'El polvo flota sobre un anfiteatro natural de piedra ocre al amanecer' }
+  289: { description: 'El polvo flota sobre un anfiteatro natural de piedra ocre al amanecer' },
+  395: { description: 'Una ladera de arenisca dorada desciende hacia la sombra del cañón' },
+  298: { description: 'Una abertura entre lomas de roca clara deja ver arena iluminada' },
+  219: { description: 'La neblina cubre los estratos de basalto bajo un cielo gris azulado' },
+  369: { description: 'El viento arrastra polvo gris bajo unas mesetas de color violeta' }
 };
