@@ -68,6 +68,7 @@ export function validRun(book, run) {
     (run.varettaWager == null || (book.id === 'ls-6' && nonnegative(run.varettaWager.turn) && run.varettaWager.turn <= run.turn &&
       Number.isSafeInteger(run.varettaWager.amount) && run.varettaWager.amount > 0 && run.varettaWager.amount <= 50)) &&
     (run.abismoInjuryTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoInjuryTurn) && run.abismoInjuryTurn <= run.turn)) &&
+    (run.abismoFoughtElix == null || (book.id === 'ls-4' && run.abismoFoughtElix === true)) &&
     (run.abismoRestTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoRestTurn) && run.abismoRestTurn <= run.turn)) &&
     (run.maakenLossTurn == null || (book.id === 'ls-4' && nonnegative(run.maakenLossTurn) && run.maakenLossTurn <= run.turn)) &&
     (run.desiertoReceivedCrystalStar == null || (book.id === 'ls-5' && run.desiertoReceivedCrystalStar === true)) &&

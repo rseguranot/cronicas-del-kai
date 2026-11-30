@@ -756,11 +756,17 @@ function renderPreparation(focus) {
   const firstRun = progress.get('ls-1');
   const secondRun = progress.get('ls-2');
   const kaiVolume = book.mode === 'manual' && Number(book.id.match(/^ls-([2-5])$/u)?.[1]);
-  const previousId = kaiVolume && `ls-${kaiVolume - 1}`;
-  const previousRun = previousId && progress.get(previousId);
-  const previousBook = previousId && findBook(previousId)?.book;
-  const finishedPrevious = previousRun?.scene === '350' && previousRun.endurance > 0 &&
-    (!previousBook || completedVolume(previousBook, previousRun.scene) === book.id);
+  const earlierKai = kaiVolume === 5 ? [4, 3, 2, 1] : kaiVolume ? [kaiVolume - 1] : [];
+  const finishedKai = earlierKai.find(number => {
+    const id = 'ls-' + number;
+    const earlier = progress.get(id);
+    const previousBook = findBook(id)?.book;
+    return earlier?.scene === '350' && earlier.endurance > 0 &&
+      (!previousBook || completedVolume(previousBook, earlier.scene) === 'ls-' + (number + 1));
+  });
+  const previousId = finishedKai ? 'ls-' + finishedKai : null;
+  const previousRun = previousId ? progress.get(previousId) : null;
+  const finishedPrevious = Boolean(previousRun);
   const learned = finishedPrevious ? guide.names.filter(name => previousRun.disciplines?.some(previous =>
     previous.trim().localeCompare(name, 'es', { sensitivity: 'base' }) === 0)) : [];
   const campaign = guide.count === 5 && learned.length >= guide.count && learned.length === previousRun.disciplines.length ?
@@ -781,9 +787,11 @@ function renderPreparation(focus) {
     completed === book.id && previousDisciplines.length >= 3 &&
     previousDisciplines.length < guide.names.length ? prior : null;
   const inheritedMasteries = previous?.magnakaiMasteries ?? [];
-  const carryItems = previous ? magnakaiCarryItems(previous) : [];
+  const desiertoPrevious = kaiVolume === 5 && campaign ? previousRun : null;
+  const carrySource = previous ?? desiertoPrevious;
+  const carryItems = carrySource ? magnakaiCarryItems(carrySource, !desiertoPrevious) : [];
   const continuing = previous ? element('input', { type: 'checkbox', name: 'continueMagnakai' }) : null;
-  const carriedField = previous ? element('fieldset', { hidden: true, disabled: true },
+  const carriedField = carryItems.length ? element('fieldset', { hidden: true, disabled: true },
     element('legend', {}, 'Equipo de la aventura anterior'),
     element('div', { class: 'discipline-options' }, carryItems.map(({ item, index }) =>
       element('label', { class: 'checkbox-field' },
@@ -806,6 +814,8 @@ function renderPreparation(focus) {
       element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'magnakaiWeapon', value: weapon }), weapon)))) : null;
   const number = (name, label, initial) => element('label', { class: 'field' }, label,
     element('input', { type: 'number', name, min: 0, required: true, value: initial, inputmode: 'numeric' }));
+  const setupRollHelp = 'Al comenzar, la app tira para calcular tu destreza de combate, resistencia y oro. Puedes consultar el resultado en tu ficha.';
+  const rollHelp = element('p', {}, setupRollHelp);
   const form = element('form', { class: 'character-setup', onchange: event => {
     const carry = Boolean(continuing?.checked);
     const form = event.currentTarget;
@@ -816,7 +826,10 @@ function renderPreparation(focus) {
     const weaponLimit = carry ? limit : 3;
     if (continuing === event.target || campaign === event.target) {
       for (const box of boxes) box.checked = inherited.includes(box.value);
-      if (carriedField) carriedField.hidden = carriedField.disabled = !carry;
+      const keepsEquipment = carry || Boolean(keepKai && desiertoPrevious);
+      if (carriedField) carriedField.hidden = carriedField.disabled = !keepsEquipment;
+      if (desiertoPrevious) rollHelp.textContent = keepKai ?
+        'Conservas la destreza y resistencia registradas. La tirada de provisiones se suma al oro anterior, hasta 50 coronas.' : setupRollHelp;
       if (masteryField) for (const box of masteryField.querySelectorAll('input')) box.checked = carry && inheritedMasteries.includes(box.value);
     }
     const selected = boxes.filter(box => box.checked);
@@ -856,34 +869,39 @@ function renderPreparation(focus) {
       `Elige ${limit} disciplinas para iniciar la partida.`);
     const masteries = hasMagnakaiMastery(selected) ? [...new Set([...values.getAll('magnakaiWeapon'), ...(carry ? inheritedMasteries : [])])] : [];
     if (masteryField && hasMagnakaiMastery(selected) && masteries.length !== weaponLimit) return notify('Elige las armas que dominas.');
-    const carried = carry ? values.getAll('carryItem').map(index => prior.inventory[Number(index)]) : [];
+    const kaiCarry = keepKai ? desiertoPrevious : null;
+    const carried = carry || kaiCarry ? values.getAll('carryItem').map(index => carrySource.inventory[Number(index)]) : [];
     const gear = equipment ? values.getAll('gear').map(index => equipment.options[Number(index)]) : [];
     if (equipment && !equipment.randomItem && (gear.length > equipment.limit || (!equipment.optional && gear.length !== equipment.limit))) {
       return notify(equipment.optional ? `Puedes elegir hasta ${equipment.limit} objetos.` : `Elige ${equipment.limit} objetos.`);
     }
     const carrySword = previousSword && values.has('keepSunSword') ? previousSword : null;
-    const carriedWeapons = carried.filter(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
+    const carriedWeapons = carried.filter(item => (isWeapon(item) || /^(?:sommerswerd|espada (?:de sommer|del sol))$/iu.test(item.trim())) &&
+      (!kaiCarry || !/^daga de vashna$/iu.test(item.trim())));
     if (gear.filter(item => item.weapon && !carriedWeapons.includes(item.label)).length + carriedWeapons.length + Number(Boolean(carrySword)) > 2) return notify('Puedes llevar hasta dos armas.');
     const sheet = isHuida ? { combatSkill: run.combatSkill, endurance: run.initialEndurance, gold: run.gold, inventory: run.inventory } :
-      equipment ? startingSheet(equipment, gear, undefined, run.startingItemRoll) : {
+      equipment ? startingSheet(equipment, gear, undefined, run.startingItemRoll, kaiCarry) : {
       combatSkill: Number(values.get('combatSkill')), endurance: Number(values.get('endurance')), gold: Number(values.get('gold')),
       inventory: [...new Set(String(values.get('inventory')).split(',').map(item => item.trim()).filter(Boolean))] };
     if (changing) return;
     const inheritedWeapon = keepKai && learned.some(name => /^dominio en el manejo de armas$/iu.test(name)) ? previousRun.weaponMastery : null;
     const mastery = inheritedWeapon ? null : startingWeapon(book, selected);
-    const extras = [previousStar && values.has('keepStar') ? previousStar : null, carrySword].filter(Boolean);
+    const extras = [...(kaiCarry ? carried : []), previousStar && values.has('keepStar') ? previousStar : null, carrySword].filter(Boolean);
     const inventory = extras.length ? [...new Set([...sheet.inventory, ...extras])] : sheet.inventory;
     const bonuses = masteryField ? magnakaiBonuses(selected) : { combatSkill: 0, endurance: 0 };
     const endurance = sheet.endurance + bonuses.endurance;
     const initial = carry ? continuingMagnakaiSheet(book, previous, sheet, selected, carried,
       gear.reduce((total, item) => total + (carried.includes(item.label) ? 0 : item.endurance), 0)) :
       { ...sheet, inventory, combatSkill: sheet.combatSkill + bonuses.combatSkill, endurance, initialEndurance: endurance };
+    if (kaiCarry && backpackSlots(initial.inventory) > 8) return notify('Puedes llevar hasta ocho objetos en la mochila.');
     if (carry && (backpackSlots(initial.inventory) > 8 || specialObjects(initial.inventory).reduce((count, item) => count + item.count, 0) >
         (book.id === 'ls-8' && !initial.inventory.includes('Pase') ? 11 : 12))) {
       return notify('Ajusta el equipo para respetar el espacio de la mochila y los objetos especiales.');
     }
     const next = applySceneEntry(book, { ...run, ...initial, phase: 'story', disciplines: selected, weaponMastery: inheritedWeapon ?? mastery?.weapon ?? null,
       ...(masteries.length ? { magnakaiMasteries: masteries } : {}),
+      ...(kaiCarry && previousId === 'ls-4' && (kaiCarry.abismoFoughtElix ||
+        (kaiCarry.bookCombat?.scene === '308' && kaiCarry.bookCombat.round > 0)) ? { desiertoFoughtElix: true } : {}),
       ...(book.id === 'ls-3' && firstRun?.visitedCemetery ? { visitedCemetery: true } : {}),
       ...(book.id === 'ls-3' && secondRun?.visitedRagadorn ? { visitedRagadorn: true } : {}) });
     if (validRun(book, next)) applyTurn(next, { dice: mastery ? { value: mastery.value, sides: 10 } : null })
@@ -895,7 +913,8 @@ function renderPreparation(focus) {
     ].map(([label, value]) => element('div', {}, element('dt', {}, label), element('dd', {}, value == null ? '' : String(value))))),
     element('p', { class: 'entry-inventory' }, element('strong', {}, 'Equipo inicial'), ' ', run.inventory.join(', ')),
     discoveredItem ? element('p', { class: 'entry-draw', 'data-starting-item': '' }, 'Hallazgo inicial · ' + discoveredItem.label) : null) : null,
-  campaign ? element('label', { class: 'checkbox-field' }, campaign, 'Conservar las disciplinas de la aventura anterior') : null,
+  campaign ? element('label', { class: 'checkbox-field' }, campaign, desiertoPrevious ?
+    'Continuar desde ' + catalog.find(slot => slot.id === previousId).title : 'Conservar las disciplinas de la aventura anterior') : null,
   continuing ? element('label', { class: 'checkbox-field' }, continuing, 'Continuar desde ' + catalog.find(slot => slot.id === magnakaiPreviousId).title) : null,
   element('fieldset', {}, element('legend', {}, 'Disciplinas'), disciplineHelp, disciplineCount,
     guide.names.length ? element('div', { class: 'discipline-options discipline-checklist' }, guide.names.map(name =>
@@ -922,7 +941,7 @@ function renderPreparation(focus) {
       element('div', { class: 'discipline-options' }, equipment.options.map((item, index) =>
         element('label', { class: 'checkbox-field' }, element('input', { type: 'checkbox', name: 'gear', value: index }),
           `${item.label}${item.weapon ? ' · arma' : ''}${item.endurance ? ` · +${item.endurance} resistencia` : ''}`)))),
-    element('p', {}, 'Al comenzar, la app tira para calcular tu destreza de combate, resistencia y oro. Puedes consultar el resultado en tu ficha.')) :
+    rollHelp) :
   element('fieldset', {}, element('legend', {}, 'Ficha inicial'),
     element('p', {}, 'Consulta las reglas y el equipo de tu edición para anotar los valores iniciales.'),
     element('div', { class: 'stats' }, number('combatSkill', 'Destreza de combate', run.combatSkill ?? ''),

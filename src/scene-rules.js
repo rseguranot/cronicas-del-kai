@@ -1443,6 +1443,9 @@ export function applySceneEntry(book, run) {
     return weapons.length === 1 ? discardBrokenWeapon(book, next, weapons[0]) : next;
   }
   if (book.id === 'ls-4' && book.mode === 'manual') {
+    if (run.scene === '127' && run.last?.from === '308' && sectionContains(book, '308', /es un elix/iu)) {
+      return { ...run, abismoFoughtElix: true };
+    }
     const recovery = { 74: 1, 157: 1, 322: 2 }[run.scene];
     if (recovery && run.endurance && run.abismoRestTurn !== run.turn &&
         sectionContains(book, run.scene, new RegExp(`recobras ${recovery} puntos? de resistencia`, 'iu'))) {

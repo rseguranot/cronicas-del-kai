@@ -132,10 +132,10 @@ export function startingEquipment(book, guide) {
     limit: equipmentLimits[index], optional: index === 3 || index >= 10, options, ...(book.mode === 'manual' && [6, 7, 8].includes(index) ? { quiverArrows: true } : {}) };
 }
 
-export function magnakaiCarryItems(previous) {
+export function magnakaiCarryItems(previous, includeArrows = true) {
   const special = new Set(specialObjects(previous.inventory).map(({ index }) => index));
   return previous.inventory.flatMap((item, index) =>
-    special.has(index) || isWeapon(item) || /^(?:\d+\s+)?flechas?$/iu.test(item.trim()) ? [{ item, index }] : []);
+    special.has(index) || isWeapon(item) || includeArrows && /^(?:\d+\s+)?flechas?$/iu.test(item.trim()) ? [{ item, index }] : []);
 }
 
 export function continuingMagnakaiSheet(book, previous, sheet, disciplines, carried, equipmentEndurance) {
@@ -157,15 +157,16 @@ export function continuingMagnakaiSheet(book, previous, sheet, disciplines, carr
   };
 }
 
-export function startingSheet(equipment, selected, roll = () => Math.floor(Math.random() * 10), startingItemRoll = null) {
-  const combatSkill = 10 + roll();
-  const baseEndurance = 20 + roll();
-  const baseGold = equipment.goldBase + roll();
+export function startingSheet(equipment, selected, roll = () => Math.floor(Math.random() * 10), startingItemRoll = null, previous = null) {
+  const combatSkill = previous?.combatSkill ?? 10 + roll();
+  const baseEndurance = previous?.endurance ?? 20 + roll();
+  const baseGold = equipment.goldBase + roll() + (previous?.gold ?? 0);
   const die = equipment.randomItem ? startingItemRoll ?? roll() : null;
   const gear = die == null ? selected : [equipment.options.find(item => item.die === die)];
   const inventory = [...equipment.included, ...gear.filter(item => !item.gold).map(item => item.label)];
+  const gold = baseGold + gear.reduce((total, item) => total + item.gold, 0);
   return { combatSkill, endurance: baseEndurance + gear.reduce((total, item) => total + item.endurance, 0),
-    gold: baseGold + gear.reduce((total, item) => total + item.gold, 0),
+    gold: previous ? Math.min(50, gold) : gold,
     inventory: equipment.quiverArrows ? startingArrows(inventory) : inventory };
 }
 

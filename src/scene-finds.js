@@ -810,6 +810,12 @@ export function discardDesiertoItem(book, run, index) {
 }
 
 const abismoFinds = {
+  10: { matches: /un hermoso medall[oó]n de [óo]nice/iu, items: [
+    { id: 'abismo:10:onice', label: 'Guardar el Medallón de Ónice', item: 'Medallón de Ónice', special: true, unique: true }
+  ] },
+  350: { matches: /guard[aá]rtela en el cinto/iu, items: [
+    { id: 'abismo:350:vashna', item: 'Daga de Vashna', special: true, unique: true, automatic: true }
+  ] },
   118: {
     matches: /pestillo sobre el que pende un l[aá]tigo/iu,
     items: [{ id: 'abismo:118:latigo', label: 'Guardar el Látigo en la mochila', item: 'Látigo (mochila)', slots: 1, unique: true }]
