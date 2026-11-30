@@ -112,5 +112,14 @@ export const tiempoScenes = {
   262: { description: 'Una ciudad amurallada se recorta sobre el acantilado' },
   278: { description: 'El viento agita las hierbas junto al camino que bordea la ciudad' },
   288: { description: 'La luz gris de la tormenta se refleja bajo los arcos rosados', effectAfterDialogue: true },
-  345: { description: 'Capas de bosque verde se pierden en la niebla clara del valle' }
+  345: { description: 'Capas de bosque verde se pierden en la niebla clara del valle' },
+  18: { description: 'La lámpara de una cabaña ilumina el umbral junto al camino', effectAfterDialogue: true },
+  24: { description: 'Papeles de reverso índigo descansan sobre una mesa rústica' },
+  74: { description: 'Una flor roja se abre entre las piedras y la hierba húmeda' },
+  96: { description: 'Un cruce de caminos se abre entre los tejados bajos de la aldea', effectAfterDialogue: true },
+  117: { description: 'Un puente de madera cruza el río al fondo de una pradera ancha' },
+  143: { description: 'Unos pétalos rojos quedan esparcidos en el borde pedregoso del camino' },
+  172: { description: 'Una pluma oscura y una hoja seca descansan sobre madera vieja', ambientOnly: true },
+  224: { description: 'Los reflejos ámbar iluminan piedras negras sobre una losa', ambientOnly: true },
+  307: { description: 'Una lámpara apagada y un paño de lana ocupan un estante en penumbra', ambientOnly: true }
 };

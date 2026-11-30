@@ -462,6 +462,14 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [knows(/^medicina$/iu) ?
         { to: '74', label: 'Identificar la flor con Medicina' } : { to: '143', label: 'Examinar la flor' }] };
     }
+    if (run.scene === '117' && targets === '48,321' && /arte de cazar.*principal/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [rank >= 6 && knows(/^arte de cazar$/iu) ?
+        { to: '48', label: 'Examinar el puente con Arte de Cazar' } : { to: '321', label: 'Advertir al capitán' }] };
+    }
+    if (run.scene === '48' && targets === '69,196' && /sentido de orientaci[oó]n.*tutor/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [rank >= 5 && knows(/^sentido de orientaci[oó]n$/iu) ?
+        { to: '69', label: 'Buscar el origen de la trampa' } : { to: '196', label: 'Examinar los daños' }] };
+    }
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
     const targets = scene.choices?.map(choice => choice.to).join(',');

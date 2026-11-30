@@ -100,6 +100,28 @@ test('La salida hacia el puente conserva el talismán opcional y exige comer de 
   }
 });
 
+test('El puente distingue el rango de Principal para Cazar y de Tutor para Orientación', () => {
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    117: { text: [], choices: [
+      { to: '48', label: 'Si posees Arte de Cazar y has alcanzado el rango de Principal' },
+      { to: '321', label: 'Si no tienes esa destreza' }
+    ] },
+    48: { text: [], choices: [
+      { to: '69', label: 'Si posees Sentido de Orientación y has alcanzado el rango de Tutor' },
+      { to: '196', label: 'Si no posees esa destreza' }
+    ] }
+  } };
+  const core = ['Medicina', 'Adivinación', 'Concentración', 'Control Animal'];
+  const destinations = (scene, disciplines) =>
+    sceneForRun(book, { ...newRun(book), scene, disciplines }).choices.map(choice => choice.to);
+  assert.deepEqual(destinations('117', [...core, 'Arte de Cazar']), ['321']);
+  assert.deepEqual(destinations('117', [...core, 'Arte de Cazar', 'Invisibilidad']), ['48']);
+  assert.deepEqual(destinations('117', [...core, 'Invisibilidad', 'Sentido de Orientación']), ['321']);
+  assert.deepEqual(destinations('48', [...core.slice(1), 'Sentido de Orientación']), ['196']);
+  assert.deepEqual(destinations('48', [...core, 'Sentido de Orientación']), ['69']);
+  assert.deepEqual(destinations('48', [...core, 'Arte de Cazar']), ['196']);
+});
+
 test('La llegada a Thas resuelve la comida, la herida y la entrada a la cámara', () => {
   const choice = (to, label = 'Continuar') => ({ to, label });
   const book = { id: 'ls-11', mode: 'manual', scenes: {

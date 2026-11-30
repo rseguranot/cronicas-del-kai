@@ -203,5 +203,20 @@ export const tiempoAudioScenes = [
   { id: 288, air: 0.666, ripple: 0.397, ticks: 0.084, base: 130.76, motifGap: 1.140, notes: [0, 5, 9, 17, 6],
     effect: 'thunder', times: [0.378, 0.659, 1.087, 1.569] },
   { id: 345, air: 0.705, ripple: 0.425, ticks: 0.090, base: 136.05, motifGap: 1.188, notes: [0, 6, 10, 12, 7],
-    effect: 'marsh-hiss', times: [0.396, 0.678, 1.114, 1.598] }
+    effect: 'marsh-hiss', times: [0.396, 0.678, 1.114, 1.598] },
+  { id: 18, air: .28, ripple: .09, ticks: .035, base: 82.63, motifGap: .77, notes: [0, 4, 7, 2, 9],
+    effect: 'cloth', times: [.29, .66, 1.09, 1.55] },
+  { id: 24, air: .22, ripple: .04, ticks: .026, base: 72.12, motifGap: .63, notes: [0, 7, 2, 8, 13],
+    effect: 'cloth', times: [.19, .37, .61, 1.12, 1.48] },
+  { id: 74, air: .51, ripple: .16, ticks: .019, base: 101.12, motifGap: .72, notes: [0, 4, 11, 14, 7],
+    effect: 'branch', times: [.42, .63, 1.14] },
+  { id: 96, air: .43, ripple: .12, ticks: .035, base: 99.23, motifGap: .96, notes: [0, 2, 5, 12, 7],
+    effect: 'wagon-brakes', times: [.31, .61, 1.18] },
+  { id: 117, air: .65, ripple: .37, ticks: .022, base: 91.7, motifGap: 1.03, notes: [0, 3, 7, 14, 5],
+    effect: 'stream-reveal', times: [.37, .74, 1.19, 1.53] },
+  { id: 143, air: .58, ripple: .20, ticks: .024, base: 117.21, motifGap: .82, notes: [0, 5, 8, 10, 17],
+    effect: 'branch', times: [.24, .83, 1.16, 1.29] },
+  { id: 172, air: .19, ripple: .06, ticks: .037, base: 66.41, motifGap: .92, notes: [0, 1, 7, 10, 2] },
+  { id: 224, air: .37, ripple: .11, ticks: .032, base: 62.82, motifGap: 1.19, notes: [0, 3, 10, 15, 7] },
+  { id: 307, air: .32, ripple: .065, ticks: .044, base: 86.91, motifGap: .81, notes: [0, 2, 7, 11, 5] }
 ];
