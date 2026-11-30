@@ -424,6 +424,11 @@ export function sceneForRun(book, run) {
         { ...hide, label: 'Permanecer inmóvil' }
       ] };
     }
+    if (['9', '73', '272'].includes(run.scene) && targets === '113,126' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
+      const [baron, pack] = scene.choices;
+      return { ...scene, choices: [run.inventory.some(item => sunSword.test(item.trim())) ?
+        { ...baron, label: 'Alzar la Sommerswerd ante Shinzar' } : { ...pack, label: 'Enfrentarte a la jauría Krorn' }] };
+    }
     if (run.scene === '182' && scene.choices?.map(choice => choice.to).join(',') === '192,246,343' &&
         /medicina.*grado de mentor/iu.test(scene.choices[0].label)) {
       const rank = run.disciplines?.some(name => /^medicina$/iu.test(name.trim())) ? run.disciplines.length : 0;
@@ -1466,12 +1471,16 @@ export function applySceneEntry(book, run) {
   if (book.id === 'ls-10' && book.mode === 'manual' && run.torgarInjuryTurn !== run.turn) {
     const concentration = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
     const injury = { 15: 1, 26: 1, 64: 5, 77: 5, 99: 4, 134: 3, 135: 3, 192: 3, 208: 2, 210: 2, 213: 5,
-      215: 2, 228: 2, 233: concentration ? 0 : 3, 253: 5, 254: 6, 257: 6 }[run.scene];
+      215: 2, 228: 2, 233: concentration ? 0 : 3, 253: 5, 254: 6, 257: 6, 309: 2, 310: 8 }[run.scene];
     if (injury && sectionContains(book, run.scene, new RegExp(`(?:pierdes|has perdido|a costa de) ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };
     }
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
+    if (run.scene === '11') {
+      const weapons = brokenWeaponOptions(book, run);
+      if (weapons.length === 1) return discardBrokenWeapon(book, run, weapons[0]);
+    }
     if (['10', '17', '24', '55', '74', '95', '189', '207', '243', '343'].includes(run.scene) && run.endurance &&
         sectionContains(book, run.scene, /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
       return { ...run, endurance: 0 };

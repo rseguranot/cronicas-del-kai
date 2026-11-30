@@ -11,13 +11,14 @@ const preparationOnly = args.includes('--preparacion');
 const readerToolsOnly = args.includes('--reader-tools');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
+const torgarCetzaOnly = args.includes('--cetza-torgar');
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
-  '--asedio-torgar', '--torre-torgar'].includes(arg)).map(Number);
+  '--asedio-torgar', '--torre-torgar', '--cetza-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
 if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
-if (torgarAssaultOnly || torgarTowerOnly) assert.deepEqual(books.map(book => book.number), [10]);
+if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly) assert.deepEqual(books.map(book => book.number), [10]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -502,6 +503,113 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarCetza(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const fixture = { ...run, combatSkill: 40, initialEndurance: 60, endurance: 60, disciplines: [], inventory: ['Espada'] };
+
+      async function go(choice, destination) {
+        await readDialogue();
+        await choice.click();
+        await scene(destination).waitFor();
+        return getRun(book.id);
+      }
+
+      async function fight(action = round, value = .99) {
+        await readDialogue();
+        await page.evaluate(number => { Math.random = () => number; }, value);
+        await action.click();
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+
+      for (const entry of ['9', '73', '272']) {
+        for (const [inventory, destination] of [[['Sommerswerd'], 113], [['Espada'], 126]]) {
+          await restoreOfflineRun(book, { ...fixture, scene: entry, inventory });
+          await readDialogue();
+          assert.equal(await choices.count(), 1);
+          await go(choices.first(), destination);
+        }
+      }
+
+      const baron = { ...fixture, scene: '113', inventory: ['Sommerswerd'], disciplines: ['Acometida Psíquica'] };
+      await restoreOfflineRun(book, baron);
+      const first = await fight(round, .55);
+      assert.equal(first.bookCombat.last.difference, 8);
+      assert.equal(await choices.count(), 0);
+      const second = await fight(button('Usar Acometida Psíquica · −2 de resistencia'), .55);
+      assert.equal(second.bookCombat.last.difference, 12);
+      assert.equal(second.endurance, first.endurance - second.bookCombat.last.received);
+      assert.equal(await choices.count(), 0);
+      const third = await fight(round, .55);
+      assert.equal(third.bookCombat.round, 3);
+      await reopenSavedSection(book, 113);
+      assert.deepEqual(await getRun(book.id), third);
+      await go(choices.first(), 229);
+      await go(choices.first(), 321);
+      await go(choices.first(), 110);
+      await go(choices.first(), 300);
+      await go(choices.first(), 4);
+
+      await restoreOfflineRun(book, { ...baron, combatSkill: 55 });
+      for (let count = 0; count < 8 && (await getRun(book.id)).bookCombat?.enemyEndurance !== 0; count++) await fight();
+      assert.equal((await getRun(book.id)).bookCombat.enemyEndurance, 0);
+      await go(choices.first(), 300);
+
+      const krorn = { ...fixture, scene: '126', inventory: ['Espada', 'Maza', 'Daga de Vashna'] };
+      await restoreOfflineRun(book, krorn);
+      const fighting = await fight(round, .15);
+      assert.equal(fighting.scene, '126');
+      assert.equal(fighting.bookCombat.current, 0);
+      for (const [previousRounds, destination] of [[3, 11], [4, 321]]) {
+        await restoreOfflineRun(book, { ...fighting, bookCombat: { ...fighting.bookCombat, round: previousRounds, enemyEndurance: 1 } });
+        await fight();
+        await scene(destination).waitFor();
+      }
+
+      await restoreOfflineRun(book, { ...fighting, bookCombat: { ...fighting.bookCombat, round: 3, enemyEndurance: 1 },
+        disciplines: ['Arte de Cazar'] });
+      await fight();
+      await scene(11).waitFor();
+      await readDialogue();
+      assert.equal(await button('Descartar Daga de Vashna').count(), 0);
+      await button('Descartar Espada').click();
+      await page.locator('.item-loss').filter({ hasText: 'Espada' }).waitFor();
+      const axe = await getRun(book.id);
+      assert.deepEqual(axe.inventory, ['Maza', 'Daga de Vashna']);
+      await reopenSavedSection(book, 11);
+      assert.deepEqual(await getRun(book.id), axe);
+      for (const [number, destination, loss] of [[1, 310, 8], [2, 229, 0]]) {
+        await restoreOfflineRun(book, axe);
+        await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, number);
+        const result = await go(button('Esquivar el hacha de Shinzar · +2'), destination);
+        assert.equal(result.last.roll, number + 2);
+        assert.equal(result.endurance, axe.endurance - loss);
+      }
+      await restoreOfflineRun(book, { ...fighting, bookCombat: { ...fighting.bookCombat, round: 3, enemyEndurance: 1 },
+        inventory: ['Espada', 'Daga de Vashna'] });
+      assert.deepEqual((await fight()).inventory, ['Daga de Vashna']);
+      await scene(11).waitFor();
+
+      for (const [section, disciplines, expected, nextDifference] of [
+        [28, [], 8, 11], [28, ['Arte de Cazar'], 11, 11], [245, [], 21, 21]
+      ]) {
+        await restoreOfflineRun(book, { ...fixture, scene: String(section), disciplines });
+        assert.equal((await fight(round, .15)).bookCombat.last.difference, expected);
+        const ciqualis = await fight(round, .15);
+        assert.equal(ciqualis.scene, String(section));
+        assert.equal(ciqualis.bookCombat.last.difference, nextDifference);
+        for (const [previousRounds, destination, loss] of [[3, 169, 0], [4, 309, 2]]) {
+          await restoreOfflineRun(book, { ...ciqualis, bookCombat: { ...ciqualis.bookCombat, round: previousRounds, enemyEndurance: 1 } });
+          const result = await fight();
+          await scene(destination).waitFor();
+          assert.equal(result.endurance, ciqualis.endurance - loss - result.bookCombat.last.received);
+          await go(choices.first(), 226);
+        }
+      }
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -541,6 +649,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await checkTorgarTower(book, run);
         assert.deepEqual(errors, []);
         console.log(`${engine.name()} · Torre de Torgar sin conexión`);
+        continue;
+      }
+      if (torgarCetzaOnly) {
+        await reopenOffline(book, 1);
+        await checkTorgarCetza(book, run);
+        assert.deepEqual(errors, []);
+        console.log(`${engine.name()} · Cetza y el río sin conexión`);
         continue;
       }
       if (readerToolsOnly) {

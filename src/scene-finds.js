@@ -431,6 +431,12 @@ export function brokenWeaponOptions(book, run) {
     /tu arma se desintegra.*borrar el arma/iu.test(text))) {
     return [...new Set(meleeWeapons(run, {}))];
   }
+  if (book.id === 'ls-10' && run.scene === '11' && book.scenes[run.scene]?.text.some(text =>
+    /tu arma.*queda destruida.*b[oó]rrala de tu carta de acci[oó]n/iu.test(text))) {
+    const weapons = meleeWeapons(run, {});
+    const ordinary = weapons.filter(item => !specialObjects([item]).length);
+    return [...new Set(ordinary.length ? ordinary : weapons)];
+  }
   if (book.id === 'ls-8' && run.scene === '187' && book.scenes[run.scene]?.text.some(text =>
     /tacha esa arma en tu carta de acci[oó]n/iu.test(text))) {
     return [...new Set(run.inventory.filter(item => /^(?:maza|martillo|estaca|arco)\b/iu.test(item.trim())))];

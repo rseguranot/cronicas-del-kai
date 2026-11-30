@@ -46,6 +46,23 @@ test('El asedio de Torgar distingue caída, herida y regreso ileso', () => {
   assert.equal(safe.last.roll, 8);
 });
 
+test('La jauría de Cetza exige vencer y distingue el cuarto asalto del quinto', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    126: { text: ['Jauría Krorn: DESTREZA EN EL COMBATE 23 RESISTENCIA 60'],
+      choices: ['11', '321'].map(to => ({ to, label: 'Seguir' })) }
+  } };
+  const run = { ...newRun(book), scene: '126', combatSkill: 33, endurance: 35 };
+  const encounter = combatEncounter(book, run);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [15, 0]));
+  const strike = run => resolveBookCombat(run, encounter, table, { random: () => .9 });
+  const third = strike(strike(strike(run)));
+  assert.equal(combatDestination(third, encounter), null);
+  assert.equal(combatDestination(strike(third), encounter), '11');
+  const fourth = { ...third, bookCombat: { ...third.bookCombat, round: 4 } };
+  assert.equal(combatDestination(fourth, encounter), null);
+  assert.equal(combatDestination(strike(fourth), encounter), '321');
+});
+
 test('La puerta de Torgar usa una llave especial y conserva la Daga de Vashna si llevas otra daga', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     177: { text: ['Llave Negra (Objeto Especial)'], choices: [{ to: '285', label: 'Seguir' }] },

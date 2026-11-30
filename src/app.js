@@ -1267,7 +1267,8 @@ function renderReader(focus = false) {
         book.id === 'ls-6' ? 'Elige el arma que corroyó el ácido.' :
         book.id === 'ls-9' ? 'Elige el arma que soltaste.' :
         book.id === 'ls-8' ? (run.scene === '187' ? 'Elige el arma que aplastó el Korkuna.' : 'Elige el arma que desintegró la esfera.') :
-          book.id === 'ls-10' ? 'Elige el arma que Tagazin destruyó.' : 'Elige el arma que se rompió en la caída.'),
+          book.id === 'ls-10' ? (run.scene === '11' ? 'Elige el arma que Shinzar destruyó.' : 'Elige el arma que Tagazin destruyó.') :
+            'Elige el arma que se rompió en la caída.'),
       brokenWeapons.map(item => button(`Descartar ${item}`, () => {
         if (!changing) applyTurn(discardBrokenWeapon(book, run, item));
       }, 'secondary'))) :

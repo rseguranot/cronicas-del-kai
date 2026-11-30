@@ -19,9 +19,11 @@ const torgarBowBonus = run => bowMasteryBonus(run) +
   ((run.disciplines?.length ?? 0) >= 7 && knows(run, /^maestr[ií]a en el manejo de armas$/iu) ? 2 : 0);
 
 const torgarAssault = {
+  11: { targets: '310,229', text: /arte de cazar, suma 2/iu, threshold: 4, hunting: 2,
+    label: 'Esquivar el hacha de Shinzar', outcomes: ['El hacha te hiere en el costado', 'El hacha desgarra tu uniforme'] },
   212: { targets: '221,32', text: /entre 0 y 4/iu, threshold: 5, label: 'Resolver la carrera de Adamas',
     outcomes: ['Un pedrusco alcanza a Adamas', 'Adamas vuelve a cubierto'] },
-  330: { targets: '243,99,184', text: /solaris, a[ñn]ade 2 m[aá]s/iu, threshold: 2, upperThreshold: 8, solaris: 2,
+  330: { targets: '243,99,184', text: /solaris, a[ñn]ade 2 m[aá]s/iu, threshold: 2, upperThreshold: 8, hunting: 2, solaris: 2,
     label: 'Correr hacia la puerta', outcomes: ['Los cascotes te derriban', 'Colocas el cristal y regresas herido', 'Colocas el cristal y vuelves ileso'] },
   332: { targets: '348,47', text: /c[ií]rculo de la ciencia de solaris, suma 3/iu, threshold: 7, solaris: 3,
     label: 'Bajar por la escalera', outcomes: ['El capitán Drakkar te descubre', 'Pasas inadvertido'] }
@@ -377,7 +379,7 @@ export function scriptedChance(book, run) {
   const assault = book.id === 'ls-10' && Object.hasOwn(torgarAssault, run.scene) ? torgarAssault[run.scene] : null;
   if (assault && choices.map(choice => choice.to).join(',') === assault.targets &&
       (scene.text.some(line => assault.text.test(line)) || choices.some(choice => assault.text.test(choice.label)))) {
-    const hunting = run.scene === '330' && knows(run, /^arte de cazar$/iu) ? 2 : 0;
+    const hunting = assault.hunting && knows(run, /^arte de cazar$/iu) ? assault.hunting : 0;
     const bonus = hunting + (assault.solaris && hasMagnakaiCircle(run.disciplines, 'solaris') ? assault.solaris : 0);
     const action = run.tableRoll == null ? assault.label : 'Resolver la tirada guardada';
     return { kind: 'torgar-assault', buttons: [{ bonus, label: action + (bonus ? ' · +' + bonus : '') }],
