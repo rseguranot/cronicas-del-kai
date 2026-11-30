@@ -201,6 +201,7 @@ const tiempoEncounters = {
 };
 
 const senoresEncounters = {
+  2: { names: ['Egorgh'], victories: ['153'], psychicSkillMultiplier: 2 },
   4: { names: ['Infante de Marina Drakkarim'], victories: ['91'], escape: '58', escapeFrom: 2, mindBlastImmune: true },
   5: { names: ['Oficial de Marina Drakkar'], victories: ['232', '148'], disarmedRounds: 1,
     victoryDeadline: 4, deadlineGoal: 'para que los asaltantes vacilen' },
@@ -222,8 +223,11 @@ const senoresEncounters = {
   248: { names: ['Sargento de Marina Drakkarim'], victories: ['290'], escape: '7', escapeAfter: 2 },
   259: { names: ['Artillero Drakkar'], victories: ['272', '155'], disarmedRounds: 2, disarmedUnlessHunting: true,
     victoryDeadline: 3, deadlineGoal: 'para evitar que den la alarma' },
+  264: { names: ['Egorgh'], victories: ['153'], psychicSkillMultiplier: 2 },
+  268: { names: ['Carroñero del Mar'], victories: ['14'], mindBlastImmune: true, lastingEyeWound: true },
   292: { names: ['Artilleros Drakkarim'], victories: ['272'], freeRounds: 2,
     freeRoundsLabel: 'La sorpresa evita que pierdas Resistencia en los dos primeros asaltos.' },
+  307: { names: ['Egorgh'], victories: ['153'], psychicSkillMultiplier: 2 },
   337: { names: ['Carroñero del Mar'], victories: ['14'], mindBlastImmune: true },
   347: { names: ['Infantes de Marina Drakkarim'], victories: ['28'] }
 };
@@ -590,14 +594,29 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const remaining = status.enemyEndurance - dealt;
   const collapsed = encounter.collapseAfter === status.round + 1;
   const current = status.current + Number(remaining === 0 || collapsed);
-  const endurance = status.kaiEndurance - received;
+  const previousEyeWound = status.last ? run.bookCombat.eyeWound :
+    status.round > 0 && run.combat?.received > run.combat?.dealt;
+  const eyeWound = encounter.lastingEyeWound && (status.round === 0 ? received > dealt : previousEyeWound);
+  const lastingLoss = eyeWound && status.round > 0 && run.initialEndurance != null ?
+    Math.min(received, run.initialEndurance) : 0;
+  const initialEndurance = lastingLoss ? run.initialEndurance - lastingLoss : run.initialEndurance;
+  const armorEndurance = lastingLoss ? run.inventory.reduce((total, item) => {
+    const name = item.trim();
+    if (/^cota de mallas? de kagonita$/iu.test(name)) return total + 1;
+    if (/^cota de mallas?$/iu.test(name)) return total + 4;
+    return total + (/^(?:casco|cota de cuero)$/iu.test(name) ? 2 : 0);
+  }, 0) : 0;
+  const endurance = lastingLoss && initialEndurance <= armorEndurance ? 0 : status.kaiEndurance - received;
   const resolved = { ...run, endurance: encounter.contestLoss ? run.endurance : endurance,
+    ...(lastingLoss ? { initialEndurance } : {}),
     ...(encounter.archery ? { archeryBow: { item: encounter.archery.bow, scene: run.scene, turn: run.turn } } : {}),
-    ...(encounter.sunSword ? { combatLoss: Math.min(Number.MAX_SAFE_INTEGER, (run.combatLoss ?? 0) + received) } : {}),
+    ...(encounter.sunSword ? { combatLoss: Math.min(Number.MAX_SAFE_INTEGER, (run.combatLoss ?? 0) + received - lastingLoss) } : {}),
     bookCombat: {
       scene: run.scene, turn: run.turn, current,
       enemyEndurance: collapsed ? 0 : remaining || encounter.enemies[current]?.endurance || 0,
-      round: status.round + 1, last: { value, received, dealt, difference, ...(venomRoll != null ? { venomRoll } : {}) },
+      round: status.round + 1, last: { value, received, dealt, difference, ...(venomRoll != null ? { venomRoll } : {}),
+        ...(lastingLoss ? { lastingLoss } : {}) },
+      ...(eyeWound ? { eyeWound: true } : {}),
       ...(encounter.defeatDestination ? { openingEndurance: status.last ? run.bookCombat.openingEndurance ?? run.endurance :
         run.endurance + (status.round ? run.combat?.received ?? 0 : 0) } : {}),
       ...(encounter.contestLoss ? { contestEndurance: endurance } : {})

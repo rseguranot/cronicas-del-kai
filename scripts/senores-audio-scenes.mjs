@@ -237,5 +237,21 @@ export const senoresAudioScenes = [
   { id: 245, air: .749, ripple: .853, ticks: .083, base: 77.08, motifGap: .452, notes: [0, 1, 8, 5, 7],
     effect: 'bolt-miss', times: [.14, .44, .93, 1.44] },
   { id: 268, air: .775, ripple: .898, ticks: .108, base: 62.97, motifGap: .491, notes: [0, 2, 9, 6, 11],
-    effect: 'wing-impact', times: [.15, .39, .71, 1.19, 1.54] }
+    effect: 'wing-impact', times: [.15, .39, .71, 1.19, 1.54] },
+  { id: 2, air: .324, ripple: .459, ticks: .082, base: 72.57, motifGap: .487, notes: [0, 6, 9, 2, 11],
+    effect: 'growl', times: [.19, .60, .91, 1.50] },
+  { id: 18, air: .491, ripple: .708, ticks: .131, base: 80.45, motifGap: .606, notes: [0, 2, 7, 11, 5],
+    effect: 'thunder', times: [.25, .58, .97, 1.56] },
+  { id: 153, air: .201, ripple: .361, ticks: .036, base: 132.26, motifGap: .956, notes: [0, 5, 7, 12, 4],
+    effect: 'scree', times: [.20, .64, 1.03, 1.52] },
+  { id: 183, air: .726, ripple: .812, ticks: .140, base: 69.82, motifGap: .825, notes: [0, 4, 6, 11, 2],
+    effect: 'thunder', times: [.15, .41, .91, 1.54] },
+  { id: 196, air: .289, ripple: .824, ticks: .041, base: 101.11, motifGap: .672, notes: [0, 5, 8, 10, 14],
+    effect: 'grille', times: [.25, .67, 1.05, 1.60] },
+  { id: 264, air: .448, ripple: .739, ticks: .115, base: 77.46, motifGap: .521, notes: [0, 1, 9, 4, 12],
+    effect: 'bolt-hit', times: [.14, .43, .95, 1.45] },
+  { id: 300, air: .478, ripple: .914, ticks: .066, base: 119.38, motifGap: .744, notes: [0, 3, 7, 10, 16],
+    effect: 'bank-splash', times: [.32, .68, 1.09, 1.64] },
+  { id: 307, air: .416, ripple: .754, ticks: .098, base: 73.35, motifGap: .466, notes: [0, 2, 8, 5, 13],
+    effect: 'growl', times: [.15, .48, .88, 1.31, 1.60] }
 ];

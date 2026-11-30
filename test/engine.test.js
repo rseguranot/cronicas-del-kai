@@ -106,6 +106,47 @@ test('El sendero resuelve el escondite por rango y la comida antes de la cueva',
   assert.equal(advance(book, hungry, 0).scene, '307');
 });
 
+test('El barranco conserva la herida de la noche y el Egorgh duplica la acometida', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    183: { text: ['La noche a la intemperie te cuesta 4 puntos de RESISTENCIA.'], choices: [] },
+    264: { text: ['Egorgh: DESTREZA EN EL COMBATE 24 RESISTENCIA 30'], choices: [{ to: '153' }] }
+  } };
+  const run = { ...newRun(book), scene: '183', turn: 9, combatSkill: 24, endurance: 18, initialEndurance: 18,
+    disciplines: ['Acometida Psíquica'], inventory: ['Espada'] };
+  const cold = applySceneEntry(book, run);
+  assert.equal(cold.endurance, 14);
+  assert.equal(applySceneEntry(book, cold), cold);
+  const attack = { ...cold, scene: '264', turn: 10 };
+  const encounter = combatEncounter(book, attack);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [7, 1]));
+  const round = resolveBookCombat(attack, encounter, table, { surge: true, random: () => .5 });
+  assert.equal(round.bookCombat.last.difference, 8);
+  assert.equal(round.endurance, 11);
+});
+
+test('La herida ocular solo vuelve permanentes las pérdidas posteriores y la armadura no evita la muerte', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    268: { text: ['Carroñero del Mar: DESTREZA EN EL COMBATE 22 RESISTENCIA 10'], choices: [{ to: '14' }] }
+  } };
+  const run = { ...newRun(book), scene: '268', turn: 3, combatSkill: 22, endurance: 18, initialEndurance: 18,
+    inventory: ['Espada', 'Cota de malla'], disciplines: ['Ataque Psíquico'] };
+  const encounter = combatEncounter(book, run);
+  const table = (dealt, received) => Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [dealt, received]));
+  const first = resolveBookCombat(run, encounter, table(1, 2));
+  assert.equal(first.bookCombat.eyeWound, true);
+  assert.equal(first.bookCombat.last.difference, 0);
+  assert.equal(first.initialEndurance, 18);
+  const reopened = JSON.parse(JSON.stringify(first));
+  const second = resolveBookCombat(reopened, encounter, table(1, 3));
+  assert.equal(second.initialEndurance, 15);
+  assert.equal(second.endurance, 13);
+  const survived = resolveBookCombat(run, encounter, table(2, 2));
+  assert.equal(resolveBookCombat(survived, encounter, table(1, 3)).initialEndurance, 18);
+  const fatal = resolveBookCombat({ ...reopened, initialEndurance: 6, endurance: 5 }, encounter, table(1, 2));
+  assert.equal(fatal.initialEndurance, 4);
+  assert.equal(fatal.endurance, 0);
+});
+
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     159: { text: ['Borra el Látigo de tu lista de Objetos Especiales.'] },

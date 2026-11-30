@@ -2705,6 +2705,78 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             assert.deepEqual(await getRun(book.id), result);
             if (destination === 245) await followWithSheet(choices.first(), 268);
           }
+          await restoreBranchPoint({ ...onWater, scene: '268', turn: onWater.turn + 1, combatSkill: 18,
+            endurance: 20, initialEndurance: 25, disciplines: [], inventory: ['Espada'] });
+          async function selectEyeWoundRoll(firstRound) {
+            return page.evaluate(async ({ id, firstRound }) => {
+              const { load } = await import('./src/storage.js');
+              const { combatTable } = await import('./src/combat-table.js');
+              const { combatEncounter, resolveBookCombat } = await import('./src/book-combat.js');
+              const data = await load('books', id);
+              const current = await load('runs', id);
+              const table = await combatTable(data);
+              const encounter = combatEncounter(data.book, current);
+              return Array.from({ length: 10 }, (_, roll) => roll).find(roll => {
+                const result = resolveBookCombat(current, encounter, table, { random: () => (roll + .5) / 10 });
+                return result.endurance > 0 && (firstRound ? result.bookCombat?.eyeWound &&
+                  result.bookCombat.enemyEndurance > 0 : result.initialEndurance < current.initialEndurance);
+              });
+            }, { id: book.id, firstRound });
+          }
+          for (const firstRound of [true, false]) {
+            const roll = await selectEyeWoundRoll(firstRound);
+            assert.ok(Number.isInteger(roll));
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, roll);
+            await button('Tirar para el próximo asalto').click();
+            await page.getByText(/^Herida ocular ·/u).waitFor();
+            const wounded = await getRun(book.id);
+            assert.equal(wounded.initialEndurance, firstRound ? 25 : 25 - wounded.bookCombat.last.received);
+            await reopenSavedSection(book, 268);
+            assert.deepEqual(await getRun(book.id), wounded);
+          }
+
+          const cave = { ...onWater, scene: '234', turn: onWater.turn + 1, combatSkill: 65, disciplines: ['Acometida Psíquica'],
+            inventory: ['Espada', 'Arco', 'Carcaj', '1 Flecha'] };
+          await restoreBranchPoint(cave);
+          await choices.first().click();
+          await assertOriginalSceneMedia(book.id, 183);
+          const afterStorm = await getRun(book.id);
+          assert.equal(afterStorm.endurance, cave.endurance - 4);
+          await reopenSavedSection(book, 183);
+          assert.deepEqual(await getRun(book.id), afterStorm);
+          await followWithSheet(choices.first(), 300);
+          await followWithSheet(choices.first(), 196);
+
+          await restoreBranchPoint(cave);
+          await followWithSheet(choices.last(), 18);
+          const caveGuard = await getRun(book.id);
+          for (const target of [264, 2, 307]) {
+            if (target === 307) {
+              await restoreBranchPoint({ ...cave, scene: '307' });
+              await assertOriginalSceneMedia(book.id, target);
+            } else {
+              await restoreBranchPoint(target === 2 ? { ...caveGuard, inventory: ['Espada'] } : caveGuard);
+              await button(target === 264 ? 'Disparar una flecha' : 'Defenderte cuerpo a cuerpo').click();
+              await assertOriginalSceneMedia(book.id, target);
+              if (target === 264) assert.ok((await getRun(book.id)).inventory.includes('0 Flechas'));
+            }
+            await page.evaluate(() => { Math.random = () => .95; });
+            await button('Usar Acometida Psíquica · −2 de resistencia').click();
+            await page.getByText(/^Asalto 1 ·/u).waitFor();
+            const enemySkill = { 264: 24, 2: 22, 307: 25 }[target];
+            assert.equal((await getRun(book.id)).bookCombat.last.difference, 65 + 8 - enemySkill);
+            const nextRound = button('Tirar para el próximo asalto');
+            for (let round = 0; round < 4; round++) {
+              const current = await getRun(book.id);
+              if (current.bookCombat.enemyEndurance === 0) break;
+              await nextRound.click();
+              await page.waitForFunction(async ({ id, round }) => {
+                const { load } = await import('./src/storage.js');
+                return (await load('runs', id)).bookCombat.round > round && !document.querySelector('main')?.inert;
+              }, { id: book.id, round: current.bookCombat.round });
+            }
+            await followWithSheet(choices.first(), 153);
+          }
           for (const arrows of ['1 Flecha', '3 Flechas']) {
             await restoreBranchPoint({ ...atCaptain, inventory: ['Espada', 'Arco', 'Carcaj', arrows] });
             await button('Disparar al capitán').click();

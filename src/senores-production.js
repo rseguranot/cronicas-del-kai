@@ -122,5 +122,13 @@ export const senoresScenes = {
   215: { description: 'La vegetación se inclina bajo una roca redonda junto a la costa' },
   234: { description: 'La luz del agua se refleja en el suelo húmedo de una cueva' },
   245: { description: 'Un borde de espuma pálida corona una ola azul muy oscura' },
-  268: { description: 'Una ola rompe junto a una plataforma de roca volcánica' }
+  268: { description: 'Una ola rompe junto a una plataforma de roca volcánica' },
+  2: { description: 'Una luz cálida se filtra entre los salientes de una cámara de piedra' },
+  18: { description: 'La lluvia cruza la entrada estrecha de una cueva' },
+  153: { description: 'Un barranco se abre sobre un valle con niebla iluminada por la luna' },
+  183: { description: 'La lluvia forma charcos en un sendero al pie del promontorio' },
+  196: { description: 'El agua se acumula en el fondo de un paso de roca' },
+  264: { description: 'Una cortina de lluvia cae frente a la boca irregular de la caverna' },
+  300: { description: 'Dos arroyos se juntan entre las rocas bajo un cielo de tormenta' },
+  307: { description: 'La lluvia atraviesa una abertura entre columnas de piedra húmeda' }
 };

@@ -1143,6 +1143,9 @@ function renderReader(focus = false) {
       `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
     battle.last?.venomRoll != null ? element('p', { role: 'status' },
       `Mordisco · Tirada ${battle.last.venomRoll} · ${battle.last.venomRoll === 9 ? 'Los colmillos atraviesan la chaqueta' : 'La chaqueta detiene los colmillos'}`) : null,
+    encounter.lastingEyeWound && battle.round && run.bookCombat?.eyeWound ?
+      element('p', { role: 'status' }, battle.last?.lastingLoss ? `Herida ocular · −${battle.last.lastingLoss} de resistencia máxima` :
+        'Herida ocular · Las pérdidas de los próximos asaltos contra esta criatura serán permanentes.') : null,
     encounter.shieldBonus ? element('p', {}, 'Escudo · +2 de destreza en combate') : null,
     encounter.fixedSkill != null ? element('p', {}, `Combate psíquico · destreza ${encounter.fixedSkill}`) : null,
     encounter.whipProtection ? element('p', {}, 'Protección de tela · +1 de destreza en combate') : null,

@@ -197,6 +197,11 @@ export function sceneForRun(book, run) {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     const rank = run.disciplines?.length ?? 0;
     const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (run.scene === '18' && targets === '264,2' && /tienes un arco y deseas usarlo/iu.test(scene.choices[0].label)) {
+      const defend = { to: '2', label: 'Defenderte cuerpo a cuerpo' };
+      return { ...scene, choices: bowReady(run) ?
+        [{ to: '264', label: 'Disparar una flecha', spendArrow: true }, defend] : [defend] };
+    }
     if (run.scene === '125' && targets === '296,327' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
       const spotPatrol = rank >= 6 && knows(/^arte de cazar$/iu);
       return { ...scene, choices: [spotPatrol ? { to: '296', label: 'Examinar la costa con Arte de Cazar' } :
@@ -1320,6 +1325,10 @@ export function applySceneEntry(book, run) {
     run = { ...run, visitedInvasionRoadCabin: true };
   }
   if (book.id === 'ls-12' && book.mode === 'manual') {
+    if (run.scene === '183' && run.senoresColdNightTurn !== run.turn &&
+        sectionContains(book, '183', /noche a la intemperie te cuesta 4 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 4), senoresColdNightTurn: run.turn };
+    }
     if (run.scene === '9' && run.senoresSwordWoundTurn !== run.turn &&
         sectionContains(book, '9', /lacera el hombro.*pierdes 3 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 3), senoresSwordWoundTurn: run.turn };
