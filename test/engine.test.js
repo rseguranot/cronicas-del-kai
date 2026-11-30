@@ -1349,6 +1349,48 @@ test('Las salidas del campo respetan el rango de Aspirante y el combate del torr
   assert.equal(combatStatus(won, encounter).round, 2);
 });
 
+test('La reacción del campo combina los dos bonos y conserva una tirada guardada', () => {
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    43: { text: ['Si tienes Poder Mental Sobre la Materia, añade 1. Con Caza o Sexto Sentido, añade 2.'],
+      choices: [{ to: '262', label: 'Entre 0 y 6' }, { to: '111', label: '7 o más' }] }
+  } };
+  const run = { scene: '43', turn: 2, endurance: 20, gold: 0, inventory: [], disciplines: ['Caza', 'Sexto Sentido'] };
+  assert.equal(scriptedChance(book, run).buttons[0].bonus, 2);
+  assert.equal(scriptedChance(book, { ...run, disciplines: ['Maestría en el Manejo de Armas'] }).buttons[0].bonus, 1);
+  assert.equal(resolveScriptedRoll(book, run, 2, () => .4).run.scene, '262');
+  const saved = { ...run, disciplines: [...run.disciplines, 'Dominio sobre las armas'], tableRoll: 4 };
+  assert.equal(scriptedChance(book, saved).buttons[0].bonus, 3);
+  const result = resolveScriptedRoll(book, saved, 3, () => assert.fail('No debe volver a tirar'));
+  assert.equal(result.raw, null);
+  assert.equal(result.run.scene, '111');
+  assert.equal(result.run.last.roll, 7);
+});
+
+test('La defensa del recinto resuelve los límites de asaltos y admite victoria temprana', () => {
+  const dogos = rounds => ({ text: ['Dogos de Vassagonia: DESTREZA EN EL COMBATE 17 RESISTENCIA 30'],
+    choices: [{ to: '311', label: `Si sigues con vida tras ${rounds} asaltos o has vencido` }] });
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    193: dogos(2), 260: dogos(3),
+    90: { text: ['Jinete enemigo: DESTREZA EN EL COMBATE 17 RESISTENCIA 24'],
+      choices: [{ to: '249', label: 'Si vences' }] }
+  } };
+  const base = { turn: 4, endurance: 20, combatSkill: 23, inventory: ['Espada'], disciplines: [] };
+  const steady = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, 1]));
+  const decisive = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [30, 0]));
+  assert.deepEqual(combatEncounter(book, { ...base, scene: '90' }).victories, ['249']);
+  for (const [scene, limit] of [['193', 2], ['260', 3]]) {
+    let run = { ...base, scene };
+    const combat = combatEncounter(book, run);
+    const won = resolveBookCombat(run, combat, decisive);
+    assert.equal(combatStatus(won, combat).won, true);
+    assert.deepEqual(combat.victories, ['311']);
+    for (let round = 1; round <= limit; round++) {
+      run = resolveBookCombat(run, combat, steady);
+      assert.equal(combatDestination(run, combat), round === limit ? '311' : null);
+    }
+  }
+});
+
 test('Las provisiones de las dos entradas de Maaken se agotan de forma independiente', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     79: { text: ['El embalaje contiene cinco Antorchas y una caja de Yesca.'], choices: [{ to: '117' }] },
