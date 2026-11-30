@@ -967,6 +967,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const assertTorgarMedia = (section, options) => assertOriginalSceneMedia(book.id, section, options);
         const followTorgarChoice = (choice, section, media) => followSavedChoice(book, choice, section, media);
         const choices = page.locator('.choice');
+        async function saveTorgarSheet(fields) {
+          await button('Ficha').click();
+          const sheet = page.getByRole('dialog', { name: 'Ficha de aventura' });
+          for (const [field, value] of fields) await sheet.getByLabel(field, { exact: true }).fill(String(value));
+          await button('Guardar ficha', sheet).click();
+          await sheet.waitFor({ state: 'hidden' });
+          return getRun(book.id);
+        }
+
         async function restartTorgar() {
           await button('← Biblioteca').click();
           await button(`Opciones de ${book.title}`).click();
@@ -1016,6 +1025,25 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await reopenSavedSection(book, section);
           assert.deepEqual(await getRun(book.id), arrived);
         }
+        const beforeCombat = await getRun(book.id);
+        await restoreOfflineRun(book, { ...beforeCombat, combatSkill: 45 });
+        await page.evaluate(() => { Math.random = () => .95; });
+        const fight = button('Tirar para el próximo asalto');
+        for (let round = 0; round < 10 && await fight.count(); round++) {
+          await fight.click();
+          await page.locator('main:not([inert])').waitFor();
+        }
+        assert.equal(await fight.count(), 0);
+        await followTorgarChoice(choices.first(), 145);
+        const beforeLoot = await getRun(book.id);
+        await page.getByText(/9 Coronas de Oro/iu).first().waitFor();
+        const inventory = [...new Set([...beforeLoot.inventory, 'Látigo', 'Antorcha'])];
+        const loot = await saveTorgarSheet([
+          ['Inventario (separado por comas)', inventory.join(', ')], ['Oro', beforeLoot.gold + 9]
+        ]);
+        assert.deepEqual(loot.inventory, inventory);
+        assert.equal(loot.gold, beforeLoot.gold + 9);
+        await followTorgarChoice(choices.first(), 75);
         await restoreOfflineRun(book, { ...encounter, disciplines: [...encounter.disciplines, 'Invisibilidad'] });
         await readDialogue();
         assert.equal(await choices.count(), 1);
@@ -1077,6 +1105,29 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 255, { effect: false });
         await followTorgarChoice(choices.first(), 98);
+        await readDialogue();
+        const greeting = await getRun(book.id);
+        await followTorgarChoice(choices.first(), 223, { effect: false });
+        await readDialogue();
+        const patrol = await getRun(book.id);
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 342, { effect: false });
+        const whip = loot.inventory.find(item => item === 'Látigo');
+        await restoreOfflineRun(book, { ...patrol, inventory: [...new Set([...patrol.inventory, whip])] });
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 185, { effect: false });
+        await restoreOfflineRun(book, greeting);
+        await followTorgarChoice(choices.last(), 134);
+        const fall = await getRun(book.id);
+        await page.getByText(/pierdes 3 puntos de resistencia/iu).waitFor();
+        const injured = await saveTorgarSheet([['Resistencia', fall.endurance - 3]]);
+        assert.equal(injured.endurance, fall.endurance - 3);
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 327, { effect: false });
+        await restoreOfflineRun(book, { ...injured, inventory: [...new Set([...injured.inventory, whip])] });
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 214);
+        await button('Reiniciar partida').waitFor();
         await context.setOffline(false);
       } else if (book.number >= 11) {
         const destination = book.number === 11 ? 20 : 94;

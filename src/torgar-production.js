@@ -13,13 +13,18 @@ export const torgarScenes = {
   98: { description: 'Estrías claras y fragmentos de pizarra en la pared de una garganta' },
   102: { description: 'Un sendero de grava asciende desde un valle con agua somera', ambientOnly: true },
   129: { description: 'El sol ilumina el polvo y un cuenco de barro en un refugio de piedra' },
+  134: { description: 'Polvo arrastrado por el viento sobre un camino de grava y flores' },
+  145: { description: 'Una bolsa de cuero gastado sobre lajas iluminadas por brasas' },
   150: { description: 'La luz del amanecer se refleja en el río bajo nubes bajas' },
   167: { description: 'Flores malva y rosadas se desdibujan al pie de una ladera ocre' },
   171: { description: 'Una correa de cuero y una anilla de hierro cuelgan junto al camino polvoriento' },
   176: { description: 'El reflejo de una luz ámbar sobre una poza rodeada de juncos' },
+  185: { description: 'Una cuerda trenzada cuelga de un poste viejo junto a un claro', ambientOnly: true },
   193: { description: 'Una franja de luz rojiza cruza la tierra al pie de un muro de tablas' },
   208: { description: 'Luz cálida en el borde de una puerta de tablas con bisagra de hierro' },
+  214: { description: 'Un hueco de cielo frío enmarca peñascos y hojas cubiertas de polvo' },
   218: { description: 'Una taza de madera y fichas lisas de cobre junto al farol' },
+  223: { description: 'Luz suave y niebla entre paredes altas de arenisca gris', ambientOnly: true },
   232: { description: 'Un rayo de luz sobre madera chamuscada y lajas oscuras' },
   244: { description: 'Tiendas de lona en un prado con humo ligero al atardecer', ambientOnly: true },
   255: { description: 'Flores azules y rosas entre guijarros mojados', ambientOnly: true },
@@ -28,5 +33,7 @@ export const torgarScenes = {
   291: { description: 'Una calle vacía entre cabañas de madera iluminadas entre la niebla' },
   308: { description: 'Polvo suspendido junto a una abertura de piedra y madera' },
   313: { description: 'Raíces y piedras sueltas atraviesan una vereda entre hojas oscuras' },
-  331: { description: 'Luz de la mañana sobre un cuenco y una tabla de madera' }
+  327: { description: 'Una estera de fibras iluminada sobre un suelo de tablas', ambientOnly: true },
+  331: { description: 'Luz de la mañana sobre un cuenco y una tabla de madera' },
+  342: { description: 'Pliegues de lino claro ante un camino arbolado que se pierde en la luz', ambientOnly: true }
 };
