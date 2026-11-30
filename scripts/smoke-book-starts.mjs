@@ -1091,6 +1091,20 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const choices = page.locator('.choice');
         const restoreBranchPoint = saved => restoreOfflineRun(book, saved);
         const followWithSheet = (choice, section, media) => followSavedChoice(book, choice, section, media);
+        async function followRecordedVictory(section) {
+          await readDialogue();
+          await button('Registrar ronda manual').click();
+          const form = page.getByRole('dialog', { name: 'Registrar ronda' });
+          await form.getByLabel('Resistencia del rival antes de la ronda').fill('3');
+          await form.getByLabel('Tu pérdida de resistencia').fill('1');
+          await form.getByLabel('Pérdida de resistencia del rival').fill('3');
+          await button('Aplicar pérdidas', form).click();
+          await form.getByText(/^Ronda registrada\./u).waitFor();
+          assert.equal((await getRun(book.id)).combat.enemy, 0);
+          await page.keyboard.press('Escape');
+          await followWithSheet(choices.first(), section);
+        }
+
         const branchPoint = await getRun(book.id);
         if (book.number === 11) {
           assert.equal(await choices.count(), 1);
@@ -1142,6 +1156,14 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await readDialogue();
           assert.equal(await choices.count(), 1);
           await followWithSheet(choices.first(), 280, { effect: false });
+          const challenged = await getRun(book.id);
+          const withoutRod = challenged.inventory.filter(item => !/^varilla de plata$/iu.test(item.trim()));
+          await restoreBranchPoint({ ...challenged, inventory: withoutRod });
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 67, { effect: false });
+          await restoreBranchPoint({ ...challenged, inventory: [...withoutRod, 'Varilla de Plata'] });
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 39);
           const orienting = [...new Set([...riders.disciplines, 'Sentido de Orientación', 'Control Animal',
             'Medicina', 'Pantalla Psíquica', 'Invisibilidad'])].slice(0, 8);
           assert.equal(orienting.length, 8);
@@ -1150,6 +1172,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await readDialogue();
           assert.equal(await choices.count(), 1);
           await followWithSheet(choices.first(), 252, { effect: false });
+          await readDialogue();
+          assert.equal(await choices.count(), 2);
+          await followWithSheet(choices.first(), 156, { effect: false });
           await restoreBranchPoint(storm);
           await followWithSheet(choices.last(), 89);
           await followWithSheet(choices.first(), 126);
@@ -1182,12 +1207,25 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await restoreBranchPoint({ ...facingReptile, inventory: withoutBow });
           assert.equal(await choices.count(), 1);
           await followWithSheet(choices.first(), 31, { effect: false });
+          await followRecordedVictory(245);
           await restoreBranchPoint({ ...facingReptile, inventory: [...new Set([...withoutBow, 'Arco', 'Flecha'])] });
           await followWithSheet(choices.first(), 322, { effect: false });
+          const archer = await getRun(book.id);
+          const basicArcher = { ...archer, disciplines: archer.disciplines.filter(name => !/^Maestría en el Manejo de Armas$/iu.test(name)) };
+          for (const [value, index, section, effect] of [[8, 0, 105, true], [9, 1, 286, false]]) {
+            await restoreBranchPoint(basicArcher);
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, value);
+            await button('Tirar en la tabla de azar').click();
+            assert.equal((await getRun(book.id)).tableRoll, value);
+            await followWithSheet(choices.nth(index), section, { effect });
+            if (section === 105) await followRecordedVictory(245);
+            else await followWithSheet(choices.first(), 245);
+          }
           await restoreBranchPoint(control);
           await page.evaluate(() => { Math.random = () => .25; });
           await followWithSheet(button('Calmar al reptil · +7'), 199, { effect: false });
           assert.equal((await getRun(book.id)).last.roll, 9);
+          await followRecordedVictory(245);
           await restoreBranchPoint(inDarkness);
           await followWithSheet(choices.last(), 236);
           await button('Reiniciar partida').waitFor();
@@ -1240,7 +1278,28 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await readDialogue();
             assert.equal(await choices.count(), 3);
             await followWithSheet(choices.nth(index), section);
+            if (section !== 270) continue;
+            const archer = await getRun(book.id);
+            const withoutDivination = archer.disciplines.filter(name => name !== 'Adivinación');
+            await restoreBranchPoint({ ...archer, disciplines: withoutDivination });
+            assert.equal(await choices.count(), 1);
+            await followWithSheet(choices.first(), 12);
+            await restoreBranchPoint({ ...archer, disciplines: [...new Set([...withoutDivination, 'Control Animal', 'Adivinación'])] });
+            assert.equal(await choices.count(), 1);
+            await followWithSheet(choices.first(), 186);
           }
+          const rigging = await getRun(book.id);
+          await readDialogue();
+          assert.equal(await choices.count(), 2);
+          await followWithSheet(choices.first(), 35);
+          await restoreBranchPoint(rigging);
+          await readDialogue();
+          await followWithSheet(choices.last(), 277);
+          await button('Reiniciar partida').waitFor();
+          await restoreBranchPoint(optionsAtRail);
+          await readDialogue();
+          await followWithSheet(choices.nth(1), 192);
+          await followRecordedVictory(299);
           await restoreBranchPoint(safePassage);
           await readDialogue();
           await followWithSheet(choices.last(), 142, { effect: false });
