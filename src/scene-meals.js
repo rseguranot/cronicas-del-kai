@@ -34,6 +34,7 @@ const abismoStops = {
   141: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   185: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   188: /debes hacer una comida o perder 3 puntos de resistencia/iu,
+  204: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   247: /debes hacer una comida o perder por el contrario 3 puntos de resistencia/iu,
   269: /debes hacer una comida o perder 3 puntos de resistencia/iu,
   324: /debes hacer una comida antes de dormir o perder[aá]s 3 puntos de resistencia/iu,

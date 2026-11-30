@@ -104,6 +104,15 @@ const kalteEncounters = {
 };
 
 const abismoEncounters = {
+  53: { names: ['Bandido herido'], victories: ['109'], unarmedPenalty: 4, resumeManualRound: true },
+  56: { names: ['Guardia herido'], victories: ['69', '203'], victoryDeadline: 3,
+    deadlineGoal: 'para salir antes de que lleguen sus compañeros', unarmedPenalty: 4, resumeManualRound: true },
+  62: { names: ['Guerrero Bandido'], victories: ['148'], openingPenalty: 2, openingPenaltyRounds: 3,
+    openingPenaltyLabel: 'Combate desde el suelo', unarmedPenalty: 4, resumeManualRound: true },
+  108: { names: ['Jefe de los Guardianes del Túnel'], victories: ['28'], escape: '271', unarmedPenalty: 4, resumeManualRound: true },
+  125: { names: ['Jefe de los guardianes del Túnel', 'Guardián del Túnel 1', 'Guardián del Túnel 2'],
+    victories: ['261'], unarmedPenalty: 4, resumeManualRound: true },
+  198: { names: ['Guardianes de la cripta'], victories: ['229'], unarmedPenalty: 4, resumeManualRound: true },
   122: { names: ['Barraka'], victories: ['350'], psychicImmune: true, psychicPenalty: 4, psychicPenaltyStart: 0,
     unarmedPenalty: 4, resumeManualRound: true },
   325: { names: ['Barraka'], victories: ['350'], psychicImmune: true, unarmedPenalty: 4, resumeManualRound: true },

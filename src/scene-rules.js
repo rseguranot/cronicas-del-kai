@@ -1521,13 +1521,14 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: run.endurance > 0 ? [sword ?
         { to: '34', label: 'Desenvainar la Espada del Sol' } : { to: '85', label: 'Hacer frente al atacante' }] : [] };
     }
-    if (run.scene === '258' && destinations === '305,159,49' && /medall[oó]n de [óo]nice/iu.test(scene.choices[0].label)) {
+    if (['70', '258'].includes(run.scene) && destinations === (run.scene === '70' ? '305,49,159' : '305,159,49') &&
+        /medall[oó]n de [óo]nice/iu.test(scene.choices[0].label)) {
       const medal = run.inventory.some(item => /^medall[oó]n de [óo]nice$/iu.test(item.trim()));
       const camouflage = (run.disciplines?.length ?? 0) >= 7 &&
         run.disciplines.some(name => /^camuflaje$/iu.test(name.trim()));
       return { ...scene, choices: [
         ...(medal ? [{ to: '305', label: 'Mostrar el Medallón de Ónice' }] : []),
-        { to: '159', label: 'Ocultarte entre las mieses' },
+        ...(run.scene === '258' || (!medal && !camouflage) ? [{ to: '159', label: 'Ocultarte entre las mieses' }] : []),
         ...(camouflage ? [{ to: '49', label: 'Avanzar con Camuflaje como Guardián' }] : [])
       ] };
     }
@@ -2874,11 +2875,12 @@ export function applySceneEntry(book, run) {
       const captured = run.scene === '177' && sectionContains(book, run.scene, /te arrebatan todo tu equipo/iu);
       return { ...(captured ? withoutEquipment(run) : run), endurance: 0 };
     }
-    const injury = { 52: 1, 67: 1, 75: 2, 103: 4, 122: 1, 158: 3, 176: 3, 236: 4, 246: 8, 263: 4, 272: 5, 275: 1, 283: 3, 284: 3, 303: 2, 340: 2, 341: 4 }[run.scene];
+    const injury = { 3: 1, 52: 1, 67: 1, 75: 2, 103: 4, 122: 1, 158: 3, 159: 2, 176: 3, 236: 4, 246: 8, 263: 4, 272: 5, 275: 1, 283: 3, 284: 3, 303: 2, 340: 2, 341: 4 }[run.scene];
     const sweptAway = run.scene === '272' && book.scenes['272']?.choices?.some(choice => choice.to === '79' &&
       /has perdido 5 puntos de resistencia/iu.test(choice.label));
     const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&
-      (sweptAway || sectionContains(book, run.scene, new RegExp(`pierdes? ${injury} puntos? de resistencia`, 'iu')));
+      (sweptAway || sectionContains(book, run.scene, run.scene === '159' ? /han robado 2 puntos de resistencia/iu :
+        new RegExp(`pierdes? ${injury} puntos? de resistencia`, 'iu')));
     const next = injuredOnEntry ? { ...run, endurance: Math.max(0, run.endurance - injury), abismoInjuryTurn: run.turn } : run;
     if (next.scene === '272' && next.endurance > 0) {
       const weapons = brokenWeaponOptions(book, next);

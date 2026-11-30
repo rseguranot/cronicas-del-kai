@@ -869,6 +869,25 @@ function maakenBridgeLoot(section, matches) {
 }
 
 const abismoFinds = {
+  2: {
+    matches: /al registrar los cad[aá]veres de los bandidos descubres/iu,
+    items: [
+      { id: 'abismo:2:oro', gold: 12, goldLimit: 50 },
+      { id: 'abismo:2:mochila', label: 'Recuperar una mochila', backpack: true },
+      { id: 'abismo:2:comidas', label: 'Guardar dos comidas', meals: 2, slots: 2 },
+      ...['Espada', 'Maza', 'Daga', 'Martillo de guerra'].map(item => ({
+        id: 'abismo:2:' + item.toLowerCase(), label: 'Guardar ' + item, item,
+        weapon: true, replaceWeapon: true, unique: true
+      }))
+    ]
+  },
+  261: {
+    matches: /8 coronas de oro y alimento suficiente para 1 comida/iu,
+    items: [
+      { id: 'abismo:261:oro', gold: 8, goldLimit: 50 },
+      { id: 'abismo:261:comida', label: 'Guardar una comida', meals: 1, slots: 1 }
+    ]
+  },
   12: {
     matches: /antes de emprender tu peligrosa misi[oó]n.*te ofrece los siguientes objetos/iu,
     items: [

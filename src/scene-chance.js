@@ -222,6 +222,13 @@ const tiempoGuakorShots = {
   284: { targets: '220,127,21', outcomes: ['La flecha pasa sobre la boca', 'Hieres al gusano', 'La flecha acierta en la boca'] }
 };
 
+const abismoRunningChecks = {
+  183: { targets: '198,338', printed: /disciplina de camuflaje, a[ñn]ade 4/iu, discipline: /^camuflaje$/iu,
+    adjustment: 4, label: 'Decir la contraseña', outcomes: ['Los guardianes desconfían', 'Te franquean la entrada'] },
+  271: { targets: '9,104', printed: /disciplina de caza, a[ñn]ade 2/iu, discipline: /^caza$/iu,
+    adjustment: 2, label: 'Correr por la pasarela', outcomes: ['Te aferras a los tablones', 'Corres hacia el borde'] }
+};
+
 export function scriptedChance(book, run) {
   if (book.mode !== 'manual') return null;
   const scene = book.scenes[run.scene];
@@ -251,6 +258,14 @@ export function scriptedChance(book, run) {
     const bonus = knows(run, /^camuflaje$/iu) ? 3 : 0;
     return { kind: 'abismo-door', buttons: [{ bonus, label: bonus ? 'Llegar a la puerta con Camuflaje · +3' : 'Arrastrarte hacia la puerta' }],
       check: { threshold: 6, outcomes: ['Un bandido bloquea la salida', 'Alcanzas la puerta entreabierta'] } };
+  }
+  const abismoRunningCheck = book.id === 'ls-4' ? abismoRunningChecks[run.scene] : null;
+  if (abismoRunningCheck && choices.map(choice => choice.to).join(',') === abismoRunningCheck.targets &&
+      scene.text.some(text => abismoRunningCheck.printed.test(text))) {
+    const bonus = knows(run, abismoRunningCheck.discipline) ? abismoRunningCheck.adjustment : 0;
+    const label = run.tableRoll == null ? abismoRunningCheck.label : 'Resolver la tirada guardada';
+    return { kind: 'abismo-running-check', buttons: [{ bonus, label: label + (bonus ? ' · +' + bonus : '') }],
+      check: { threshold: 7, outcomes: abismoRunningCheck.outcomes } };
   }
   if (book.id === 'ls-4' && run.scene === '112' && choices.map(choice => choice.to).join(',') === '42,303' &&
       /menor que 10, resta 3.*mayor que 20, suma 3/iu.test(scene.text.join(' '))) {
@@ -954,7 +969,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const savedChimneyRoll = rule.kind === 'desierto-spiders' || rule.kind === 'desierto-tower' && run.scene === '23';
-  const savedRoll = savedChimneyRoll || ['maaken-bridge-impact', 'maaken-prop', 'maaken-bridge-charge', 'abismo-field-roll', 'abismo-field-arrow', 'abismo-hatch', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
+  const savedRoll = savedChimneyRoll || ['abismo-running-check', 'maaken-bridge-impact', 'maaken-prop', 'maaken-bridge-charge', 'abismo-field-roll', 'abismo-field-arrow', 'abismo-hatch', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield', 'senores-rooftop-check', 'senores-cabin-check', 'senores-square-retreat',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
@@ -1089,7 +1104,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success,
       label: rule.check.outcomes[outcome] } }, raw: savedRoll == null ? raw : null };
   }
-  if (['kalte-check', 'abismo-disc', 'abismo-door', 'abismo-field-roll', 'abismo-hatch', 'maaken-bridge-impact', 'maaken-crossing', 'maaken-prop', 'maaken-bridge-charge', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
+  if (['kalte-check', 'abismo-disc', 'abismo-door', 'abismo-field-roll', 'abismo-hatch', 'abismo-running-check', 'maaken-bridge-impact', 'maaken-crossing', 'maaken-prop', 'maaken-bridge-charge', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
     'torgar-amulet', 'torgar-assault', 'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile',
     'tiempo-beam', 'tiempo-river-cart', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing', 'tiempo-guakor-shot', 'tiempo-haagadar-climb'].includes(rule.kind)) {
