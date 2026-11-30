@@ -119,6 +119,8 @@ const abismoEncounters = {
   176: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
   194: { names: ['Pulpo gigante'], victories: ['32'], rollForBreath: true, unarmedPenalty: 4 },
   196: { names: ['Guerrero Bandido'], victories: ['217'], unarmedPenalty: 4 },
+  202: { names: ['Guardián 1', 'Guardián 2', 'Guardián 3', 'Guardián 4', 'Guardián 5', 'Guardián 6'],
+    victories: ['237'], escape: '342', unarmedPenalty: 4 },
   233: { names: ['Guerrero Bandido'], victories: ['312'], unarmedPenalty: 4 },
   234: { names: ['Pulpo Gigante'], victories: ['32'], rollForBreath: true, unarmedPenalty: 4 },
   277: { names: ['Dogos de Vassagonia'], victories: ['155'], unarmedPenalty: 4 },

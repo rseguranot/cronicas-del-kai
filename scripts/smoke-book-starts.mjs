@@ -276,7 +276,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             8, 26, 32, 36, 88, 136, 155, 189, 225, 240, 277, 304, 321,
             20, 47, 94, 151, 158, 181, 216, 234, 300, 313,
             64, 76, 96, 116, 167, 197, 219, 268, 320, 334, 340, 341,
-            23, 105, 118, 170, 221, 228, 282, 308, 50, 127, 257, 267, 285, 342];
+            23, 105, 118, 170, 221, 228, 282, 308, 50, 127, 257, 267, 285, 342,
+            71, 131, 178, 184, 202, 245, 302];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -294,7 +295,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 760);
+        assert.equal(cachedResources.length, 788);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -581,7 +582,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await page.locator('main:not([inert])').waitFor();
         }
         await scene(285).locator('.choice').click();
-        await scene(71).waitFor();
+        await assertOriginalSceneMedia('ls-4', 71, { effect: false });
+        await dialogue.waitFor();
+        await readDialogue();
+        await scene(71).locator('.choice').click();
+        await scene(348).waitFor();
         await resumeAt(221, []);
         await scene(221).locator('.choice').last().click();
         await assertOriginalSceneMedia('ls-4', 342);
@@ -594,6 +599,22 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Tirar y continuar').click();
         await assertOriginalSceneMedia('ls-4', 267);
         await button('Reiniciar partida').waitFor();
+        await resumeAt(50, ['Espada del Sol'], 30);
+        await readDialogue();
+        await page.evaluate(() => { Math.random = () => .25; });
+        await button('Tirar y continuar').click();
+        await assertOriginalSceneMedia('ls-4', 184);
+        await scene(184).locator('.choice').first().click();
+        await assertOriginalSceneMedia('ls-4', 202);
+        await nextRound.waitFor();
+        await page.evaluate(() => { Math.random = () => .95; });
+        await nextRound.click();
+        await page.locator('main:not([inert])').waitFor();
+        await reopenSavedSection(book, 202);
+        assert.equal((await getRun(book.id)).bookCombat.round, 1);
+        await page.evaluate(() => { Math.random = () => .95; });
+        await scene(202).locator('.choice').click();
+        await assertOriginalSceneMedia('ls-4', 342);
         await context.setOffline(false);
       } else if (book.number === 5) {
         await page.locator('.choice').filter({ hasText: /rendir/iu }).click();
