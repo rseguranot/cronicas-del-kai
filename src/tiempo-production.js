@@ -147,5 +147,20 @@ export const tiempoScenes = {
   282: { description: 'La niebla desciende sobre los tablones húmedos del puente', effectAfterDialogue: true },
   319: { description: 'Un claro de barro refleja la luz entre los árboles de la ribera' },
   335: { description: 'La última luz del día cruza los largueros de un puente vacío', effectAfterDialogue: true },
-  348: { description: 'Una rampa de tablones sube desde los juncos hacia el camino', ambientOnly: true }
+  348: { description: 'Una rampa de tablones sube desde los juncos hacia el camino', ambientOnly: true },
+  29: { description: 'Una viga desplazada sobresale entre los tablones mojados' },
+  37: { description: 'La lluvia ha abierto surcos profundos al pie de los alisos' },
+  43: { description: 'Desde la ribera se distingue una abertura en los tablones del puente' },
+  63: { description: 'La laguna refleja una luz plateada entre los helechos', ambientOnly: true },
+  92: { description: 'La luz se filtra entre los tablones sobre las piedras del río', ambientOnly: true },
+  114: { description: 'Una charca tranquila queda entre el camino y la corriente rápida' },
+  128: { description: 'Unos remolinos superficiales rodean la madera sumergida junto a la orilla' },
+  134: { description: 'Una viga atraviesa en diagonal la plataforma mojada del puente' },
+  150: { description: 'La luz de la mañana alcanza el prado y el sendero sobre la charca', ambientOnly: true },
+  198: { description: 'Desde la madera del puente se ve el agua turbia arremolinarse' },
+  214: { description: 'El río profundo pierde su brillo entre las orillas sombreadas', musicOnce: true },
+  229: { description: 'La charca refleja los árboles azules al otro lado del prado', ambientOnly: true },
+  254: { description: 'El puente y el río se alejan bajo el cielo violeta de la tarde', effectAfterDialogue: true },
+  303: { description: 'Una rueda de madera proyecta su sombra hacia el camino mojado' },
+  316: { description: 'Bajo el puente, el agua refleja la luz entre las vigas negras' }
 };

@@ -218,6 +218,52 @@ test('La emboscada de Vhozada consume una flecha y distingue las reglas de cada 
   }
 });
 
+test('Vhozada conserva la cuerda hasta el ataque, pierde solo el contenido y resuelve ambos destinos', () => {
+  const section = (choices = [], text = []) => ({ text, choices: choices.map(([to, label]) => ({ to, label })) });
+  const beam = ['Elige un número. Si posees Control Animal, suma 3.'];
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    37: section([['303', 'Puedes rehuir al cabo de tres asaltos'], ['254', 'Si vences']],
+      ['Jefe de la Banda de Agtahs: DESTREZA EN EL COMBATE 27 RESISTENCIA 32']),
+    29: section([['92', 'Si posees Adivinación y Arte de Cazar'], ['316', 'De lo contrario']]),
+    43: section([['92', 'Si posees Adivinación y Arte de Cazar'], ['316', 'De lo contrario']]),
+    92: section([['296', 'Si tienes un Arco'], ['155', 'En caso contrario']]),
+    114: section([['150', 'Si posees Adivinación o Sentido de Orientación'], ['63', 'De lo contrario']]),
+    134: section([['198', 'Si tienes una Cuerda'], ['43', 'En caso contrario']]),
+    198: section([['128', '4 o más'], ['214', '3 o menos']], ['El ataque hace caer al río el contenido de la Mochila.', ...beam]),
+    316: section([['128', '4 o más'], ['214', '3 o menos']], beam),
+    214: section([], ['Tu vida y tu búsqueda concluyen aquí.']),
+    128: section(), 296: section()
+  } };
+  const base = { ...newRun(book), scene: '134', turn: 3, endurance: 20, gold: 7, disciplines: [],
+    inventory: ['Cuerda', '2 Comidas', 'Espada', 'Arco', 'Carcaj', '2 Flechas', 'Mapa de Serocca'] };
+  const fall = advance(book, base, 0);
+  assert.deepEqual(fall.inventory, ['Espada', 'Arco', 'Carcaj', '2 Flechas', 'Mapa de Serocca']);
+  assert.equal(fall.gold, 7);
+  assert.equal(applySceneEntry(book, fall), fall);
+  assert.equal(advance(book, { ...base, inventory: ['Espada'] }, 0).scene, '43');
+  for (const scene of ['198', '316']) {
+    const roll = { ...fall, scene, tableRoll: 1 };
+    const fatal = resolveScriptedRoll(book, roll, 0, () => .99).run;
+    assert.equal(fatal.scene, '214');
+    assert.equal(fatal.endurance, 0);
+    const helps = resolveScriptedRoll(book, { ...roll, disciplines: ['Control Animal'] }, 3, () => 0).run;
+    assert.equal(helps.scene, '128');
+    assert.equal(helps.tableRoll, null);
+  }
+  for (const scene of ['29', '43']) {
+    assert.equal(sceneForRun(book, { ...base, scene, disciplines: ['Adivinación'] }).choices[0].to, '316');
+    assert.equal(sceneForRun(book, { ...base, scene, disciplines: ['Adivinación', 'Arte de Cazar'] }).choices[0].to, '92');
+  }
+  assert.equal(sceneForRun(book, { ...base, scene: '114', disciplines: ['Sentido de Orientación'] }).choices[0].to, '150');
+  assert.equal(sceneForRun(book, { ...base, scene: '114' }).choices[0].to, '63');
+  assert.equal(advance(book, { ...base, scene: '92' }, 0).inventory.at(-1), '1 Flecha');
+  const fought = { ...base, scene: '37' };
+  const enemy = combatEncounter(book, fought);
+  assert.equal(combatStatus(fought, enemy).canEscape, false);
+  const three = { ...fought, bookCombat: { scene: '37', turn: 3, current: 0, enemyEndurance: 22, round: 3 } };
+  assert.equal(combatStatus(three, enemy).canEscape, true);
+});
+
 test('La llegada a Thas resuelve la comida, la herida y la entrada a la cámara', () => {
   const choice = (to, label = 'Continuar') => ({ to, label });
   const book = { id: 'ls-11', mode: 'manual', scenes: {

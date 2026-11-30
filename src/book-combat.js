@@ -231,10 +231,13 @@ const torgarEncounters = {
 
 const tiempoEncounters = {
   10: { names: ['Banda de Agtahs'], victories: ['114'], mindBlastImmune: true, disarmedRounds: 2 },
+  37: { names: ['Jefe de la Banda de Agtahs'], victories: ['254'], escape: '303', escapeFrom: 3, mindBlastImmune: true },
   72: { names: ['Yoacor Herido'], victories: ['56'], mindBlastImmune: true },
   77: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true, openingPenalty: 3, openingPenaltyRounds: 2,
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
   108: { names: ['Ookors'], victories: ['203'] },
+  128: { names: ['Agtah'], victories: ['289'], mindBlastImmune: true },
+  155: { names: ['Agtah'], victories: ['289'], mindBlastImmune: true },
   194: { names: ['Ookors'], victories: ['203'] },
   201: { names: ['Perro Agtah'], victories: ['254', '37'], mindBlastImmune: true,
     victoryDeadline: 3, deadlineGoal: 'para despejar el paso', longWeaponPenalty: 2 },

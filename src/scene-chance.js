@@ -253,6 +253,12 @@ export function scriptedChance(book, run) {
     return { kind: 'tiempo-river-cart', buttons: [{ bonus, label: bonus ? 'Dominar el carro · Solaris +3' : 'Dominar el carro' }],
       check: { threshold: 4, outcomes: ['El carro sigue fuera de control', 'Consigues dominar el carro'] } };
   }
+  if (book.id === 'ls-11' && ['198', '316'].includes(run.scene) && choices.map(choice => choice.to).join(',') === '128,214' &&
+      scene.text.some(text => /control animal, suma 3/iu.test(text))) {
+    const bonus = knows(run, /^control animal$/iu) ? 3 : 0;
+    return { kind: 'tiempo-beam', buttons: [{ bonus, label: bonus ? 'Zafarte · Control Animal +3' : 'Zafarte' }],
+      check: { threshold: 4, outcomeChoices: ['214', '128'], outcomes: ['El ataque es mortal', 'Logras volver al puente'] } };
+  }
   if (book.id === 'ls-11' && ['299', '332'].includes(run.scene) && choices.length === 1 && choices[0].to === '165' &&
       scene.text.some(text => /arte de cazar, resta 2/iu.test(text))) {
     const bonus = knows(run, /^arte de cazar$/iu) ? -2 : 0;
@@ -732,7 +738,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge',
-    'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall'].includes(rule.kind) ||
+    'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && ['96', '293'].includes(run.scene)) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
@@ -842,7 +848,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
     'torgar-amulet', 'torgar-assault', 'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile',
-    'tiempo-river-cart'].includes(rule.kind)) {
+    'tiempo-beam', 'tiempo-river-cart'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

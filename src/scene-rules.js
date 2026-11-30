@@ -8,7 +8,7 @@ import { catalog } from './catalog.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
-import { amoryPass, arrowsInQuiver, bowReady, kazonaraTicket, petardCount, specialObjects, spendPetard } from './magnakai-inventory.js';
+import { amoryPass, arrowsInQuiver, backpackSlots, bowReady, kazonaraTicket, petardCount, specialObjects, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
@@ -471,6 +471,27 @@ export function sceneForRun(book, run) {
     if (run.scene === '176' && targets === '29,134' && /concentraci[oó]n/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [knows(/^concentraci[oó]n$/iu) ?
         { to: '29', label: 'Mover la viga con Concentración' } : { to: '134', label: 'Intentar mover la viga' }] };
+    }
+    if (['29', '43'].includes(run.scene) && targets === '92,316' && /adivinaci[oó]n.*arte de cazar/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^adivinaci[oó]n$/iu) && knows(/^arte de cazar$/iu) ?
+        { to: '92', label: 'Detectar lo que acecha bajo el puente' } : { to: '316', label: 'Examinar el puente' }] };
+    }
+    if (run.scene === '92' && targets === '296,155' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ to: '296', label: 'Disparar una flecha', spendArrow: true }] : []),
+        { to: '155', label: 'Preparar un arma de mano' }
+      ] };
+    }
+    if (run.scene === '114' && targets === '150,63' && /adivinaci[oó]n.*sentido de orientaci[oó]n/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^(?:adivinaci[oó]n|sentido de orientaci[oó]n)$/iu) ?
+        { to: '150', label: 'Identificar a los viajeros' } : { to: '63', label: 'Escuchar desde la maleza' }] };
+    }
+    if (run.scene === '134' && targets === '198,43' && /tienes una cuerda/iu.test(scene.choices[0].label)) {
+      const carriesRope = run.inventory.some(item => /^(?:rollo de )?cuerda$/iu.test(item.trim()));
+      return { ...scene, choices: [
+        ...(carriesRope ? [{ to: '198', label: 'Usar una Cuerda' }] : []),
+        { to: '43', label: 'Levantar la vista y examinar el puente' }
+      ] };
     }
     if (run.scene === '117' && targets === '48,321' && /arte de cazar.*principal/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [rank >= 6 && knows(/^arte de cazar$/iu) ?
@@ -1855,6 +1876,14 @@ export function applySceneEntry(book, run) {
     if (run.scene === '201' && run.tiempoAgtahBiteTurn !== run.turn &&
         sectionContains(book, '201', /colmillos en tu mu[ñn]eca: pierdes 3 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 3), tiempoAgtahBiteTurn: run.turn };
+    }
+    if (run.scene === '198' && sectionContains(book, '198', /hace caer al r[ií]o el contenido de la mochila/iu)) {
+      const inventory = run.inventory.filter(item => backpackSlots([item]) === 0);
+      if (inventory.length !== run.inventory.length) return { ...run, inventory };
+    }
+    if (run.scene === '214' && run.endurance &&
+        sectionContains(book, '214', /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
+      return { ...run, endurance: 0 };
     }
     if (run.scene === '57' && run.endurance &&
         sectionContains(book, '57', /tu vida y tu b[uú]squeda acaban de un modo tr[aá]gico/iu)) {
