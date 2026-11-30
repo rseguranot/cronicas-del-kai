@@ -1313,6 +1313,34 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await followTorgarChoice(choices.first(), 223, { effect: false });
         await readDialogue();
         const patrol = await getRun(book.id);
+        const nextTorgarRound = button('Tirar para el próximo asalto');
+        async function winTorgarFight() {
+          await readDialogue();
+          await nextTorgarRound.waitFor();
+          await page.evaluate(() => { Math.random = () => .99; });
+          for (let round = 0; round < 8 && await nextTorgarRound.count(); round++) {
+            await nextTorgarRound.click();
+            await page.locator('main:not([inert])').waitFor();
+          }
+          assert.equal((await getRun(book.id)).bookCombat.enemyEndurance, 0);
+          assert.equal(await choices.count(), 1);
+        }
+
+        async function retreatInTorgar(section) {
+          const before = await getRun(book.id);
+          assert.equal(await choices.count(), 1);
+          await page.evaluate(() => { Math.random = () => .99; });
+          await choices.first().click();
+          await assertTorgarMedia(section);
+          const after = await getRun(book.id);
+          assert.equal(after.last.from, before.scene);
+          assert.equal(after.bookCombat.round, (before.bookCombat?.scene === before.scene ? before.bookCombat.round : 0) + 1);
+          assert.equal(after.bookCombat.last.dealt, 0);
+          assert.equal(after.endurance, before.endurance - after.bookCombat.last.received);
+          assert.deepEqual(after.inventory, before.inventory);
+          await reopenSavedSection(book, section);
+          assert.deepEqual(await getRun(book.id), after);
+        }
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 342, { effect: false });
         await readDialogue();
@@ -1324,12 +1352,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 275, { effect: false });
         await readDialogue();
-        const secrecy = await getRun(book.id);
+        const secrecy = { ...await getRun(book.id), combatSkill: 38 };
+        await restoreOfflineRun(book, secrecy);
+        await readDialogue();
         assert.equal(await choices.count(), 2);
         await followTorgarChoice(choices.first(), 216);
         await readDialogue();
-        assert.equal(await choices.count(), 2);
-        await followTorgarChoice(choices.first(), 23);
+        await nextTorgarRound.waitFor();
+        await retreatInTorgar(23);
+        await winTorgarFight();
+        await followTorgarChoice(choices.first(), 239);
         await restoreOfflineRun(book, secrecy);
         await readDialogue();
         await followTorgarChoice(choices.last(), 51);
@@ -1339,7 +1371,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await readDialogue();
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 157, { effect: false });
-        const suspicion = await getRun(book.id);
+        const suspicion = { ...await getRun(book.id), combatSkill: 38 };
         for (const [index, section] of [51, 132, 23].entries()) {
           await restoreOfflineRun(book, suspicion);
           await readDialogue();
@@ -1347,8 +1379,15 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await followTorgarChoice(choices.nth(index), section);
           if (section === 132) {
             await readDialogue();
-            assert.equal(await choices.count(), 2);
-            await followTorgarChoice(choices.first(), 23);
+            await nextTorgarRound.waitFor();
+            const opposed = await getRun(book.id);
+            await retreatInTorgar(23);
+            await restoreOfflineRun(book, opposed);
+            await winTorgarFight();
+            await choices.first().click();
+            await scene(170).waitFor();
+            await winTorgarFight();
+            await followTorgarChoice(choices.first(), 239);
           }
         }
         const whip = loot.inventory.find(item => item === 'Látigo');
@@ -1395,24 +1434,27 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await followTorgarChoice(choices.first(), 39);
         await followTorgarChoice(choices.first(), 250);
         await finishTorgarStop({ hasWhip: true, hasFood: true });
-        await restoreOfflineRun(book, { ...challenged, disciplines: [...challenged.disciplines, 'Adivinación'] });
+        await restoreOfflineRun(book, { ...challenged, combatSkill: 38, disciplines: [...challenged.disciplines, 'Adivinación'] });
         assert.equal(await choices.count(), 3);
         await followTorgarChoice(choices.first(), 302, { effect: false });
         await followTorgarChoice(choices.last(), 118);
         const mounted = await getRun(book.id);
         assert.ok(mounted.inventory.includes(whip));
-        await button('Registrar ronda manual').click();
-        const mountedRound = page.getByRole('dialog', { name: 'Registrar ronda' });
-        await mountedRound.getByLabel('Resistencia del rival antes de la ronda').fill('3');
-        await mountedRound.getByLabel('Tu pérdida de resistencia').fill('1');
-        await mountedRound.getByLabel('Pérdida de resistencia del rival').fill('3');
-        await button('Aplicar pérdidas', mountedRound).click();
-        await mountedRound.getByText(/^Ronda registrada\./u).waitFor();
-        const won = await getRun(book.id);
-        assert.equal(won.combat.enemy, 0);
-        assert.equal(won.endurance, mounted.endurance - 1);
-        await page.keyboard.press('Escape');
-        await followTorgarChoice(choices.last(), 239);
+        await restoreOfflineRun(book, { ...mounted, combatSkill: 28, inventory: ['Espada', whip],
+          disciplines: ['Control Animal'] });
+        await nextTorgarRound.waitFor();
+        assert.equal(await choices.count(), 0);
+        await page.evaluate(() => { Math.random = () => .99; });
+        await nextTorgarRound.click();
+        await page.locator('main:not([inert])').waitFor();
+        assert.equal((await getRun(book.id)).bookCombat.last.difference, 2);
+        assert.equal(await choices.count(), 0);
+        await nextTorgarRound.click();
+        await page.locator('main:not([inert])').waitFor();
+        await retreatInTorgar(39);
+        await restoreOfflineRun(book, mounted);
+        await winTorgarFight();
+        await followTorgarChoice(choices.first(), 239);
         await followTorgarChoice(choices.first(), 250);
         await finishTorgarStop({ hasWhip: true, hasFood: true });
         const clearing = await getRun(book.id);
@@ -1425,7 +1467,19 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         for (const [disciplines, destination] of [[withoutControl, 254], [tutor, 254], [principal, 77], [mentor, 77]]) {
           await restoreOfflineRun(book, { ...clearing, disciplines });
           assert.equal(await choices.count(), 1);
-          await followTorgarChoice(choices.first(), destination);
+          await choices.first().click();
+          await assertTorgarMedia(destination);
+          const injured = await getRun(book.id);
+          assert.equal(injured.endurance, clearing.endurance - (destination === 77 ? 5 : 6));
+          assert.equal(injured.torgarInjuryTurn, injured.turn);
+          assert.deepEqual(injured.disciplines, disciplines);
+          await reopenSavedSection(book, destination);
+          assert.deepEqual(await getRun(book.id), injured);
+          if (disciplines === tutor) {
+            await winTorgarFight();
+            await choices.first().click();
+            await scene(220).waitFor();
+          }
         }
         await restoreOfflineRun(book, greeting);
         await choices.last().click();

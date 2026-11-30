@@ -141,8 +141,14 @@ const piedraEncounters = {
 };
 
 const torgarEncounters = {
+  23: { names: ['Guerrillero montado'], victories: ['239'] },
   33: { names: ['Halgar'], victories: ['145'] },
-  208: { names: ['Halgar'], victories: ['145'] }
+  118: { names: ['Guerrilleros Montados'], victories: ['239'], escape: '39', escapeAfter: 2, animalSkillBonus: 2 },
+  132: { names: ['Guerrilleros'], victories: ['170'], escape: '23' },
+  170: { names: ['Guerrillero Montado'], victories: ['239'] },
+  208: { names: ['Halgar'], victories: ['145'] },
+  216: { names: ['Guerrilleros'], victories: ['170'], escape: '23' },
+  254: { names: ['Akataces'], victories: ['220'], psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 }
 };
 
 const desiertoEncounters = {
@@ -297,12 +303,16 @@ export function combatEncounter(book, run) {
     !primate && !concentration && encounter.gasPenalty ? [encounter.gasPenalty, 'Gas de la ciénaga'] : null
   ].filter(Boolean);
   const basePenalty = unarmed ? encounter.unarmedPenalty : context.skillPenalty ?? encounter.skillPenalty ?? 0;
-  const spiritSkill = encounter.spiritCircleBonus && hasMagnakaiCircle(run.disciplines, 'espiritu') ? encounter.spiritCircleBonus : 0;
+  const spiritCircle = (encounter.spiritCircleBonus || encounter.spiritPsychicSkillMultiplier) &&
+    hasMagnakaiCircle(run.disciplines, 'espiritu');
+  const spiritSkill = spiritCircle ? encounter.spiritCircleBonus ?? 0 : 0;
   return { ...encounter, enemies, magnakai, ...context,
     ...(weapons.length ? { weapons, activeWeapon } : {}),
     ...(encounter.coldWithoutConcentration && !concentration ? { coldPerRound: encounter.coldWithoutConcentration } : {}),
+    ...(volume === torgarEncounters ? { resumeManualRound: true } : {}),
     ...(breath == null ? {} : { breath }),
     ...(encounter.animalSkillBonus || encounter.spiritCircleBonus ? { skillBonus: (context.skillBonus ?? 0) + animalSkill + spiritSkill } : {}),
+    ...(spiritCircle && encounter.spiritPsychicSkillMultiplier ? { psychicSkillMultiplier: encounter.spiritPsychicSkillMultiplier } : {}),
     ...(vulnerableToVenom ? { receivedMultiplier: 2, poisonLabel: encounter.lowRankVenom } : {}),
     ...(encounter.unshieldedEnduranceCost ? { initialRoundCost: shielded ? 0 : encounter.unshieldedEnduranceCost } : {}),
     ...(encounter.unshieldedSkillLoss ? { cumulativeRoundPenalty: shielded ? 0 : encounter.unshieldedSkillLoss } : {}), sunSword: volume !== encounters && !encounter.contestLoss,
@@ -320,11 +330,14 @@ export function torchLit(run) {
 
 export function combatStatus(run, encounter) {
   const saved = run.bookCombat?.turn === run.turn && run.bookCombat.scene === run.scene ? run.bookCombat : null;
-  const current = saved?.current ?? 0;
+  const manual = !saved && encounter.resumeManualRound && run.combat?.turn === run.turn &&
+    run.combat.scene === run.scene ? run.combat : null;
+  // The manual record stores only the last exchange, so only one round is known.
+  const current = saved?.current ?? Number(manual?.enemy === 0);
   const enemy = encounter.enemies[current];
-  const round = saved?.round ?? 0;
+  const round = saved?.round ?? Number(Boolean(manual));
   return {
-    current, enemy, enemyEndurance: saved?.enemyEndurance ?? enemy?.endurance ?? 0,
+    current, enemy, enemyEndurance: saved?.enemyEndurance ?? manual?.enemy ?? enemy?.endurance ?? 0,
     kaiEndurance: saved?.contestEndurance ?? encounter.contestStart ?? run.endurance,
     round, last: saved?.last, won: !enemy,
     canEscapeFreely: Boolean(run.endurance > 0 && enemy && encounter.freeEscape),

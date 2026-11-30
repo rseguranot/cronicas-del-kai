@@ -299,6 +299,77 @@ test('La caída de Torgar resta tres puntos por visita y conserva la pérdida al
   assert.equal(applySceneEntry(book, { ...injured, turn: 13 }).endurance, 0);
 });
 
+test('Torgar aplica la herida de los akataces una vez por visita y admite una herida mortal', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    77: { text: ['Pierdes 5 puntos de RESISTENCIA.'] },
+    254: { text: ['Pierdes 6 puntos de RESISTENCIA.'] }
+  } };
+  const caught = { turn: 12, endurance: 11 };
+  for (const [scene, loss] of [['77', 5], ['254', 6]]) {
+    const injured = applySceneEntry(book, { ...caught, scene });
+    assert.equal(injured.endurance, caught.endurance - loss);
+    const restored = JSON.parse(JSON.stringify(injured));
+    assert.equal(applySceneEntry(book, restored), restored);
+    assert.equal(applySceneEntry(book, { ...injured, turn: 13, endurance: loss }).endurance, 0);
+  }
+});
+
+test('Los combates de Torgar usan los rivales impresos, la retirada y las bonificaciones del tramo', () => {
+  const combat = (name, skill, endurance, ...targets) => ({
+    text: [`${name}: DESTREZA EN EL COMBATE ${skill} RESISTENCIA ${endurance}`],
+    choices: targets.map(to => ({ to, label: 'Continuar' }))
+  });
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    23: combat('Guerrillero montado', 17, 24, '239'),
+    118: combat('Guerrilleros Montados', 28, 32, '39', '239'),
+    132: combat('Guerrilleros', 24, 36, '23', '170'),
+    170: combat('Guerrillero Montado', 17, 24, '239'),
+    216: combat('Guerrilleros', 24, 36, '23', '170'),
+    254: combat('Akataces', 27, 43, '220')
+  } };
+  const current = { turn: 4, endurance: 30, combatSkill: 28, inventory: ['Espada'], disciplines: [] };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 1]));
+  for (const [scene, victory, retreat] of [
+    ['23', '239', null], ['118', '239', '39'], ['132', '170', '23'],
+    ['170', '239', null], ['216', '170', '23'], ['254', '220', null]
+  ]) {
+    const encounter = combatEncounter(book, { ...current, scene });
+    assert.deepEqual(encounter.victories, [victory]);
+    assert.deepEqual(combatEscapeDestinations(encounter), retreat ? [retreat] : []);
+    assert.equal(combatStatus({ ...current, scene }, encounter).canEscape, retreat === '23');
+  }
+  const mounted = { ...current, scene: '118', disciplines: ['Control Animal'] };
+  const riders = combatEncounter(book, mounted);
+  const previous = { ...mounted, combat: { scene: '118', turn: 4, enemy: 9, received: 1, dealt: 3 } };
+  assert.equal(combatStatus(previous, riders).enemyEndurance, 9);
+  assert.equal(resolveBookCombat(previous, riders, table).bookCombat.round, 2);
+  assert.equal(combatStatus({ ...previous, combat: { ...previous.combat, enemy: 0 } }, riders).won, true);
+  assert.equal(combatStatus({ ...previous, turn: 5 }, riders).enemyEndurance, 32);
+  const first = resolveBookCombat(mounted, riders, table);
+  assert.equal(first.bookCombat.last.difference, 2);
+  assert.equal(combatStatus(first, riders).canEscape, false);
+  assert.equal(resolveBookCombat(first, riders, table, { escape: true }), first);
+  const second = resolveBookCombat(first, riders, table);
+  assert.equal(combatStatus(second, riders).canEscape, true);
+  const retreat = resolveBookCombat(second, riders, table, { escape: true });
+  assert.equal(retreat.endurance, second.endurance - 1);
+  assert.equal(retreat.bookCombat.last.dealt, 0);
+  assert.equal(combatStatus(resolveBookCombat(second, riders, table), riders).canEscape, false);
+
+  const akataces = { ...current, scene: '254', combatSkill: 27 };
+  const atLeast = ['Acometida Psíquica'];
+  const spirit = [...atLeast, 'Pantalla Psíquica', 'Concentración', 'Adivinación'];
+  for (const [disciplines, surge, bonus] of [
+    [[], false, 0], [['Ataque Psíquico'], false, 4], [atLeast, false, 4], [atLeast, true, 8],
+    [spirit, false, 6], [spirit, true, 12]
+  ]) {
+    const run = { ...akataces, disciplines };
+    const round = resolveBookCombat(run, combatEncounter(book, run), table, { surge });
+    assert.equal(round.bookCombat.last.difference, bonus);
+    assert.equal(round.bookCombat.last.received, surge ? 3 : 1);
+  }
+});
+
 test('El botín de Torgar permite elegir cada objeto una vez y respeta el espacio y el oro', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     145: { text: ['Bolsa de cuero con 36 lunas (9 coronas de oro).'] }

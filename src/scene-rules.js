@@ -970,7 +970,7 @@ export function applySceneEntry(book, run) {
     run = { ...run, desiertoReceivedCrystalStar: true };
   }
   if (book.id === 'ls-10' && book.mode === 'manual' && run.torgarInjuryTurn !== run.turn) {
-    const injury = { 134: 3, 208: 2 }[run.scene];
+    const injury = { 77: 5, 134: 3, 208: 2, 254: 6 }[run.scene];
     if (injury && sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };
     }
