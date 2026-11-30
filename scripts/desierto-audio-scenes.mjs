@@ -345,5 +345,19 @@ export const desiertoAudioScenes = [
   { id: 388, air: .31, ripple: .016, ticks: .034, base: 83.55, motifGap: .72, notes: [0, 3, 7, 11],
     effect: 'coins', times: [.32, .56, .82, 1.32] },
   { id: 367, air: .49, ripple: .017, ticks: .029, base: 105.91, motifGap: .84, notes: [0, 2, 7, 12],
-    effect: 'stone', times: [.39, .70, 1.14], foleyLayers: [['scree', .20, .29, [.38, 1.02]]] }
+    effect: 'stone', times: [.39, .70, 1.14], foleyLayers: [['scree', .20, .29, [.38, 1.02]]] },
+  { id: 265, air: .30, ripple: .018, ticks: .018, base: 96.63, motifGap: .82, notes: [0, 2, 7, 10],
+    effect: 'cloth', times: [.28, .67, 1.19] },
+  { id: 397, air: .29, ripple: .009, ticks: .024, base: 111.12, motifGap: .73, notes: [0, 4, 6, 11],
+    effect: 'coins', times: [.33, .61, .92, 1.15] },
+  { id: 256, air: .24, ripple: .014, ticks: .017, base: 84.37, motifGap: .91, notes: [0, 3, 7, 12],
+    effect: 'coins', times: [.39, .62, .89], foleyLayers: [['stone', .18, .40, [.32, .83]]] },
+  { id: 307, air: .36, ripple: .017, ticks: .021, base: 93.57, motifGap: .69, notes: [0, 1, 5, 9],
+    effect: 'stone', times: [.36, .75, 1.26] },
+  { id: 314, air: .38, ripple: .011, ticks: .024, base: 103.46, motifGap: .83, notes: [0, 3, 5, 10],
+    effect: 'scree', times: [.30, .65, 1.09, 1.41] },
+  { id: 358, air: .55, ripple: .010, ticks: .031, base: 76.64, motifGap: .77, notes: [0, 2, 6, 8],
+    effect: 'hall-steps', times: [.22, .48, .70, .91, 1.28] },
+  { id: 263, air: .45, ripple: .013, ticks: .018, base: 113.82, motifGap: .95, notes: [0, 2, 7, 12],
+    effect: 'hall-steps', times: [.27, .71, .97, 1.39] }
 ];

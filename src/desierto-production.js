@@ -274,5 +274,12 @@ export const desiertoScenes = {
   237: { description: 'Una loma de caliza clara se abre hacia cerros violáceos' },
   227: { description: 'Las paredes acanaladas proyectan sombras sobre el cauce seco' },
   388: { description: 'Dos crestas erosionadas enmarcan una cuenca de terracota y grava' },
-  367: { description: 'Dos cauces secos se encuentran entre estratos de arenisca clara' }
+  367: { description: 'Dos cauces secos se encuentran entre estratos de arenisca clara' },
+  265: { description: 'Un saliente de arenisca proyecta sombra sobre el cauce ocre' },
+  397: { description: 'La luz del sol alcanza las vetas rojizas de la arenisca dorada' },
+  256: { description: 'La arena clara se acumula en un hueco a la sombra de la roca gris' },
+  307: { description: 'Una franja de luz cruza los estratos de un recodo de arenisca' },
+  314: { description: 'Dos barrancos se separan bajo una ladera de caliza ocre' },
+  358: { description: 'Los estratos grises se pierden entre el polvo del anochecer' },
+  263: { description: 'Un cauce claro bordea una ladera rojiza bajo el cielo violeta' }
 };
