@@ -50,6 +50,14 @@ const desiertoArmSymptoms = {
 };
 const desiertoCube = /^cubo de cristal negro$/iu;
 const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
+const abismoFatal = {
+  42: /tu vida y tu misi[oó]n acaban aqu[ií]/iu,
+  85: /tu vida y tu misi[oó]n terminan aqu[ií]/iu,
+  177: /tu vida y tu misi[oó]n terminan aqu[ií]/iu,
+  329: /acaban tu vida y tu misi[oó]n/iu,
+  347: /aqu[ií] terminan tu vida y tu misi[oó]n/iu
+};
+const holyWater = /^(?:frasco de )?agua santa$/iu;
 const piedraFatal = {
   84: /tu b[uú]squeda y tu vida acaban aqu[ií]/iu,
   257: /tu vida y tu b[uú]squeda terminan aqu[ií], sobre el altar/iu,
@@ -1477,6 +1485,44 @@ export function sceneForRun(book, run) {
   }
   if (book.id === 'ls-4' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (['29', '270'].includes(run.scene) && destinations === (run.scene === '29' ? '168,246,183' : '29,168,246,183') &&
+        scene.choices.some(choice => /esfera de fuego/iu.test(choice.label))) {
+      const { orb, torch } = maakenLight(run.inventory);
+      const lighting = [
+        ...(run.scene === '270' && torch ? [{ to: '29', label: 'Encender una antorcha' }] : []),
+        ...(orb ? [{ to: '168', label: 'Iluminar la bóveda con la Esfera de Fuego' }] : [])
+      ];
+      return { ...scene, choices: [
+        ...(lighting.length ? lighting : [{ to: '246', label: 'Avanzar a oscuras' }]),
+        { to: '183', label: 'Salir hacia la puerta de la cripta' }
+      ] };
+    }
+    if (['168', '246'].includes(run.scene) && destinations === '34,85' &&
+        /(?:espada del sol|sommerswerd)/iu.test(scene.choices[0].label)) {
+      const sword = run.inventory.some(item => sunSword.test(item.trim()));
+      return { ...scene, choices: run.endurance > 0 ? [sword ?
+        { to: '34', label: 'Desenvainar la Espada del Sol' } : { to: '85', label: 'Hacer frente al atacante' }] : [] };
+    }
+    if (run.scene === '258' && destinations === '305,159,49' && /medall[oó]n de [óo]nice/iu.test(scene.choices[0].label)) {
+      const medal = run.inventory.some(item => /^medall[oó]n de [óo]nice$/iu.test(item.trim()));
+      const camouflage = (run.disciplines?.length ?? 0) >= 7 &&
+        run.disciplines.some(name => /^camuflaje$/iu.test(name.trim()));
+      return { ...scene, choices: [
+        ...(medal ? [{ to: '305', label: 'Mostrar el Medallón de Ónice' }] : []),
+        { to: '159', label: 'Ocultarte entre las mieses' },
+        ...(camouflage ? [{ to: '49', label: 'Avanzar con Camuflaje como Guardián' }] : [])
+      ] };
+    }
+    if (run.scene === '296' && destinations === '122,274' && /sommerswerd/iu.test(scene.choices[0].label)) {
+      const sword = run.inventory.some(item => sunSword.test(item.trim()));
+      return { ...scene, choices: [sword ? { to: '122', label: 'Alzar la Sommerswerd' } :
+        { to: '274', label: 'Preparar tu ataque' }] };
+    }
+    if (['73', '274'].includes(run.scene) && destinations === '283,325' && /frasco de agua santa/iu.test(scene.choices[0].label)) {
+      const flask = run.inventory.some(item => holyWater.test(item.trim()));
+      return { ...scene, choices: [flask ? { to: '283', label: 'Arrojar el Frasco de Agua Santa' } :
+        { to: '325', label: 'Combatir a Barraka' }] };
+    }
     if (['209', '344'].includes(run.scene) && destinations === '111,43' &&
         /nivel de entrenamiento de aspirante/iu.test(scene.choices[0].label)) {
       const trained = (run.disciplines?.length ?? 0) >= 6;
@@ -2797,13 +2843,16 @@ export function applySceneEntry(book, run) {
         sectionContains(book, run.scene, new RegExp(`(?:recobras|te devuelven) ${recovery} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(run.endurance, Math.min(run.endurance + recovery, run.initialEndurance ?? Infinity)), abismoRestTurn: run.turn };
     }
-    if (run.scene === '329' && run.endurance > 0 &&
-        sectionContains(book, '329', /acaban tu vida y tu misi[oó]n/iu)) return { ...run, endurance: 0 };
-    const injury = { 52: 1, 67: 1, 75: 2, 103: 4, 158: 3, 176: 3, 236: 4, 263: 4, 272: 5, 275: 1, 284: 3, 340: 2, 341: 4 }[run.scene];
+    const fatal = Object.hasOwn(abismoFatal, run.scene) ? abismoFatal[run.scene] : null;
+    if (fatal && sectionContains(book, run.scene, fatal)) {
+      const captured = run.scene === '177' && sectionContains(book, run.scene, /te arrebatan todo tu equipo/iu);
+      return { ...(captured ? withoutEquipment(run) : run), endurance: 0 };
+    }
+    const injury = { 52: 1, 67: 1, 75: 2, 103: 4, 122: 1, 158: 3, 176: 3, 236: 4, 246: 8, 263: 4, 272: 5, 275: 1, 283: 3, 284: 3, 303: 2, 340: 2, 341: 4 }[run.scene];
     const sweptAway = run.scene === '272' && book.scenes['272']?.choices?.some(choice => choice.to === '79' &&
       /has perdido 5 puntos de resistencia/iu.test(choice.label));
     const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&
-      (sweptAway || sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu')));
+      (sweptAway || sectionContains(book, run.scene, new RegExp(`pierdes? ${injury} puntos? de resistencia`, 'iu')));
     const next = injuredOnEntry ? { ...run, endurance: Math.max(0, run.endurance - injury), abismoInjuryTurn: run.turn } : run;
     if (next.scene === '272' && next.endurance > 0) {
       const weapons = brokenWeaponOptions(book, next);
@@ -2812,6 +2861,10 @@ export function applySceneEntry(book, run) {
     if (!next.backpackLost && ['94', '158'].includes(next.scene) &&
         sectionContains(book, next.scene, /has perdido la mochila (?:junto )?con todo (?:su|el) contenido|has perdido la mochila y todo su contenido/iu)) {
       return { ...next, backpackLost: true, inventory: next.inventory.filter(item => abismoBackpackSlots([item]) === 0) };
+    }
+    if (next.scene === '283' && injuredOnEntry && sectionContains(book, '283', /agarras el frasco/iu)) {
+      const flask = next.inventory.findIndex(item => holyWater.test(item.trim()));
+      return { ...next, inventory: next.inventory.filter((_, index) => index !== flask) };
     }
     const equipped = next.scene === '167' ? collectFind(book, next, 'abismo:167:mochila') : next;
     return collectSceneRewards(book, equipped);

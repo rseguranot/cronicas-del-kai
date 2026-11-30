@@ -887,6 +887,14 @@ const abismoFinds = {
   350: { matches: /guard[aá]rtela en el cinto/iu, items: [
     { id: 'abismo:350:vashna', item: 'Daga de Vashna', special: true, unique: true, automatic: true }
   ] },
+  109: {
+    matches: /te apresuras a registrar|lo registras con rapidez/iu,
+    items: [
+      { id: 'abismo:109:oro', gold: 3, goldLimit: 50 },
+      { id: 'abismo:109:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true, replaceWeapon: true, unique: true },
+      { id: 'abismo:109:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true, replaceWeapon: true, unique: true }
+    ]
+  },
   118: {
     matches: /pestillo sobre el que pende un l[aá]tigo/iu,
     items: [{ id: 'abismo:118:latigo', label: 'Guardar el Látigo en la mochila', item: 'Látigo (mochila)', slots: 1, unique: true }]

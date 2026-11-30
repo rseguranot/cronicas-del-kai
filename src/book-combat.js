@@ -104,6 +104,9 @@ const kalteEncounters = {
 };
 
 const abismoEncounters = {
+  122: { names: ['Barraka'], victories: ['350'], psychicImmune: true, psychicPenalty: 4, psychicPenaltyStart: 0,
+    unarmedPenalty: 4, resumeManualRound: true },
+  325: { names: ['Barraka'], victories: ['350'], psychicImmune: true, unarmedPenalty: 4, resumeManualRound: true },
   77: { names: ['Capitán de Vassagonia'], victories: ['10'], escape: '98', escapeAfter: 2,
     psychicImmune: true, psychicDamage: 1, unarmedPenalty: 4, resumeManualRound: true },
   14: { names: ['Guerrero Bandido'], victories: ['146'], escape: '31', unarmedPenalty: 4, resumeManualRound: true },

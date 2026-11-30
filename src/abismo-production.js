@@ -298,7 +298,24 @@ const captions = {
   244: 'Las antorchas de la galería iluminan dos túneles',
   250: 'Restos de la excavación quedan en el túnel de la derecha',
   256: 'Las luces de los insectos delinean el otro extremo de la pasarela',
-  298: 'Se disipan las esporas y vuelve a quedar visible el túnel'
+  298: 'Se disipan las esporas y vuelve a quedar visible el túnel',
+  42: 'El río apenas se distingue al fondo del pozo',
+  85: 'Una antorcha apagada queda al pie de las losas oscuras',
+  177: 'Un hilo de luz alcanza la cerradura de la celda',
+  347: 'La escalerilla termina bajo la trampilla cerrada',
+  350: 'El arco del santuario abre el paso hacia las ruinas',
+  112: 'La pasarela de madera queda inclinada contra la pared del pozo',
+  303: 'Los tablones de la pasarela alcanzan el saliente del túnel',
+  168: 'Las dos mitades de la esfera iluminan la bóveda',
+  246: 'Una abertura lejana apenas perfila la bóveda oscura',
+  34: 'Un haz dorado ilumina el pórtico del corredor estrecho',
+  235: 'La escalera desemboca entre la caverna iluminada y la balconada',
+  100: 'Desde la balconada se ven dos braseros ante las puertas de piedra',
+  109: 'Una cuerda y un zurrón quedan sobre la mesa de la cabaña',
+  258: 'Los senderos entre el trigo bajan hacia un pueblo al amanecer',
+  122: 'La luz dorada cruza las losas entre los pilares del santuario',
+  283: 'Un resplandor ámbar ilumina la piedra del santuario',
+  325: 'Los pilares rodean el espacio abierto del santuario'
 };
 
 const speakers = {
@@ -348,10 +365,10 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '4', '5', '11', '48', '54', '57', '60', '95', '107', '120', '157', '162', '173', '190', '199', '210', '223', '239', '250', '266', '279', '315', '318', '327'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '4', '5', '11', '48', '54', '57', '60', '95', '107', '120', '157', '162', '173', '190', '199', '210', '223', '239', '250', '266', '279', '315', '318', '327', '42', '85', '177', '347', '350'].includes(section) ? null : `${base}-effect.mp3`,
     ...(['50', '71', '121'].includes(section) ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
-    ...(['17', '99', '144', '181', '192', '242', '262', '267', '329', '334'].includes(section) ? { musicOnce: true } : {}),
+    ...(['17', '99', '144', '181', '192', '242', '262', '267', '329', '334', '350'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null
