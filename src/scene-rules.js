@@ -675,6 +675,14 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [onGuard ? { ...sense, label: 'Presentir la emboscada con Sentido de Orientación' } :
         { ...pursue, label: 'Seguir a los soldados por la callejuela' }] };
     }
+    if (run.scene === '209' && targets === '191,28' &&
+        /sentido de orientaci[oó]n.*rango de tutor/iu.test(scene.choices[0].label)) {
+      const disciplines = run.disciplines ?? [];
+      const alerted = disciplines.length >= 5 && disciplines.some(name => /^sentido de orientaci[oó]n$/iu.test(name.trim()));
+      const [alert, surprise] = scene.choices;
+      return { ...scene, choices: [alerted ? { ...alert, label: 'Advertir a Jarel con Sentido de Orientación' } :
+        { ...surprise, label: 'Intentar liberar la lancha' }] };
+    }
     if (run.scene === '240' && targets === '112,172' &&
         /control animal.*(?:grado|rango).*primado/iu.test(scene.choices[0].label)) {
       const disciplines = run.disciplines ?? [];
