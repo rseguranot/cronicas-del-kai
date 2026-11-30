@@ -132,5 +132,20 @@ export const tiempoScenes = {
   266: { description: 'Las huellas cruzan el barro hacia los juncos de la orilla' },
   299: { description: 'Piedras oscuras sobresalen del barro mientras el agua corre al fondo' },
   321: { description: 'El camino mojado baja en línea recta hacia un puente bajo la lluvia' },
-  332: { description: 'Unas piedras claras asoman en la tierra blanda de la pendiente' }
+  332: { description: 'Unas piedras claras asoman en la tierra blanda de la pendiente' },
+  10: { description: 'Los afloramientos de granito miran hacia la llanura al fondo' },
+  57: { description: 'Un surco se pierde en la orilla inundada bajo la niebla', musicOnce: true },
+  77: { description: 'La luz del atardecer roza las piedras húmedas junto al alisal' },
+  110: { description: 'Un banco de guijarros apenas sobresale del agua entre los juncos' },
+  158: { description: 'Las ramas de la arboleda dejan ver el puente en la distancia' },
+  165: { description: 'La orilla de arcilla lleva de nuevo hacia los árboles' },
+  176: { description: 'La corriente pasa bajo las vigas desgastadas del puente' },
+  182: { description: 'Las vigas oscuras del puente enmarcan una franja de agua iluminada', effectAfterDialogue: true },
+  201: { description: 'La luz diagonal del amanecer ilumina los charcos al borde del bosque' },
+  226: { description: 'Los reflejos de la lluvia iluminan el camino de grava en el valle' },
+  273: { description: 'El viento inclina la hierba dorada junto a la arboleda' },
+  282: { description: 'La niebla desciende sobre los tablones húmedos del puente', effectAfterDialogue: true },
+  319: { description: 'Un claro de barro refleja la luz entre los árboles de la ribera' },
+  335: { description: 'La última luz del día cruza los largueros de un puente vacío', effectAfterDialogue: true },
+  348: { description: 'Una rampa de tablones sube desde los juncos hacia el camino', ambientOnly: true }
 };

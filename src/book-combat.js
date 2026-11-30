@@ -230,12 +230,21 @@ const torgarEncounters = {
 };
 
 const tiempoEncounters = {
+  10: { names: ['Banda de Agtahs'], victories: ['114'], mindBlastImmune: true, disarmedRounds: 2 },
   72: { names: ['Yoacor Herido'], victories: ['56'], mindBlastImmune: true },
+  77: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true, openingPenalty: 3, openingPenaltyRounds: 2,
+    openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
   108: { names: ['Ookors'], victories: ['203'] },
   194: { names: ['Ookors'], victories: ['203'] },
+  201: { names: ['Perro Agtah'], victories: ['254', '37'], mindBlastImmune: true,
+    victoryDeadline: 3, deadlineGoal: 'para despejar el paso', longWeaponPenalty: 2 },
   225: { names: ['Yoacor'], victories: ['56'], mindBlastImmune: true },
+  226: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true },
   240: { names: ['Ookors'], victories: ['203'] },
   256: { names: ['Ookors'], victories: ['203'], openingPenalty: 2, openingPenaltyRounds: 1,
+    openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
+  273: { names: ['Agtah Rayado'], victories: ['201'], mindBlastImmune: true },
+  319: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true, openingPenalty: 3, openingPenaltyRounds: 2,
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' }
 };
 
@@ -445,9 +454,10 @@ export function combatEncounter(book, run) {
   const magnakai = [piedraEncounters, castilloEncounters, junglaEncounters, calderoEncounters,
     torgarEncounters, tiempoEncounters, senoresEncounters].includes(volume);
   const selectableWeapons = magnakai && !encounter.contestLoss && encounter.fixedSkill == null &&
-    !encounter.liftDoor && !encounter.borrowPaidoSword && !encounter.forcedLance && run.inventory.some(isBroninHammer) ?
+    !encounter.liftDoor && !encounter.borrowPaidoSword && !encounter.forcedLance &&
+    (encounter.longWeaponPenalty || run.inventory.some(isBroninHammer)) ?
     [...new Set(meleeWeapons(run, encounter))] : [];
-  const weapons = selectableWeapons.some(isBroninHammer) ? selectableWeapons : [];
+  const weapons = encounter.longWeaponPenalty || selectableWeapons.some(isBroninHammer) ? selectableWeapons : [];
   const selected = run.meleeWeapon?.scene === run.scene && run.meleeWeapon.turn === run.turn ? run.meleeWeapon.item : null;
   const activeWeapon = weapons.includes(selected) ? selected :
     weapons.find(item => sunSwordName.test(item.trim())) ?? weapons.find(item => !isBroninHammer(item)) ?? weapons[0];
@@ -466,6 +476,8 @@ export function combatEncounter(book, run) {
   const penalties = [
     stairWeapons.length && stairWeapons.every(item => !/^(?:espad[oó]n|lanza|estaca)$/iu.test(item.trim())) ?
       [2, 'Arma corta en la escalera'] : null,
+    encounter.longWeaponPenalty && /^(?:espad[oó]n|lanza|estaca)$/iu.test(activeWeapon?.trim() ?? '') ?
+      [encounter.longWeaponPenalty, 'Arma larga a corta distancia'] : null,
     !shielded && encounter.unshieldedSkillPenalty ? [encounter.unshieldedSkillPenalty, 'Presión psíquica'] : null,
     !hunting && encounter.withoutHuntingPenalty ? [encounter.withoutHuntingPenalty, encounter.huntingPenaltyLabel ?? 'Ataque del Xlorg'] : null,
     !primate && !concentration && encounter.gasPenalty ? [encounter.gasPenalty, 'Gas de la ciénaga'] : null

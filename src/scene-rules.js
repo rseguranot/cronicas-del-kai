@@ -462,6 +462,16 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [knows(/^medicina$/iu) ?
         { to: '74', label: 'Identificar la flor con Medicina' } : { to: '143', label: 'Examinar la flor' }] };
     }
+    if (run.scene === '158' && targets === '77,226,335' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ ...scene.choices[0], label: 'Disparar una flecha', spendArrow: true }] : []),
+        ...scene.choices.slice(1)
+      ] };
+    }
+    if (run.scene === '176' && targets === '29,134' && /concentraci[oó]n/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^concentraci[oó]n$/iu) ?
+        { to: '29', label: 'Mover la viga con Concentración' } : { to: '134', label: 'Intentar mover la viga' }] };
+    }
     if (run.scene === '117' && targets === '48,321' && /arte de cazar.*principal/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [rank >= 6 && knows(/^arte de cazar$/iu) ?
         { to: '48', label: 'Examinar el puente con Arte de Cazar' } : { to: '321', label: 'Advertir al capitán' }] };
@@ -1836,6 +1846,10 @@ export function applySceneEntry(book, run) {
     if (run.scene === '86' && run.tiempoThasInjuryTurn !== run.turn &&
         sectionContains(book, '86', /magullamientos y ara[ñn]azos.*pierdes 2 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2), tiempoThasInjuryTurn: run.turn };
+    }
+    if (run.scene === '201' && run.tiempoAgtahBiteTurn !== run.turn &&
+        sectionContains(book, '201', /colmillos en tu mu[ñn]eca: pierdes 3 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 3), tiempoAgtahBiteTurn: run.turn };
     }
     if (run.scene === '57' && run.endurance &&
         sectionContains(book, '57', /tu vida y tu b[uú]squeda acaban de un modo tr[aá]gico/iu)) {

@@ -174,6 +174,50 @@ test('La carrera del puente aplica Control Animal, Solaris y las dos caídas de 
   }
 });
 
+test('La emboscada de Vhozada consume una flecha y distingue las reglas de cada combate', () => {
+  const encounter = (name, skill, endurance, destinations, text = []) => ({
+    text: [...text, `${name}: DESTREZA EN EL COMBATE ${skill} RESISTENCIA ${endurance}`],
+    choices: destinations.map(to => ({ to, label: 'Continuar' }))
+  });
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    158: { text: [], choices: [{ to: '77', label: 'Si tienes un Arco y deseas emplearlo' },
+      { to: '226', label: 'Empuñar un arma' }, { to: '335', label: 'Ir al puente' }] },
+    77: encounter('Agtah', 26, 38, ['201']),
+    319: encounter('Agtah', 21, 31, ['201']),
+    226: encounter('Agtah', 25, 33, ['201']),
+    273: encounter('Agtah Rayado', 24, 35, ['201']),
+    10: encounter('Banda de Agtahs', 34, 40, ['114']),
+    201: encounter('Perro Agtah', 20, 25, ['254', '37'],
+      ['Replica hundiendo sus colmillos en tu muñeca: pierdes 3 puntos de RESISTENCIA.'])
+  } };
+  const run = { ...newRun(book), scene: '158', turn: 3, endurance: 20, combatSkill: 29,
+    disciplines: [], inventory: ['Arco', 'Carcaj', '2 Flechas', 'Lanza', 'Espada'] };
+  const fired = advance(book, run, 0);
+  assert.equal(fired.scene, '77');
+  assert.deepEqual(fired.inventory, ['Arco', 'Carcaj', 'Lanza', 'Espada', '1 Flecha']);
+  assert.equal(sceneForRun(book, { ...run, inventory: ['Arco'] }).choices[0].to, '226');
+  for (const scene of ['77', '319', '226', '273', '10', '201']) {
+    const fight = combatEncounter(book, { ...fired, scene });
+    assert.ok(fight?.mindBlastImmune);
+    assert.equal(fight.psychicImmune, undefined);
+  }
+  assert.equal(combatEncounter(book, fired).openingPenalty, 3);
+  assert.equal(combatEncounter(book, { ...fired, disciplines: ['Arte de Cazar'] }).openingPenalty, 0);
+  assert.equal(combatEncounter(book, { ...fired, scene: '10' }).disarmedRounds, 2);
+  const bitten = applySceneEntry(book, { ...fired, scene: '201' });
+  assert.equal(bitten.endurance, 17);
+  assert.equal(applySceneEntry(book, bitten), bitten);
+  const select = item => combatEncounter(book, { ...bitten, meleeWeapon: { scene: '201', turn: bitten.turn, item } });
+  assert.equal(select('Lanza').skillPenalty, 2);
+  assert.equal(select('Espada').skillPenalty, undefined);
+  assert.deepEqual(select('Espada').weapons, ['Lanza', 'Espada']);
+  assert.equal(combatEncounter(book, collectFind(book, bitten, 'combate:usar:Espada')).activeWeapon, 'Espada');
+  for (const [round, target] of [[3, '254'], [4, '37']]) {
+    const won = { ...bitten, bookCombat: { scene: '201', turn: bitten.turn, current: 1, enemyEndurance: 0, round } };
+    assert.equal(combatDestination(won, select('Espada')), target);
+  }
+});
+
 test('La llegada a Thas resuelve la comida, la herida y la entrada a la cámara', () => {
   const choice = (to, label = 'Continuar') => ({ to, label });
   const book = { id: 'ls-11', mode: 'manual', scenes: {

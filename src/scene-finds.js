@@ -1481,7 +1481,8 @@ function eligibleFinds(book, run) {
 }
 
 function meleeWeaponActions(book, run) {
-  if (!run.endurance || !run.inventory.some(isBroninHammer)) return [];
+  const tiempoCloseCombat = book.id === 'ls-11' && run.scene === '201';
+  if (!run.endurance || !tiempoCloseCombat && !run.inventory.some(isBroninHammer)) return [];
   const encounter = combatEncounter(book, run);
   if (!(encounter?.weapons?.length > 1)) return [];
   const { won, round } = combatStatus(run, encounter);
