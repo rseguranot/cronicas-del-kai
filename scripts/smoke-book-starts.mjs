@@ -10,6 +10,7 @@ const campaign = args.includes('--campaign');
 const preparationOnly = args.includes('--preparacion');
 const readerToolsOnly = args.includes('--reader-tools');
 const tiempoBaylonOnly = args.includes('--baylon-sepulcro-tiempo');
+const tiempoCryptOnly = args.includes('--camara-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -52,7 +53,8 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-invocacion-torgar', '--medios-calvero-torgar', '--medios-tumulo-vado-torgar', '--medios-taberna-torgar',
   '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar',
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
-  '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo'].includes(arg)).map(Number);
+  '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
+  '--camara-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -60,7 +62,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
-if (tiempoBaylonOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoBaylonOnly || tiempoCryptOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -3000,6 +3002,75 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTiempoCrypt(book, run) {
+      const choices = page.locator('.choice');
+      const ownSections = new Set([7, 54, 82, 91, 107, 178, 181, 221, 255, 320, 324]);
+      const ambientOnly = new Set([91, 178, 181, 255]);
+      const sword = 'Espadón de Corazón de Hierro';
+      const start = { ...run, dialogueStep: 0, heard: [], inventory: ['Arco', 'Carcaj', '1 Flecha'],
+        disciplines: ['Arte de Cazar', 'Sentido de Orientación', 'Medicina'], magnakaiMasteries: null };
+      const restore = (section, changes = {}) =>
+        restoreOfflineRun(book, { ...start, scene: String(section), ...changes });
+      async function go(choice, target) {
+        await readDialogue();
+        await choice.click();
+        await scene(target).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        if (ownSections.has(target)) await assertOriginalSceneMedia(book.id, target, { effect: !ambientOnly.has(target) });
+        return getRun(book.id);
+      }
+      async function take(label) {
+        await button(label).click();
+        await page.locator('.item-gain').filter({ hasText: sword }).waitFor();
+        return getRun(book.id);
+      }
+
+      await restore(42, { inventory: ['Sommerswerd'] });
+      await go(choices.first(), 54);
+      assert.equal(await button('Acercarte al arco azul').count(), 0);
+      await go(button('Acercarte con la Sommerswerd'), 107);
+      assert.deepEqual((await go(choices.first(), 320)).inventory, ['Sommerswerd']);
+      await go(choices.first(), 200);
+
+      await restore(42);
+      await go(choices.first(), 54);
+      assert.equal(await button('Acercarte con la Sommerswerd').count(), 0);
+      await go(button('Acercarte al arco azul'), 221);
+      await go(choices.last(), 181);
+      assert.deepEqual((await go(choices.first(), 320)).inventory, start.inventory);
+
+      await restore(221);
+      await go(choices.first(), 7);
+      const gathered = await take('Guardar el ' + sword);
+      assert.deepEqual(gathered.inventory, [...start.inventory, sword]);
+      await reopenSavedSection(book, 7);
+      assert.deepEqual(await getRun(book.id), gathered);
+      assert.equal(await button('Guardar el ' + sword).count(), 0);
+      assert.deepEqual((await go(choices.first(), 251)).inventory, gathered.inventory);
+
+      const full = ['Carcaj', 'Escudo', 'Casco', 'Cota de Malla', 'Sello de Hammerdal', 'Cuerno de Gorodon',
+        'Llave de Hueso', 'Brazalete de Oro', 'Talismán Ookor', 'Mapa de Serocca', 'Piedra Imán', 'Llave de Cobre'];
+      await restore(7, { inventory: full });
+      assert.equal(await button('Guardar el ' + sword).count(), 0);
+      const traded = await take('Dejar Escudo y guardar el ' + sword);
+      assert.deepEqual(traded.inventory, [...full.filter(item => item !== 'Escudo'), sword]);
+      assert.equal(await button('Guardar el ' + sword).count(), 0);
+
+      await restore(339);
+      await go(choices.first(), 91);
+      assert.deepEqual((await go(choices.first(), 185)).inventory, start.inventory);
+      await restore(65, { disciplines: [...start.disciplines, 'Adivinación', 'Concentración', 'Control Animal', 'Invisibilidad'] });
+      const recovered = await go(button('Tratar la herida con Medicina'), 255);
+      assert.equal(recovered.endurance, start.endurance);
+      await go(choices.first(), 82);
+      await go(choices.first(), 178);
+      await go(choices.first(), 185);
+      await restore(65);
+      assert.equal((await go(button('Resistir el veneno del dardo'), 324)).endurance, 0);
+      assert.equal(await scene(324).locator('.choice').count(), 0);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     async function checkTorgarRavine(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
@@ -3174,11 +3245,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
-      if (tiempoBaylonOnly) {
+      if (tiempoBaylonOnly || tiempoCryptOnly) {
         await reopenOffline(book, 1);
-        await checkTiempoBaylon(book, run);
+        if (tiempoBaylonOnly) {
+          await checkTiempoBaylon(book, run);
+          console.log(`${engine.name()} · Árbol de Baylon y Gran Sepulcro sin conexión`);
+        } else {
+          await checkTiempoCrypt(book, run);
+          console.log(`${engine.name()} · Cámara del Sepulcro y salida de Baylon sin conexión`);
+        }
         assert.deepEqual(errors, []);
-        console.log(`${engine.name()} · Árbol de Baylon y Gran Sepulcro sin conexión`);
         continue;
       }
       if (torgarAssaultOnly) {

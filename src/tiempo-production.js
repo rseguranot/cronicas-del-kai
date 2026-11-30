@@ -202,5 +202,16 @@ export const tiempoScenes = {
   218: { description: 'Una abertura entre dos árboles se distingue desde el abrigo del tronco' },
   304: { description: 'El dardo se hunde en la tierra y unas hojas caen de la bóveda del bosque' },
   339: { description: 'Las hojas se desprenden de las ramas altas sobre el claro' },
-  344: { description: 'La descarga recorre el marco de piedra de la entrada' }
+  344: { description: 'La descarga recorre el marco de piedra de la entrada' },
+  7: { description: 'Las gemas y el espadón reflejan la luz sobre una mesa de plata' },
+  54: { description: 'Los féretros de piedra rodean el monumento de la cámara funeraria' },
+  82: { description: 'Unas hojas caen por la abertura sobre el tronco de Baylon' },
+  91: { description: 'Una sombra gris se pierde entre los troncos de la arboleda', ambientOnly: true },
+  107: { description: 'Una luz dorada ilumina la escalera hacia la abertura del techo' },
+  178: { description: 'Un tubo de hueso yace entre las hojas al pie del árbol caído', ambientOnly: true },
+  181: { description: 'Los últimos peldaños suben en curva hacia el hueco circular', ambientOnly: true },
+  221: { description: 'La cámara del tesoro empieza a distinguirse a través del arco azul' },
+  255: { description: 'La luz vuelve a ganar terreno sobre el musgo y las raíces', ambientOnly: true },
+  320: { description: 'Una luz gris y fría entra por la escotilla recién abierta' },
+  324: { description: 'La bruma borra la copa de los árboles y oscurece el claro', musicOnce: true }
 };

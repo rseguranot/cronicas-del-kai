@@ -1337,6 +1337,12 @@ const tiempoJetuFind = {
 };
 
 const tiempoFinds = {
+  7: {
+    matches: /espad[oó]n de coraz[oó]n de hierro.*objeto especial/iu,
+    specialReward: true,
+    items: [{ id: 'tiempo:7:espadon', label: 'Guardar el Espadón de Corazón de Hierro',
+      item: 'Espadón de Corazón de Hierro', special: true, unique: true, enduranceRequired: true }]
+  },
   36: tiempoJetuFind,
   121: tiempoJetuFind,
   146: {

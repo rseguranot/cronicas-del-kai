@@ -441,6 +441,10 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [remedy ?
         { to: '277', label: 'Pedir a Odel que te dé el remedio' } : { to: '11', label: 'Afrontar los efectos del veneno' }] };
     }
+    if (run.scene === '54' && targets === '107,221' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [run.inventory.some(item => sunSword.test(item.trim())) ?
+        { to: '107', label: 'Acercarte con la Sommerswerd' } : { to: '221', label: 'Acercarte al arco azul' }] };
+    }
     if (run.scene === '59' && targets === '339,218' && /tienes un arco/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [
         ...(bowReady(run) ? [{ to: '339', label: 'Disparar una flecha hacia las ramas', spendArrow: true }] : []),
@@ -2026,8 +2030,8 @@ export function applySceneEntry(book, run) {
         sectionContains(book, run.scene, /(?:muslo antes de desaparecer en el suelo|se clava en el tronco del [aá]rbol que hay detr[aá]s): pierdes 4 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 4), tiempoScoutWoundTurn: run.turn };
     }
-    if (run.scene === '104' && run.endurance &&
-        sectionContains(book, '104', /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
+    if (['104', '324'].includes(run.scene) && run.endurance &&
+        sectionContains(book, run.scene, /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
       return { ...run, endurance: 0 };
     }
     if (run.scene === '214' && run.endurance &&
