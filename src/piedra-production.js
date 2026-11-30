@@ -1,4 +1,12 @@
 export const piedraScenes = {
+  11: { description: 'Las tiendas y los carros del campamento de Eula se extienden hacia el río' },
+  204: { description: 'Dos faroles iluminan una mesa con un plano bajo la lona del campamento' },
+  280: { description: 'Desde un sendero embarrado se ven las tiendas y el puente de piedra que lleva a Tekaro' },
+  42: { description: 'Un taburete volcado y una bolsa quedan junto a la entrada de la tienda de heridos' },
+  86: { description: 'Un cuenco y unas vendas descansan junto a un camastro vacío' },
+  109: { description: 'Un tubo de cuero queda sobre una mesa junto a la salida de la tienda' },
+  70: { description: 'Los pontones sin terminar se alinean bajo la muralla, donde confluyen los ríos' },
+  126: { description: 'El puente de piedra cruza el río hacia las puertas cerradas de Tekaro' },
   2: { description: 'Unas redomas de vidrio reciben la luz de la ventana entre hierbas y tarros' },
   152: { description: 'Un escaparate polvoriento da a una calle estrecha de Luyen' },
   98: { description: 'Arcos, hojas de metal y escudos ocupan las estanterías de una armería' },
