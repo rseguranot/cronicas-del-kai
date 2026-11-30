@@ -4606,3 +4606,59 @@ test('en Tekaro el equipo decide la luz y la puerta se abre por disciplina o fat
   assert.equal(last.endurance, 14);
   assert.equal(combatDestination(last, encounter), '200');
 });
+
+test('en la cripta se gasta una flecha y se abandona solo el arco escogido', () => {
+  const go = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    334: { text: [], choices: [go('209', 'Si tienes un arco y decides usarlo'), go('344')] },
+    209: { text: [], choices: [go('344')] }, 344: { text: [] }
+  } };
+  const run = { scene: '334', turn: 5, endurance: 23, combatSkill: 23, gold: 0, inventory: ['Daga'], disciplines: [] };
+  assert.deepEqual(sceneForRun(book, run).choices.map(choice => choice.to), ['344']);
+  const bows = { ...run, inventory: ['Arco', 'Arco de Plata de Duadon', 'Carcaj', '3 Flechas', 'Daga'] };
+  const ranged = advance(book, bows, 1);
+  assert.equal(ranged.scene, '209');
+  assert.deepEqual(ranged.inventory, ['Arco', 'Carcaj', 'Daga', '2 Flechas']);
+  assert.deepEqual(advance(book, ranged, 0).inventory, ranged.inventory);
+  assert.deepEqual(advance(book, bows, 2).inventory, bows.inventory);
+  const twins = { ...run, inventory: ['Arco', 'Arco', 'Carcaj', '3 Flechas'] };
+  assert.deepEqual(advance(book, twins, 0).inventory, ['Arco', 'Carcaj', '2 Flechas']);
+  const unready = { ...run, inventory: ['Arco', 'Carcaj', '0 Flechas'] };
+  assert.equal(advance(book, unready, 0).scene, '344');
+});
+
+test('el Dakomyd cede a 25, causa una herida y la tumba consume una sola llave', () => {
+  const go = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    344: { text: ['Dakomyd: DESTREZA EN EL COMBATE 25 RESISTENCIA 50'],
+      choices: [go('310', 'Si reduces su RESISTENCIA a 25 puntos o menos')] },
+    310: { text: ['Pierdes 2 puntos de RESISTENCIA.'], choices: [
+      go('323', 'Atacar'), go('293', 'Si prefieres abrir la tumba y apoderarte de la Piedra de la Ciencia')
+    ] },
+    323: { text: [] }, 293: { text: ['Recuerda borrar la Pequeña Llave de Plata de tu Hoja de Acción.'], choices: [go('350')] },
+    350: { text: ['Muerte en el Castillo'] }
+  } };
+  const run = { scene: '344', turn: 5, endurance: 26, combatSkill: 26, gold: 0,
+    inventory: ['Espada', 'Llave de Plata', 'Pequeña Llave de Plata'], disciplines: ['Ataque Psíquico', 'Acometida Psíquica'] };
+  const encounter = combatEncounter(book, run);
+  assert.equal(encounter.psychicImmune, true);
+  assert.equal(combatStatus(run, encounter).enemyEndurance, 50);
+  const fight = (state, damage) => resolveBookCombat(state, encounter,
+    [Array.from({ length: 13 }, () => [damage, 0])], { random: () => 0, surge: true });
+  const aboveThreshold = fight(run, 24);
+  assert.equal(aboveThreshold.bookCombat.last.difference, 1);
+  assert.equal(combatDestination(aboveThreshold, encounter), null);
+  const threshold = fight(aboveThreshold, 1);
+  assert.equal(threshold.bookCombat.enemyEndurance, 25);
+  assert.equal(combatDestination(threshold, encounter), '310');
+  const injured = advance(book, threshold, 0);
+  assert.equal(injured.endurance, 24);
+  assert.equal(applySceneEntry(book, injured), injured);
+  assert.equal(advance(book, injured, 0).scene, '323');
+  const opened = advance(book, injured, 1);
+  assert.deepEqual(opened.inventory, ['Espada', 'Llave de Plata']);
+  assert.equal(applySceneEntry(book, opened), opened);
+  assert.equal(advance(book, opened, 0).scene, '350');
+  const legacy = applySceneEntry(book, { ...run, scene: '293', inventory: ['Llave de Plata'] });
+  assert.deepEqual(legacy.inventory, []);
+});

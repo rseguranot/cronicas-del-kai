@@ -199,7 +199,7 @@ export function advance(book, run, index, random = Math.random, { tollPositions 
   const rewarded = collectSceneRewards(book, calderoDepthLoss(book, armed, outcome.calderoDepthPayment));
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
-  const preserveDuplicates = ['ls-4', 'ls-5'].includes(book.id) || isCastillo(book) || isJungla(book) || isCaldero(book) ||
+  const preserveDuplicates = ['ls-4', 'ls-5', 'ls-6'].includes(book.id) || isCastillo(book) || isJungla(book) || isCaldero(book) ||
     (book.id === 'ls-10' && run.scene === '246') || outcome.handOverBackpackPosition != null || outcome.handOverWeapon != null;
   const drops = outcome.drop ?? [];
   const inventory = preserveDuplicates ? [...existing, ...additions.filter(item => !existing.includes(item))] :

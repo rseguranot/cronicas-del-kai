@@ -13,9 +13,9 @@ import { taunorApproach } from './taunor-shot.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
 import { rhemChoices, rhemColdInjury } from './rhem-rules.js';
+import { openTekaroTomb, tekaroCryptChoices } from './tekaro-crypt.js';
 import { tekaroSewerChoices } from './tekaro-sewer.js';
 import { sorenVoyage } from './soren-voyage.js';
-import { tekaroCryptKeyPattern } from './varetta-observatory.js';
 import { desiertoArmUnavailable, desiertoOede, recoverDesiertoEndurance } from './desierto-wound.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
@@ -581,6 +581,8 @@ export function sceneForRun(book, run) {
     if (rhem !== scene) return rhem;
     const sewer = tekaroSewerChoices(scene, run);
     if (sewer !== scene) return sewer;
+    const crypt = tekaroCryptChoices(scene, run);
+    if (crypt !== scene) return crypt;
     if (run.scene === '73' && destinations === '173,337,191' && /medicina/iu.test(scene.choices[0].label)) {
       const cures = run.disciplines?.some(name => /^medicina$/iu.test(name.trim()));
       return { ...scene, choices: cures ? [{ ...scene.choices[0], label: 'Acercarte con Medicina' }] : scene.choices.slice(1) };
@@ -1471,7 +1473,7 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
-    const injury = { 44: 2, 51: 2, 54: 2, 187: 3, 197: 2, 222: 12, 278: 3, 282: 1 }[run.scene] ??
+    const injury = { 44: 2, 51: 2, 54: 2, 187: 3, 197: 2, 222: 12, 278: 3, 282: 1, 310: 2 }[run.scene] ??
       rhemColdInjury(book.scenes[run.scene], run);
     if (injury && run.quarlenInjuryTurn !== run.turn &&
         sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'))) {
@@ -1494,8 +1496,7 @@ export function applySceneEntry(book, run) {
       if (inventory.length !== run.inventory.length) return { ...run, inventory };
     }
     if (run.scene === '293' && sectionContains(book, '293', /borrar la peque[ñn]a llave de plata/iu)) {
-      const inventory = run.inventory.filter(item => !tekaroCryptKeyPattern.test(item.trim()));
-      if (inventory.length !== run.inventory.length) return { ...run, inventory };
+      return openTekaroTomb(run);
     }
     const recovered = { 202: 1, 251: 3 }[run.scene];
     if (recovered && run.endurance > 0 && run.varettaRestTurn !== run.turn &&
