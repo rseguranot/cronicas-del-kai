@@ -120,6 +120,8 @@ const abismoEncounters = {
   138: { names: ['Guardián Borracho'], victories: ['152'], freeEscape: '81', unarmedPenalty: 4 },
   143: { names: ['Guardián del Túnel 1', 'Guardián del Túnel 2'], victories: ['230'],
     freeEscape: '87', freeEscapeAfterEnemies: 1, unarmedPenalty: 4, resumeManualRound: true },
+  147: { names: ['Guardián del Puente'], victories: ['280'], unarmedPenalty: 4, resumeManualRound: true,
+    freeRounds: 1, freeRoundsLabel: 'La sorpresa evita que pierdas Resistencia en el primer asalto.' },
   169: { names: ['Guerrero Bandido'], victories: ['123'], unarmedPenalty: 4 },
   176: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
   194: { names: ['Pulpo gigante'], victories: ['32'], rollForBreath: true, unarmedPenalty: 4 },

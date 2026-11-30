@@ -852,7 +852,19 @@ export function discardDesiertoItem(book, run, index) {
   return { ...run, inventory, desiertoGearLoss: { ...loss, remaining: loss.remaining.slice(loss.remaining.indexOf(option.kind) + 1) } };
 }
 
+function maakenBridgeLoot(section, matches) {
+  const prefix = `abismo:${section}:`;
+  return { matches, items: [
+    { id: prefix + 'oro', label: 'Recoger 3 coronas', gold: 3, goldLimit: 50 },
+    { id: prefix + 'comida', label: 'Guardar una comida', meals: 1, slots: 1 },
+    { id: prefix + 'espada', label: 'Guardar la Espada', item: 'Espada', weapon: true,
+      replaceWeapon: true, exclusive: prefix + 'espada', unique: true }
+  ] };
+}
+
 const abismoFinds = {
+  231: maakenBridgeLoot(231, /al registrarlo encuentras/iu),
+  280: maakenBridgeLoot(280, /das la vuelta al cuerpo del guardi[aá]n/iu),
   10: { matches: /un hermoso medall[oó]n de [óo]nice/iu, items: [
     { id: 'abismo:10:onice', label: 'Guardar el Medallón de Ónice', item: 'Medallón de Ónice', special: true, unique: true }
   ] },

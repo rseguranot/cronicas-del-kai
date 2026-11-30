@@ -1,4 +1,11 @@
 const captions = {
+  35: 'La pasarela apenas se distingue entre las sombras del pozo',
+  147: 'Los tablones irregulares cruzan el pozo hacia un farol distante',
+  172: 'Una luz lejana se refleja en la curva del pasadizo oscuro',
+  231: 'La pasarela desemboca en una galería de piedra al oeste',
+  280: 'La luz de un farol alcanza la repisa junto a la pasarela',
+  286: 'Una arboleda iluminada aparece más allá de la boca de la mina',
+  317: 'El saledizo de pizarra se abre sobre la profundidad del pozo',
   60: 'Una luz tenue dobla por el paso estrecho de la izquierda',
   87: 'Un saliente de roca divide los dos ramales de la mina',
   143: 'El puntal de madera sigue firme junto a la oscuridad del túnel',

@@ -1235,6 +1235,42 @@ test('Maaken distingue el puntal, la retirada tras el primer guardián y los dos
   }
 });
 
+test('La pasarela de Maaken aplica Caza o el rango de Guardián y conserva el botín', () => {
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    335: { choices: [choice('35', 'Con Camuflaje'), choice('317'), choice('147')] },
+    35: { text: ['Con Caza o el rango de Guardián, añade 3.'], choices: [choice('147'), choice('231')] },
+    147: { text: ['Guardián del Puente: DESTREZA EN EL COMBATE 14 RESISTENCIA 23'], choices: [choice('280')] },
+    231: { text: ['Al registrarlo encuentras:'], choices: [choice('348')] },
+    280: { text: ['Das la vuelta al cuerpo del Guardián.'], choices: [choice('348')] }
+  } };
+  const run = { scene: '35', turn: 8, gold: 49, endurance: 20, combatSkill: 16,
+    disciplines: [], inventory: ['Maza', 'Daga', '7 Comidas'], collectedFinds: [] };
+  assert.deepEqual(sceneForRun(book, { ...run, scene: '335' }).choices.map(({ to }) => to), ['147']);
+  assert.deepEqual(sceneForRun(book, { ...run, scene: '335', disciplines: ['Camuflaje', 'Poder Mental sobre la Materia'] })
+    .choices.map(({ to }) => to), ['35', '317']);
+  const six = ['Camuflaje', 'Curación', 'Rastreo', 'Sexto Sentido', 'Ataque Psíquico', 'Defensa Psíquica'];
+  assert.equal(scriptedChance(book, { ...run, disciplines: six }).buttons[0].bonus, 0);
+  const withBoth = { ...run, disciplines: [...six, 'Caza'], tableRoll: 5 };
+  const result = resolveScriptedRoll(book, withBoth, 3, () => 0);
+  assert.equal(result.raw, null);
+  assert.equal(result.run.scene, '231');
+  const failed = resolveScriptedRoll(book, run, 0, () => .7).run;
+  assert.equal(failed.scene, '147');
+  const encounter = combatEncounter(book, failed);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [4, 3]));
+  const first = resolveBookCombat(failed, encounter, table);
+  assert.equal(first.endurance, 20);
+  assert.equal(resolveBookCombat(first, encounter, table).endurance, 17);
+  const found = collectFind(book, result.run, 'abismo:231:oro');
+  assert.equal(found.gold, 50);
+  assert.equal(collectFind(book, found, 'abismo:231:oro'), found);
+  const packed = collectFind(book, found, 'abismo:231:comida');
+  assert.ok(packed.inventory.includes('8 Comidas'));
+  const replaced = collectFind(book, packed, 'abismo:231:espada:cambio:Daga');
+  assert.deepEqual(replaced.inventory, ['Maza', '8 Comidas', 'Espada']);
+});
+
 test('Las provisiones de las dos entradas de Maaken se agotan de forma independiente', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     79: { text: ['El embalaje contiene cinco Antorchas y una caja de Yesca.'], choices: [{ to: '117' }] },

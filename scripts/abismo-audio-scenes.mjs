@@ -276,5 +276,19 @@ export const abismoAudioScenes = [
   { id: 230, air: .45, ripple: .105, ticks: .057, base: 80.12, motifGap: .485, notes: [0, 4, 7, 10, 2],
     effect: 'hall-steps', times: [.24, .42, .60, .83, 1.16] },
   { id: 275, air: .43, ripple: .095, ticks: .066, base: 59.38, motifGap: .712, notes: [0, 1, 7, 11, 5],
-    effect: 'roof-collapse', times: [.22, .46, .72, 1.33], foleyLayers: [['blade-tip', .35, .12, [.23, .56]]] }
+    effect: 'roof-collapse', times: [.22, .46, .72, 1.33], foleyLayers: [['blade-tip', .35, .12, [.23, .56]]] },
+  { id: 35, air: .26, ripple: .062, ticks: .031, base: 76.42, motifGap: .976, notes: [0, 3, 8, 11, 4],
+    effect: 'wood', times: [.25, .61, .91, 1.32] },
+  { id: 147, air: .32, ripple: .082, ticks: .047, base: 60.13, motifGap: .646, notes: [0, 1, 5, 9, 7],
+    effect: 'blade-tip', times: [.22, .50, .73, 1.16] },
+  { id: 172, air: .19, ripple: .059, ticks: .027, base: 99.73, motifGap: .879, notes: [0, 4, 7, 12, 8],
+    effect: 'murmur', times: [.24, .58, .98, 1.42], foleyLayers: [['hall-steps', .17, .48, [.31, .72]]] },
+  { id: 231, air: .34, ripple: .104, ticks: .044, base: 82.71, motifGap: .723, notes: [0, 2, 7, 10, 5],
+    effect: 'hall-steps', times: [.22, .44, .66, .94, 1.33], foleyLayers: [['wood', .25, .30, [.32, .89]]] },
+  { id: 280, air: .29, ripple: .077, ticks: .035, base: 105.58, motifGap: .927, notes: [0, 3, 7, 13, 9],
+    effect: 'hall-steps', times: [.56, .79, 1.04, 1.30] },
+  { id: 286, air: .48, ripple: .102, ticks: .045, base: 86.32, motifGap: .811, notes: [0, 4, 7, 12, 2],
+    effect: 'wagon-brakes', times: [.25, .64, 1.00, 1.42], foleyLayers: [['stone', .21, .44, [.38, .87]]] },
+  { id: 317, air: .42, ripple: .084, ticks: .053, base: 67.29, motifGap: .752, notes: [0, 1, 7, 9, 4],
+    effect: 'roof-collapse', times: [.32, .57, .94, 1.46], foleyLayers: [['stone', .32, .39, [.26, .59,.95]]] }
 ];

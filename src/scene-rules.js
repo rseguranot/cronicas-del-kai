@@ -1225,6 +1225,15 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: alerted ? [{ ...scene.choices[0], label: 'Tomar el paso que indica el Kai' }] :
         [{ ...scene.choices[1], label: 'Tomar el ramal izquierdo' }, { ...scene.choices[2], label: 'Tomar el ramal derecho' }] };
     }
+    if (run.scene === '335' && destinations === '35,317,147' && /camuflaje/iu.test(scene.choices[0].label)) {
+      const tactics = [
+        ...(run.disciplines?.some(name => /^camuflaje$/iu.test(name.trim())) ?
+          [{ ...scene.choices[0], label: 'Acercarte con Camuflaje' }] : []),
+        ...(run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim())) ?
+          [{ ...scene.choices[1], label: 'Distraer al guardián con Poder Mental' }] : [])
+      ];
+      return { ...scene, choices: tactics.length ? tactics : [{ ...scene.choices[2], label: 'Atacar por sorpresa' }] };
+    }
     if ((run.scene === '123' && destinations === '315') || (run.scene === '117' && destinations === '22,99,256')) {
       const { orb, torch } = maakenLight(run.inventory);
       const crossing = run.scene === '117';
