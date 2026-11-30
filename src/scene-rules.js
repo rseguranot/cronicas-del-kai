@@ -1793,8 +1793,10 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual') {
+    const resumingAfterRest = /recobras el nivel de resistencia que tuviste al empezar/iu;
     if (run.scene === '238' && run.endurance > 0 && run.endurance < run.initialEndurance &&
-        sectionContains(book, '238', /recobras el nivel de resistencia que tuviste al empezar/iu)) {
+        (sectionContains(book, '238', resumingAfterRest) ||
+          book.scenes['238']?.choices?.some(choice => choice.to === '210' && resumingAfterRest.test(choice.label)))) {
       return { ...run, endurance: run.initialEndurance, combatLoss: 0 };
     }
     if (run.scene === '86' && run.tiempoThasInjuryTurn !== run.turn &&

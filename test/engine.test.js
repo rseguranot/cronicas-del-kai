@@ -47,7 +47,7 @@ test('La espada desplazada en la cripta solo vuelve por recuperación o victoria
 test('Serocca entrega el mapa y el sello respetando el cupo, y el descanso restaura la Resistencia', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     233: { text: ['Extrae un Mapa que pone en tu mano.'], choices: [{ to: '238', label: 'Seguir' }] },
-    238: { text: ['Recobras el nivel de Resistencia que tuviste al empezar.'], choices: [{ to: '210', label: 'Seguir' }] },
+    238: { text: [], choices: [{ to: '210', label: 'Recobras el nivel de Resistencia que tuviste al empezar, antes de pasar al 210.' }] },
     210: { text: ['Te entrega un Sello de Obsidiana.'], choices: [{ to: '211', label: 'Seguir' }] },
     211: { text: [], choices: [] },
     258: { text: [], choices: [{ to: '74', label: 'Si posees Medicina' }, { to: '143', label: 'Si no posees esa destreza' }] }
