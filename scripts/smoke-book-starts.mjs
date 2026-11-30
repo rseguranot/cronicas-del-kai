@@ -22,6 +22,7 @@ const tiempoNadaOnly = args.includes('--nada-haagadar-tiempo');
 const tiempoHaagadarOnly = args.includes('--accesos-haagadar-tiempo');
 const tiempoFinalOnly = args.includes('--desenlaces-tiempo');
 const tiempoRamasOnly = args.includes('--ramas-finales-tiempo');
+const tiempoContinuacionOnly = args.includes('--continuacion-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -66,7 +67,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
   '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
   '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo', '--tumba-baylon-tiempo',
-  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo', '--salida-tolakos-tiempo', '--rutas-guakor-tiempo', '--nada-haagadar-tiempo', '--accesos-haagadar-tiempo', '--desenlaces-tiempo', '--ramas-finales-tiempo'].includes(arg)).map(Number);
+  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo', '--salida-tolakos-tiempo', '--rutas-guakor-tiempo', '--nada-haagadar-tiempo', '--accesos-haagadar-tiempo', '--desenlaces-tiempo', '--ramas-finales-tiempo', '--continuacion-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -75,6 +76,7 @@ if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersO
   assert.deepEqual(books.map(book => book.number), [10]);
 }
 if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly || tiempoHaagadarOnly || tiempoFinalOnly || tiempoRamasOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoContinuacionOnly) assert.deepEqual(books.map(book => book.number), [11, 12]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -3647,6 +3649,139 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       await button('Silenciar').click();
     }
 
+    async function checkTiempoContinuacion(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const surge = button('Usar Acometida Psíquica · −2 de resistencia');
+      const arrow = ['Espada', 'Arco', 'Carcaj', '2 Flechas', 'Comida'];
+      const disciplines = ['Maestría en el Manejo de Armas', 'Arte de Cazar', 'Acometida Psíquica', 'Pantalla Psíquica', 'Concentración'];
+      const masteries = ['Espada', 'Lanza', 'Arco', 'Daga', 'Maza'];
+      const setup = { ...run, dialogueStep: 0, heard: [], inventory: arrow, combatSkill: 49,
+        endurance: 60, initialEndurance: 60, disciplines: [], magnakaiMasteries: null };
+      const restore = (section, changes = {}) => restoreOfflineRun(book, { ...setup, scene: String(section), ...changes });
+      const roll = raw => page.evaluate(n => { Math.random = () => (n + .5) / 10; }, raw);
+      async function go(destination, action = choices.first()) {
+        await action.click();
+        await scene(destination).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        await assertOriginalSceneMedia(book.id, destination, { effect: ![31, 199, 271, 286, 322].includes(destination) });
+        return getRun(book.id);
+      }
+      async function reload(saved) {
+        await reopenSavedSection(book, saved.scene);
+        assert.deepEqual(await getRun(book.id), saved);
+        assert.equal(await page.evaluate(() => navigator.onLine), false);
+      }
+      async function strike(index, action = round, raw = 9) {
+        await roll(raw);
+        await action.click();
+        await page.waitForFunction(async ({ id, index }) =>
+          (await (await import('./src/storage.js')).load('runs', id))?.bookCombat?.round === index,
+        { id: book.id, index });
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+      async function win(difference, start = 1) {
+        for (let index = start; index <= 7; index++) {
+          const fought = await strike(index);
+          assert.equal(fought.bookCombat.last.difference, difference);
+          if (fought.bookCombat.current > 0) return fought;
+        }
+        assert.fail('El encuentro no acabó en siete asaltos.');
+      }
+
+      await restore(271, { inventory: ['Espada', 'Comida'] });
+      assert.equal(await button('Preparar el arco contra el Jozinda').count(), 0);
+      await go(31, button('Enfrentarte al Jozinda'));
+      await win(17);
+      await go(245);
+      await button('Comer una ración').click();
+      await page.getByText('Comida registrada.', { exact: true }).waitFor();
+      assert.equal((await getRun(book.id)).inventory.includes('Comida'), false);
+
+      for (const [raw, destination, mastered] of [[8, 105, false], [6, 286, true]]) {
+        await restore(271, mastered ? { disciplines, magnakaiMasteries: masteries } : {});
+        assert.deepEqual((await go(322, button('Preparar el arco contra el Jozinda'))).inventory, arrow);
+        await roll(raw);
+        const shot = await go(destination, button('Disparar al ojo del Jozinda' + (mastered ? ' · +3' : '')));
+        assert.equal(shot.last.roll, raw + (mastered ? 3 : 0));
+        assert.equal(shot.inventory.includes('1 Flecha'), true);
+        await reload(shot);
+        if (destination === 105) await win(17);
+        await go(245);
+      }
+      await restore(13, { disciplines: ['Control Animal', 'Arte de Cazar'] });
+      await roll(7);
+      await go(199, button('Calmar al reptil · +2'));
+      await win(20);
+      await go(245);
+      await button('Cazar para comer').click();
+      await page.getByText('Comida registrada.', { exact: true }).waitFor();
+      assert.equal((await getRun(book.id)).inventory.includes('Comida'), true);
+
+      const duelKit = ['Sommerswerd', 'Escudo', 'Anillo Psíquico', 'Anillo de Cristal Gris',
+        'Yelmo de Plata', 'Cota de malla', 'Casco'];
+      await restore(79, { inventory: duelKit, disciplines, magnakaiMasteries: masteries, combatSkill: 40 });
+      await go(270, button('Contraatacar con Acometida Psíquica'));
+      await page.getByText('Tu resistencia sin armadura: 54', { exact: true }).waitFor();
+      await page.getByText('Combate psíquico · destreza 50', { exact: true }).waitFor();
+      const opening = await strike(1, surge, 3);
+      assert.equal(opening.bookCombat.last.difference, 29);
+      assert.equal(opening.endurance, 60 - opening.bookCombat.last.received);
+      assert.ok(opening.bookCombat.last.received >= 2);
+      await reload(opening);
+      const duelVictory = opening.bookCombat.current > 0 ? opening : await win(27, 2);
+      const through = await go(149);
+      assert.equal(through.endurance, duelVictory.endurance);
+      assert.deepEqual(through.inventory, duelKit);
+
+      await restore(79, { inventory: duelKit, disciplines, magnakaiMasteries: masteries, endurance: 11 });
+      await go(270, button('Contraatacar con Acometida Psíquica'));
+      assert.equal(await surge.count(), 0);
+      await restore(79, { inventory: duelKit, disciplines, magnakaiMasteries: masteries, endurance: 6 });
+      const mentalDefeat = await go(270, button('Contraatacar con Acometida Psíquica'));
+      assert.equal(mentalDefeat.endurance, 0);
+      await reload(mentalDefeat);
+      assert.equal(await round.count(), 0);
+
+      const oldGear = ['Espada', 'Carcaj', '2 Flechas', 'Anillo de Cristal Gris', 'Casco', 'Comida', 'Cuerda'];
+      await restore(120, { inventory: oldGear, disciplines, magnakaiMasteries: masteries, combatSkill: 49, gold: 44 });
+      await win(22);
+      const completed = await go(350);
+      assert.equal(completed.magnakaiSequel, 'ls-12');
+      await reload(completed);
+      assert.equal(await button('Abrir Los Señores de la Oscuridad').count(), 1);
+      await button('Abrir Los Señores de la Oscuridad').click();
+      await heading('Introducción').waitFor();
+      await button('Preparar personaje').click();
+      await heading('Prepara tu personaje').waitFor();
+      await page.getByRole('checkbox', { name: 'Continuar desde Prisioneros del Tiempo', exact: true }).check();
+      const inherited = page.locator('input[name="discipline"]:checked:disabled');
+      assert.deepEqual(new Set(await inherited.evaluateAll(items => items.map(item => item.value))), new Set(disciplines));
+      await page.getByRole('checkbox', { name: 'Adivinación', exact: true }).check();
+      await page.locator('input[name="magnakaiWeapon"]').and(page.getByRole('checkbox', { name: 'Hacha', exact: true })).check();
+      const carry = page.getByRole('group', { name: 'Equipo de la aventura anterior' });
+      assert.equal(await carry.getByRole('checkbox', { name: 'Comida', exact: true }).count(), 0);
+      await carry.getByRole('checkbox', { name: 'Casco', exact: true }).uncheck();
+      await page.getByRole('group', { name: 'Equipo inicial' }).getByRole('checkbox', { name: 'Arco · arma', exact: true }).check();
+      await roll(4);
+      await button('Comenzar aventura').click();
+      await scene(1).waitFor();
+      await page.locator('main:not([inert])').waitFor();
+      const started = await getRun('ls-12');
+      assert.deepEqual(new Set(started.disciplines), new Set([...disciplines, 'Adivinación']));
+      assert.deepEqual(new Set(started.magnakaiMasteries), new Set([...masteries, 'Hacha']));
+      assert.equal(started.combatSkill, completed.combatSkill + 3);
+      assert.equal(started.endurance, completed.endurance + 3 - 2);
+      assert.equal(started.initialEndurance, started.endurance);
+      assert.equal(started.gold, 14);
+      assert.deepEqual(new Set(started.inventory), new Set(['Espada', 'Arco', 'Carcaj', '2 Flechas', 'Anillo de Cristal Gris', 'Mapa de los Darklands']));
+      assert.deepEqual(await getRun(book.id), completed);
+      await reopenSavedSection(books[1], 1);
+      assert.deepEqual(await getRun('ls-12'), started);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     async function checkTiempoRamas(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
@@ -4304,6 +4439,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       console.log(JSON.stringify(inventory));
     }
 
+    if (tiempoContinuacionOnly) {
+      await button('Opciones de Los Señores de la Oscuridad').click();
+      await button('Guardar sin conexión', page.getByRole('dialog')).click();
+      await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: downloadTimeout });
+      await button('Inicio', page.getByRole('main')).click();
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -4331,6 +4473,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
+      if (tiempoContinuacionOnly) {
+        await reopenOffline(book, 1);
+        await checkTiempoContinuacion(book, run);
+        console.log(`${engine.name()} · Cuatro combates y transición de Prisioneros del Tiempo a Los Señores de la Oscuridad`);
+        assert.deepEqual(errors, []);
+        break;
+      }
       if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly || tiempoHaagadarOnly || tiempoFinalOnly || tiempoRamasOnly) {
         await reopenOffline(book, 1);
         if (tiempoBaylonOnly) {

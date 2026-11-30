@@ -8,7 +8,7 @@ import { catalog } from './catalog.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
-import { amoryPass, arrowsInQuiver, backpackSlots, baylonSword, bowReady, isZejarArrow, kazonaraTicket, petardCount, scarletSaber, specialObjects, spendPetard } from './magnakai-inventory.js';
+import { amoryPass, armorEnduranceBonus, arrowsInQuiver, backpackSlots, baylonSword, bowReady, isZejarArrow, kazonaraTicket, petardCount, scarletSaber, specialObjects, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { tournamentChoices, tournamentEntry } from './quarlen-tournament.js';
 import { quarlenHorseChoices } from './quarlen-horse.js';
@@ -655,6 +655,13 @@ export function sceneForRun(book, run) {
     if (!bowReady(run) && ['193', '284'].includes(run.scene) &&
         scene.text.some(text => /a[ñn]ade las bonificaciones que puedas tener por destreza con armas/iu.test(text))) {
       return { ...scene, choices: [{ to: run.scene === '193' ? '62' : '257', label: 'Defenderte sin disparar' }] };
+    }
+    if (run.scene === '271' && targets === '322,31' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      const defend = { to: '31', label: 'Enfrentarte al Jozinda' };
+      return { ...scene, choices: bowReady(run) ? [{ to: '322', label: 'Preparar el arco contra el Jozinda' }, defend] : [defend] };
+    }
+    if (run.scene === '322' && targets === '105,286' && !bowReady(run)) {
+      return { ...scene, choices: [{ to: '31', label: 'Enfrentarte al Jozinda sin disparar' }] };
     }
     if (run.scene === '281' && targets === '193,62' && /tienes un arco/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [
@@ -2516,6 +2523,10 @@ export function applySceneEntry(book, run) {
         !run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim())) &&
         sectionContains(book, '217', /concentraci[oó]n, pierdes 3 puntos de resistencia a causa de las emanaciones/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 3), tiempoIntrusionTurn: run.turn };
+    }
+    if (run.scene === '270' && run.endurance > 0 && run.endurance <= armorEnduranceBonus(run.inventory) &&
+        sectionContains(book, '270', /entablar un combate ps[ií]quico/iu)) {
+      return { ...run, endurance: 0 };
     }
     if (run.scene === '239' && run.endurance &&
         sectionContains(book, '239', /tu vida y tu b[uú]squeda acaban tr[aá]gicamente aqu[ií]/iu)) {

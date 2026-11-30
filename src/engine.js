@@ -128,7 +128,7 @@ export function validRun(book, run) {
     (run.disciplines == null || (Array.isArray(run.disciplines) && run.disciplines.every(item => typeof item === 'string'))) &&
     (run.weaponMastery == null || (typeof run.weaponMastery === 'string' && run.weaponMastery.trim().length > 0)) &&
     (run.magnakaiMasteries == null || (Array.isArray(run.magnakaiMasteries) && run.magnakaiMasteries.length >= 3 &&
-      run.magnakaiMasteries.length <= (['ls-8', 'ls-9'].includes(book.id) ? magnakaiWeapons.length : 3) &&
+      run.magnakaiMasteries.length <= (['ls-8', 'ls-9', 'ls-11', 'ls-12'].includes(book.id) ? magnakaiWeapons.length : 3) &&
       new Set(run.magnakaiMasteries).size === run.magnakaiMasteries.length && run.magnakaiMasteries.every(weapon => magnakaiWeapons.includes(weapon)))) &&
     (run.calderoSeized == null || (book.id === 'ls-9' && Array.isArray(run.calderoSeized) &&
       run.calderoSeized.every(item => typeof item === 'string'))) &&

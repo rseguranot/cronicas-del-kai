@@ -170,6 +170,15 @@ export function backpackPositions(inventory, { allStacks = false } = {}) {
   });
 }
 
+export function armorEnduranceBonus(inventory) {
+  return inventory.reduce((total, item) => {
+    const name = item.trim();
+    if (/^cota de mallas? de kagonita$/iu.test(name)) return total + 1;
+    if (/^cota de mallas?$/iu.test(name)) return total + 4;
+    return total + (/^(?:casco|cota de cuero)$/iu.test(name) ? 2 : 0);
+  }, 0);
+}
+
 export function backpackSlots(inventory) {
   return inventory.reduce((total, item) => total + backpackCount(item), 0);
 }

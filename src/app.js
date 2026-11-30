@@ -429,7 +429,7 @@ function commit(next) {
   const { book } = active;
   const id = book.id;
   const edition = next.edition ?? run.edition;
-  const sequel = ['ls-7', 'ls-8', 'ls-9'].includes(id) && next.endurance > 0 ? completedVolume(book, next.scene) : null;
+  const sequel = ['ls-7', 'ls-8', 'ls-9', 'ls-11'].includes(id) && next.endurance > 0 ? completedVolume(book, next.scene) : null;
   const stored = { ...next, edition, ...(sequel ? { magnakaiSequel: sequel } : {}) };
   const write = saveQueue.then(() => save('runs', id, stored)).then(() => { progress.set(id, stored); });
   saveQueue = write.catch(() => {});
@@ -497,7 +497,7 @@ function performCombatRound(encounter, escapeIndex = null, surge = false) {
   if (!table) return;
   const round = resolveBookCombat(run, encounter, table, { escape: escapeIndex != null, surge });
   if (round === run) return;
-  if (!round.endurance && encounter.initialRoundCost >= run.endurance) return applyTurn(round);
+  if (!round.endurance && round.bookCombat === run.bookCombat) return applyTurn(round);
   const { value, received, venomRoll } = round.bookCombat.last;
   let next = round;
   const forced = combatDestination(round, encounter, escapeIndex != null);
@@ -795,7 +795,7 @@ function renderPreparation(focus) {
     /^(?:colgante|medall[oó]n) de la estrella de cristal$/iu.test(item.trim())) : null;
   const previousSword = book.id === 'ls-3' && secondRun?.scene === '350' && secondRun.endurance > 0 ? secondRun.inventory?.find(item =>
     /^(?:sommerswerd|espada del sol|espada de sommer)$/iu.test(item.trim())) : null;
-  const magnakaiPreviousId = book.id === 'ls-8' ? 'ls-7' : book.id === 'ls-9' ? 'ls-8' : null;
+  const magnakaiPreviousId = { 'ls-8': 'ls-7', 'ls-9': 'ls-8', 'ls-12': 'ls-11' }[book.id];
   const prior = magnakaiPreviousId ? progress.get(magnakaiPreviousId) : null;
   const priorBook = magnakaiPreviousId ? findBook(magnakaiPreviousId)?.book : null;
   const previousDisciplines = guide.names.filter(name => prior?.disciplines?.some(item =>
@@ -804,8 +804,11 @@ function renderPreparation(focus) {
     prior.magnakaiSequel ?? (prior.scene === '350' ? book.id : null));
   const previous = equipment && prior?.endurance > 0 && Number.isSafeInteger(prior.combatSkill) &&
     completed === book.id && previousDisciplines.length >= 3 &&
-    previousDisciplines.length < guide.names.length ? prior : null;
+    (book.id === 'ls-12' || previousDisciplines.length < guide.names.length) ? prior : null;
   const inheritedMasteries = previous?.magnakaiMasteries ?? [];
+  const continuingLimit = Math.min(guide.names.length, previousDisciplines.length + 1);
+  const continuingWeaponLimit = book.id === 'ls-12' ?
+    Math.min(magnakaiWeapons.length, Math.max(continuingLimit, inheritedMasteries.length + 1)) : continuingLimit;
   const desiertoPrevious = kaiVolume === 5 && campaign ? previousRun : null;
   const carrySource = previous ?? desiertoPrevious;
   const carryItems = carrySource ? magnakaiCarryItems(carrySource, !desiertoPrevious) : [];
@@ -841,8 +844,8 @@ function renderPreparation(focus) {
     const boxes = [...form.querySelectorAll('input[name="discipline"]')];
     const keepKai = Boolean(campaign?.checked);
     const inherited = carry ? previousDisciplines : keepKai ? learned : [];
-    const limit = carry ? previousDisciplines.length + 1 : keepKai ? campaignCount : guide.count;
-    const weaponLimit = carry ? limit : 3;
+    const limit = carry ? continuingLimit : keepKai ? campaignCount : guide.count;
+    const weaponLimit = carry ? continuingWeaponLimit : 3;
     if (continuing === event.target || campaign === event.target) {
       for (const box of boxes) box.checked = inherited.includes(box.value);
       const keepsEquipment = carry || Boolean(keepKai && desiertoPrevious);
@@ -879,8 +882,8 @@ function renderPreparation(focus) {
     const carry = Boolean(continuing?.checked);
     const keepKai = Boolean(campaign?.checked);
     const inherited = carry ? previousDisciplines : keepKai ? learned : [];
-    const limit = carry ? previousDisciplines.length + 1 : keepKai ? campaignCount : guide.count;
-    const weaponLimit = carry ? limit : 3;
+    const limit = carry ? continuingLimit : keepKai ? campaignCount : guide.count;
+    const weaponLimit = carry ? continuingWeaponLimit : 3;
     const disciplines = guide.names.length ? [...values.getAll('discipline'), ...inherited] :
       String(values.get('discipline')).split(',');
     const selected = [...new Set(disciplines.map(item => item.trim()).filter(Boolean))];
@@ -1148,7 +1151,8 @@ function renderReader(focus = false) {
   const archery = battle ? encounter.archery : null;
   const combatPanel = battle ? element('div', { class: 'reader-next', role: 'group', 'aria-label': archery ? 'Concurso de tiro' : encounter.contestLoss ? 'Pulso' : 'Combate' },
     element('p', {}, battle.enemy ? `${battle.enemy.name} · ${archery ? 'Blancos' : 'Resistencia'} ${battle.enemyEndurance}` : 'Has vencido.'),
-    element('p', {}, archery ? `Tus blancos: ${battle.kaiEndurance}` : encounter.contestLoss ? `Tu resistencia en el pulso: ${battle.kaiEndurance}` : `Tu resistencia: ${run.endurance}`),
+    element('p', {}, archery ? `Tus blancos: ${battle.kaiEndurance}` : encounter.contestLoss ? `Tu resistencia en el pulso: ${battle.kaiEndurance}` :
+      encounter.armorExcluded ? `Tu resistencia sin armadura: ${battle.kaiEndurance}` : `Tu resistencia: ${run.endurance}`),
     archery?.bow ? element('p', {}, 'Arco en uso: ' + archery.bow) : null,
     archery && !archery.bow && !battle.round && archery.bows.length ? element('div', { class: 'actions' },
       archery.bows.map(item => button('Usar ' + item, () => {

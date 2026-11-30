@@ -3,7 +3,7 @@ import { hasMagnakaiCircle, hasMagnakaiMastery, weaponMasteryReady } from './cha
 import { castilloCombatSkill, castilloEncounters, meleeWeapons } from './castillo-rules.js';
 import { calderoEncounters } from './caldero-rules.js';
 import { junglaEncounters } from './jungla-rules.js';
-import { aletherFruitCount, baylonSword, changeAletherFruit, isBroninHammer, isHelshezag, isWeapon } from './magnakai-inventory.js';
+import { aletherFruitCount, armorEnduranceBonus, baylonSword, changeAletherFruit, isBroninHammer, isHelshezag, isWeapon } from './magnakai-inventory.js';
 import { archeryContest } from './archery-contest.js';
 
 const encounters = {
@@ -287,6 +287,10 @@ const tiempoOctagtahs = {
 };
 
 const tiempoEncounters = {
+  31: { names: ['Jozinda'], victories: ['245'] },
+  105: { names: ['Jozinda'], victories: ['245'] },
+  199: { names: ['Jozinda'], victories: ['245'], skillBonus: 3 },
+  270: { names: ['Sombras Sigilosas'], victories: ['149'], spiritDuel: true },
   41: { names: ['Sombras Sigilosas (corpóreas)'], victories: ['149'] },
   10: { names: ['Banda de Agtahs'], victories: ['114'], mindBlastImmune: true, disarmedRounds: 2 },
   22: tiempoScarletWarrior,
@@ -547,7 +551,13 @@ export function combatEncounter(book, run) {
   const lacksControl = original.animalPenalty && !run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));
   const surprise = volume === desiertoEncounters && run.scene === '334' && run.last?.from === '226';
   const tutorUnarmed = original.tutorUnarmed && (run.disciplines?.length ?? 0) >= 5 && hasMagnakaiMastery(run.disciplines);
-  const encounter = lacksControl ? { ...original, skillPenalty: original.animalPenalty, penaltyLabel: original.animalPenaltyLabel ?? 'Presión de los Vordaks' } :
+  const duelBonus = original.spiritDuel ? Math.max(0, (run.disciplines?.length ?? 0) - 3) +
+    3 * run.inventory.filter(item => /^anillo (?:ps[ií]quico|de cristal gris)$/iu.test(item.trim())).length +
+    (run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim())) ? 2 : 0) : 0;
+  const encounter = original.spiritDuel ? {
+    ...original, fixedSkill: run.combatSkill == null ? null : run.combatSkill + duelBonus,
+    armorExcluded: armorEnduranceBonus(run.inventory)
+  } : lacksControl ? { ...original, skillPenalty: original.animalPenalty, penaltyLabel: original.animalPenaltyLabel ?? 'Presión de los Vordaks' } :
     surprise ? { ...original, freeRounds: 2 } : tutorUnarmed ? { ...original, unarmedSkillCost: 2 } : original;
   if (encounter.contestLoss && (!scene.choices?.some(choice => choice.to === encounter.contestLoss) ||
       run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim())))) return null;
@@ -590,7 +600,8 @@ export function combatEncounter(book, run) {
   const activeWeapon = weapons.includes(selected) ? selected :
     weapons.find(item => sunSwordName.test(item.trim())) ??
     weapons.find(item => !isBroninHammer(item) && !isHelshezag(item)) ?? weapons[0];
-  const context = magnakai ? castilloCombatSkill(run, encounter, activeWeapon) : {};
+  const context = encounter.spiritDuel ? { mastery: 0, skillBonus: 0, unarmed: true } :
+    magnakai ? castilloCombatSkill(run, encounter, activeWeapon) : {};
   if (!context) return null;
   const shielded = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
   const animalSkill = run.disciplines?.some(name => /^control animal$/iu.test(name.trim())) ? encounter.animalSkillBonus ?? 0 : 0;
@@ -665,7 +676,7 @@ export function combatStatus(run, encounter) {
   const won = !enemy || (encounter.stopAtEndurance != null && enemyEndurance <= encounter.stopAtEndurance);
   return {
     current, enemy, enemyEndurance,
-    kaiEndurance: saved?.contestEndurance ?? encounter.contestStart ?? run.endurance,
+    kaiEndurance: saved?.contestEndurance ?? encounter.contestStart ?? Math.max(0, run.endurance - (encounter.armorExcluded ?? 0)),
     round, last: saved?.last, won,
     canEscapeFreely: Boolean(run.endurance > 0 && !won && encounter.freeEscape &&
       current >= (encounter.freeEscapeAfterEnemies ?? 0)),
@@ -739,12 +750,14 @@ export function combatDestination(round, encounter, escaping = false) {
 }
 
 export function canUsePsychicSurge(run, encounter) {
-  return encounter.magnakai && !encounter.psychicImmune && run.endurance - (encounter.initialRoundCost ?? 0) > 6 &&
+  return encounter.magnakai && !encounter.psychicImmune &&
+    run.endurance - (encounter.armorExcluded ?? 0) - (encounter.initialRoundCost ?? 0) > 6 &&
     run.disciplines?.some(name => /^acometida ps[ií]quica$/iu.test(name.trim()));
 }
 
 export function resolveBookCombat(run, encounter, table, { escape = false, surge = false, random = Math.random } = {}) {
   const status = combatStatus(run, encounter);
+  if (!status.kaiEndurance && encounter.spiritDuel && run.endurance > 0) return { ...run, endurance: 0 };
   if (!status.kaiEndurance || status.won || (escape && !status.canEscape) || (encounter.fixedSkill ?? run.combatSkill) == null ||
       (encounter.archery && !encounter.archery.bow)) return run;
   const lit = torchLit(run);
@@ -774,7 +787,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const masteredWeapon = encounter.forcedLance ? lanceMastery : weaponMasteryReady(run);
   const mastery = encounter.magnakai ? (sunSword ? 8 : 0) + (disarmed ? 0 : encounter.mastery) :
     sunSword ? (masteredSword ? 10 : 8) : (!encounter.unarmed && !disarmed && masteredWeapon ? 2 : 0);
-  const alether = run.aletherTurn === run.turn ? (run.aletherBonus ?? 4) : 0;
+  const alether = !encounter.spiritDuel && run.aletherTurn === run.turn ? (run.aletherBonus ?? 4) : 0;
   const adgana = !encounter.archery && run.adgana?.turn === run.turn && run.adgana.roll == null ? (run.adgana.doses === 1 ? 6 : 3) : 0;
   const psychicSkill = (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) * (encounter.psychicSkillMultiplier ?? 1);
   const reinforcement = status.current > 0 ? encounter.bonusAfterFirstEnemy ?? 0 : 0;
@@ -816,13 +829,9 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const lastingLoss = eyeWound && status.round > 0 && run.initialEndurance != null ?
     Math.min(received, run.initialEndurance) : 0;
   const initialEndurance = lastingLoss ? run.initialEndurance - lastingLoss : run.initialEndurance;
-  const armorEndurance = lastingLoss ? run.inventory.reduce((total, item) => {
-    const name = item.trim();
-    if (/^cota de mallas? de kagonita$/iu.test(name)) return total + 1;
-    if (/^cota de mallas?$/iu.test(name)) return total + 4;
-    return total + (/^(?:casco|cota de cuero)$/iu.test(name) ? 2 : 0);
-  }, 0) : 0;
-  const endurance = lastingLoss && initialEndurance <= armorEndurance ? 0 : status.kaiEndurance - received;
+  const remainingEndurance = status.kaiEndurance - received;
+  const endurance = !remainingEndurance || (lastingLoss && initialEndurance <= armorEnduranceBonus(run.inventory)) ? 0 :
+    remainingEndurance + (encounter.armorExcluded ?? 0);
   const resolved = { ...run, endurance: encounter.contestLoss ? run.endurance : endurance,
     ...(lastingLoss ? { initialEndurance } : {}),
     ...(encounter.archery ? { archeryBow: { item: encounter.archery.bow, scene: run.scene, turn: run.turn } } : {}),

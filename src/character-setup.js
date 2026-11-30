@@ -1,4 +1,4 @@
-import { isWeapon, specialObjects, startingArrows } from './magnakai-inventory.js';
+import { armorEnduranceBonus, isWeapon, specialObjects, startingArrows } from './magnakai-inventory.js';
 import { desiertoBattleLaumspur } from './desierto-wound.js';
 
 const amounts = { una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
@@ -132,7 +132,7 @@ export function startingEquipment(book, guide) {
   const options = index === 0 && new Set(parsed.map(item => item.die)).size !== 10 ? huidaEquipment : parsed;
   if (!options.length) return null;
   return { randomItem: index === 0, goldBase: index === 0 ? 0 : 10, included: provisions[index],
-    limit: equipmentLimits[index], optional: index === 3 || index >= 10, options, ...(book.mode === 'manual' && [6, 7, 8].includes(index) ? { quiverArrows: true } : {}) };
+    limit: equipmentLimits[index], optional: index === 3 || index >= 10, options, ...(book.mode === 'manual' && [6, 7, 8, 11].includes(index) ? { quiverArrows: true } : {}) };
 }
 
 export function magnakaiCarryItems(previous, includeArrows = true) {
@@ -145,11 +145,17 @@ export function continuingMagnakaiSheet(book, previous, sheet, disciplines, carr
   const oldBonuses = magnakaiBonuses(previous.disciplines);
   const newBonuses = magnakaiBonuses(disciplines);
   const scarAdjustment = book.id === 'ls-9' && previous.junglaBurnLoss != null ? previous.junglaBurnLoss - 3 : 0;
-  const endurance = Math.max(1, previous.endurance - oldBonuses.endurance) + newBonuses.endurance + equipmentEndurance;
+  const removedArmor = book.id === 'ls-12' ? armorEnduranceBonus(previous.inventory) - armorEnduranceBonus(carried) : 0;
+  const endurance = book.id === 'ls-12' ?
+    Math.max(1, previous.endurance + newBonuses.endurance - oldBonuses.endurance - removedArmor + equipmentEndurance) :
+    Math.max(1, previous.endurance - oldBonuses.endurance) + newBonuses.endurance + equipmentEndurance;
   const currentQuiver = carried.some(item => /^carcaj$/iu.test(item.trim()));
   const isArrows = item => /^(?:\d+\s+)?flechas?$/iu.test(item.trim());
   const inventory = [...carried.filter(item => currentQuiver || !isArrows(item)),
     ...sheet.inventory.filter(item => !carried.includes(item) && (!currentQuiver || !isArrows(item)))];
+  if (book.id === 'ls-12' && currentQuiver && !carried.some(isArrows)) {
+    inventory.push(previous.inventory.some(isArrows) ? '0 Flechas' : '6 Flechas');
+  }
   return {
     inventory,
     combatSkill: Math.max(0, previous.combatSkill - oldBonuses.combatSkill + scarAdjustment) + newBonuses.combatSkill,

@@ -344,6 +344,12 @@ export function scriptedChance(book, run) {
     return { kind: 'tiempo-haagadar-climb', buttons: [{ bonus, label: 'Superar la cornisa' + (bonus ? ' · +' + bonus : '') }],
       check: { threshold: 5, outcomes: ['El viento te arranca de la pared', 'Superas la cornisa'] } };
   }
+  if (book.id === 'ls-11' && run.scene === '322' && bowReady(run) && choices.map(choice => choice.to).join(',') === '105,286' &&
+      scene.text.some(text => /maestr[ií]a en el manejo de armas en lo que se refiere al arco/iu.test(text))) {
+    const bonus = bowMasteryBonus(run);
+    return { kind: 'tiempo-jozinda-shot', buttons: [{ bonus, label: 'Disparar al ojo del Jozinda' + (bonus ? ' · +3' : '') }],
+      check: { threshold: 9, outcomes: ['La flecha rebota en las escamas', 'La flecha alcanza al Jozinda'], arrow: true } };
+  }
   const guakorShot = book.id === 'ls-11' && tiempoGuakorShots[run.scene];
   if (guakorShot && bowReady(run) && choices.map(choice => choice.to).join(',') === guakorShot.targets &&
       scene.text.some(text => /a[ñn]ade las bonificaciones que puedas tener por destreza con armas/iu.test(text))) {
@@ -979,7 +985,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield', 'senores-rooftop-check', 'senores-cabin-check', 'senores-square-retreat',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
-    'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing', 'tiempo-guakor-shot', 'tiempo-haagadar-climb'].includes(rule.kind) ||
+    'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing', 'tiempo-guakor-shot', 'tiempo-jozinda-shot', 'tiempo-haagadar-climb'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && ['70', '96', '293'].includes(run.scene)) ? run.tableRoll : null;
   if (rule.kind === 'cener-wound') {
     const raw = run.tableRoll ?? Math.floor(random() * 10);
@@ -1113,7 +1119,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'abismo-field-roll', 'abismo-hatch', 'abismo-running-check', 'maaken-bridge-impact', 'maaken-crossing', 'maaken-prop', 'maaken-bridge-charge', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
     'torgar-amulet', 'torgar-assault', 'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile',
-    'tiempo-beam', 'tiempo-river-cart', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing', 'tiempo-guakor-shot', 'tiempo-haagadar-climb'].includes(rule.kind)) {
+    'tiempo-beam', 'tiempo-river-cart', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing', 'tiempo-guakor-shot', 'tiempo-jozinda-shot', 'tiempo-haagadar-climb'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
