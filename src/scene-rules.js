@@ -673,6 +673,14 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [onGuard ? { ...sense, label: 'Presentir la emboscada con Sentido de Orientación' } :
         { ...pursue, label: 'Seguir a los soldados por la callejuela' }] };
     }
+    if (run.scene === '240' && targets === '112,172' &&
+        /control animal.*(?:grado|rango).*primado/iu.test(scene.choices[0].label)) {
+      const disciplines = run.disciplines ?? [];
+      const control = disciplines.length >= 4 && disciplines.some(name => /^control animal$/iu.test(name.trim()));
+      const [repel, fight] = scene.choices;
+      return { ...scene, choices: [control ? { ...repel, label: 'Apartar al Gorodon con Control Animal' } :
+        { ...fight, label: 'Enfrentarte al Gorodon con Jarel' }] };
+    }
     if (['121', '319'].includes(run.scene) && ['36,277,155', '36,155'].includes(targets) &&
         /posees un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '36' ? [choice] :

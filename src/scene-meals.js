@@ -87,6 +87,7 @@ const torgarStops = {
   204: /ahora tienes que consumir una comida o perder 3 puntos de resistencia/iu,
   205: /ahora has de consumir una comida o perder 3 puntos de resistencia/iu,
   250: /tienes ahora que consumir una comida o perder 3 puntos de resistencia/iu,
+  259: /debes consumir una comida o perder 3 puntos de resistencia/iu,
   335: /has de consumir ahora una comida o perder 3 puntos de resistencia/iu
 };
 const mealStops = {

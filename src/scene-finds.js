@@ -1117,6 +1117,10 @@ const torgarFinds = {
     matches: /pone una medalla en tu mano/iu,
     items: [{ id: 'torgar:79:medalla', label: 'Guardar la Medalla de Luomi', item: 'Medalla', special: true, unique: true }]
   },
+  217: {
+    matches: /conservar este cuerno de gorodon/iu,
+    items: [{ id: 'torgar:217:cuerno', label: 'Guardar el Cuerno de Gorodon', item: 'Cuerno de Gorodon', special: true, unique: true }]
+  },
   177: {
     matches: /llave negra.*objeto especial/iu,
     items: [

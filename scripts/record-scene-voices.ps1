@@ -256,6 +256,14 @@ if ($Volume -eq 'ls-3') {
 
 if ($Volume -eq 'ls-10') {
   $Lines = @(
+    @{ File = '76-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '94%'; Body = '¿De dónde ha venido ese grito? <break time="220ms"/> Aparta la lancha, no veo el agua.' }
+    @{ File = '101-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '92%'; Body = 'Fíjate en la corriente. <break time="200ms"/> Ya debe de quedar poco para que el Torg se abra ante nosotros.' }
+    @{ File = '217-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '97%'; Body = 'Un boticario de Humbold me cambiaría media tienda por un cuerno así. <break time="210ms"/> Quédate tú con éste.' }
+    @{ File = '231-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '101%'; Body = 'Ven a la cabaña del borde. <break time="160ms"/> Si han dejado una lancha, será bajo este techo.' }
+    @{ File = '231-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '106%'; Body = 'Sujeta la proa por debajo. <break time="170ms"/> Voy a darle la vuelta.' }
+    @{ File = '231-voz-3'; Voice = 'Andres'; Language = 'es-MX'; Rate = '91%'; Body = 'Hace años usábamos estos remos para evitar a los guardias. <break time="260ms"/> Si alguno me viera compartirlos contigo, no lo creería.' }
+    @{ File = '240-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '83%'; Body = 'No tires más del bote. <break time="260ms"/> ¿Ves esos reflejos entre las cañas? Podría ser un Gorodon.' }
+    @{ File = '311-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '93%'; Body = 'Me has despertado de un golpe. <break time="150ms"/> Espera, oigo agua detrás de nosotros.' }
     @{ File = '51-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '94%'; Body = 'El guardia ya se ha ido. <break time="230ms"/> Acércate al fuego y cuéntame por qué has venido a buscarme.' }
     @{ File = '79-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '84%'; Body = 'Ya puedo respirar. <break time="320ms"/> Creí que nadie volvería a pasar por esta zanja.' }
     @{ File = '79-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '92%'; Body = 'Mira, me dieron esto al volver de Luomi. <break time="210ms"/> Llévatelo. Quiero que recuerdes lo que hiciste aquí.' }
