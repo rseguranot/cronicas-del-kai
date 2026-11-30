@@ -19,12 +19,13 @@ const torgarGuardMediaOnly = args.includes('--medios-guardia-torgar');
 const torgarApproachMediaOnly = args.includes('--medios-vado-torgar');
 const torgarBreachMediaOnly = args.includes('--medios-asedio-torgar');
 const torgarBreachVariantsMediaOnly = args.includes('--medios-alternativas-asedio-torgar');
+const torgarAudienceMediaOnly = args.includes('--medios-audiencia-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
-  torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly;
+  torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
-  '--medios-alternativas-asedio-torgar'].includes(arg)).map(Number);
+  '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -1041,6 +1042,72 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarAudienceMedia(book, run) {
+      const choices = page.locator('.choice');
+      const ambientOnly = new Set([6, 45, 82, 86, 179, 290, 346]);
+      const fixture = { ...run, scene: '140', disciplines: [], inventory: ['Espada', '1 Comida'], torgarTalestria: null };
+
+      async function go(choice, destination, loss = 0) {
+        await readDialogue();
+        const prior = await getRun(book.id);
+        await choice.click();
+        await scene(destination).waitFor();
+        await assertOriginalSceneMedia(book.id, destination, { effect: !ambientOnly.has(destination) });
+        const after = await getRun(book.id);
+        assert.equal(after.turn, prior.turn + 1);
+        assert.equal(after.endurance, prior.endurance - loss);
+        assert.deepEqual(after.inventory, prior.inventory);
+        return after;
+      }
+
+      await restoreOfflineRun(book, fixture);
+      await assertOriginalSceneMedia(book.id, 140);
+      await button('Comer una ración').click();
+      await button('Esperar a los jinetes').waitFor();
+      const fed = await getRun(book.id);
+      assert.deepEqual(fed.inventory, ['Espada']);
+
+      const patrol = await go(button('Esperar a los jinetes'), 122);
+      for (const [index, reply] of [[0, 82], [1, 339], [2, 151]]) {
+        await restoreOfflineRun(book, patrol);
+        await go(choices.nth(index), reply);
+        if (reply === 82) {
+          await go(choices.first(), 6);
+          assert.equal((await go(button('Ya visitaste Talestria'), 45)).torgarTalestria, true);
+        } else {
+          await go(choices.first(), 179);
+        }
+      }
+
+      await restoreOfflineRun(book, fed);
+      await go(button('Ocultarte bajo el puente'), 322);
+      const approach = await go(choices.first(), 179);
+      assert.equal(approach.torgarTalestria, null);
+      const audience = await go(button('Nunca estuviste en Talestria'), 346);
+      assert.equal(audience.torgarTalestria, false);
+      await go(button('Revelar tu identidad'), 290);
+      await go(choices.first(), 127);
+
+      await restoreOfflineRun(book, { ...audience, disciplines: ['Adivinación'] });
+      await readDialogue();
+      assert.equal(await choices.count(), 1);
+      await go(button('Examinar las intenciones de Adamas'), 86);
+      await go(choices.first(), 290);
+
+      for (const [disciplines, destination, loss] of [[['Pantalla Psíquica'], 262, 0], [[], 64, 5]]) {
+        await restoreOfflineRun(book, { ...audience, disciplines });
+        await go(button('Decir que viajas en misión secreta'), 158);
+        const response = await go(choices.first(), destination, loss);
+        await reopenSavedSection(book, destination);
+        assert.deepEqual(await getRun(book.id), response);
+        const revealed = await go(choices.first(), 290);
+        assert.equal(revealed.endurance, audience.endurance - loss);
+        assert.equal(revealed.torgarTalestria, false);
+        await go(choices.first(), 127);
+      }
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -1121,6 +1188,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarBreachVariantsMediaOnly) {
           await checkTorgarAssault(book, run, true);
           console.log(`${engine.name()} · Rescate y combates alternativos del asedio sin conexión`);
+        }
+        if (torgarAudienceMediaOnly) {
+          await checkTorgarAudienceMedia(book, run);
+          console.log(`${engine.name()} · Jinetes y audiencia de Adamas sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

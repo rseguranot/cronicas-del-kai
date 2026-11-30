@@ -646,7 +646,8 @@ function foley(scene) {
     };
   }
   if (['bridge-clamor', 'gate-bell', 'grille', 'roof-collapse', 'stone-miss', 'marble-impact',
-    'beam-strain', 'blade-tip', 'gate-breach', 'crystal-bursts', 'glass-flare'].includes(scene.effect)) {
+    'beam-strain', 'blade-tip', 'gate-breach', 'crystal-bursts', 'glass-flare', 'underbridge-hooves',
+    'psychic-shield', 'psychic-strike'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
     return t => {
@@ -691,6 +692,18 @@ function foley(scene) {
           return .48 * grit * puff(.52, .29) + .22 * low * puff(1.06, .55) +
             .77 * hit(.27, 518, 11, .6) + .58 * hit(.46, 978, 18, .8) +
             .27 * hit(.73, 1438, 21, .7) + .12 * hit(1.14, 446, 10, .4);
+        case 'underbridge-hooves': {
+          const steps = [.17, .29, .43, .59, .75, .91, 1.08, 1.24, 1.42, 1.60];
+          return .22 * low * puff(.84, .51) + steps.reduce((sum, start, i) =>
+            sum + (.28 + .48 * puff(start, .52)) * hit(start, 65 + i * 4, 18), 0);
+        }
+        case 'psychic-shield': {
+          const wave = Math.sin(tau * (230 * t + 19 * t * t)) + .31 * Math.sin(tau * (460 * t + 38 * t * t));
+          return (.28 * wave + .1 * grit) * (puff(.65, .23) + .46 * puff(1.25, .28)) + .16 * hit(.87, 318, 9);
+        }
+        case 'psychic-strike':
+          return (.29 * grit + .3 * Math.sin(tau * (420 * t - 64 * t * t))) * puff(.52, .2) +
+            .57 * hit(.46, 558, 11, .57) + .16 * hit(.95, 95, 5);
         case 'roof-collapse': {
           const chirps = [.28, .39, .56].reduce((sum, at) => sum +
             .068 * puff(at, .036) * Math.sin(tau * (2570 * t + 406 * t * t)), 0);
