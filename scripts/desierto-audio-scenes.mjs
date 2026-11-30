@@ -199,5 +199,15 @@ export const desiertoAudioScenes = [
   { id: 213, air: .46, ripple: .037, ticks: .034, base: 83.79, motifGap: .60, notes: [0, 3, 5, 9], effect: 'wood', times: [.39, .75, 1.15, 1.48] },
   { id: 288, air: .64, ripple: .017, ticks: .076, base: 71.82, motifGap: .51, notes: [0, 2, 6, 10], effect: 'bolt-miss', times: [.39, .68, 1.03, 1.32] },
   { id: 382, air: .48, ripple: .013, ticks: .063, base: 63.92, motifGap: .58, notes: [0, 1, 6, 8], effect: 'shelf', times: [.24, .55, .85, 1.29, 1.60] },
-  { id: 323, air: .77, ripple: .036, ticks: .090, base: 55.07, motifGap: .68, notes: [0, 1, 4, 8], effect: 'thunder', times: [.23, .58, 1.02, 1.45] }
+  { id: 323, air: .77, ripple: .036, ticks: .090, base: 55.07, motifGap: .68, notes: [0, 1, 4, 8], effect: 'thunder', times: [.23, .58, 1.02, 1.45] },
+
+  { id: 250, air: .68, ripple: .023, ticks: .029, base: 72.91, motifGap: .74, notes: [0, 3, 5, 10], effect: 'thunder', times: [.29, .64, 1.33] },
+  { id: 312, air: .43, ripple: .013, ticks: .087, base: 80.24, motifGap: .41, notes: [0, 1, 6, 10], effect: 'shelf', times: [.22, .51, .86, 1.37] },
+  { id: 210, air: .51, ripple: .021, ticks: .051, base: 96.77, motifGap: .58, notes: [0, 2, 7, 9], effect: 'cloth', times: [.24, .69, 1.05, 1.43] },
+  { id: 354, air: .50, ripple: .031, ticks: .061, base: 66.34, motifGap: .53, notes: [0, 2, 5, 8], effect: 'wood', times: [.29, .65, .97, 1.46] },
+  { id: 371, air: .62, ripple: .024, ticks: .080, base: 59.78, motifGap: .47, notes: [0, 1, 4, 9], effect: 'hall-steps', times: [.18, .49, .98, 1.28] },
+  { id: 232, air: .76, ripple: .014, ticks: .032, base: 49.84, motifGap: .94, notes: [0, 1, 5, 8], effect: 'hum', times: [.32, .63, 1.34] },
+  { id: 377, air: .24, ripple: .015, ticks: .029, base: 123.84, motifGap: .78, notes: [0, 3, 7, 12], effect: 'cloth', times: [.44, .73, 1.09, 1.43] },
+  { id: 339, air: .22, ripple: .028, ticks: .021, base: 113.38, motifGap: .67, notes: [0, 4, 7, 11], effect: 'shelf', times: [.46, .78, 1.27] },
+  { id: 302, air: .19, ripple: .012, ticks: .042, base: 104.76, motifGap: .81, notes: [0, 4, 9, 12], effect: 'wood', times: [.53, .86, 1.20, 1.50] }
 ];

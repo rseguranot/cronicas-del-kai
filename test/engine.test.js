@@ -2538,3 +2538,20 @@ test('la elección de disciplina impide una tirada que solo corresponde a su aus
   assert.deepEqual(rule.routes.map(index => scene.choices[index].to),
     ['354', '354', '354', '354', '354', '371', '371', '371', '371', '232']);
 });
+
+test('la comida de la nave recupera resistencia después del diálogo y una vez por visita', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 302: {
+    text: ['Comes carne con calabacín. Suma 3 puntos a tu resistencia.']
+  } } };
+  const run = { scene: '302', turn: 7, inventory: ['Espada'], gold: 6, endurance: 12, initialEndurance: 20 };
+  assert.equal(applySceneEntry(book, run).endurance, 12);
+  const recovered = advanceDialogue(book, run);
+  assert.equal(recovered.endurance, 15);
+  assert.equal(recovered.desiertoRecoveryTurn, 7);
+  assert.equal(advanceDialogue(book, recovered).endurance, 15);
+  assert.equal(advanceDialogue(book, { ...recovered, dialogueStep: 0 }).endurance, 15);
+  assert.equal(advanceDialogue(book, { ...run, endurance: 19 }).endurance, 20);
+  assert.equal(advanceDialogue(book, { ...run, endurance: 0 }).endurance, 0);
+  assert.deepEqual(recovered.inventory, run.inventory);
+  assert.equal(recovered.gold, run.gold);
+});

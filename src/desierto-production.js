@@ -197,5 +197,14 @@ export const desiertoScenes = {
   213: { description: "Una red recogida se apoya sobre el estrecho paso junto al casco" },
   288: { description: "Un destello blanco se refleja en el borde exterior del parapeto" },
   382: { description: "La sombra de una vela cruza la cubierta y deja visible la luz del mástil" },
-  323: { description: "Un resplandor breve recorta la arboladura contra un banco de nubes" }
+  323: { description: "Un resplandor breve recorta la arboladura contra un banco de nubes" },
+  250: { description: "El último resplandor de la ciudad queda bajo las nubes, lejos de la cubierta" },
+  312: { description: "Junto al mástil se acumulan sacos y cofres bajo la vela" },
+  210: { description: "La cubierta se abre hacia el lago y el viento levanta la lona" },
+  354: { description: "Un reflejo cálido cruza las tablas húmedas bajo la borda" },
+  371: { description: "El costado de la nave se pierde a ratos en la niebla azul" },
+  232: { description: "Las luces de cubierta se difuminan en los últimos jirones de niebla", musicOnce: true },
+  377: { description: "La lámpara de cubierta ilumina una pieza de lino junto a la baranda", speakers: [["Voz de la tripulación"]], deviceVoice: true },
+  339: { description: "Un frasco y una venda quedan sobre una mesa bajo la lámpara", speakers: [["Banedon"], ["Banedon"]], deviceVoice: true },
+  302: { description: "Una lámpara ilumina la mesa del camarote mientras la niebla pasa al otro lado de la ventana", speakers: [["Nolrim"]], deviceVoice: true }
 };

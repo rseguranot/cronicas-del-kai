@@ -924,6 +924,12 @@ export function advanceDialogue(book, run) {
     const charge = quarlenInnFees[run.scene]?.dialogue[dialogueStep];
     if (charge) return { ...next, gold: Math.max(0, run.gold - charge) };
   }
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '302' && dialogueStep === 1 &&
+      run.endurance > 0 && run.desiertoRecoveryTurn !== run.turn &&
+      sectionContains(book, '302', /carne con calabac[ií]n.*suma 3 puntos a tu resistencia/iu)) {
+    const endurance = Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Infinity));
+    return { ...next, endurance, desiertoRecoveryTurn: run.turn };
+  }
   if (!isKalte(book)) return next;
   if (run.scene === '251' && dialogueStep === 2 && sectionContains(book, '251', /pierdes 2 puntos de resistencia/iu)) {
     return { ...next, endurance: Math.max(0, run.endurance - 2) };
