@@ -5,7 +5,7 @@ import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.
 import { applyJunglaEntry, isJungla, junglaOhridoRecovery, junglaScene } from './jungla-rules.js';
 import { applyCalderoEntry, calderoRestoresEndurance, calderoScene, isCaldero } from './caldero-rules.js';
 import { catalog } from './catalog.js';
-import { addMeals, hasMeal, mealCount, mealOptions, removeMealUnits } from './scene-meals.js';
+import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
 import { bowReady } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
@@ -172,6 +172,21 @@ export function sceneForRun(book, run) {
   if (isCastillo(book)) return castilloScene(book, run, scene);
   if (isJungla(book)) return junglaScene(book, run, scene);
   if (isCaldero(book)) return calderoScene(run, scene);
+  if (book.id === 'ls-11' && book.mode === 'manual' && ['78', '170'].includes(run.scene)) {
+    const banquet = scene.choices?.find(choice => choice.to === '119' && /comer algunos de los alimentos/iu.test(choice.label));
+    const packed = scene.choices?.find(choice => choice.to === '231' && /consumir una comida de tu mochila/iu.test(choice.label));
+    if (banquet && packed) {
+      const medicine = scene.choices.find(choice => choice.to === '78' && /medicina/iu.test(choice.label));
+      if (medicine && run.disciplines?.some(discipline => /^medicina$/iu.test(discipline.trim()))) {
+        return { ...scene, choices: [{ ...medicine, label: 'Examinar la comida con Medicina' }] };
+      }
+      const alternatives = packedMealOptions(run).map(({ id, label }) => ({ to: '231', label, packedMeal: id }));
+      if (/decides quedarte sin comer/iu.test(packed.label)) {
+        alternatives.push({ to: '231', label: 'Seguir sin comer · −3 resistencia', endurance: -3 });
+      }
+      return { ...scene, choices: [{ ...banquet, label: 'Comer los alimentos de la mesa' }, ...alternatives] };
+    }
+  }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '184' &&
       scene.choices?.map(choice => choice.to).join(',') === '72,225' &&
       /si tienes un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
@@ -1006,6 +1021,11 @@ export function loseDesiertoCube(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '119' && run.endurance > 0 &&
+      run.tiempoMealTurn !== run.turn && sectionContains(book, '119', /recobras 3 puntos de resistencia/iu)) {
+    const endurance = Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Number.MAX_SAFE_INTEGER));
+    return { ...run, endurance, tiempoMealTurn: run.turn };
+  }
   if (book.id === 'ls-5' && book.mode === 'manual' && !run.desiertoReceivedCrystalStar && receivedCrystalStar(run)) {
     run = { ...run, desiertoReceivedCrystalStar: true };
   }

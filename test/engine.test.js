@@ -10,7 +10,7 @@ import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-setup.js';
 import { availableFinds, collectFind, desiertoLossOptions, discardBrokenWeapon, discardDesiertoItem, discardQuarlenItem, drinkHealingPotion, quarlenLossOptions, useJunglaRemedy } from '../src/scene-finds.js';
-import { mealOptions, takeMeal } from '../src/scene-meals.js';
+import { eatYanisMeal, mealOptions, takeMeal } from '../src/scene-meals.js';
 import { advanceDialogue, applySceneEntry, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { acceptJunglaLodestone } from '../src/jungla-rules.js';
@@ -489,6 +489,56 @@ test('Torgar distingue los tres combates contra el lobo y protege a Jarel con Ci
   assert.equal(wounded.scene, '312');
   assert.deepEqual(combatEncounter(book, wounded).victories, ['178']);
   assert.equal(resolveScriptedRoll(book, fire, 5, () => .25).run.scene, '178');
+});
+
+test('La comida de Yanis recupera resistencia y permite llevar una ración distinta', () => {
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    119: { text: ['Recobras 3 puntos de RESISTENCIA.', 'Ha quedado bastante para una Comida.'] },
+    334: { text: ['Debes consumir una Comida o perder 3 puntos de RESISTENCIA.'] }
+  } };
+  const run = { scene: '119', turn: 6, endurance: 17, initialEndurance: 22, gold: 0, inventory: ['Comida'] };
+  const fed = applySceneEntry(book, run);
+  assert.equal(fed.endurance, 20);
+  assert.equal(applySceneEntry(book, fed), fed);
+  const packed = collectFind(book, fed, 'tiempo:119:comida');
+  assert.deepEqual(packed.inventory, ['Comida', 'Comida de Yanis']);
+  assert.equal(collectFind(book, packed, 'tiempo:119:comida'), packed);
+  const recovered = eatYanisMeal(book, packed);
+  assert.equal(recovered.endurance, 22);
+  assert.deepEqual(recovered.inventory, ['Comida']);
+  const required = takeMeal(book, { ...packed, scene: '334', turn: 7, endurance: 22 }, 'yanis');
+  assert.equal(required.endurance, 22);
+  assert.equal(required.mealTurn, 7);
+  assert.deepEqual(required.inventory, ['Comida']);
+});
+
+test('La daga encontrada en Yanis cuenta como espada y respeta el límite de armas', () => {
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    231: { text: ['Encuentras bajo los almohadones una daga Yoacor.'] }
+  } };
+  const run = { scene: '231', turn: 6, endurance: 17, gold: 0, inventory: ['Hacha', 'Daga'] };
+  const replacements = availableFinds(book, run);
+  assert.deepEqual(replacements.map(item => item.id), ['tiempo:231:espada:cambio:Hacha', 'tiempo:231:espada:cambio:Daga']);
+  const armed = collectFind(book, run, replacements[0].id);
+  assert.deepEqual(armed.inventory, ['Daga', 'Espada']);
+  assert.deepEqual(availableFinds(book, armed), []);
+});
+
+test('Las decisiones del comedor distinguen medicina, ración y ayuno', () => {
+  const banquet = { to: '119', label: 'Si deseas comer algunos de los alimentos de los Yoacors, pasa al 119.' };
+  const packed = { to: '231', label: 'Si optas por consumir una Comida de tu Mochila, pasa al 231.' };
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    78: { text: [], choices: [banquet, packed] },
+    170: { text: [], choices: [{ to: '78', label: 'Si posees la Disciplina del Magnakai de Medicina, pasa al 78.' },
+      banquet, { ...packed, label: 'Si optas por consumir una Comida de tu Mochila o decides quedarte sin comer, pasa al 231.' }] },
+    119: { text: [] }, 231: { text: [] }
+  } };
+  const run = { scene: '170', turn: 8, endurance: 17, initialEndurance: 22, gold: 0, inventory: ['Comida'] };
+  assert.deepEqual(sceneForRun(book, { ...run, disciplines: ['Medicina'] }).choices.map(choice => choice.to), ['78']);
+  assert.equal(advance(book, run, 1).inventory.length, 0);
+  assert.equal(advance(book, run, 2).endurance, 14);
+  assert.equal(advance(book, { ...run, inventory: ['Comida de Yanis'] }, 1).endurance, 20);
+  assert.deepEqual(sceneForRun(book, { ...run, scene: '78', inventory: [] }).choices.map(choice => choice.to), ['119']);
 });
 
 test('El botín de Torgar permite elegir cada objeto una vez y respeta el espacio y el oro', () => {

@@ -1684,6 +1684,57 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
               await followWithSheet(choices.first(), 205);
               await readDialogue();
               await followWithSheet(choices.first(), 50);
+              const tower = await getRun(book.id);
+              await readDialogue();
+              await followWithSheet(choices.nth(2), 219, { effect: false });
+              await followWithSheet(choices.first(), 317);
+              await readDialogue();
+              await choices.first().click();
+              await scene(93).waitFor();
+              await restoreBranchPoint(tower);
+              await readDialogue();
+              await followWithSheet(choices.nth(1), 340, { effect: false });
+              const gate = await getRun(book.id);
+              for (const [disciplines, target] of [
+                [gate.disciplines.filter(name => name !== 'Adivinación'), 9],
+                [['Adivinación', 'Medicina', 'Concentración', 'Control Animal', 'Pantalla Psíquica',
+                  'Invisibilidad', 'Exploración', 'Arte de Cazar'], 83]
+              ]) {
+                await restoreBranchPoint({ ...gate, disciplines });
+                assert.equal(await choices.count(), 1);
+                await choices.first().click();
+                await scene(target).waitFor();
+              }
+              await restoreBranchPoint({ ...tower, disciplines: tower.disciplines.filter(name => name !== 'Medicina') });
+              await readDialogue();
+              await followWithSheet(choices.first(), 170, { effect: false });
+              const dining = await getRun(book.id);
+              const wounded = { ...dining, endurance: dining.initialEndurance - 5 };
+              await restoreBranchPoint(wounded);
+              await button('Comer los alimentos de la mesa').click();
+              await assertOriginalSceneMedia(book.id, 119, { effect: false });
+              assert.equal((await getRun(book.id)).endurance, wounded.endurance + 3);
+              await button('Guardar la comida de Yanis · +3 resistencia al comer').click();
+              await reopenSavedSection(book, 119);
+              assert.ok((await getRun(book.id)).inventory.includes('Comida de Yanis'));
+              await button('Mochila').click();
+              await button('Comer la ración de Yanis · +2 resistencia', page.getByRole('dialog')).click();
+              await page.getByRole('dialog').waitFor({ state: 'hidden' });
+              assert.equal((await getRun(book.id)).endurance, dining.initialEndurance);
+              assert.equal((await getRun(book.id)).inventory.includes('Comida de Yanis'), false);
+              await restoreBranchPoint({ ...wounded, inventory: ['Hacha', 'Daga'] });
+              await button('Seguir sin comer · −3 resistencia').click();
+              await assertOriginalSceneMedia(book.id, 231);
+              assert.equal((await getRun(book.id)).endurance, wounded.endurance - 3);
+              await page.getByRole('button', { name: /Dejar Hacha y guardar/iu }).click();
+              await page.locator('main:not([inert])').waitFor();
+              assert.deepEqual((await getRun(book.id)).inventory, ['Daga', 'Espada']);
+              await restoreBranchPoint({ ...wounded, disciplines: [...wounded.disciplines, 'Medicina'], inventory: ['2 Comidas'] });
+              assert.equal(await choices.count(), 1);
+              await followWithSheet(button('Examinar la comida con Medicina'), 78, { effect: false });
+              await button('Comer una ración').click();
+              await assertOriginalSceneMedia(book.id, 231);
+              assert.deepEqual((await getRun(book.id)).inventory, ['Comida']);
             }
             if (section === 98) await heading('Fin de la aventura').waitFor();
           }
@@ -1714,8 +1765,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             assert.equal(won.bookCombat.enemyEndurance, 0);
             await reopenSavedSection(book, section);
             assert.deepEqual(await getRun(book.id), won);
-            await choices.first().click();
-            await scene(56).waitFor();
+            await followWithSheet(choices.first(), 56, { effect: false });
           }
           await restoreBranchPoint({ ...challenged, inventory: [...withoutRod, 'Varilla de Plata'] });
           assert.equal(await choices.count(), 1);

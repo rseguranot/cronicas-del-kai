@@ -1,5 +1,6 @@
 const quantities = { una: 1, dos: 2, tres: 3, cuatro: 4 };
-const foodName = /^(?:(\d+|una|dos|tres|cuatro)\s+)?(comidas?|raci[oó]n(?:es)?)( especial(?:es)?)?( de laumspur)?$/iu;
+const foodName = /^(?:(\d+|una|dos|tres|cuatro)\s+)?(comidas?|raci[oó]n(?:es)?)( especial(?:es)?)?( de laumspur| de yanis)?$/iu;
+export const yanisMeal = 'Comida de Yanis';
 const stops = {
   130: /\btienes que tomar ahora una comida\b/iu,
   147: /\bdebes tomar aqu[ií] una comida\b/iu,
@@ -65,13 +66,15 @@ const mealStops = {
 function foodItem(item, index) {
   const match = item.trim().match(foodName);
   if (!match) return null;
-  const [, quantity, name, special, herb] = match;
+  const [, quantity, name, special, origin] = match;
   const count = quantity ? quantities[quantity.toLowerCase()] ?? Number(quantity) : 1;
   if (!Number.isSafeInteger(count) || count < 1) return null;
   const ration = /^raci/iu.test(name);
-  const type = herb ? 'laumspur' : 'ration';
-  const label = herb ? 'Comida de Laumspur' : ration ? special ? 'Ración especial' : 'Ración' : 'Comida';
-  const plural = herb ? 'Comidas de Laumspur' : ration ? special ? 'Raciones especiales' : 'Raciones' : 'Comidas';
+  const type = origin?.toLowerCase() === ' de yanis' ? 'yanis' : origin ? 'laumspur' : 'ration';
+  const label = type === 'yanis' ? yanisMeal : type === 'laumspur' ? 'Comida de Laumspur' :
+    ration ? special ? 'Ración especial' : 'Ración' : 'Comida';
+  const plural = type === 'yanis' ? 'Comidas de Yanis' : type === 'laumspur' ? 'Comidas de Laumspur' :
+    ration ? special ? 'Raciones especiales' : 'Raciones' : 'Comidas';
   return { index, count, type, label, plural };
 }
 
@@ -97,6 +100,31 @@ export function addMeals(inventory, quantity) {
   return [...inventory.filter((_, index) => !replaced.has(index)), total === 1 ? 'Comida' : `${total} Comidas`];
 }
 
+export function eatYanisMeal(book, run, required = false) {
+  const meal = run.inventory.map(foodItem).find(item => item?.type === 'yanis');
+  if (book.id !== 'ls-11' || book.mode !== 'manual' || !meal || !run.endurance) return run;
+  const endurance = Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Number.MAX_SAFE_INTEGER));
+  if (!required && endurance === run.endurance) return run;
+  const inventory = run.inventory.map((item, index) => index === meal.index ? removeMealUnits(item, 1) : item).filter(Boolean);
+  return { ...run, inventory, endurance };
+}
+
+export function packedMealOptions(run) {
+  const types = [...new Set(run.inventory.map(foodItem).filter(Boolean).map(item => item.type))];
+  return types.map(id => ({ id, label: id === 'yanis' ? 'Comer la ración de Yanis' :
+    id === 'laumspur' ? 'Comer Laumspur' : 'Comer una ración' }));
+}
+
+export function consumePackedMeal(book, run, id) {
+  if (id === 'yanis') return eatYanisMeal(book, run, true);
+  const meal = run.inventory.map(foodItem).find(item => item?.type === id);
+  if (!meal) return run;
+  const inventory = run.inventory.map((item, index) => index === meal.index ? removeMealUnits(item, 1) : item).filter(Boolean);
+  const endurance = book.id === 'ls-2' && id === 'laumspur' ?
+    Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Number.MAX_SAFE_INTEGER)) : run.endurance;
+  return { ...run, inventory, endurance };
+}
+
 export function mealOptions(book, run) {
   const volume = mealStops[book.id];
   const meal = volume?.[run.scene];
@@ -115,9 +143,7 @@ export function mealOptions(book, run) {
     volume === desiertoStops || (volume === calderoStops && ['175', '218'].includes(run.scene)) || volume === torgarStops || volume === tiempoStops;
   if (book.id === 'ls-3' && run.scene === '132' && ['295', '309'].includes(run.last?.from)) return [];
   if (!inn && !cannotHuntHere && run.disciplines?.some(name => name.trim().toLowerCase() === (['ls-7', 'ls-8', 'ls-9'].includes(book.id) ? 'arte de cazar' : 'caza'))) return [{ id: 'hunt', label: 'Cazar para comer' }];
-  const food = run.inventory.map(foodItem).filter(Boolean);
-  const types = [...new Set(food.map(item => item.type))];
-  const options = types.map(id => ({ id, label: id === 'laumspur' ? 'Comer Laumspur' : 'Comer una ración' }));
+  const options = packedMealOptions(run);
   if (inn && run.gold >= 1) options.push({ id: 'buy', label: 'Comprar una comida · 1 corona' });
   return options.length ? options : [{ id: 'skip', label: 'Seguir sin comer (−3 resistencia)' }];
 }
@@ -138,9 +164,5 @@ export function takeMeal(book, run, id) {
     }).filter(Boolean);
     return { ...next, inventory };
   }
-  const meal = run.inventory.map(foodItem).find(item => item?.type === id);
-  const inventory = run.inventory.map((item, index) => index === meal.index ? removeMealUnits(item, 1) : item).filter(Boolean);
-  const endurance = book.id === 'ls-2' && id === 'laumspur' ?
-    Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Number.MAX_SAFE_INTEGER)) : run.endurance;
-  return { ...next, inventory, endurance };
+  return consumePackedMeal(book, next, id);
 }

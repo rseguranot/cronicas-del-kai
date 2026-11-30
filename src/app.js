@@ -23,7 +23,7 @@ import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
 import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, useJunglaRemedy } from './scene-finds.js';
-import { mealOptions, takeMeal } from './scene-meals.js';
+import { eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
@@ -1345,12 +1345,20 @@ function showSheet() {
 function showBackpack() {
   const { book } = active;
   const healed = drinkHealingPotion(book, run);
+  const nourished = mealOptions(book, run).length ? run : eatYanisMeal(book, run);
   const gear = run.inventory.filter(Boolean);
   showDialog('Mochila',
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
     book.id === 'ls-4' && !run.backpackLost ? element('p', {}, 'Espacios ocupados: ' + abismoBackpackSlots(gear) + ' de 8') : null,
     gear.length ? element('ul', { class: 'backpack-list' }, gear.map(name => element('li', {}, itemArt(name), element('span', {}, name)))) :
       element('p', {}, 'No llevas equipo.'),
+    nourished !== run ? button(`Comer la ración de Yanis · +${nourished.endurance - run.endurance} resistencia`, async () => {
+      if (changing) return;
+      const next = eatYanisMeal(book, run);
+      if (next === run) return;
+      await applyTurn(next);
+      if (run === next) dialog.close();
+    }) : null,
     ...(book.id === 'ls-8' ? junglaRemedyOptions(book, run).map(option => button(option.label, async () => {
       if (changing) return;
       const next = useJunglaRemedy(book, run, option.id);

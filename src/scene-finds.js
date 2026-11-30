@@ -1,5 +1,5 @@
 import { desiertoOede } from './desierto-wound.js';
-import { addMeals, mealCount, removeMealUnits } from './scene-meals.js';
+import { addMeals, mealCount, removeMealUnits, yanisMeal } from './scene-meals.js';
 import { combatEncounter, combatStatus } from './book-combat.js';
 import { addBoza, addQuiverArrows, arrowsInQuiver, backpackPositions, backpackSlots, broninHammer, isBroninHammer, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
@@ -1010,11 +1010,25 @@ const taunorFinds = {
   276: broninChamber
 };
 
+const tiempoFinds = {
+  119: {
+    matches: /ha quedado bastante para una comida/iu,
+    items: [{ id: 'tiempo:119:comida', label: 'Guardar la comida de Yanis · +3 resistencia al comer',
+      item: yanisMeal, slots: 1, unique: true }]
+  },
+  231: {
+    matches: /encuentras bajo los almohadones una daga yoacor/iu,
+    items: [{ id: 'tiempo:231:espada', label: 'Guardar la daga como Espada', item: 'Espada',
+      weapon: true, replaceWeapon: true, unique: true, exclusive: 'tiempo:231:espada' }]
+  }
+};
+
 function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
     book.id === 'ls-3' ? kalteFinds : book.id === 'ls-4' ? abismoFinds : book.id === 'ls-5' ? desiertoFinds :
       book.id === 'ls-6' ? taunorFinds : book.id === 'ls-7' ? castilloFinds :
-      book.id === 'ls-8' ? junglaFinds : book.id === 'ls-9' ? calderoFinds : book.id === 'ls-10' ? torgarFinds : null;
+      book.id === 'ls-8' ? junglaFinds : book.id === 'ls-9' ? calderoFinds : book.id === 'ls-10' ? torgarFinds :
+        book.id === 'ls-11' ? tiempoFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (volume === kalteFinds && run.scene === '223' && !kalteSledSuppliesPending(book, run)) return [];
   if (book.mode !== 'manual' || !scene ||
@@ -1028,7 +1042,7 @@ function eligibleFinds(book, run) {
       label: 'Dejar ' + item + ' y guardar el ' + find.item, trade: item }))) : [];
   const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : volume === abismoFinds ? abismoBackpackSlots(run.inventory) :
     volume === desiertoFinds || volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ||
-    volume === torgarFinds || volume === taunorFinds ? backpackSlots(run.inventory) : 0;
+    volume === torgarFinds || volume === taunorFinds || volume === tiempoFinds ? backpackSlots(run.inventory) : 0;
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
