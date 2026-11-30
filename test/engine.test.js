@@ -1498,6 +1498,37 @@ test('Las entradas de Aarnak distinguen el rango y mantienen las Kikas separadas
   assert.deepEqual(combatEncounter(book, rejected).victories, ['52']);
 });
 
+test('El Lajakeka conserva la comida, las tiradas guardadas y la apuesta en Kikas', () => {
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    61: { text: ['Decide cuántas Kikas vas a apostar.'], choices: [choice('265'), choice('225')] },
+    144: { text: ['Debes tomar una Comida o perder 3 puntos de Resistencia.'],
+      choices: [choice('273', 'Si tienes Control Animal y rango de Mentor'), choice('98')] },
+    273: { text: ['Con Arte de Cazar y Sentido de Orientación, añade 2.'],
+      choices: [choice('59'), choice('23')] }
+  } };
+  const run = { scene: '61', turn: 4, endurance: 30, initialEndurance: 30, gold: 18, senoresKikas: 25,
+    inventory: ['1 Comida'], disciplines: ['Arte de Cazar', 'Sentido de Orientación'] };
+  assert.equal(resolveScriptedRoll(book, run, 9), null);
+  assert.equal(resolveScriptedRoll(book, run, 26), null);
+  assert.equal(advance(book, run, 0).scene, '254');
+  const wager = resolveScriptedRoll(book, run, 10).run;
+  assert.equal(wager.senoresKikas, 25);
+  assert.equal(advance(book, wager, 0).senoresKikas, 35);
+  assert.equal(advance(book, wager, 1).senoresKikas, 15);
+  assert.equal(advance(book, wager, 0).gold, 18);
+  const cabin = { ...run, scene: '144' };
+  assert.deepEqual(sceneForRun(book, cabin).choices, []);
+  const rations = mealOptions(book, cabin);
+  assert.equal(rations.length, 1);
+  assert.equal(rations.some(option => option.id === 'hunt'), false);
+  assert.deepEqual(sceneForRun(book, takeMeal(book, cabin, rations[0].id)).choices.map(option => option.to), ['98']);
+  const alarm = { ...run, scene: '273', tableRoll: 3 };
+  const [{ bonus }] = scriptedChance(book, alarm).buttons;
+  assert.equal(bonus, 2);
+  assert.equal(resolveScriptedRoll(book, alarm, bonus, () => assert.fail('Conserva la tirada guardada')).run.scene, '23');
+});
+
 test('Los disparos del torreón y el patio aplican Maestría a la tirada guardada', () => {
   const shot = destinations => ({
     text: ['Si posees la disciplina de Maestría con las Armas, añade 2 al número obtenido.'],

@@ -215,6 +215,16 @@ const fuegoChanceActions = {
   278: { action: 'Hacer señales con la capa', results: { 41: 'Los pescadores te ven', 180: 'El pesquero se aleja hacia mar abierto' } }
 };
 
+export function senoresPitWager(book, run) {
+  if (book.id !== 'ls-12' || book.mode !== 'manual' || run.scene !== '61') return null;
+  const scene = book.scenes[run.scene];
+  if (scene?.choices?.map(choice => choice.to).join(',') !== '265,225' ||
+      !sectionContains(book, '61', /kikas vas a apostar/iu)) return null;
+  const maximum = run.senoresKikas ?? 0;
+  const { turn, amount } = run.senoresPitWager ?? {};
+  return { maximum, amount: turn === run.turn && Number.isSafeInteger(amount) && amount >= 10 && amount <= maximum ? amount : null };
+}
+
 export function sceneForRun(book, run) {
   const scene = book.scenes[run.scene];
   if (isCastillo(book)) return castilloScene(book, run, scene);
@@ -224,6 +234,33 @@ export function sceneForRun(book, run) {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     const rank = run.disciplines?.length ?? 0;
     const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (run.scene === '260' && targets === '298,85,144' && /adivinaci[oó]n.*mentor/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: rank >= 7 && knows(/^adivinaci[oó]n$/iu) ?
+        [{ ...scene.choices[0], label: 'Examinar la presencia con Adivinación' }] : [
+          { ...scene.choices[1], label: 'Abrir la puerta' }, { ...scene.choices[2], label: 'Ignorar los golpes' }
+        ] };
+    }
+    if (['144', '338'].includes(run.scene) && targets === '273,98' && /control animal.*mentor/iu.test(scene.choices[0].label)) {
+      if (mealOptions(book, run).length) return { ...scene, choices: [] };
+      return { ...scene, choices: rank >= 7 && knows(/^control animal$/iu) ?
+        [{ ...scene.choices[0], label: 'Examinar el camarote con Control Animal' }] :
+        [{ ...scene.choices[1], label: 'Acercarte a la puerta' }] };
+    }
+    if (run.scene === '184' && targets === '61,254' && /algunas kikas/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...((run.senoresKikas ?? 0) >= 10 ? [{ ...scene.choices[0], label: 'Apostar Kikas' }] : []),
+        { ...scene.choices[1], label: 'Presenciar la contienda' }
+      ] };
+    }
+    const pitWager = senoresPitWager(book, run);
+    if (pitWager) {
+      const skip = { to: '254', label: 'Presenciar la contienda sin apostar' };
+      if (!pitWager.amount) return { ...scene, choices: [skip] };
+      return { ...scene, wagerAmount: pitWager.amount, wagerCurrency: 'Kikas', choices: [
+        { to: '265', label: 'Apostar por el reptiliano', kikas: pitWager.amount },
+        { to: '225', label: 'Apostar por el humanoide', kikas: -pitWager.amount }
+      ] };
+    }
     if (run.scene === '10' && targets === '127,301' && /arte de cazar.*principal/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: rank >= 6 && knows(/^arte de cazar$/iu) ?
         [{ ...scene.choices[0], label: 'Inspeccionar la ciudad con Arte de Cazar' }] :
@@ -2130,6 +2167,9 @@ export function applySceneEntry(book, run) {
     }
     if (run.scene === '202' && run.senoresKikas > 0 && sectionContains(book, '202', /borra todas las kikas/iu)) {
       return { ...run, senoresKikas: 0 };
+    }
+    if (run.scene === '184' && !run.senoresKnowsCagath && sectionContains(book, '184', /cagath.*nombre del liganim/iu)) {
+      return { ...run, senoresKnowsCagath: true };
     }
     if (run.scene === '43' && run.senoresKikas > 0 && run.aarnakBribeTurn !== run.turn &&
         sectionContains(book, '43', /borra la mitad de las kikas/iu)) {

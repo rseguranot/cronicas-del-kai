@@ -1085,7 +1085,9 @@ function renderReader(focus = false) {
   const coinAction = scripted?.kind === 'coin-distraction' ?
     { label: 'Coronas que vas a lanzar', submit: 'Lanzar las coronas', empty: 'Seguir sin lanzar monedas', maximum: run.gold } :
     scripted?.kind === 'varetta-wager' ?
-      { label: 'Coronas que vas a apostar', submit: 'Confirmar apuesta', maximum: scripted.maximum } : null;
+      { label: 'Coronas que vas a apostar', submit: 'Confirmar apuesta', maximum: scripted.maximum } :
+      scripted?.kind === 'senores-pit-wager' ?
+        { label: 'Kikas que vas a apostar', submit: 'Confirmar apuesta', minimum: 10, maximum: scripted.maximum } : null;
   const roll = coinAction ? null : scripted?.requiresCombatSkill && run.combatSkill == null ?
     (book.id === 'ls-5' ? button('Generar destreza inicial', recoverDesiertoCombatSkill, 'primary') : element('p', {}, 'La partida guardada carece de destreza inicial.')) : scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
     trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
@@ -1286,7 +1288,8 @@ function renderReader(focus = false) {
       const amount = new FormData(event.currentTarget).get('amount');
       if (amount !== '') attemptScriptedRoll(Number(amount));
     } }, coinAction.maximum ? element('label', { class: 'field' }, coinAction.label,
-      element('input', { name: 'amount', type: 'number', inputmode: 'numeric', min: 1, max: coinAction.maximum, value: 1, required: true })) : null,
+      element('input', { name: 'amount', type: 'number', inputmode: 'numeric', min: coinAction.minimum ?? 1,
+        max: coinAction.maximum, value: coinAction.minimum ?? 1, required: true })) : null,
     element('button', { type: 'submit', class: 'primary' }, coinAction.maximum ? coinAction.submit : coinAction.empty),
     choiceList) :
     scene.donation ? element('form', { class: 'actions reader-next', onsubmit: event => {
@@ -1303,7 +1306,7 @@ function renderReader(focus = false) {
     portholes ? element('div', {}, renderPortholes(book, portholes), element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
     rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : registerRound || choiceList.length || roll || puzzle ?
     element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' },
-      scene.wagerAmount ? element('p', {}, `Apuesta: ${scene.wagerAmount} ${scene.wagerAmount === 1 ? 'corona' : 'coronas'}`) : null,
+      scene.wagerAmount ? element('p', {}, `Apuesta: ${scene.wagerAmount} ${scene.wagerCurrency ?? (scene.wagerAmount === 1 ? 'corona' : 'coronas')}`) : null,
       registerRound, roll, choiceList, puzzle) :
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
       element('div', { class: 'actions end reader-next' }, scene.unavailableReason ? element('p', {}, scene.unavailableReason) : null,
@@ -1422,6 +1425,7 @@ function showSheet() {
       ['Equipo confiscado', ...run.desiertoConfiscation.inventory, run.desiertoConfiscation.gold === 1 ? '1 corona' : `${run.desiertoConfiscation.gold} coronas`].join(' · ')) : null,
     book.id === 'ls-8' && run.junglaMoons ? element('p', {}, 'Cambio suelto · ' + run.junglaMoons + (run.junglaMoons === 1 ? ' luna' : ' lunas')) : null,
     book.id === 'ls-12' ? element('p', {}, `Kikas · ${run.senoresKikas ?? 0}`) : null,
+    run.senoresKnowsCagath ? element('p', {}, 'Nombre del disfraz · Cagath') : null,
     book.id === 'ls-8' && run.junglaInfected ? element('p', {}, 'Herida infectada por korovax') : null,
     run.junglaBurnLoss != null ? element('p', {}, `Quemaduras · −${run.junglaBurnLoss} de destreza en combate`) : null,
     book.id === 'ls-5' && run.desiertoBronzeCode ? element('p', {}, 'Puerta de Bronce · ' + run.desiertoBronzeCode) : null,

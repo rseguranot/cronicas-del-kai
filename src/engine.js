@@ -106,6 +106,9 @@ export function validRun(book, run) {
     (run.adganaKnown == null || typeof run.adganaKnown === 'boolean') &&
     (run.combatLoss == null || nonnegative(run.combatLoss)) &&
     (run.senoresKikas == null || (book.id === 'ls-12' && nonnegative(run.senoresKikas))) &&
+    (run.senoresKnowsCagath == null || book.id === 'ls-12' && run.senoresKnowsCagath === true) &&
+    (run.senoresPitWager == null || book.id === 'ls-12' && nonnegative(run.senoresPitWager.turn) &&
+      run.senoresPitWager.turn <= run.turn && Number.isSafeInteger(run.senoresPitWager.amount) && run.senoresPitWager.amount >= 10) &&
     (run.aletherBonus == null || [2, 4].includes(run.aletherBonus)) &&
     (run.aletherTurn == null || (nonnegative(run.aletherTurn) && run.aletherTurn <= run.turn)) &&
     validPortholes(run.portholes, run.turn) &&
@@ -235,6 +238,7 @@ export function advance(book, run, index, random = Math.random, { tollPositions 
     ...rewarded, scene: outcome.to, turn: run.turn + 1, inventory,
     endurance: Math.max(0, magnakaiEnduranceAfterPassage(book, recovered) + (outcome.endurance ?? 0)),
     gold: Math.max(0, rewarded.gold + (outcome.gold ?? (!check ? -(decision.payment ?? 0) : 0))),
+    ...(outcome.kikas == null ? {} : { senoresKikas: Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, (rewarded.senoresKikas ?? 0) + outcome.kikas)) }),
     tableRoll: null,
     dialogueStep: 0,
     last: { label: choice.label, roll: roll ?? run.tableRoll ?? null, success, from: run.scene, ...(outcome.combatEffect ? { combatEffect: outcome.combatEffect } : {}) }

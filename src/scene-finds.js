@@ -1499,6 +1499,26 @@ function rooftopSentinelFinds(matches) {
 }
 
 const senoresFinds = {
+  52: {
+    matches: /volteas el cad[aá]ver del giak y lo registras/iu,
+    items: [
+      { id: 'senores:52:espada', item: 'Espada corta', weapon: true, replaceWeapon: true },
+      { id: 'senores:52:daga', item: 'Daga', weapon: true, replaceWeapon: true },
+      { id: 'senores:52:kikas', label: 'Recoger 20 Kikas', kikas: 20 },
+      { id: 'senores:52:cuerda', item: 'Cuerda', slots: 1, unique: true }
+    ]
+  },
+  322: {
+    matches: /registras r[aá]pidamente los cuerpos/iu,
+    items: [
+      ...[1, 2, 3].map(number => ({ id: 'senores:322:espada:' + number, label: 'Guardar la espada ' + number,
+        item: 'Espada', weapon: true, replaceWeapon: true, duplicate: true })),
+      { id: 'senores:322:daga', item: 'Daga', weapon: true, replaceWeapon: true },
+      { id: 'senores:322:pipa', item: 'Pipa', slots: 1, unique: true },
+      { id: 'senores:322:kikas', label: 'Recoger 40 Kikas', kikas: 40 },
+      { id: 'senores:322:latigo', item: 'Látigo (mochila)', slots: 1, unique: true }
+    ]
+  },
   139: rooftopSentinelFinds(/registras su cuerpo con rapidez/iu),
   310: rooftopSentinelFinds(/un registro r[aá]pido de su cad[aá]ver/iu),
   79: argazadSupplies(79, ['Espada', 'Daga', 'Arco'], 4, 30, /descubres varios objetos que pueden serte [uú]tiles/iu),
