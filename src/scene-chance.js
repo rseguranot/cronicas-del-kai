@@ -424,6 +424,14 @@ export function scriptedChance(book, run) {
     return { kind: 'torgar-assault', buttons: [{ bonus, label: action + (bonus ? ' · +' + bonus : '') }],
       check: { threshold: assault.threshold, upperThreshold: assault.upperThreshold, outcomes: assault.outcomes } };
   }
+  if (book.id === 'ls-10' && run.scene === '94' && choices.map(choice => choice.to).join(',') === '13,107,338' &&
+      !hasMagnakaiCircle(run.disciplines, 'solaris') && scene.text.some(line => /invisibilidad, a[ñn]ade 2/iu.test(line))) {
+    const bonus = knows(run, /^invisibilidad$/iu) ? 2 : 0;
+    const action = run.tableRoll == null ? 'Ocultarte bajo el puente' : 'Resolver la tirada guardada';
+    return { kind: 'torgar-assault', buttons: [{ bonus, label: action + (bonus ? ' · +2' : '') }],
+      check: { threshold: 7, outcomeChoices: ['107', '338'],
+        outcomes: ['El Caballero de la Muerte te descubre', 'El Caballero de la Muerte pasa de largo'] } };
+  }
   if (book.id === 'ls-10' && run.scene === '234' && choices.map(choice => choice.to).join(',') === '312,178' &&
       scene.text.some(text => /c[ií]rculo de la ciencia de fuego, suma 5/iu.test(text))) {
     const bonus = hasMagnakaiCircle(run.disciplines, 'fuego') ? 5 : 0;

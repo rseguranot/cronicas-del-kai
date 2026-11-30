@@ -258,8 +258,13 @@ if ($Volume -eq 'ls-10') {
   $Lines = @(
     @{ File = '111-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '113%'; Body = '¡Ha esquivado el disparo! <break time="150ms"/> ¡Sujetadlo de una vez!' }
     @{ File = '152-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '107%'; Body = '¡Dejad las jarras y cerradle el paso!' }
+    @{ File = '227-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '113%'; Body = '¡Es de los nuestros! <break time="170ms"/> Alzad los escudos, hay que sacarlo de la línea de tiro.' }
     @{ File = '287-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'Eso era lo que necesitaba oír. <break time="240ms"/> Ya puedes bajar la ballesta.' }
     @{ File = '287-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Yo te guiaré desde aquí. <break time="200ms"/> Llévate este paño sobre los ojos. Si el barón te prende, no sabrás indicarle por dónde entramos.' }
+    @{ File = '316-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '122%'; Body = '¡Por ahí, acaba de dejar la zanja!' }
+    @{ File = '316-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '109%'; Body = '¡Alto en el camino! <break time="200ms"/> ¡Da la contraseña y deja que te veamos las manos!' }
+    @{ File = '347-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '116%'; Body = '¡La contraseña es falsa! <break time="140ms"/> ¡Tocad la alarma!' }
+    @{ File = '347-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '113%'; Body = '¡Arqueros al parapeto, soltad las cuerdas a mi señal!' }
     @{ File = '263-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'Desde esta piedra alzo mi ruego. <break time="250ms"/> Danos tu fuerza para quebrar a quienes marchan contra nosotros.' }
     @{ File = '263-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '107%'; Body = '¡Tagazin, el umbral está abierto! <break time="210ms"/> ¡Cruza la bruma y muéstrate ante nosotros!' }
     @{ File = '116-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '78%'; Body = '¿Qué asunto merece que me arranques de mi dominio?' }
