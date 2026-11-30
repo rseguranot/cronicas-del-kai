@@ -64,6 +64,7 @@ export function validRun(book, run) {
     (run.phase == null || (['intro', 'setup', 'story'].includes(run.phase) && (run.phase === 'story' || (run.scene === book.start && run.turn === 0)))) &&
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
+    (run.kazonaraPaidPassage == null || (book.id === 'ls-6' && typeof run.kazonaraPaidPassage === 'boolean')) &&
     (run.varettaRestTurn == null || (book.id === 'ls-6' && nonnegative(run.varettaRestTurn) && run.varettaRestTurn <= run.turn)) &&
     (run.varettaWager == null || (book.id === 'ls-6' && nonnegative(run.varettaWager.turn) && run.varettaWager.turn <= run.turn &&
       Number.isSafeInteger(run.varettaWager.amount) && run.varettaWager.amount > 0 && run.varettaWager.amount <= 50)) &&

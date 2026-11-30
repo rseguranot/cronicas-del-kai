@@ -1701,6 +1701,86 @@ test('la pausa de Amory resuelve ración, Arte de Cazar o hambre antes de tomar 
   assert.equal(sceneForRun(book, { ...run, scene: '220' }).donation, true);
 });
 
+test('Soren cobra un billete por destino y conserva la compra hasta Eula', () => {
+  const go = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    102: { text: ['A Luyen: 10 Coronas de Oro'], choices: ['10', '68'].map(go) },
+    10: { text: ['Pagas al hombre y descuentas esas Coronas de Oro.'], choices: [go('82')] },
+    82: { text: [], choices: [go('341')] }, 68: { text: [] },
+    124: { text: [], choices: [{ to: '59', label: 'Si compraste un billete para el Kazonara en Soren' },
+      { to: '290', label: 'Si no lo compraste' }] }, 59: { text: [] }, 290: { text: [] }, 341: { text: [] }
+  } };
+  const run = { scene: '102', turn: 12, gold: 9, endurance: 19, inventory: ['8 Comidas'], disciplines: [] };
+  assert.equal(advance(book, run, 0).scene, '68');
+  for (const [price, count] of [[10, 1], [15, 2], [20, 3]]) {
+    const dock = { ...run, gold: price };
+    const seller = advance(book, dock, 0);
+    assert.equal(seller.scene, '10');
+    assert.equal(sceneForRun(book, seller).choices.length, count);
+    const boarding = advance(book, seller, count - 1);
+    assert.equal(boarding.scene, '82');
+    assert.equal(boarding.gold, 0);
+    assert.equal(boarding.kazonaraPaidPassage, true);
+    assert.equal(boarding.inventory.at(-1), 'Billete del Kazonara para ' + ['Luyen', 'Rhem', 'Eula'][count - 1]);
+    assert.equal(backpackSlots(boarding.inventory), 8);
+    assert.equal(advance(book, boarding, 0).gold, 0);
+    assert.equal(advance(book, { ...boarding, scene: '124', inventory: [] }, 0).scene, '59');
+    assert.equal(advance(book, { ...boarding, scene: '10' }, 0).gold, 0);
+  }
+  assert.equal(advance(book, { ...run, scene: '10' }, 0).scene, '68');
+  assert.equal(advance(book, { ...run, scene: '124' }, 0).scene, '290');
+  assert.equal(advance(book, { ...run, scene: '124', inventory: ['Billete para Rhem'] }, 0).scene, '59');
+});
+
+test('el Círculo de Solaris evita la herida del Kazonara y permite llegar al abordaje', () => {
+  const go = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    341: { text: [], choices: [{ to: '131', label: 'Si has completado el Círculo de la Ciencia de Solaris' }, go('44')] },
+    131: { text: [], choices: [go('224')] },
+    44: { text: ['Pierdes 2 puntos de RESISTENCIA.'], choices: [go('224')] }, 224: { text: [] }
+  } };
+  const run = { scene: '341', turn: 13, gold: 1, endurance: 19, inventory: [], disciplines: ['Invisibilidad', 'Arte de Cazar'] };
+  const injured = advance(book, run, 0);
+  assert.equal(injured.scene, '44');
+  assert.equal(injured.endurance, 17);
+  assert.equal(applySceneEntry(book, injured), injured);
+  assert.equal(advance(book, injured, 0).endurance, 17);
+  const lookout = advance(book, { ...run, disciplines: [...run.disciplines, 'Sentido de Orientación'] }, 0);
+  assert.equal(lookout.scene, '131');
+  assert.equal(advance(book, lookout, 0).endurance, 19);
+});
+
+test('el camino de Soren conserva la primera huida, el botín y la comida del vado', () => {
+  const go = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    73: { text: [], choices: [{ to: '173', label: 'Si posees la Disciplina del Magnakai de Medicina' }, go('337'), go('191')] },
+    173: { text: [], choices: ['337', '191'].map(go) },
+    337: { text: ['Ladrones de tumbas: DESTREZA EN EL COMBATE 17 RESISTENCIA 32'], choices: ['191', '40'].map(go) },
+    40: { text: ['Encuentras 27 Coronas de Oro, una Botella de vino y un Espejo.'], choices: [go('191')] },
+    191: { text: ['Debes comer ahora o perderás 3 puntos de RESISTENCIA.'], choices: [go('102')] }, 102: { text: [] }
+  } };
+  const run = { scene: '73', turn: 12, gold: 30, combatSkill: 20, endurance: 20, inventory: ['Espada', '7 Comidas'], disciplines: [] };
+  assert.equal(advance(book, { ...run, disciplines: ['Medicina'] }, 0).scene, '173');
+  const fight = advance(book, run, 0);
+  const encounter = combatEncounter(book, fight);
+  assert.equal(combatStatus(fight, encounter).canEscape, true);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [2, 1]));
+  const round = resolveBookCombat(fight, encounter, table, { random: () => .5 });
+  assert.equal(combatStatus(round, encounter).canEscape, false);
+  const grave = { ...fight, scene: '40' };
+  const spoils = collectFind(book, grave, 'soren:40:oro');
+  assert.equal(spoils.gold, 50);
+  assert.equal(collectFind(book, spoils, 'soren:40:oro'), spoils);
+  const packed = collectFind(book, spoils, 'soren:40:espejo');
+  assert.equal(backpackSlots(packed.inventory), 8);
+  assert.equal(collectFind(book, packed, 'soren:40:vino'), packed);
+  const ford = advance(book, packed, 0);
+  assert.equal(advance(book, ford, 0), ford);
+  const fed = takeMeal(book, ford, 'ration');
+  assert.ok(fed.inventory.includes('6 Comidas'));
+  assert.equal(advance(book, fed, 0).scene, '102');
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

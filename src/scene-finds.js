@@ -1106,6 +1106,14 @@ const taunorFinds = {
     items: [{ id: 'varetta:16:mapa', label: 'Guardar el Mapa de Varetta', item: 'Mapa de Varetta',
       special: true, unique: true, automatic: true }]
   },
+  40: {
+    matches: /encuentras 27 coronas de oro, una botella de vino y un espejo/iu,
+    items: [
+      { id: 'soren:40:oro', gold: 27, goldLimit: 50 },
+      { id: 'soren:40:vino', label: 'Guardar la Botella de Vino', item: 'Botella de Vino', slots: 1, unique: true },
+      { id: 'soren:40:espejo', label: 'Guardar el Espejo', item: 'Espejo', slots: 1, unique: true }
+    ]
+  },
   88: {
     matches: /tu r[aá]pida victoria sobre los ladrones te proporciona 5 coronas de oro/iu,
     items: [{ id: 'varetta:88:oro', gold: 5, goldLimit: 50, automatic: true }]

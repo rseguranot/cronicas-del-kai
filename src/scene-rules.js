@@ -8,10 +8,11 @@ import { catalog } from './catalog.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
-import { amoryPass, bowReady } from './magnakai-inventory.js';
+import { amoryPass, bowReady, kazonaraTicket } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
+import { sorenVoyage } from './soren-voyage.js';
 import { tekaroCryptKeyPattern } from './varetta-observatory.js';
 import { desiertoArmUnavailable, desiertoOede } from './desierto-wound.js';
 
@@ -471,6 +472,12 @@ export function sceneForRun(book, run) {
     if (riddle) return varettaRiddleChoices(scene, riddle, run.gold);
     const lodging = varettaLodging(scene, run);
     if (lodging !== scene) return lodging;
+    const voyage = sorenVoyage(scene, run);
+    if (voyage !== scene) return voyage;
+    if (run.scene === '73' && destinations === '173,337,191' && /medicina/iu.test(scene.choices[0].label)) {
+      const cures = run.disciplines?.some(name => /^medicina$/iu.test(name.trim()));
+      return { ...scene, choices: cures ? [{ ...scene.choices[0], label: 'Acercarte con Medicina' }] : scene.choices.slice(1) };
+    }
     if ((run.scene === '27' && destinations === '273,304,146' || run.scene === '273' && destinations === '304,146,160') &&
         scene.choices.some(choice => choice.to === '304' && /3 coronas de oro/iu.test(choice.label))) {
       return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '304' ? [choice] :
@@ -480,7 +487,8 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: run.inventory.some(item => amoryPass.test(item.trim())) ?
         [{ ...scene.choices[0], label: 'Mostrar el Cess' }] : [{ ...scene.choices[1], label: 'Hablar con el guardia' }] };
     }
-    if (run.scene === '146' && destinations === '96,247' && (!run.endurance || mealOptions(book, run).length)) {
+    if ((run.scene === '146' && destinations === '96,247' || run.scene === '191' && destinations === '102') &&
+        (!run.endurance || mealOptions(book, run).length)) {
       return { ...scene, choices: [] };
     }
     if (run.scene === '220' && destinations === '73' && sectionContains(book, '220', /descontar de tu carta de acci[oó]n las coronas que eches/iu)) {
@@ -1344,10 +1352,14 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
-    const injury = { 54: 2, 187: 3, 222: 12, 278: 3, 282: 1 }[run.scene];
+    const injury = { 44: 2, 54: 2, 187: 3, 222: 12, 278: 3, 282: 1 }[run.scene];
     if (injury && run.quarlenInjuryTurn !== run.turn &&
         sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), quarlenInjuryTurn: run.turn };
+    }
+    if (run.scene === '82' && run.last?.from === '10' && !run.kazonaraPaidPassage &&
+        run.inventory.some(item => kazonaraTicket.test(item.trim()))) {
+      return { ...run, kazonaraPaidPassage: true };
     }
     if (run.scene === '88') return collectFind(book, run, 'varetta:88:oro');
     if (run.scene === '16') return collectFind(book, run, 'varetta:16:mapa');
