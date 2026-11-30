@@ -19,6 +19,24 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    159: { text: ['Borra el Látigo de tu lista de Objetos Especiales.'] },
+    250: { text: ['Tienes ahora que consumir una Comida o perder 3 puntos de RESISTENCIA.'] }
+  } };
+  const arrival = { scene: '159', turn: 9, endurance: 14, inventory: ['Látigo', '2 Comidas', 'Cuerda'],
+    disciplines: ['Arte de Cazar'] };
+  const after = applySceneEntry(book, arrival);
+  assert.deepEqual(after.inventory, ['2 Comidas', 'Cuerda']);
+  assert.equal(applySceneEntry(book, after), after);
+  const atStop = { ...after, scene: '250', turn: 10 };
+  assert.deepEqual(mealOptions(book, atStop), [{ id: 'ration', label: 'Comer una ración' }]);
+  const eaten = takeMeal(book, atStop, 'ration');
+  assert.deepEqual(eaten.inventory, ['Comida', 'Cuerda']);
+  assert.deepEqual(mealOptions(book, eaten), []);
+  assert.equal(takeMeal(book, { ...atStop, inventory: [] }, 'skip').endurance, 11);
+});
+
 test('Domar al ave duplica sus pérdidas y conserva las heridas del Kai', () => {
   const book = { id: 'ls-5', mode: 'manual', scenes: {
     240: { text: ['Itikar: DESTREZA EN EL COMBATE 17 RESISTENCIA 30'], choices: [{ to: '217', label: 'Continuar' }] },

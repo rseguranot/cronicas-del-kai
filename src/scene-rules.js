@@ -947,6 +947,11 @@ export function applySceneEntry(book, run) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };
     }
   }
+  if (book.id === 'ls-10' && book.mode === 'manual' && run.scene === '159' &&
+      sectionContains(book, '159', /borra el l[aá]tigo de tu lista de objetos especiales/iu)) {
+    const inventory = run.inventory.filter(item => !/^l[aá]tigo$/iu.test(item.trim()));
+    if (inventory.length !== run.inventory.length) return { ...run, inventory };
+  }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.quarlenBillTurn !== run.turn) {
     if (run.scene === '141' && run.last?.from === '5' && run.gold >= 2 && sectionContains(book, '141', quarlenTournamentFee)) {
       return { ...run, gold: run.gold - 2, quarlenBillTurn: run.turn };

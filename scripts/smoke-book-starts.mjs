@@ -277,7 +277,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             20, 47, 94, 151, 158, 181, 216, 234, 300, 313,
             64, 76, 96, 116, 167, 197, 219, 268, 320, 334, 340, 341,
             23, 105, 118, 170, 221, 228, 282, 308, 50, 127, 257, 267, 285, 342,
-            71, 131, 178, 184, 202, 245, 302];
+            71, 131, 178, 184, 202, 245, 302, 83, 199, 237, 335, 346, 348];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -295,7 +295,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 788);
+        assert.equal(cachedResources.length, 811);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -586,7 +586,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await dialogue.waitFor();
         await readDialogue();
         await scene(71).locator('.choice').click();
-        await scene(348).waitFor();
+        await assertOriginalSceneMedia('ls-4', 348);
         await resumeAt(221, []);
         await scene(221).locator('.choice').last().click();
         await assertOriginalSceneMedia('ls-4', 342);
@@ -615,6 +615,29 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await page.evaluate(() => { Math.random = () => .95; });
         await scene(202).locator('.choice').click();
         await assertOriginalSceneMedia('ls-4', 342);
+        const afterEscape = await getRun(book.id);
+        await restoreOfflineRun(book, { ...afterEscape, scene: '202', turn: afterEscape.turn + 1,
+          endurance: 30, combatSkill: 45, tableRoll: null, bookCombat: null, last: null });
+        await nextRound.waitFor();
+        await page.evaluate(() => { Math.random = () => .95; });
+        for (let round = 0; round < 24 && await nextRound.count(); round++) {
+          await nextRound.click();
+          await page.locator('main:not([inert])').waitFor();
+        }
+        await scene(202).locator('.choice').click();
+        await assertOriginalSceneMedia('ls-4', 237);
+        await scene(237).locator('.choice').click();
+        await assertOriginalSceneMedia('ls-4', 348);
+        await resumeAt(245, []);
+        await scene(245).locator('.choice').first().click();
+        await assertOriginalSceneMedia('ls-4', 346);
+        await scene(346).locator('.choice').click();
+        await assertOriginalSceneMedia('ls-4', 335);
+        await resumeAt(245, []);
+        await scene(245).locator('.choice').last().click();
+        await assertOriginalSceneMedia('ls-4', 83);
+        await scene(83).locator('.choice').click();
+        await assertOriginalSceneMedia('ls-4', 199, { effect: false });
         await context.setOffline(false);
       } else if (book.number === 5) {
         await page.locator('.choice').filter({ hasText: /rendir/iu }).click();
@@ -1252,19 +1275,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           const inventoryWithoutFood = arrived.inventory.filter(item => !ration.test(item));
           const atStop = { ...arrived, inventory: hasFood ? [...inventoryWithoutFood, 'Comida'] : inventoryWithoutFood };
           await restoreOfflineRun(book, atStop);
-          await button('Ficha').click();
-          const mealSheet = page.getByRole('dialog', { name: 'Ficha de aventura' });
           const expectedEndurance = atStop.endurance - (hasFood ? 0 : 3);
-          if (hasFood) {
-            await mealSheet.getByLabel('Inventario (separado por comas)', { exact: true }).fill(inventoryWithoutFood.join(', '));
-          } else {
-            await mealSheet.getByLabel('Resistencia', { exact: true }).fill(String(expectedEndurance));
-          }
-          await button('Guardar ficha', mealSheet).click();
-          await mealSheet.waitFor({ state: 'hidden' });
+          const eat = button(hasFood ? 'Comer una ración' : 'Seguir sin comer (−3 resistencia)');
+          await eat.click();
+          await choices.first().waitFor();
           const afterMeal = await getRun(book.id);
           assert.deepEqual(afterMeal.inventory, inventoryWithoutFood);
           assert.equal(afterMeal.endurance, expectedEndurance);
+          assert.equal(afterMeal.mealTurn, afterMeal.turn);
+          await reopenSavedSection(book, 250);
+          assert.equal(await eat.count(), 0);
           await followTorgarChoice(choices.first(), 242);
         }
         await restoreOfflineRun(book, { ...patrol, inventory: [...new Set([...patrol.inventory, whip])] });
@@ -1273,18 +1293,14 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await readDialogue();
         const challenged = await getRun(book.id);
         assert.equal(await choices.count(), 2);
-        await followTorgarChoice(choices.first(), 159, { effect: false });
-        await readDialogue();
-        await page.getByText(/borra el látigo de tu lista de objetos especiales/iu).waitFor();
-        const beforeSurrender = await getRun(book.id);
-        assert.ok(beforeSurrender.inventory.includes(whip));
-        await button('Ficha').click();
-        const sheet = page.getByRole('dialog', { name: 'Ficha de aventura' });
-        const withoutWhip = beforeSurrender.inventory.filter(item => item !== whip);
-        await sheet.getByLabel('Inventario (separado por comas)', { exact: true }).fill(withoutWhip.join(', '));
-        await button('Guardar ficha', sheet).click();
-        await sheet.waitFor({ state: 'hidden' });
+        await choices.first().click();
+        await assertTorgarMedia(159, { effect: false });
+        const withoutWhip = challenged.inventory.filter(item => item !== whip);
+        const surrendered = await getRun(book.id);
+        assert.deepEqual(surrendered.inventory, withoutWhip);
+        await reopenSavedSection(book, 159);
         assert.deepEqual((await getRun(book.id)).inventory, withoutWhip);
+        await readDialogue();
         await followTorgarChoice(choices.first(), 39);
         await followTorgarChoice(choices.first(), 250);
         await finishTorgarStop({ hasWhip: false, hasFood: false });
@@ -1313,7 +1329,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await page.keyboard.press('Escape');
         await followTorgarChoice(choices.last(), 239);
         await followTorgarChoice(choices.first(), 250);
-        await followTorgarChoice(choices.first(), 242);
+        await finishTorgarStop({ hasWhip: true, hasFood: true });
         await restoreOfflineRun(book, greeting);
         await choices.last().click();
         await assertTorgarMedia(134);

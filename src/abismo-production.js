@@ -1,4 +1,10 @@
 const captions = {
+  83: 'Una luz pálida rebota en la roca al otro lado del túnel',
+  199: 'La galería se divide junto a unos soportes de madera',
+  237: 'Una rampa de piedra bordea la puerta reforzada del corredor',
+  335: 'Unos puntales de madera sostienen la cámara sobre la roca',
+  346: 'Una luz cálida toca la pared húmeda al fondo del pasadizo',
+  348: 'La luz tenue se refleja en el suelo bajo una bóveda baja',
   71: 'Una lámpara oxidada da luz al rellano junto a una puerta gastada',
   131: 'El túnel dobla junto a una puerta de madera',
   178: 'La luz tenue descubre los restos de madera de la cámara',
@@ -262,7 +268,7 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '4', '48', '54', '95', '120', '157', '162', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '4', '48', '54', '95', '120', '157', '162', '199', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(['50', '71', '121'].includes(section) ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
     ...(['17', '99', '181', '192', '242', '267', '334'].includes(section) ? { musicOnce: true } : {}),
