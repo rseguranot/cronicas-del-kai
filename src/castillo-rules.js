@@ -1,4 +1,4 @@
-import { backpackSlots, bowReady, emptyQuiver, isBow, isBroninHammer, isWeapon, loseBackpackPositions, petardCount, spendArrow, spendPetard } from './magnakai-inventory.js';
+import { backpackSlots, bowReady, emptyQuiver, isBow, isBroninHammer, isWeapon, loseBackpackPositions, petardCount, scarletSaber, spendArrow, spendPetard } from './magnakai-inventory.js';
 import { castilloLabyrinthEntry, labyrinthSword } from './castillo-labyrinth.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { mealCount } from './scene-meals.js';
@@ -628,7 +628,7 @@ export function castilloCombatSkill(run, encounter, activeWeapon) {
       skillPenalty: hasDiscipline(run, 'Concentración') ? 0 : 4, penaltyLabel: 'Peso de la puerta' };
   }
   const handWeapons = activeWeapon ? [activeWeapon] : meleeWeapons(run, encounter);
-  const masteredWeaponName = item => item === labyrinthSword ? 'Espada' :
+  const masteredWeaponName = item => [labyrinthSword, scarletSaber].includes(item) ? 'Espada' :
     isBroninHammer(item) ? 'Martillo de guerra' : item;
   const knowsMastery = run.disciplines?.some(name => /^maestr[ií]a en el manejo de armas$/iu.test(name.trim()));
   const mastered = knowsMastery && handWeapons.some(item => run.magnakaiMasteries?.some(weapon =>

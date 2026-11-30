@@ -430,5 +430,19 @@ export const tiempoAudioScenes = [
   { id: 287, air: 0.456, ripple: 0.031, ticks: 0.051, base: 92.49, motifGap: 0.921, notes: [0, 1, 8, 14, 9],
     effect: 'bolt-hit', times: [0.410, 0.798, 1.539] },
   { id: 326, air: 0.383, ripple: 0.044, ticks: 0.027, base: 108.11, motifGap: 1.129, notes: [0, 4, 10, 13, 8],
-    effect: 'bolt-hit', times: [0.311, 0.635, 0.921], foleyLayers: [['coins', 0.38, 0.11, [0.593, 1.093]]] }
+    effect: 'bolt-hit', times: [0.311, 0.635, 0.921], foleyLayers: [['coins', 0.38, 0.11, [0.593, 1.093]]] },
+  { id: 8, air: 0.275, ripple: 0.080, ticks: 0.031, base: 104.78, motifGap: 1.328, notes: [0, 4, 11, 13, 8],
+    effect: 'curved-blade', times: [0.448, 0.671, 1.263] },
+  { id: 55, air: 0.404, ripple: 0.047, ticks: 0.026, base: 56.34, motifGap: 1.387, notes: [0, 3, 7, 12, 6] },
+  { id: 68, air: 0.385, ripple: 0.077, ticks: 0.033, base: 66.82, motifGap: 1.049, notes: [0, 1, 8, 15, 10],
+    effect: 'hall-steps', times: [0.325, 0.498, 0.882, 1.357],
+    foleyLayers: [['curved-blade', 0.32, 0.09, [0.662, 0.938]]] },
+  { id: 90, air: 0.503, ripple: 0.076, ticks: 0.052, base: 97.81, motifGap: 1.173, notes: [0, 5, 11, 16, 4],
+    effect: 'stone-miss', times: [0.290, 0.659, 1.148] },
+  { id: 101, air: 0.298, ripple: 0.061, ticks: 0.011, base: 120.73, motifGap: 1.408, notes: [0, 7, 14, 19, 24],
+    effect: 'hum', times: [0.573, 0.874, 1.431] },
+  { id: 213, air: 0.425, ripple: 0.043, ticks: 0.035, base: 87.67, motifGap: 1.291, notes: [0, 3, 9, 14, 12] },
+  { id: 246, air: 0.496, ripple: 0.093, ticks: 0.038, base: 74.89, motifGap: 0.929, notes: [0, 2, 8, 11, 15],
+    effect: 'distant-clamor', times: [0.369, 0.771, 1.183] },
+  { id: 346, air: 0.326, ripple: 0.081, ticks: 0.022, base: 91.74, motifGap: 1.263, notes: [0, 5, 8, 14, 17] }
 ];

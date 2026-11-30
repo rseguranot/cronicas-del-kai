@@ -255,6 +255,8 @@ const tiempoEncounters = {
   10: { names: ['Banda de Agtahs'], victories: ['114'], mindBlastImmune: true, disarmedRounds: 2 },
   22: tiempoScarletWarrior,
   37: { names: ['Jefe de la Banda de Agtahs'], victories: ['254'], escape: '303', escapeFrom: 3, mindBlastImmune: true },
+  68: { names: ['Batidores Agtahs'], victories: ['101'], mindBlastImmune: true,
+    openingPenalty: 3, openingPenaltyRounds: 2, openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
   72: { names: ['Yoacor Herido'], victories: ['56'], mindBlastImmune: true },
   77: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true, openingPenalty: 3, openingPenaltyRounds: 2,
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },

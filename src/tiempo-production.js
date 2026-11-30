@@ -236,5 +236,13 @@ export const tiempoScenes = {
   249: { description: 'El astil quebrado y las plumas se dispersan sobre la piedra' },
   263: { description: 'Un eslabón negro y unas fibras caen junto a un charco' },
   287: { description: 'La niebla gira sobre una pluma junto al borde de la azotea' },
-  326: { description: 'Los eslabones sueltos resaltan sobre la piedra gris del pretil' }
+  326: { description: 'Los eslabones sueltos resaltan sobre la piedra gris del pretil' },
+  8: { description: 'El verdor de las esmeraldas se refleja en el filo curvo' },
+  55: { description: 'La niebla separa la cripta de yedra, la sepultura gris y la tumba con terraza', ambientOnly: true },
+  68: { description: 'Unas sombras se cruzan en el paso estrecho entre dos tumbas' },
+  90: { description: 'El filo del sable asoma entre las piedras junto al camino' },
+  101: { description: 'Una piedra dorada resplandece sobre el musgo húmedo' },
+  213: { description: 'Dos sepulcros intactos se alzan entre las criptas en ruinas', ambientOnly: true },
+  246: { description: 'La bruma oscurece la puerta grisazul al final del camino' },
+  346: { description: 'El grabado del sable recoge la luz sobre la losa húmeda', ambientOnly: true }
 };

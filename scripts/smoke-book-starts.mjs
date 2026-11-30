@@ -12,6 +12,7 @@ const readerToolsOnly = args.includes('--reader-tools');
 const tiempoBaylonOnly = args.includes('--baylon-sepulcro-tiempo');
 const tiempoCryptOnly = args.includes('--camara-tiempo');
 const tiempoRoofOnly = args.includes('--azotea-tiempo');
+const tiempoNecropolisOnly = args.includes('--necropolis-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -55,7 +56,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar',
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
   '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
-  '--camara-tiempo', '--azotea-tiempo'].includes(arg)).map(Number);
+  '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -63,7 +64,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
-if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -3183,6 +3184,97 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTiempoNecropolis(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const ownSections = new Set([8, 55, 68, 90, 101, 213, 246, 346]);
+      const ambientOnly = new Set([55, 213, 346]);
+      const sober = { ...run, dialogueStep: 0, heard: [], inventory: ['Espada'], combatSkill: 22,
+        endurance: 44, initialEndurance: 44, disciplines: [], magnakaiMasteries: null };
+      const restore = (section, changes = {}) =>
+        restoreOfflineRun(book, { ...sober, scene: String(section), ...changes });
+      async function go(choice, target) {
+        await readDialogue();
+        await choice.click();
+        await scene(target).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        if (ownSections.has(target)) await assertOriginalSceneMedia(book.id, target, { effect: !ambientOnly.has(target) });
+        return getRun(book.id);
+      }
+      async function roll(value, action = round) {
+        const before = await getRun(book.id);
+        await page.evaluate(n => { Math.random = () => (n + .5) / 10; }, value);
+        await action.click();
+        await page.waitForFunction(async ({ id, prior }) => {
+          const { load } = await import('./src/storage.js');
+          return (await load('runs', id)).bookCombat?.round > prior;
+        }, { id: book.id, prior: before.bookCombat?.round ?? 0 });
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+
+      await restore(237);
+      await go(choices.first(), 68);
+      for (const difference of [-7, -7, -4]) {
+        const state = await roll(2);
+        assert.equal(state.bookCombat.last.difference, difference);
+        assert.ok(state.endurance > 0);
+      }
+      await restore(68, { disciplines: ['Arte de Cazar', 'Ataque Psíquico'] });
+      assert.equal((await roll(2)).bookCombat.last.difference, -4);
+      await restore(68, { disciplines: ['Acometida Psíquica'] });
+      assert.equal((await roll(2, button('Usar Acometida Psíquica · −2 de resistencia'))).bookCombat.last.difference, -3);
+
+      await restore(68, { combatSkill: 56, endurance: 25, combatLoss: 19 });
+      const decisive = await page.evaluate(async id => {
+        const { load } = await import('./src/storage.js');
+        const { combatTable } = await import('./src/combat-table.js');
+        const table = await combatTable(await load('books', id));
+        return table.findIndex(row => row.at(-1)[0] === null && row.at(-1)[1] === 0);
+      }, book.id);
+      assert.ok(decisive >= 0);
+      assert.equal((await roll(decisive)).bookCombat.enemyEndurance, 0);
+      const renewed = await go(choices.first(), 101);
+      assert.equal(renewed.endurance, 44);
+      assert.equal(renewed.combatLoss, 0);
+      await reopenSavedSection(book, 101);
+      assert.deepEqual(await getRun(book.id), renewed);
+
+      await go(choices.first(), 90);
+      const blade = 'Sable del Guerrero Escarlata';
+      assert.deepEqual((await go(button('Recoger el sable'), 8)).inventory, ['Espada', blade]);
+      await go(choices.first(), 246);
+      assert.equal(await button('Buscar refugio con tus disciplinas').count(), 0);
+      await go(button('Buscar un escondite'), 55);
+      assert.equal(await choices.count(), 3);
+
+      await restore(90, { inventory: ['Daga', 'Arco', 'Sommerswerd', 'Carcaj', '2 Flechas'] });
+      assert.equal(await button('Recoger el sable').count(), 0);
+      const exchanged = await go(button('Dejar Daga y recoger el sable'), 8);
+      assert.deepEqual(exchanged.inventory, ['Arco', 'Sommerswerd', 'Carcaj', '2 Flechas', blade]);
+      await reopenSavedSection(book, 8);
+      assert.deepEqual(await getRun(book.id), exchanged);
+      await restore(90, { disciplines: ['Adivinación'] });
+      const skipped = await go(button('Dejar el sable'), 346);
+      assert.deepEqual(skipped.inventory, sober.inventory);
+      await go(choices.first(), 246);
+      await go(button('Buscar refugio con tus disciplinas'), 213);
+
+      for (const [inventory, disciplines, masteries, bonus, value, destination] of [
+        [['Arco', 'Carcaj', '1 Flecha'], ['Maestría en el Manejo de Armas'], ['Arco', 'Daga', 'Lanza'], 3, 2, 171],
+        [['Arco de Plata de Duadon', 'Carcaj', '1 Flecha'], [], null, 3, 2, 171],
+        [['Arco de Plata de Duadon', 'Carcaj', '1 Flecha'], ['Maestría en el Manejo de Armas'], ['Arco', 'Daga', 'Lanza'], 6, 3, 113]
+      ]) {
+        await restore(32, { inventory, disciplines, magnakaiMasteries: masteries });
+        await go(button('Disparar a la celada'), 76);
+        await page.evaluate(n => { Math.random = () => (n + .5) / 10; }, value);
+        const landed = await go(button('Resolver el disparo · +' + bonus), destination);
+        assert.equal(landed.last.roll, value + bonus);
+        assert.deepEqual(landed.inventory, [...inventory.slice(0, -1), '0 Flechas']);
+      }
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     async function checkTorgarRavine(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
@@ -3357,7 +3449,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
-      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly) {
+      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly) {
         await reopenOffline(book, 1);
         if (tiempoBaylonOnly) {
           await checkTiempoBaylon(book, run);
@@ -3365,9 +3457,12 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         } else if (tiempoCryptOnly) {
           await checkTiempoCrypt(book, run);
           console.log(`${engine.name()} · Cámara del Sepulcro y salida de Baylon sin conexión`);
-        } else {
+        } else if (tiempoRoofOnly) {
           await checkTiempoRoof(book, run);
           console.log(`${engine.name()} · Azotea del Sepulcro sin conexión`);
+        } else {
+          await checkTiempoNecropolis(book, run);
+          console.log(`${engine.name()} · Primera Piedra de la Ciencia y necrópolis sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

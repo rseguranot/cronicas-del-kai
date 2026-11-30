@@ -8,7 +8,7 @@ import { catalog } from './catalog.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
-import { amoryPass, arrowsInQuiver, backpackSlots, bowReady, kazonaraTicket, petardCount, specialObjects, spendPetard } from './magnakai-inventory.js';
+import { amoryPass, arrowsInQuiver, backpackSlots, bowReady, kazonaraTicket, petardCount, scarletSaber, specialObjects, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { quarlenHorseChoices } from './quarlen-horse.js';
 import { denkaChoices } from './denka-rules.js';
@@ -455,6 +455,23 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: scene.choices.map((choice, index) => ({
         ...choice, label: ['Disparar a la celada', 'Disparar a la garganta', 'Disparar al pecho'][index], spendArrow: true
       })) };
+    }
+    if (run.scene === '90' && targets === '8,346' && /si deseas quedarte con esta arma/iu.test(scene.choices[0].label) &&
+        scene.text.some(text => /sable del guerrero escarlata/iu.test(text))) {
+      const skip = { to: '346', label: 'Dejar el sable' };
+      const take = { to: '8', label: 'Recoger el sable', take: [scarletSaber] };
+      if (run.inventory.includes(scarletSaber)) return { ...scene, choices: [{ to: '8', label: 'Examinar el sable' }, skip] };
+      const special = new Set(specialObjects(run.inventory).map(({ index }) => index));
+      const weapons = run.inventory.flatMap((item, index) => isWeapon(item) && !special.has(index) ? [{ item, index }] : []);
+      return { ...scene, choices: [...(weapons.length < 2 ? [take] : weapons.map(({ item, index }) => ({
+        ...take, label: 'Dejar ' + item + ' y recoger el sable', handOverWeapon: index
+      }))), skip] };
+    }
+    if (run.scene === '246' && targets === '213,298,55' &&
+        /adivinaci[oó]n.*arte de cazar.*sentido de orientaci[oó]n/iu.test(scene.choices[0].label)) {
+      const senses = knows(/^(?:adivinaci[oó]n|arte de cazar|sentido de orientaci[oó]n)$/iu);
+      return { ...scene, choices: senses ? [{ to: '213', label: 'Buscar refugio con tus disciplinas' }] :
+        [{ to: '298', label: 'Enfrentarte a los guardianes' }, { to: '55', label: 'Buscar un escondite' }] };
     }
     if (run.scene === '54' && targets === '107,221' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [run.inventory.some(item => sunSword.test(item.trim())) ?
@@ -2069,6 +2086,12 @@ export function applySceneEntry(book, run) {
         inventory.splice(index, 1, ...(remaining ? [remaining] : []));
         return { ...run, inventory, tiempoJetuRemedyTurn: run.turn };
       }
+    }
+    if (run.scene === '101' && run.endurance > 0 && run.endurance < run.initialEndurance &&
+        (sectionContains(book, '101', /recobras la resistencia que ten[ií]as al empezar/iu) ||
+          book.scenes['101']?.choices?.some(choice => choice.to === '90' &&
+            /recobras la resistencia que ten[ií]as al empezar/iu.test(choice.label)))) {
+      return { ...run, endurance: run.initialEndurance, combatLoss: 0 };
     }
     const resumingAfterRest = /recobras el nivel de resistencia que tuviste al empezar/iu;
     if (run.scene === '238' && run.endurance > 0 && run.endurance < run.initialEndurance &&

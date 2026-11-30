@@ -296,7 +296,8 @@ export function scriptedChance(book, run) {
   const roofShotTargets = { 76: '249,171,113', 151: '147,326,17', 333: '45,263,287' };
   if (book.id === 'ls-11' && choices.map(choice => choice.to).join(',') === roofShotTargets[run.scene] &&
       /comprendido entre 0 y 4/iu.test(choices[0].label)) {
-    return { kind: 'tiempo-roof-shot', buttons: [{ bonus: 0, label: 'Resolver el disparo' }],
+    const bonus = magnakaiArrowBonus(run);
+    return { kind: 'tiempo-roof-shot', buttons: [{ bonus, label: bonus ? 'Resolver el disparo · +' + bonus : 'Resolver el disparo' }],
       check: { threshold: 5, upperThreshold: 9, outcomes: ['La flecha falla', 'La flecha hiere al guerrero', 'La flecha alcanza de lleno'] } };
   }
   if (book.id === 'ls-11' && run.scene === '192' && choices.map(choice => choice.to).join(',') === '65,146,304' &&

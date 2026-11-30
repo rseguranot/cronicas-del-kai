@@ -1,6 +1,6 @@
 import { mealCount, removeMealUnits } from './scene-meals.js';
 
-const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|arco|espad[ií]n|jakan)\b/iu;
+const weapon = /^(?:daga|pu[ñn]al|lanza|maza|espada|espad[oó]n|martillo|hacha|estaca|arco|espad[ií]n|jakan|sable)\b/iu;
 const arrows = /^(?:(\d+)\s+)?flechas?$/iu;
 const petards = /^(?:(\d+)\s+)?petardos?$/iu;
 const bottles = /^(?:(\d+)\s+)?jarritas? de boza$/iu;
@@ -11,6 +11,7 @@ const special = /^(?:l[aá]tigo|carcaj|piedra im[aá]n|anillo de cristal gris|an
 export const kazonaraTicket = /^billete(?: del kazonara)?(?: (?:a|para) (?:luyen|rhem|eula))?$/iu;
 export const amoryPass = /^cess(?: (?:de|para) amory)?$/iu;
 
+export const scarletSaber = 'Sable del Guerrero Escarlata';
 export const broninHammer = 'Martillo de guerra de bronin';
 export const isBroninHammer = item => /^martillo de guerra de bronin$/iu.test(item.trim());
 
