@@ -50,6 +50,7 @@ const desiertoArmSymptoms = {
 const desiertoCube = /^cubo de cristal negro$/iu;
 const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
 const piedraFatal = {
+  242: /tu vida y tu b[uú]squeda acaban aqu[ií]/iu,
   52: /caes de la silla y mueres en el camino de varetta/iu,
   57: /tu b[uú]squeda y tu vida terminan as[ií] ante la puerta de denka/iu,
   128: /los monstruos te vencen y te despedazan/iu,
