@@ -18,6 +18,11 @@ export function isWeapon(item) {
   return weapon.test(item.trim()) && !/^daga de tavig \(mochila\)$/iu.test(item.trim());
 }
 
+export function isDesiertoWeapon(item) {
+  const name = item.trim();
+  return !/^daga de vashna$/iu.test(name) && (isWeapon(name) || /^(?:sommerswerd|espada (?:de sommer|del sol))$/iu.test(name));
+}
+
 const carries = (inventory, pattern) => inventory.some(item => pattern.test(item.trim()));
 const quantity = match => Number(match[1] ?? 1);
 
@@ -139,13 +144,15 @@ function backpackCount(item) {
   return stack ? quantity(stack) : aletherFruitUnits(label) ?? (mealCount(label) || 1);
 }
 
-export function backpackPositions(inventory) {
+export function backpackPositions(inventory, { allStacks = false } = {}) {
   let position = 0;
   return inventory.flatMap(item => {
     const count = backpackCount(item);
     const first = position + 1;
     position += count;
-    if (bulkyTowel.test(item.trim())) return first <= 8 ? [{ position: first, label: item }] : [];
+    const towel = bulkyTowel.test(item.trim());
+    if (allStacks) return count ? [{ position: first, label: count > 1 && !towel ? item + ' · una unidad' : item }] : [];
+    if (towel) return first <= 8 ? [{ position: first, label: item }] : [];
     return Array.from({ length: Math.max(0, Math.min(count, 9 - first)) }, (_, index) => ({
       position: first + index,
       label: count > 1 ? item + ' · unidad ' + (index + 1) : item

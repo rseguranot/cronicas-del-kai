@@ -3,7 +3,7 @@ import { addMeals, mealCount, removeMealUnits, yanisMeal } from './scene-meals.j
 import { combatEncounter, combatStatus } from './book-combat.js';
 import { meleeWeapons } from './castillo-rules.js';
 import { addBoza, addQuiverArrows, aletherFruitCount, aletherFruitName, amoryPass, arrowsInQuiver, backpackPositions, backpackSlots,
-  broninHammer, changeAletherFruit, isBroninHammer, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
+  broninHammer, changeAletherFruit, isBroninHammer, isDesiertoWeapon, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 import { tekaroMap } from './rhem-rules.js';
 import { tekaroCryptKey, tekaroCryptKeyPattern } from './varetta-observatory.js';
@@ -806,8 +806,21 @@ export function startDesiertoGearLoss(book, run) {
   return { ...run, gold: run.scene === '40' ? 0 : run.gold, desiertoGearLoss: { turn: run.turn, remaining } };
 }
 
+export function isDesiertoEquipmentRecovery(book, run) {
+  return book.id === 'ls-5' && book.mode === 'manual' && run.scene === '14' &&
+    Boolean(book.scenes['14']?.text.some(text => /equipo que te ha sido confiscado/iu.test(text)));
+}
+
 export function desiertoLossOptions(book, run) {
-  if (book.id !== 'ls-5' || book.mode !== 'manual' || !['40', '270'].includes(run.scene) || run.desiertoGearLoss?.turn !== run.turn) return [];
+  if (book.id !== 'ls-5' || book.mode !== 'manual') return [];
+  if (isDesiertoEquipmentRecovery(book, run) && !run.desiertoConfiscation) {
+    const weapons = run.inventory.flatMap((item, index) => isDesiertoWeapon(item) ?
+      [{ kind: 'weapon', index, label: item }] : []);
+    if (weapons.length > 2) return weapons.filter(({ label }, index) => weapons.findIndex(option => option.label === label) === index);
+    return !run.backpackLost && backpackSlots(run.inventory) > 8 ?
+      backpackPositions(run.inventory, { allStacks: true }).map(({ position, label }) => ({ kind: 'pack', index: position, label })) : [];
+  }
+  if (!['40', '270'].includes(run.scene) || run.desiertoGearLoss?.turn !== run.turn) return [];
   return run.desiertoGearLoss.remaining.map(kind => desiertoItemsOfKind(run, kind)).find(options => options.length) ?? [];
 }
 
@@ -816,6 +829,7 @@ export function discardDesiertoItem(book, run, index) {
   if (!option) return run;
   const inventory = option.kind === 'pack' ? loseBackpackPositions(run.inventory, [index]) :
     option.kind === 'special' ? removeSpecialObject(run.inventory, index) : run.inventory.filter((_, at) => at !== index);
+  if (run.scene === '14') return { ...run, inventory };
   const loss = run.desiertoGearLoss;
   return { ...run, inventory, desiertoGearLoss: { ...loss, remaining: loss.remaining.slice(loss.remaining.indexOf(option.kind) + 1) } };
 }
@@ -1223,12 +1237,15 @@ function eligibleFinds(book, run) {
   if (book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   if (scene.maxItems && scene.items.filter(item => run.collectedFinds?.includes(item.id)).length >= scene.maxItems) return [];
-  const weapons = run.inventory.filter(item => isWeapon(item) &&
+  const weapons = run.inventory.filter(volume === desiertoFinds ? isDesiertoWeapon : item => isWeapon(item) &&
     (volume !== castilloFinds && volume !== taunorFinds || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())) &&
     (volume !== taunorFinds || !/^arco de (?:plata de duadon|roble y plata)$/iu.test(item.trim())));
-  const replacements = weapons.length === 2 ? scene.items.filter(find => find.replaceWeapon).flatMap(find =>
+  const offers = volume === desiertoFinds ? scene.items.filter(find => find.repeatable || !run.collectedFinds?.includes(find.id)).map(find =>
+    find.item && isDesiertoWeapon(find.item) ? { ...find, weapon: true, replaceWeapon: true,
+      ...(!find.repeatable ? { exclusive: find.exclusive ?? find.id + ':unico' } : {}) } : find) : scene.items;
+  const replacements = weapons.length === 2 ? offers.filter(find => find.replaceWeapon).flatMap(find =>
     [...new Set(weapons)].map(item => ({ ...find, id: find.id + ':cambio:' + item,
-      label: 'Dejar ' + item + ' y ' + find.label.replace(/^Guardar/u, 'guardar'), trade: item }))) : [];
+      label: 'Dejar ' + item + ' y ' + find.label.replace(/^(?:Guardar|Aceptar|Comprar)/u, verb => verb.toLocaleLowerCase('es')), trade: item }))) : [];
   const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : volume === abismoFinds ? abismoBackpackSlots(run.inventory) :
     volume === desiertoFinds || volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ||
     volume === torgarFinds || volume === taunorFinds || volume === tiempoFinds ? backpackSlots(run.inventory) : 0;
@@ -1282,7 +1299,7 @@ function eligibleFinds(book, run) {
     ...backpackReward, id: backpackReward.id + ':cambio:' + position, exclusive: backpackReward.id,
     slots: 0, tradeBackpack: position, automatic: false, label: 'Dejar ' + label + ' y guardar ' + backpackReward.item
   })) : [];
-  return [...scene.items, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&

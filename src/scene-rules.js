@@ -1,4 +1,4 @@
-import { abismoBackpackSlots, applyTorgarFall, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss, torgarFallOptions } from './scene-finds.js';
+import { abismoBackpackSlots, applyTorgarFall, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isDesiertoEquipmentRecovery, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss, torgarFallOptions } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { castilloLabyrinthRecovery } from './castillo-labyrinth.js';
 import { applyCastilloEntry, castilloScene, isCastillo, meleeWeapons } from './castillo-rules.js';
@@ -1596,8 +1596,7 @@ export function applySceneEntry(book, run) {
       sectionContains(book, '4', /te agachas para agarrar la espada/iu) && !run.inventory.includes('Espada')) {
     return { ...run, inventory: [...run.inventory, 'Espada'] };
   }
-  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '14' && run.desiertoConfiscation &&
-      sectionContains(book, '14', /equipo que te ha sido confiscado/iu)) {
+  if (run.desiertoConfiscation && isDesiertoEquipmentRecovery(book, run)) {
     const { desiertoConfiscation: saved, ...restored } = run;
     return { ...restored, inventory: [...saved.inventory, ...run.inventory], gold: Math.min(50, saved.gold + run.gold),
       backpackLost: Boolean(run.backpackLost && saved.backpackLost) };

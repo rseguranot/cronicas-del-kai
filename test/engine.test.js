@@ -4120,6 +4120,41 @@ test('la comida de la nave recupera resistencia después del diálogo y una vez 
   assert.equal(recovered.gold, run.gold);
 });
 
+test('el equipo recuperado en la sección 14 respeta los límites de armas y mochila', () => {
+  const book = { id: 'ls-5', mode: 'manual', start: '35', scenes: {
+    35: { text: [], choices: [{ to: '14', label: 'Continuar' }] },
+    14: { text: ['Es el equipo que te ha sido confiscado.'], choices: [{ to: '58', label: 'Continuar' }] },
+    58: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', gold: 6, backpackLost: true,
+    inventory: ['Espada', 'Prisma', 'Daga de Vashna'],
+    desiertoConfiscation: { gold: 48, backpackLost: false, inventory: ['Sommerswerd', 'Daga', '8 Comidas'] } };
+  const recovered = advance(book, run, 0);
+  assert.equal(recovered.gold, 50);
+  assert.deepEqual(desiertoLossOptions(book, recovered).map(({ label }) => label), ['Sommerswerd', 'Daga', 'Espada']);
+  assert.strictEqual(advance(book, recovered, 0), recovered);
+  const withoutDagger = discardDesiertoItem(book, recovered, 1);
+  assert.deepEqual(desiertoLossOptions(book, withoutDagger).map(({ label }) => label), ['8 Comidas · una unidad', 'Prisma']);
+  assert.strictEqual(advance(book, withoutDagger, 0), withoutDagger);
+  const fits = discardDesiertoItem(book, withoutDagger, 1);
+  assert.deepEqual(fits.inventory, ['Sommerswerd', '7 Comidas', 'Espada', 'Prisma', 'Daga de Vashna']);
+  assert.equal(advance(book, fits, 0).scene, '58');
+  assert.strictEqual(applySceneEntry(book, fits), fits);
+});
+
+test('un hallazgo de armas del Desierto permite un intercambio sin repetir el mismo botín', () => {
+  const book = { id: 'ls-5', mode: 'manual', start: '131', scenes: {
+    131: { text: ['Poción Curativa de Laumspur'], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', inventory: ['Sommerswerd', 'Maza enjoyada', 'Daga de Vashna'] };
+  const options = availableFinds(book, run).filter(find => find.item === 'Daga');
+  assert.deepEqual(options.map(({ trade }) => trade), ['Sommerswerd', 'Maza enjoyada']);
+  const changed = collectFind(book, run, options[1].id);
+  assert.deepEqual(changed.inventory, ['Sommerswerd', 'Daga de Vashna', 'Daga']);
+  assert.equal(availableFinds(book, { ...changed, inventory: ['Sommerswerd'] }).some(find => find.item === 'Daga'), false);
+  assert.equal(availableFinds(book, { ...run, collectedFinds: ['desierto:131:daga'] }).some(find => find.item === 'Daga'), false);
+});
+
 test('la pérdida alternativa de la cueva ocupa un arma y un objeto especial', () => {
   const book = { id: 'ls-5', mode: 'manual', scenes: { 270: {
     text: ['Pierdes 2 objetos de la mochila.'], choices: [{ to: '241', label: 'Continuar' }]

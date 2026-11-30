@@ -1,5 +1,5 @@
 import { catalog } from './catalog.js';
-import { aletherFruitCount, aletherFruitName, backpackSlots, isWeapon, specialObjects } from './magnakai-inventory.js';
+import { aletherFruitCount, aletherFruitName, backpackSlots, isDesiertoWeapon, isWeapon, specialObjects } from './magnakai-inventory.js';
 import { categories, advance, applyCombatRound, newRun, validRun } from './engine.js';
 import { collectionFile, importBook, unpackCollection } from './import.js';
 import { bookCheckpoints, list, load, remove, restoreRecords, save, saveCheckpoint, savedRuns } from './storage.js';
@@ -22,7 +22,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, piedraHealingPotion, quarlenLossOptions, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, isDesiertoEquipmentRecovery, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, piedraHealingPotion, quarlenLossOptions, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
 import { consumeLaumwort, eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
@@ -395,11 +395,13 @@ async function openBook(id, restart = false) {
     const rememberStornlands = earlierStornlands?.scene === '350' && earlierStornlands.endurance > 0 &&
       (!earlierEdition || completedVolume(earlierEdition, earlierStornlands.scene) === 'ls-7');
     if (rememberStornlands) run.torgarStornlands = true;
+    const recoverLegacyEquipment = run.desiertoConfiscation && isDesiertoEquipmentRecovery(active.book, run);
+    if (recoverLegacyEquipment) run = applySceneEntry(active.book, run);
     updateMode('reader');
     if (catalog.some(item => item.id === id)) {
       lastBook = id;
       save('settings', 'last-book', id).catch(report);
-      if (!saved || restart || (compatible && (rememberStar || rememberCabin || rememberStornlands || needsInitialSheet))) await commit(run);
+      if (!saved || restart || (compatible && (rememberStar || rememberCabin || rememberStornlands || needsInitialSheet || recoverLegacyEquipment))) await commit(run);
       if (revision !== viewRevision) return;
     }
     if (dialog.open) dialog.close();
@@ -880,8 +882,8 @@ function renderPreparation(focus) {
       return notify(equipment.optional ? `Puedes elegir hasta ${equipment.limit} objetos.` : `Elige ${equipment.limit} objetos.`);
     }
     const carrySword = previousSword && values.has('keepSunSword') ? previousSword : null;
-    const carriedWeapons = carried.filter(item => (isWeapon(item) || /^(?:sommerswerd|espada (?:de sommer|del sol))$/iu.test(item.trim())) &&
-      (!kaiCarry || !/^daga de vashna$/iu.test(item.trim())));
+    const carriedWeapons = carried.filter(kaiCarry ? isDesiertoWeapon : item =>
+      isWeapon(item) || /^(?:sommerswerd|espada (?:de sommer|del sol))$/iu.test(item.trim()));
     if (gear.filter(item => item.weapon && !carriedWeapons.includes(item.label)).length + carriedWeapons.length + Number(Boolean(carrySword)) > 2) return notify('Puedes llevar hasta dos armas.');
     const sheet = isHuida ? { combatSkill: run.combatSkill, endurance: run.initialEndurance, gold: run.gold, inventory: run.inventory } :
       equipment ? startingSheet(equipment, gear, undefined, run.startingItemRoll, kaiCarry) : {
@@ -1108,6 +1110,7 @@ function renderReader(focus = false) {
   const maakenItems = maakenLossOptions(book, run);
   const quarlenItems = quarlenLossOptions(book, run);
   const desiertoItems = desiertoLossOptions(book, run);
+  const recoveringDesiertoEquipment = run.scene === '14' && desiertoItems.length > 0;
   const torgarItems = torgarFallOptions(book, run);
   const junglaObject = junglaReward(book, run);
   const specialReward = junglaObject ?? calderoInvitation(book, run);
@@ -1220,10 +1223,14 @@ function renderReader(focus = false) {
       torgarItems.map(({ item, index, count }) => button('Perder ' + (count > 1 ? 'un Petardo' : item), () => {
         if (!changing) applyTurn(discardTorgarFallObject(book, run, index));
       }, 'secondary'))) :
-    desiertoItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': run.scene === '270' ? 'Pérdida de equipo en la cueva' : 'Pérdida de equipo' },
-      element('p', {}, desiertoItems[0].kind === 'pack' ? 'Elige qué objeto pierdes de la mochila.' :
+    desiertoItems.length ? element('div', { class: 'actions end reader-next', role: 'group',
+      'aria-label': recoveringDesiertoEquipment ? 'Elegir equipo recuperado' :
+        run.scene === '270' ? 'Pérdida de equipo en la cueva' : 'Pérdida de equipo' },
+      element('p', {}, recoveringDesiertoEquipment ?
+        (desiertoItems[0].kind === 'weapon' ? 'Deja armas hasta quedarte con dos.' : 'Deja objetos para liberar espacio en la mochila.') :
+        desiertoItems[0].kind === 'pack' ? 'Elige qué objeto pierdes de la mochila.' :
         desiertoItems[0].kind === 'special' ? 'Elige qué objeto especial pierdes.' : 'Elige qué arma pierdes.'),
-      desiertoItems.map(({ label, index }) => button('Perder ' + label, () => {
+      desiertoItems.map(({ label, index }) => button((recoveringDesiertoEquipment ? 'Dejar ' : 'Perder ') + label, () => {
         if (!changing) applyTurn(discardDesiertoItem(book, run, index));
       }, 'secondary'))) :
     quarlenItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de objetos en Quarlen' },
