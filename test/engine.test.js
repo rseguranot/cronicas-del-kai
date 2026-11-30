@@ -11,7 +11,7 @@ import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-setup.js';
 import { availableFinds, brokenWeaponOptions, collectFind, desiertoLossOptions, discardBrokenWeapon, discardDesiertoItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, quarlenLossOptions, torgarFallOptions, useJunglaRemedy } from '../src/scene-finds.js';
 import { consumeLaumwort, consumeRestorativeMeal, eatYanisMeal, mealOptions, takeMeal } from '../src/scene-meals.js';
-import { advanceDialogue, applySceneEntry, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
+import { advanceDialogue, applySceneEntry, receivedCrystalStar, reconcileDesiertoSunSword, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, prepareCombatAlether, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { acceptJunglaLodestone } from '../src/jungla-rules.js';
 import { spinWheel } from '../src/scene-wheel.js';
@@ -22,6 +22,27 @@ import { tekaroCryptKey, visitedInvasionRoadCabin } from '../src/varetta-observa
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
+
+test('La espada desplazada en la cripta solo vuelve por recuperación o victoria', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: {
+    278: { text: ['Agarras su empuñadura.'] },
+    311: { text: ['El impacto te arranca de la mano la Sommerswerd.'] },
+    400: { text: ['La Piedra de la Ciencia'] }
+  } };
+  const run = { scene: '311', endurance: 16, inventory: ['Espada del Sol', 'Maza enjoyada'] };
+  const displaced = reconcileDesiertoSunSword(book, run);
+  assert.deepEqual(displaced.inventory, ['Maza enjoyada']);
+  assert.equal(displaced.desiertoLostSunSword, 'Espada del Sol');
+  assert.equal(reconcileDesiertoSunSword(book, displaced), displaced);
+  for (const scene of ['278', '400']) {
+    const recovered = reconcileDesiertoSunSword(book, { ...displaced, scene });
+    assert.deepEqual(recovered.inventory, ['Maza enjoyada', 'Espada del Sol']);
+    assert.equal(recovered.desiertoLostSunSword, undefined);
+    assert.equal(recovered.endurance, run.endurance);
+  }
+  const defeated = { ...displaced, scene: '400', endurance: 0 };
+  assert.equal(reconcileDesiertoSunSword(book, defeated), defeated);
+});
 
 test('El asedio de Torgar distingue caída, herida y regreso ileso', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {

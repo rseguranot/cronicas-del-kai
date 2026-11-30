@@ -1521,6 +1521,29 @@ export function loseDesiertoCube(book, run) {
   return inventory.length === run.inventory.length ? run : { ...run, inventory };
 }
 
+export function reconcileDesiertoSunSword(book, run) {
+  if (book.id !== 'ls-5' || book.mode !== 'manual') return run;
+
+  const { scene, desiertoLostSunSword: lostSword } = run;
+  const disarmed = (scene === '311' || (scene === '230' && run.last?.from === '311')) &&
+    sectionContains(book, '311', /el impacto te arranca de la mano la sommerswerd/iu);
+  const abandoned = scene === '350' && sectionContains(book, '350', /la onda expansiva te tira al suelo/iu) &&
+    book.scenes['350'].choices?.map(({ to }) => to).join(',') === '253,369';
+
+  if (disarmed || abandoned) {
+    const sword = run.inventory.find(item => sunSword.test(item.trim()));
+    return sword ? { ...run, desiertoLostSunSword: lostSword ?? sword,
+      inventory: run.inventory.filter(item => !sunSword.test(item.trim())) } : run;
+  }
+
+  const retrieved = scene === '278' && sectionContains(book, '278', /agarras su empu[n\u00f1]adura/iu);
+  const finished = scene === '400' && run.endurance > 0 && completedVolume(book, scene);
+  if (!lostSword || (!retrieved && !finished)) return run;
+  const { desiertoLostSunSword, ...restored } = run;
+  return run.inventory.some(item => sunSword.test(item.trim())) ? restored :
+    { ...restored, inventory: [...run.inventory, lostSword] };
+}
+
 export function applySceneEntry(book, run) {
   if (book.id === 'ls-4' && book.mode === 'manual' && run.scene === '84' && !run.visitedInvasionRoadCabin &&
       sectionContains(book, '84', /guardas el pergamino en tu mochila/iu)) {
@@ -1763,16 +1786,9 @@ export function applySceneEntry(book, run) {
       const herb = run.inventory.findIndex(item => desiertoOede.test(item.trim()));
       if (herb >= 0) run = { ...run, inventory: run.inventory.filter((_, at) => at !== herb) };
     }
-    if (run.scene === '350' && sectionContains(book, '350', /la onda expansiva te tira al suelo/iu) &&
-        book.scenes['350'].choices?.map(({ to }) => to).join(',') === '253,369') {
-      const sword = run.inventory.find(item => sunSword.test(item.trim()));
-      if (sword) run = { ...run, desiertoLostSunSword: sword, inventory: run.inventory.filter(item => !sunSword.test(item.trim())) };
-    }
+    run = reconcileDesiertoSunSword(book, run);
     if (run.scene === '400' && completedVolume(book, run.scene) && run.endurance > 0) {
-      const { desiertoLostSunSword: sword, ...finished } = run;
-      const restored = sword && !run.inventory.some(item => sunSword.test(item.trim())) ?
-        { ...finished, inventory: [...run.inventory, sword] } : finished;
-      return collectSceneRewards(book, restored);
+      return collectSceneRewards(book, run);
     }
   }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.desiertoInjuryTurn !== run.turn) {
