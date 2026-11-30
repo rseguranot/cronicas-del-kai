@@ -134,6 +134,7 @@ const abismoEncounters = {
 
 const sunSwordName = /^(?:sommerswerd|espada del sol|espada de sommer)$/iu;
 const otherThanSunSword = /^(?!(?:sommerswerd|espada del sol|espada de sommer)$)./iu;
+const vashnaDagger = /^daga de vashna$/iu;
 
 const piedraEncounters = {
   12: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, freeRounds: 2,
@@ -250,11 +251,17 @@ const senoresEncounters = {
   39: { names: ['Pelotón de Asalto Drakkarim'], victories: ['28'] },
   45: { names: ['Escolta Drakkarim'], victories: ['182'] },
   55: { names: ['Ictakko'], victories: ['343'], electricWounds: true },
+  57: { names: ['Aluvión de Engendros de la Cripta'], victories: ['6', '195'], victoryDeadline: 3,
+    deadlineGoal: 'para actuar antes de que invoque más criaturas', allowedWeapons: sunSwordName },
   58: { names: ['Marinero Drakkar'], victories: ['243'], openingPenalty: 2, openingPenaltyRounds: 1, openingPenaltyLabel: 'Ataque sorpresa' },
   68: { names: ['Contramaestre del Acorazado'], victories: ['51'], escape: '169', escapeAfter: 1 },
   100: { names: ['Infante de Marina Drakkar'], victories: ['248'], escape: '7' },
+  109: { names: ['Aluvión de Engendros de la Cripta'], victories: ['255'], sheathedSunSword: true,
+    allowedWeapons: /^(?!(?:sommerswerd|espada del sol|espada de sommer|daga de vashna)$)./iu },
   148: { names: ['Infantes de Marina Drakkarim'], victories: ['28'] },
   161: { names: ['Arqueros Giaks'], victories: ['349'] },
+  171: { names: ['Señor de la Oscuridad Kraagenskûl'], victories: ['240'], mindBlastImmune: true, sheathedSunSword: true,
+    allowedWeapons: vashnaDagger, weaponBonus: { name: vashnaDagger, value: 7 } },
   175: { names: ['Drakkar'], victories: ['79'] },
   182: { names: ['Guardia Giak del Carro'], victories: ['335'] },
   192: { names: ['Xargath'], victories: ['299'], mindBlastImmune: true },

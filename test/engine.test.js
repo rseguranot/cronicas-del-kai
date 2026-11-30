@@ -46,6 +46,31 @@ test('El asedio de Torgar distingue caída, herida y regreso ileso', () => {
   assert.equal(safe.last.roll, 8);
 });
 
+test('La audiencia distingue ambas armas especiales y la duración de la victoria', () => {
+  const crypt = 'Aluvión de Engendros de la Cripta: DESTREZA EN EL COMBATE 30 RESISTENCIA 36';
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    286: { text: [], choices: [choice('57', 'Si posees la Sommerswerd'), choice('171', 'Si posees la Daga de Vashna'), choice('109')] },
+    57: { text: [crypt], choices: [choice('6'), choice('195')] },
+    109: { text: [crypt], choices: [choice('255')] },
+    171: { text: ['Señor de la Oscuridad Kraagenskûl: DESTREZA EN EL COMBATE 45 RESISTENCIA 48'], choices: [choice('240')] }
+  } };
+  const run = { ...newRun(book), scene: '286', combatSkill: 38, endurance: 25,
+    inventory: ['Sommerswerd', 'Daga de Vashna', 'Espada'] };
+  assert.deepEqual(sceneForRun(book, run).choices.map(({ to }) => to), ['57', '171', '109']);
+  assert.deepEqual(sceneForRun(book, { ...run, inventory: [] }).choices.map(({ to }) => to), ['109']);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [12, 0]));
+  const strike = (record, options) => resolveBookCombat(record, combatEncounter(book, record), table, options);
+  const quick = strike(strike(strike({ ...run, scene: '57' })));
+  assert.equal(combatDestination(quick, combatEncounter(book, quick)), '6');
+  const slow = { ...quick, bookCombat: { ...quick.bookCombat, round: 4 } };
+  assert.equal(combatDestination(slow, combatEncounter(book, slow)), '195');
+  const dagger = { ...run, scene: '171', disciplines: ['Acometida Psíquica'] };
+  assert.equal(strike(dagger).bookCombat.last.difference, 0);
+  assert.equal(strike(dagger, { surge: true }).bookCombat.last.difference, 4);
+  assert.equal(strike({ ...run, scene: '109' }).bookCombat.last.difference, 8);
+});
+
 test('La jauría de Cetza exige vencer y distingue el cuarto asalto del quinto', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     126: { text: ['Jauría Krorn: DESTREZA EN EL COMBATE 23 RESISTENCIA 60'],

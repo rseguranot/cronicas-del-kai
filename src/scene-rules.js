@@ -233,6 +233,14 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [knows(/^pantalla ps[ií]quica$/iu) ?
         { to: '21', label: 'Proteger tu mente con Pantalla Psíquica' } : { to: '267', label: 'Resistir el ataque mental' }] };
     }
+    if (run.scene === '286' && targets === '57,171,109' && /sommerswerd/iu.test(scene.choices[0].label) &&
+        /daga de vashna/iu.test(scene.choices[1].label)) {
+      return { ...scene, choices: [
+        ...(run.inventory.some(item => sunSword.test(item.trim())) ? [{ to: '57', label: 'Desenvainar la Sommerswerd' }] : []),
+        ...(run.inventory.some(item => /^daga de vashna$/iu.test(item.trim())) ? [{ to: '171', label: 'Empuñar la Daga de Vashna' }] : []),
+        { to: '109', label: 'Defenderte sin recurrir a esos objetos especiales' }
+      ] };
+    }
     if (run.scene === '18' && targets === '264,2' && /tienes un arco y deseas usarlo/iu.test(scene.choices[0].label)) {
       const defend = { to: '2', label: 'Defenderte cuerpo a cuerpo' };
       return { ...scene, choices: bowReady(run) ?

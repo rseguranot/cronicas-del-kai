@@ -208,5 +208,13 @@ export const senoresScenes = {
   223: { description: 'Una escalera de mano desciende entre vigas de un taller portuario' },
   244: { description: 'Destellos blancos y violetas se reflejan sobre las losas húmedas' },
   267: { description: 'Reflejos rojizos tiemblan al pie de una escalera de basalto' },
-  345: { description: 'Un resplandor anaranjado ilumina el puerto oscuro a lo lejos', musicOnce: true }
+  345: { description: 'Un resplandor anaranjado ilumina el puerto oscuro a lo lejos', musicOnce: true },
+  6: { description: 'Faroles apagados bordean una galería húmeda con vista al puerto' },
+  57: { description: 'Una luz dorada corta la bruma negra en el salón circular' },
+  109: { description: 'Una neblina violeta fluye entre los pilares bajos de la cámara' },
+  171: { description: 'Un reflejo azul recorre la escalera angosta del salón de basalto' },
+  195: { description: 'Brasas dispersas se enfrían bajo un arco de piedra partida' },
+  240: { description: 'Una puerta entreabierta deja caer luz sobre el piso de la bóveda' },
+  255: { description: 'Dos galerías oscuras se abren al fondo de un rellano cubierto de hollín' },
+  286: { description: 'Un reflejo azulado atraviesa el suelo mojado frente a la puerta de hierro', effectAfterDialogue: 1 }
 };
