@@ -69,5 +69,10 @@ export const piedraScenes = {
   207: { description: 'La luz entra por el umbral y cae sobre un banco de piedra' },
   241: { description: 'Un cuenco de fruta queda junto a la puerta de una cabaña' },
   276: { description: 'La luz alcanza el borde de la abertura entre las losas' },
-  348: { description: 'Unas ondas se abren paso entre las piedras sumergidas' }
+  348: { description: 'Unas ondas se abren paso entre las piedras sumergidas' },
+  3: { description: 'Los bloques de la cima forman un círculo al borde del barranco' },
+  52: { description: 'El camino desciende hacia las últimas luces del pueblo' },
+  74: { description: 'Se distingue el tejado de una cabaña entre las ramas bajas' },
+  110: { description: 'En el umbral de la cabaña queda un cuenco de fruta', effectAfterDialogue: 1 },
+  196: { description: 'Tres troncos ocultan parte del camino en el lindero' }
 };
