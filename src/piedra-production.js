@@ -1,4 +1,10 @@
 export const piedraScenes = {
+  133: { description: 'Un tronco partido queda junto al banco de trabajo, frente a la reja de la otra orilla' },
+  179: { description: 'Unas cuerdas tensas cierran el paso a los pontones amarrados' },
+  163: { description: 'Un remo descansa sobre el pontón frente a la corriente del Quarl' },
+  171: { description: 'La corriente fría rompe sobre las rocas por debajo de la muralla' },
+  197: { description: 'Un asta astillada queda clavada en el costado del pontón junto a las rocas' },
+  229: { description: 'El pontón queda varado en las aguas someras, a poca distancia de la reja' },
   244: { description: 'El parapeto mojado corre junto a la calzada que se pierde en el polvo' },
   29: { description: 'Una luz tenue asoma entre las almenas sobre la puerta cerrada', musicOnce: true },
   150: { description: 'El agua ruge junto a un pilar, vista por encima del parapeto inclinado' },
