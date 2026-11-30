@@ -257,5 +257,13 @@ export const desiertoScenes = {
   321: { description: 'Un rayo de luz cae entre las repisas de un cauce subterráneo' },
   356: { description: 'Las paredes acanaladas se alzan sobre un suelo de grava' },
   281: { description: 'Un haz de luz ilumina las vetas de cuarzo de la cámara' },
-  270: { description: 'El polvo difumina los estratos rojizos del barranco' }
+  270: { description: 'El polvo difumina los estratos rojizos del barranco' },
+  247: { description: 'Una llanura de caliza se abre al pie de una cresta ocre' },
+  241: { description: 'La luz de la tarde baña una hondonada de estratos ocres' },
+  272: { description: 'Tres cauces se cruzan entre lomas de arenisca y grava' },
+  337: { description: 'El viento levanta arena roja junto al escarpe' },
+  365: { description: 'La luz alcanza el borde lejano de una cuenca de arenisca' },
+  225: { description: 'Estratos crema y rojizos rodean un abrigo natural' },
+  211: { description: 'Vetas verdes afloran entre las repisas de arenisca ocre' },
+  318: { description: 'Una ladera iluminada desciende hacia el horizonte claro' }
 };
