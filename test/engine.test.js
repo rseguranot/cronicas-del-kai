@@ -1145,7 +1145,7 @@ test('El vado del Xane aplica el rango, el terreno, la huida y la pérdida de un
     113: { choices: ['166', '14', '316', '232'].map(choice) },
     14: bandit(17, 28),
     316: bandit(16, 26),
-    272: { text: ['Has perdido 5 puntos de Resistencia y has perdido también un Arma.'] },
+    272: { text: [], choices: [{ to: '79', label: 'Has perdido 5 puntos de Resistencia y has perdido también un Arma.' }] },
     329: { text: ['Aquí acaban tu vida y tu misión.'] }
   } };
   const run = { scene: '113', turn: 4, endurance: 18, combatSkill: 20, inventory: ['Espada', 'Espada del Sol'], disciplines: [] };

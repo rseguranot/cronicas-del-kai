@@ -2350,8 +2350,10 @@ export function applySceneEntry(book, run) {
     if (run.scene === '329' && run.endurance > 0 &&
         sectionContains(book, '329', /acaban tu vida y tu misi[oó]n/iu)) return { ...run, endurance: 0 };
     const injury = { 52: 1, 67: 1, 75: 2, 158: 3, 176: 3, 236: 4, 263: 4, 272: 5, 284: 3, 340: 2, 341: 4 }[run.scene];
+    const sweptAway = run.scene === '272' && book.scenes['272']?.choices?.some(choice => choice.to === '79' &&
+      /has perdido 5 puntos de resistencia/iu.test(choice.label));
     const injuredOnEntry = injury && run.abismoInjuryTurn !== run.turn &&
-      sectionContains(book, run.scene, new RegExp(`(?:pierdes|has perdido) ${injury} puntos? de resistencia`, 'iu'));
+      (sweptAway || sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu')));
     const next = injuredOnEntry ? { ...run, endurance: Math.max(0, run.endurance - injury), abismoInjuryTurn: run.turn } : run;
     if (next.scene === '272' && next.endurance > 0) {
       const weapons = brokenWeaponOptions(book, next);

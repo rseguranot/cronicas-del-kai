@@ -424,7 +424,7 @@ export function hasBackpackItem(run) {
 export function brokenWeaponOptions(book, run) {
   if (book.mode !== 'manual' || run.weaponLossTurn === run.turn) return [];
   if (book.id === 'ls-4' && run.scene === '272' && run.endurance > 0 &&
-      book.scenes[run.scene]?.text.some(text => /has perdido tambi[eé]n un arma/iu.test(text))) {
+      book.scenes[run.scene]?.choices?.some(choice => choice.to === '79' && /has perdido tambi[eé]n un arma/iu.test(choice.label))) {
     return [...new Set(run.inventory.filter(item => isWeapon(item) && specialObjects([item]).length === 0))];
   }
   if (book.id === 'ls-6' && run.scene === '4' &&
