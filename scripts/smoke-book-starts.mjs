@@ -1665,8 +1665,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           assert.equal((await getRun(book.id)).last.roll, 9);
           await followRecordedVictory(245);
           await followWithSheet(choices.first(), 264);
+          const rainShelter = await getRun(book.id);
           await readDialogue();
-          assert.equal(await choices.count(), 2);
+          assert.equal(await choices.count(), 1);
+          await choices.first().click();
+          await scene(132).waitFor();
+          await restoreBranchPoint({ ...rainShelter, disciplines: orienting });
+          await readDialogue();
+          assert.equal(await choices.count(), 1);
+          await choices.first().click();
+          await scene(305).waitFor();
           await restoreBranchPoint(inDarkness);
           await followWithSheet(choices.last(), 236);
           await button('Reiniciar partida').waitFor();
