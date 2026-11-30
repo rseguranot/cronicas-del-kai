@@ -195,6 +195,15 @@ export function sceneForRun(book, run) {
     if ((run.scene === '60' && targets === '270,192,344' || run.scene === '309' && targets === '77,128,213') && !bowReady(run)) {
       return { ...scene, choices: scene.choices.slice(1) };
     }
+    if (run.scene === '77' && targets === '163,5') {
+      if (!bowReady(run)) return { ...scene, choices: [{ to: '213', label: 'Empuñar un arma de mano' }] };
+      const brokenBow = run.inventory.find(item => /^arco$/iu.test(item.trim())) ??
+        run.inventory.find(item => /^arco de plata de duadon$/iu.test(item.trim()));
+      return { ...scene, choices: [scene.choices[0], { ...scene.choices[1], spendArrow: true, drop: [brokenBow] }] };
+    }
+    if (run.scene === '163' && targets === '119,213') {
+      return { ...scene, choices: bowReady(run) ? [{ ...scene.choices[0], spendArrow: true }, scene.choices[1]] : scene.choices.slice(1) };
+    }
     if (run.scene === '12' && targets === '82,236,135' ||
         ['135', '186'].includes(run.scene) && targets === '313,105') {
       if (!bowReady(run)) return { ...scene, skipTableRoll: true, choices: [{ to: '344', label: 'Escoger un arma de mano' }] };

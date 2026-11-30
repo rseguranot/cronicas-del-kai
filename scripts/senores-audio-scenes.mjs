@@ -123,5 +123,21 @@ export const senoresAudioScenes = [
   { id: 288, air: .286, ripple: .472, ticks: .067, base: 75.93, motifGap: .642, notes: [0, 6, 3, 11, 9],
     effect: 'wood', times: [.27, .64, 1.03, 1.58] },
   { id: 332, air: .348, ripple: .640, ticks: .042, base: 150.72, motifGap: .843, notes: [0, 7, 10, 16, 4],
-    effect: 'cloth', times: [.28, .63, 1.14, 1.62] }
+    effect: 'cloth', times: [.28, .63, 1.14, 1.62] },
+  { id: 5, air: .481, ripple: .793, ticks: .047, base: 84.36, motifGap: .524, notes: [0, 6, 11, 3, 9],
+    effect: 'wood', times: [.17, .52, .74, 1.18, 1.39] },
+  { id: 39, air: .630, ripple: .642, ticks: .094, base: 71.81, motifGap: .472, notes: [0, 5, 10, 1, 8],
+    effect: 'bridge-clamor', times: [.19, .54, .94, 1.27, 1.55] },
+  { id: 101, air: .385, ripple: .723, ticks: .081, base: 97.86, motifGap: .621, notes: [0, 3, 10, 1, 6],
+    effect: 'embers', times: [.16, .46, .89, 1.19, 1.59] },
+  { id: 110, air: .720, ripple: .923, ticks: .103, base: 76.98, motifGap: .569, notes: [0, 2, 6, 13, 9],
+    effect: 'fanfare', hornPhrase: [[.19, 174.61, .65], [.98, 130.81, .92]] },
+  { id: 119, air: .572, ripple: .808, ticks: .051, base: 116.83, motifGap: .587, notes: [0, 1, 8, 2, 13],
+    effect: 'bolt-hit', times: [.18, .55, .96, 1.46] },
+  { id: 163, air: .410, ripple: .671, ticks: .044, base: 124.61, motifGap: .735, notes: [0, 4, 11, 3, 7],
+    effect: 'curved-blade', times: [.32, .71, 1.16, 1.62] },
+  { id: 181, air: .567, ripple: .827, ticks: .098, base: 102.53, motifGap: .692, notes: [0, 7, 3, 12, 14],
+    effect: 'embers', times: [.29, .44, .92, 1.13, 1.50] },
+  { id: 347, air: .669, ripple: .700, ticks: .088, base: 79.67, motifGap: .501, notes: [0, 2, 8, 11, 3],
+    effect: 'curved-blade', times: [.22, .45, .83, 1.21, 1.66] }
 ];

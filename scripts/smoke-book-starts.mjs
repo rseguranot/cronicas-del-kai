@@ -2463,23 +2463,79 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             assert.equal(wounded.endurance, burningSail.endurance - loss);
             await reopenSavedSection(book, target);
             assert.deepEqual(await getRun(book.id), wounded);
+            await followWithSheet(choices.first(), 101);
           }
           await restoreBranchPoint({ ...burningSail, disciplines: fallVeteran.slice(0, 6) });
           assert.equal(await button('Apartar la vela en llamas').count(), 0);
           await choices.first().click();
           await assertOriginalSceneMedia(book.id, 177);
+          await followWithSheet(choices.first(), 181);
           const deckWeapons = ['Espada', 'Arco', 'Carcaj', '2 Flechas', 'Sommerswerd'];
           for (const [index, target] of [77, 128, 213].entries()) {
             await restoreBranchPoint({ ...rammed, inventory: deckWeapons });
             assert.equal(await choices.count(), 3);
             await followWithSheet(choices.nth(index), target);
             await readDialogue();
-            if (target === 128) await followWithSheet(choices.first(), 274);
+            if (target === 77) {
+              const aimingAtOfficer = await getRun(book.id);
+              assert.equal(await choices.count(), 1);
+              await choices.first().click();
+              await assertOriginalSceneMedia(book.id, 5);
+              const brokenBow = await getRun(book.id);
+              assert.ok(!brokenBow.inventory.includes('Arco'));
+              assert.ok(brokenBow.inventory.includes('1 Flecha'));
+              await reopenSavedSection(book, 5);
+              assert.deepEqual(await getRun(book.id), brokenBow);
+              await button('Tirar para el próximo asalto').waitFor();
+              for (const [round, destination] of [[3, 232], [4, 148]]) {
+                const bookCombat = { scene: '5', turn: brokenBow.turn, current: 0, round, enemyEndurance: 1,
+                  last: { value: 9, dealt: 3, received: 0, difference: 1 } };
+                await restoreBranchPoint({ ...brokenBow, combatSkill: 40, bookCombat });
+                await page.evaluate(() => { Math.random = () => .95; });
+                await button('Tirar para el próximo asalto').click();
+                await scene(destination).waitFor();
+                assert.equal((await getRun(book.id)).bookCombat.round, round + 1);
+              }
+              await restoreBranchPoint({ ...aimingAtOfficer, disciplines: ['Adivinación', ...fallVeteran.slice(0, 4)] });
+              await followWithSheet(choices.first(), 163);
+              const armoredOfficer = await getRun(book.id);
+              await followWithSheet(choices.last(), 213);
+              await restoreBranchPoint(armoredOfficer);
+              await choices.first().click();
+              await assertOriginalSceneMedia(book.id, 119);
+              const headShot = await getRun(book.id);
+              assert.ok(headShot.inventory.includes('Arco'));
+              assert.ok(headShot.inventory.includes('1 Flecha'));
+              await reopenSavedSection(book, 119);
+              assert.deepEqual(await getRun(book.id), headShot);
+              await readDialogue();
+              await followWithSheet(choices.last(), 347);
+              await button('Tirar para el próximo asalto').waitFor();
+            }
+            if (target === 128) {
+              const sunSword = await getRun(book.id);
+              await followWithSheet(choices.last(), 39);
+              await readDialogue();
+              await button('Tirar para el próximo asalto').waitFor();
+              await restoreBranchPoint(sunSword);
+              await followWithSheet(choices.first(), 274);
+            }
             if (target === 213) {
               await winBoardingCombat(await getRun(book.id), 232);
               await readDialogue();
               await followWithSheet(choices.first(), 274);
             }
+          }
+          await readDialogue();
+          await followWithSheet(choices.first(), 110);
+          await readDialogue();
+          const evacuation = await getRun(book.id);
+          for (const [raw, target] of [[4, 194], [5, 16]]) {
+            await restoreBranchPoint(evacuation);
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, raw);
+            await button('Tirar y continuar').click();
+            await scene(target).waitFor();
+            assert.equal((await getRun(book.id)).last.roll, raw);
           }
           await restoreBranchPoint(safePassage);
           await readDialogue();

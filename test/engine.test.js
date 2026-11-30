@@ -587,6 +587,37 @@ test('La condición de Concentración de la vela se lee desde la decisión impor
   }
 });
 
+test('Los tiros contra el oficial gastan una flecha y solo se rompe el arco que se usó', () => {
+  const destinations = (...targets) => targets.map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    77: { text: [], choices: destinations('163', '5') },
+    163: { text: [], choices: destinations('119', '213') },
+    5: { text: ['Oficial de Marina Drakkar: DESTREZA EN EL COMBATE 27 RESISTENCIA 38'], choices: destinations('232', '148') },
+    119: { text: [] }, 213: { text: [] }, 232: { text: [] }, 148: { text: [] }
+  } };
+  const reader = { scene: '77', turn: 1, endurance: 18, combatSkill: 20, gold: 0, disciplines: [],
+    inventory: ['Arco', 'Arco de Plata de Duadon', 'Carcaj', '2 Flechas', 'Espada'] };
+  const broken = advance(book, reader, 1);
+  assert.equal(broken.scene, '5');
+  assert.deepEqual(broken.inventory, ['Arco de Plata de Duadon', 'Carcaj', 'Espada', '1 Flecha']);
+  assert.equal(applySceneEntry(book, broken), broken);
+  const aimed = advance(book, reader, 0);
+  assert.deepEqual(aimed.inventory, reader.inventory);
+  assert.deepEqual(advance(book, aimed, 1).inventory, reader.inventory);
+  assert.deepEqual(advance(book, aimed, 0).inventory, ['Arco', 'Arco de Plata de Duadon', 'Carcaj', 'Espada', '1 Flecha']);
+  for (const scene of ['77', '163']) {
+    const empty = { ...reader, scene, inventory: ['Arco', 'Carcaj', '0 Flechas', 'Espada'] };
+    assert.equal(advance(book, empty, 0).scene, '213');
+  }
+  const encounter = combatEncounter(book, broken);
+  assert.equal(encounter.disarmedRounds, 1);
+  for (const [round, target] of [[4, '232'], [5, '148']]) {
+    const defeated = { ...broken, bookCombat: { scene: '5', turn: broken.turn, current: 1, round, enemyEndurance: 0,
+      last: { value: 9, dealt: 7, received: 0, difference: 1 } } };
+    assert.equal(combatDestination(defeated, encounter), target);
+  }
+});
+
 test('El trance de Yanis consume dos puntos una sola vez por visita', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     83: { text: ['Sientes un frío y un cansancio extraños (pierdes 2 puntos de RESISTENCIA).'] }
