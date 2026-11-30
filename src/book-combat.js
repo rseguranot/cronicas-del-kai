@@ -183,6 +183,7 @@ const torgarEncounters = {
   54: { ...excavapiedras, victories: ['237'], allowedWeapons: chasmSpecialWeapons, tutorUnarmed: true },
   81: { names: ['Jauría de akataces'], victories: ['268'], escape: '340',
     psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 },
+  109: { names: ['Caballeros de la Muerte'], victories: ['162'] },
   118: { names: ['Guerrilleros Montados'], victories: ['239'], escape: '39', escapeAfter: 2, animalSkillBonus: 2 },
   119: { names: ['Krorn'], victories: ['84'] },
   132: { names: ['Guerrilleros'], victories: ['170'], escape: '23' },
@@ -200,6 +201,7 @@ const torgarEncounters = {
   312: { names: ['Lobo de Taintor (herido)'], victories: ['178'] },
   315: { names: ['Krorn'], victories: ['84'] },
   318: { names: ['Guarnición Drakkarim'], victories: ['332'] },
+  320: { names: ['Caballeros de la Muerte'], victories: ['162'] },
   336: { ...torgarWolf, disarmedRounds: 1 },
   348: { names: ['Capitán Drakkar'], victories: ['177'] },
   349: torgarWolf

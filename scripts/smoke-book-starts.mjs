@@ -10,12 +10,14 @@ const campaign = args.includes('--campaign');
 const preparationOnly = args.includes('--preparacion');
 const readerToolsOnly = args.includes('--reader-tools');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
-const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools', '--asedio-torgar'].includes(arg)).map(Number);
+const torgarTowerOnly = args.includes('--torre-torgar');
+const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
+  '--asedio-torgar', '--torre-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
 if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
-if (torgarAssaultOnly) assert.deepEqual(books.map(book => book.number), [10]);
+if (torgarAssaultOnly || torgarTowerOnly) assert.deepEqual(books.map(book => book.number), [10]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -376,6 +378,130 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarTower(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const fixture = { ...run, scene: '285', combatSkill: 48, initialEndurance: 35, endurance: 35,
+        disciplines: [], inventory: ['Espada'], torgarDanarg: null };
+
+      async function go(choice, destination) {
+        await readDialogue();
+        const prior = await getRun(book.id);
+        await choice.click();
+        await scene(destination).waitFor();
+        const run = await getRun(book.id);
+        assert.equal(run.turn, prior.turn + 1);
+        return run;
+      }
+
+      await restoreOfflineRun(book, { ...fixture, scene: '177', gold: 42 });
+      await button('Guardar la Llave Negra').click();
+      await page.locator('.item-gain').filter({ hasText: 'Llave Negra' }).waitFor();
+      await button('Recoger 8 coronas').click();
+      await page.locator('.item-gain').filter({ hasText: /corona/i }).first().waitFor();
+      await button('Guardar la Daga').click();
+      await page.locator('.item-gain').filter({ hasText: 'Daga' }).waitFor();
+      const keyed = await go(choices.first(), 285);
+      assert.equal(keyed.gold, 50);
+      assert.deepEqual(keyed.inventory, ['Espada', 'Llave Negra', 'Daga']);
+      await go(button('Abrir con la Llave Negra'), 80);
+      const recognized = await go(button('Ya visitaste el Danarg'), 260);
+      assert.equal(recognized.torgarDanarg, true);
+      await go(choices.first(), 278);
+      await go(choices.first(), 307);
+      const stairs = await go(choices.first(), 88);
+      await go(choices.first(), 52);
+      await go(button('Permanecer inmóvil'), 136);
+      await go(choices.first(), 230);
+
+      await restoreOfflineRun(book, { ...keyed, inventory: ['Espada', 'Llave de Hueso'], torgarDanarg: false });
+      await go(button('Abrir con la Llave de Hueso'), 219);
+      assert.equal(await choices.count(), 1);
+      const cell = await go(button('Examinar la celda'), 114);
+      assert.equal((await go(choices.last(), 189)).endurance, 0);
+      await restoreOfflineRun(book, cell);
+      await go(choices.first(), 269);
+      await go(choices.last(), 337);
+      await go(choices.first(), 69);
+      await go(choices.first(), 88);
+
+      await restoreOfflineRun(book, fixture);
+      const locked = await go(choices.first(), 130);
+      assert.equal((await go(choices.first(), 17)).endurance, 0);
+      await restoreOfflineRun(book, { ...locked, disciplines: ['Concentración'], inventory: ['Daga'] });
+      assert.equal((await go(button('Abrir con Concentración'), 328)).inventory[0], 'Daga');
+      assert.equal((await go(button('Nunca estuviste en el Danarg'), 114)).torgarDanarg, false);
+      for (const [daggers, kept] of [[['Daga', 'Daga de Vashna'], ['Daga de Vashna']], [['Daga de Vashna'], []]]) {
+        await restoreOfflineRun(book, { ...locked, inventory: ['Espada', ...daggers], torgarDanarg: true });
+        const forced = await go(button('Forzar la cerradura con la Daga'), 142);
+        assert.deepEqual(forced.inventory, ['Espada', ...kept]);
+        await reopenSavedSection(book, 142);
+        assert.deepEqual(await getRun(book.id), forced);
+        await go(button('Reconocer a Paido'), 260);
+      }
+
+      await restoreOfflineRun(book, { ...stairs, disciplines: ['Adivinación'] });
+      await go(choices.first(), 299);
+      await go(choices.first(), 136);
+      await go(choices.first(), 230);
+      const recovery = await go(choices.first(), 100);
+      for (const [choiceIndex, route] of [[0, [249, 238]], [1, [160, 5, 40]], [2, [201, 5, 40]]]) {
+        await restoreOfflineRun(book, recovery);
+        await go(choices.nth(choiceIndex), route[0]);
+        for (const destination of route.slice(1)) await go(choices.first(), destination);
+        await go(choices.first(), 196);
+        await go(choices.first(), 350);
+        await readDialogue();
+        assert.ok(await page.getByRole('button', { name: /Prisioneros del tiempo/iu }).count());
+      }
+
+      for (const [inventory, action, destination, enemyEndurance] of [
+        [['Espada', 'Arco', 'Carcaj', '1 Flecha'], 'Disparar al jefe Drakkar', 109, 45],
+        [['Espada', 'Arco', 'Carcaj', '0 Flechas'], 'Empuñar un arma de mano', 320, 48]
+      ]) {
+        await restoreOfflineRun(book, { ...stairs, inventory });
+        await go(choices.first(), 52);
+        const arrived = await go(button(action), destination);
+        assert.deepEqual(arrived.inventory, ['Espada', 'Arco', 'Carcaj', '0 Flechas']);
+        await readDialogue();
+        await round.waitFor();
+        assert.match(await page.locator('main').innerText(), new RegExp('Caballeros de la Muerte', 'iu'));
+        await page.evaluate(() => { Math.random = () => .99; });
+        await round.click();
+        await page.locator('main:not([inert])').waitFor();
+        const fighting = await getRun(book.id);
+        assert.equal(fighting.bookCombat.enemyEndurance + fighting.bookCombat.last.dealt, enemyEndurance);
+        await reopenSavedSection(book, destination);
+        assert.deepEqual(await getRun(book.id), fighting);
+        await page.evaluate(() => { Math.random = () => .99; });
+        for (let count = 0; count < 8 && await round.count(); count++) {
+          await round.click();
+          await page.locator('main:not([inert])').waitFor();
+        }
+        assert.equal((await getRun(book.id)).bookCombat.enemyEndurance, 0);
+        await go(choices.first(), 162);
+        await go(choices.first(), 230);
+      }
+
+      const previousJungla = await getRun('ls-8');
+      await page.evaluate(async () => {
+        const { save } = await import('./src/storage.js');
+        await save('runs', 'ls-8', { scene: '350', phase: 'story', endurance: 10, turn: 100 });
+      });
+      await restoreOfflineRun(book, { ...keyed, inventory: ['Llave de Hueso', 'Llave Negra'] });
+      assert.equal((await getRun(book.id)).torgarDanarg, true);
+      assert.equal(await choices.count(), 2);
+      await go(button('Abrir con la Llave de Hueso'), 219);
+      assert.equal(await choices.count(), 1);
+      await go(button('Reconocer a Paido'), 260);
+      await page.evaluate(async previous => {
+        const { remove, save } = await import('./src/storage.js');
+        if (previous) await save('runs', 'ls-8', previous);
+        else await remove('runs', 'ls-8');
+      }, previousJungla);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -408,6 +534,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await checkTorgarAssault(book, run);
         assert.deepEqual(errors, []);
         console.log(`${engine.name()} · Asedio de Torgar sin conexión`);
+        continue;
+      }
+      if (torgarTowerOnly) {
+        await reopenOffline(book, 1);
+        await checkTorgarTower(book, run);
+        assert.deepEqual(errors, []);
+        console.log(`${engine.name()} · Torre de Torgar sin conexión`);
         continue;
       }
       if (readerToolsOnly) {

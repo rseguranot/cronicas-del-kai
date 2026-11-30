@@ -68,8 +68,13 @@ const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 const torgarTalestria = { targets: '45,346', field: 'torgarTalestria', prompt: /visitaste el pa[ií]s de talestria/iu,
   answers: ['Ya visitaste Talestria', 'Nunca estuviste en Talestria'], actions: ['Reconocer a Adamas', 'Presentarte al condestable'] };
+const torgarDanarg = { targets: '260,114', field: 'torgarDanarg', prompt: /visitaste el danarg/iu,
+  answers: ['Ya visitaste el Danarg', 'Nunca estuviste en el Danarg'], actions: ['Reconocer a Paido', 'Examinar la celda'] };
+const torgarDagger = /^daga$/iu;
+const torgarVashna = /^daga de vashna$/iu;
 const torgarMemories = {
   6: torgarTalestria, 179: torgarTalestria,
+  80: torgarDanarg, 142: torgarDanarg, 219: torgarDanarg, 328: torgarDanarg,
   200: { targets: '104,263', field: 'torgarStornlands', prompt: /recorriste las stornlands/iu,
     answers: ['Ya recorriste las Stornlands', 'Nunca estuviste en las Stornlands'], actions: ['Reconocer a Roark', 'Seguir observando'] },
   306: { targets: '65,222', field: 'torgarStornlands', prompt: /recorriste las stornlands/iu,
@@ -395,6 +400,29 @@ export function sceneForRun(book, run) {
     }
     if (run.scene === '293' && targets === '149,164' && !bowReady(run)) {
       return { ...scene, skipTableRoll: true, choices: [{ to: '199', label: 'Advertir a los soldados' }] };
+    }
+    if (run.scene === '285' && targets === '80,219,130' && /posees una llave negra/iu.test(scene.choices[0].label)) {
+      const [black, bone, lock] = scene.choices;
+      const keys = [
+        ...(run.inventory.some(item => /^llave negra$/iu.test(item.trim())) ? [{ ...black, label: 'Abrir con la Llave Negra' }] : []),
+        ...(run.inventory.some(item => /^llave de hueso$/iu.test(item.trim())) ? [{ ...bone, label: 'Abrir con la Llave de Hueso' }] : [])
+      ];
+      return { ...scene, choices: keys.length ? keys : [{ ...lock, label: 'Examinar la cerradura' }] };
+    }
+    if (run.scene === '130' && targets === '328,142,17' && /disciplina del magnakai de concentraci[oó]n/iu.test(scene.choices[0].label)) {
+      const [skill, dagger, trapped] = scene.choices;
+      const concentrates = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
+      const hasDagger = run.inventory.some(item => torgarDagger.test(item.trim()) || torgarVashna.test(item.trim()));
+      return { ...scene, choices: [concentrates ? { ...skill, label: 'Abrir con Concentración' } :
+        hasDagger ? { ...dagger, label: 'Forzar la cerradura con la Daga' } : { ...trapped, label: 'Continuar' }] };
+    }
+    if (run.scene === '52' && targets === '109,320,136' && /posees un arco y deseas utilizarlo/iu.test(scene.choices[0].label)) {
+      const [arrow, melee, hide] = scene.choices;
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ ...arrow, label: 'Disparar al jefe Drakkar', spendArrow: true }] : []),
+        ...(meleeWeapons(run, {}).length ? [{ ...melee, label: 'Empuñar un arma de mano' }] : []),
+        { ...hide, label: 'Permanecer inmóvil' }
+      ] };
     }
     if (run.scene === '182' && scene.choices?.map(choice => choice.to).join(',') === '192,246,343' &&
         /medicina.*grado de mentor/iu.test(scene.choices[0].label)) {
@@ -1444,9 +1472,15 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
-    if (['10', '24', '55', '74', '95', '207', '243', '343'].includes(run.scene) && run.endurance &&
+    if (['10', '17', '24', '55', '74', '95', '189', '207', '243', '343'].includes(run.scene) && run.endurance &&
         sectionContains(book, run.scene, /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
       return { ...run, endurance: 0 };
+    }
+    if (run.scene === '142' && run.weaponLossTurn !== run.turn &&
+        sectionContains(book, '142', /echas a perder el arma.*b[oó]rrala de tu carta de acci[oó]n/iu)) {
+      const ordinary = run.inventory.findIndex(item => torgarDagger.test(item.trim()));
+      const index = ordinary < 0 ? run.inventory.findIndex(item => torgarVashna.test(item.trim())) : ordinary;
+      if (index >= 0) return { ...run, inventory: run.inventory.filter((_, at) => at !== index), weaponLossTurn: run.turn };
     }
     const memory = torgarRecollection(book, run.last?.from);
     if (memory && run[memory.field] == null && memory.choices.some(choice => choice.to === run.scene)) {

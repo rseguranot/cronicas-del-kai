@@ -1054,6 +1054,14 @@ const desiertoFinds = {
 };
 
 const torgarFinds = {
+  177: {
+    matches: /llave negra.*objeto especial/iu,
+    items: [
+      { id: 'torgar:177:llave', label: 'Guardar la Llave Negra', item: 'Llave Negra', special: true, unique: true },
+      { id: 'torgar:177:coronas', gold: 20, goldLimit: 50 },
+      { id: 'torgar:177:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true, replaceWeapon: true, exclusive: 'torgar:177:daga' }
+    ]
+  },
   146: {
     matches: /truchas moteadas para 5 comidas/iu,
     items: [5, 4, 3, 2, 1].map(quantity => ({

@@ -397,9 +397,13 @@ async function openBook(id, restart = false) {
         (!earlierEdition || completedVolume(earlierEdition, earlier.scene) === sequel);
     };
     const rememberStornlands = id === 'ls-10' && run.torgarStornlands == null && previousAdventureCompleted('ls-6', 'ls-7');
-    const rememberTalestria = id === 'ls-10' && run.torgarTalestria == null && previousAdventureCompleted('ls-8', 'ls-9');
+    const finishedJungla = id === 'ls-10' && (run.torgarTalestria == null || run.torgarDanarg == null) &&
+      previousAdventureCompleted('ls-8', 'ls-9');
     if (rememberStornlands) run.torgarStornlands = true;
-    if (rememberTalestria) run.torgarTalestria = true;
+    if (finishedJungla) {
+      run.torgarTalestria ??= true;
+      run.torgarDanarg ??= true;
+    }
     const recoverLegacyEquipment = run.desiertoConfiscation && isDesiertoEquipmentRecovery(active.book, run);
     if (recoverLegacyEquipment) run = applySceneEntry(active.book, run);
     updateMode('reader');
@@ -407,7 +411,7 @@ async function openBook(id, restart = false) {
       lastBook = id;
       save('settings', 'last-book', id).catch(report);
       if (!saved || restart || (compatible && (rememberStar || rememberCabin || rememberStornlands ||
-          rememberTalestria || needsInitialSheet || recoverLegacyEquipment))) await commit(run);
+          finishedJungla || needsInitialSheet || recoverLegacyEquipment))) await commit(run);
       if (revision !== viewRevision) return;
     }
     if (dialog.open) dialog.close();

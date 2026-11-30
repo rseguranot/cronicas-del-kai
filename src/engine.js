@@ -83,6 +83,7 @@ export function validRun(book, run) {
       run.torgarFall.turn <= run.turn && typeof run.torgarFall.specialPending === 'boolean')) &&
     (run.torgarStornlands == null || (book.id === 'ls-10' && typeof run.torgarStornlands === 'boolean')) &&
     (run.torgarTalestria == null || (book.id === 'ls-10' && typeof run.torgarTalestria === 'boolean')) &&
+    (run.torgarDanarg == null || (book.id === 'ls-10' && typeof run.torgarDanarg === 'boolean')) &&
     (run.desiertoLostSunSword == null || (book.id === 'ls-5' && typeof run.desiertoLostSunSword === 'string' &&
       /^(?:sommerswerd|espada de sommer|espada del sol)$/iu.test(run.desiertoLostSunSword.trim()))) &&
     (run.desiertoBronzeCode == null || (book.id === 'ls-5' && run.desiertoBronzeCode === 67)) &&

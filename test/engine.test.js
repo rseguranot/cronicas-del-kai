@@ -16,7 +16,7 @@ import { combatDestination, combatEncounter, combatEscapeDestinations, combatSta
 import { acceptJunglaLodestone } from '../src/jungla-rules.js';
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
-import { aletherFruitCount, backpackSlots, loseBackpackPositions, selectBackpackPositions } from '../src/magnakai-inventory.js';
+import { aletherFruitCount, backpackSlots, loseBackpackPositions, selectBackpackPositions, specialObjects } from '../src/magnakai-inventory.js';
 import { inventoryChanges } from '../src/reader-inventory.js';
 import { tekaroCryptKey, visitedInvasionRoadCabin } from '../src/varetta-observatory.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
@@ -44,6 +44,35 @@ test('El asedio de Torgar distingue caída, herida y regreso ileso', () => {
   assert.equal(safe.scene, '184');
   assert.equal(safe.endurance, 20);
   assert.equal(safe.last.roll, 8);
+});
+
+test('La puerta de Torgar usa una llave especial y conserva la Daga de Vashna si llevas otra daga', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    177: { text: ['Llave Negra (Objeto Especial)'], choices: [{ to: '285', label: 'Seguir' }] },
+    285: { text: [], choices: [
+      { to: '80', label: 'Si posees una Llave Negra' }, { to: '219', label: 'Si tienes una Llave de Hueso' }, { to: '130', label: 'Seguir' }
+    ] },
+    130: { text: [], choices: [
+      { to: '328', label: 'Si posees la Disciplina del Magnakai de Concentración' },
+      { to: '142', label: 'Si tienes una Daga' }, { to: '17', label: 'Seguir' }
+    ] },
+    142: { text: ['Echas a perder el arma. Bórrala de tu Carta de Acción.'], choices: [
+      { to: '260', label: 'Si visitaste el Danarg' }, { to: '114', label: 'En caso contrario' }
+    ] },
+    260: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), scene: '177', phase: 'story', inventory: ['Daga', 'Daga de Vashna'] };
+  const keyed = collectFind(book, run, 'torgar:177:llave');
+  assert.deepEqual(specialObjects(keyed.inventory).map(({ item }) => item), ['Daga de Vashna', 'Llave Negra']);
+  const destinations = run => sceneForRun(book, run).choices.map(({ to }) => to);
+  assert.deepEqual(destinations(advance(book, keyed, 0)), ['80']);
+  const locked = advance(book, advance(book, run, 0), 0);
+  assert.deepEqual(destinations({ ...locked, disciplines: ['Concentración'] }), ['328']);
+  const forced = advance(book, locked, 0);
+  assert.deepEqual(forced.inventory, ['Daga de Vashna']);
+  assert.deepEqual(applySceneEntry(book, forced), forced);
+  const recognized = advance(book, forced, 0);
+  assert.equal(recognized.torgarDanarg, true);
 });
 
 test('Los Señores resuelve la espada arrojada con los dos umbrales y conserva una tirada anterior', () => {
