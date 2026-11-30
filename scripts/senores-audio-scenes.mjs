@@ -169,5 +169,17 @@ export const senoresAudioScenes = [
   { id: 188, air: .169, ripple: .447, ticks: .023, base: 130.72, motifGap: 1.008, notes: [0, 5, 9, 12, 7],
     effect: 'pack-lift', times: [.32, .71, 1.08, 1.55] },
   { id: 266, air: .187, ripple: .390, ticks: .054, base: 75.61, motifGap: .612, notes: [0, 1, 6, 11, 4],
-    effect: 'ladder', times: [.15, .39, .80, 1.1, 1.66] }
+    effect: 'ladder', times: [.15, .39, .80, 1.1, 1.66] },
+  { id: 68, air: .168, ripple: .341, ticks: .090, base: 88.64, motifGap: .582, notes: [0, 2, 9, 1, 13],
+    effect: 'curved-blade', times: [.14, .49, .82, 1.26, 1.59] },
+  { id: 84, air: .485, ripple: .722, ticks: .076, base: 105.16, motifGap: .677, notes: [0, 3, 11, 6, 13],
+    effect: 'grille', times: [.22, .57, .91, 1.39] },
+  { id: 145, air: .149, ripple: .475, ticks: .027, base: 148.26, motifGap: .982, notes: [0, 4, 11, 7, 2],
+    effect: 'cloth', times: [.22, .64, 1.13, 1.56] },
+  { id: 201, air: .235, ripple: .418, ticks: .018, base: 159.41, motifGap: .910, notes: [0, 7, 12, 16, 10],
+    effect: 'pack-lift', times: [.31, .68, 1.08, 1.48] },
+  { id: 219, air: .588, ripple: .801, ticks: .054, base: 95.49, motifGap: .710, notes: [0, 6, 1, 11, 15],
+    effect: 'wood', times: [.16, .43, .71, 1.19, 1.55] },
+  { id: 302, air: .199, ripple: .253, ticks: .079, base: 80.06, motifGap: .454, notes: [0, 1, 7, 10, 6],
+    effect: 'thunder', times: [.23, .50, .92, 1.51] }
 ];

@@ -201,6 +201,7 @@ const senoresEncounters = {
   35: { names: ['Xargath'], victories: ['66'], escape: '277', mindBlastImmune: true },
   39: { names: ['Pelotón de Asalto Drakkarim'], victories: ['28'] },
   58: { names: ['Marinero Drakkar'], victories: ['243'], openingPenalty: 2, openingPenaltyRounds: 1, openingPenaltyLabel: 'Ataque sorpresa' },
+  68: { names: ['Contramaestre del Acorazado'], victories: ['51'], escape: '169', escapeAfter: 1 },
   100: { names: ['Infante de Marina Drakkar'], victories: ['248'], escape: '7' },
   148: { names: ['Infantes de Marina Drakkarim'], victories: ['28'] },
   192: { names: ['Xargath'], victories: ['299'], mindBlastImmune: true },
@@ -382,7 +383,11 @@ export function combatEncounter(book, run) {
   const concentration = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
   const vulnerableToVenom = encounter.lowRankVenom && !primate &&
     !run.disciplines?.some(name => /^medicina$/iu.test(name.trim()));
+  const stairWeapons = volume === senoresEncounters && run.scene === '68' ?
+    (activeWeapon ? [activeWeapon] : meleeWeapons(run, encounter)) : [];
   const penalties = [
+    stairWeapons.length && stairWeapons.every(item => !/^(?:espad[oó]n|lanza|estaca)$/iu.test(item.trim())) ?
+      [2, 'Arma corta en la escalera'] : null,
     !shielded && encounter.unshieldedSkillPenalty ? [encounter.unshieldedSkillPenalty, 'Presión psíquica'] : null,
     !hunting && encounter.withoutHuntingPenalty ? [encounter.withoutHuntingPenalty, encounter.huntingPenaltyLabel ?? 'Ataque del Xlorg'] : null,
     !primate && !concentration && encounter.gasPenalty ? [encounter.gasPenalty, 'Gas de la ciénaga'] : null

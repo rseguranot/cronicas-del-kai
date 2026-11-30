@@ -652,6 +652,25 @@ test('La cota de kagonita ajusta la ficha solo cuando se acepta desde el registr
   assert.equal(backpackSlots(equipped.inventory), 0);
 });
 
+test('La escalera del acorazado conserva la huida y consume exactamente un petardo', () => {
+  const exits = (...targets) => targets.map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    266: { text: [], choices: exits('302', '169', '68') }, 302: { text: ['Coges el Petardo del bolsillo y lo arrojas a la oscuridad.'] },
+    68: { text: ['Contramaestre del Acorazado: DESTREZA EN EL COMBATE 20 RESISTENCIA 26'], choices: exits('169', '51') },
+    169: { text: [] }, 51: { text: [] }
+  } };
+  const atStairs = { scene: '266', turn: 2, endurance: 18, combatSkill: 23, gold: 0, disciplines: [], inventory: ['Espada', '2 Petardos'] };
+  assert.deepEqual(sceneForRun(book, { ...atStairs, inventory: ['Espada'] }).choices.map(x => x.to), ['169', '68']);
+  const flash = advance(book, atStairs, 0);
+  assert.equal(flash.scene, '302');
+  assert.deepEqual(flash.inventory, ['Espada', '1 Petardo']);
+  assert.equal(applySceneEntry(book, flash), flash);
+  const shortWeapon = combatEncounter(book, { ...atStairs, scene: '68' });
+  assert.equal(shortWeapon.skillPenalty, 2);
+  assert.equal(shortWeapon.escapeAfter, 1);
+  assert.equal(combatEncounter(book, { ...atStairs, scene: '68', inventory: ['Lanza'] }).skillPenalty ?? 0, 0);
+});
+
 test('El trance de Yanis consume dos puntos una sola vez por visita', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     83: { text: ['Sientes un frío y un cansancio extraños (pierdes 2 puntos de RESISTENCIA).'] }

@@ -8,7 +8,7 @@ import { catalog } from './catalog.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
-import { amoryPass, bowReady, kazonaraTicket } from './magnakai-inventory.js';
+import { amoryPass, bowReady, kazonaraTicket, petardCount, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
@@ -205,6 +205,10 @@ export function sceneForRun(book, run) {
     }
     if (run.scene === '163' && targets === '119,213') {
       return { ...scene, choices: bowReady(run) ? [{ ...scene.choices[0], spendArrow: true }, scene.choices[1]] : scene.choices.slice(1) };
+    }
+    if (run.scene === '266' && targets === '302,169,68') {
+      return { ...scene, choices: petardCount(run.inventory) ?
+        [{ ...scene.choices[0], label: 'Usar un Petardo' }, ...scene.choices.slice(1)] : scene.choices.slice(1) };
     }
     if (run.scene === '12' && targets === '82,236,135' ||
         ['135', '186'].includes(run.scene) && targets === '313,105') {
@@ -1270,6 +1274,10 @@ export function applySceneEntry(book, run) {
     run = { ...run, visitedInvasionRoadCabin: true };
   }
   if (book.id === 'ls-12' && book.mode === 'manual') {
+    if (run.scene === '302' && run.last?.from === '266' && run.senoresPetardTurn !== run.turn &&
+        sectionContains(book, '302', /coges el petardo del bolsillo y lo arrojas/iu)) {
+      return { ...run, inventory: spendPetard(run.inventory), senoresPetardTurn: run.turn };
+    }
     if (run.scene === '63' && run.last?.from === '317' && run.endurance > 0 && !run.senoresKagonitaTaken &&
         !run.inventory.some(item => /^cota de mallas? de kagonita$/iu.test(item.trim())) &&
         sectionContains(book, '63', /cota de malla de kagonita.*incrementar[aá].*en 3 puntos.*resistencia en 1 punto/iu)) {
