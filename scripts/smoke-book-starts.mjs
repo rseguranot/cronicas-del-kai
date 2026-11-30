@@ -27,14 +27,15 @@ const torgarChasmMediaOnly = args.includes('--medios-sima-espiritus-torgar');
 const torgarTempleMediaOnly = args.includes('--medios-tunel-zigurat-torgar');
 const torgarInvocationMediaOnly = args.includes('--medios-invocacion-torgar');
 const torgarClearingMediaOnly = args.includes('--medios-calvero-torgar');
+const torgarFordTrailMediaOnly = args.includes('--medios-tumulo-vado-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
   torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly || torgarTempleMediaOnly ||
-  torgarInvocationMediaOnly || torgarClearingMediaOnly;
+  torgarInvocationMediaOnly || torgarClearingMediaOnly || torgarFordTrailMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
   '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar', '--medios-tunel-zigurat-torgar',
-  '--medios-invocacion-torgar', '--medios-calvero-torgar'].includes(arg)).map(Number);
+  '--medios-invocacion-torgar', '--medios-calvero-torgar', '--medios-tumulo-vado-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -1921,6 +1922,125 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarFordTrail(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const ranged = button('Disparar una flecha al Krorn');
+      const melee = button('Enfrentarte a los Krorn cuerpo a cuerpo');
+      const withMedia = new Set([37, 67, 119, 194, 204, 266, 295, 303, 315]);
+      const start = { ...run, scene: '181', dialogueStep: 0, heard: [], initialEndurance: 52,
+        endurance: 45, combatSkill: 42, tableRoll: null, disciplines: [], inventory: ['Hacha', 'Comida'] };
+      const mentor = ['Pantalla Psíquica', 'Acometida Psíquica', 'Arte de Cazar', 'Medicina',
+        'Adivinación', 'Control Animal', 'Concentración'];
+      const solaris = ['Arte de Cazar', 'Invisibilidad', 'Sentido de Orientación'];
+
+      async function go(choice, to) {
+        await readDialogue();
+        await choice.click();
+        await scene(to).waitFor();
+        if (withMedia.has(to)) await assertOriginalSceneMedia(book.id, to, { effect: to !== 204 });
+        return getRun(book.id);
+      }
+
+      async function meal(action, to) {
+        await button(action).click();
+        await choices.first().waitFor();
+        return go(choices.first(), to);
+      }
+
+      async function scout(saved, random, label, to, expected) {
+        await restoreOfflineRun(book, saved);
+        await page.evaluate(value => { Math.random = () => value; }, random);
+        const arrived = await go(button(label), to);
+        assert.equal(arrived.last.roll, expected);
+        assert.equal(arrived.tableRoll, null);
+        return arrived;
+      }
+
+      async function defeatKrorn(enemyEndurance, enemySkill) {
+        await readDialogue();
+        await round.waitFor();
+        await page.evaluate(() => { Math.random = () => .99; });
+        await round.click();
+        await page.locator('main:not([inert])').waitFor();
+        const first = await getRun(book.id);
+        assert.equal(first.bookCombat.last.difference, start.combatSkill - 4 - enemySkill);
+        assert.equal(first.bookCombat.enemyEndurance, enemyEndurance - first.bookCombat.last.dealt);
+        for (let attempt = 0; attempt < 8 && await round.count(); attempt++) {
+          await round.click();
+          await page.locator('main:not([inert])').waitFor();
+        }
+        assert.equal((await getRun(book.id)).bookCombat.enemyEndurance, 0);
+        return go(choices.first(), 84);
+      }
+
+      await restoreOfflineRun(book, start);
+      await go(choices.first(), 204);
+      const breakfast = await meal('Comer una ración', 295);
+      assert.deepEqual(breakfast.inventory, ['Hacha']);
+      assert.equal(breakfast.endurance, start.endurance);
+      assert.equal(await choices.count(), 1);
+      const surprised = await go(choices.first(), 67);
+      assert.equal(await ranged.count(), 0);
+
+      await restoreOfflineRun(book, { ...start, inventory: ['Hacha'] });
+      await go(choices.first(), 204);
+      const hungry = await meal('Seguir sin comer (−3 resistencia)', 295);
+      assert.equal(hungry.endurance, start.endurance - 3);
+
+      await restoreOfflineRun(book, { ...breakfast, disciplines: ['Sentido de Orientación'] });
+      assert.equal(await choices.count(), 1);
+      const heard = await go(choices.first(), 194);
+      await scout(heard, .65, 'Acercarte al vado sin hacer ruido', 67, 6);
+      await scout(heard, .75, 'Acercarte al vado sin hacer ruido', 335, 7);
+
+      await restoreOfflineRun(book, { ...breakfast, disciplines: solaris });
+      const wary = await go(choices.first(), 194);
+      const discovered = await scout({ ...wary, tableRoll: 3 }, .95, 'Resolver la tirada guardada · +3', 67, 6);
+      const camp = await scout(wary, .45, 'Acercarte al vado sin hacer ruido · +3', 335, 7);
+      const crossed = await meal('Cazar para comer', 125);
+      assert.equal(crossed.endurance, camp.endurance);
+      assert.deepEqual(crossed.inventory, camp.inventory);
+
+      await restoreOfflineRun(book, { ...discovered, disciplines: heard.disciplines,
+        inventory: ['Arco', 'Carcaj', '2 Flechas'] });
+      const arrow = await go(ranged, 119);
+      assert.deepEqual(arrow.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+      await reopenSavedSection(book, 119);
+      assert.deepEqual(await getRun(book.id), arrow);
+      await defeatKrorn(33, 20);
+      await go(choices.first(), 146);
+      await button('Guardar truchas para 2 Comidas').click();
+      await page.locator('.item-gain').filter({ hasText: 'Comida' }).waitFor();
+      assert.equal(await button('Guardar trucha para una Comida').count(), 0);
+      const suppliedCamp = await go(choices.first(), 335);
+      const fed = await meal('Comer una ración', 125);
+      assert.equal(fed.endurance, suppliedCamp.endurance);
+      assert.deepEqual(fed.inventory, ['Arco', 'Carcaj', '1 Flecha', 'Comida']);
+
+      await restoreOfflineRun(book, { ...surprised, inventory: ['Arco', 'Carcaj', '0 Flechas'] });
+      assert.equal(await ranged.count(), 0);
+      await go(melee, 315);
+      await defeatKrorn(35, 23);
+      await go(choices.last(), 335);
+
+      await restoreOfflineRun(book, { ...start, disciplines: mentor });
+      await go(choices.last(), 37);
+      const rim = await go(choices.first(), 266);
+      assert.equal(await choices.count(), 3);
+      await go(choices.first(), 303);
+      await go(choices.first(), 175);
+      await meal('Cazar para comer', 295);
+
+      await restoreOfflineRun(book, { ...rim, disciplines: mentor.slice(0, 6) });
+      assert.equal(await choices.count(), 2);
+      await go(choices.first(), 71);
+      await restoreOfflineRun(book, { ...rim, disciplines: [...mentor.slice(0, 4), 'Invisibilidad', ...mentor.slice(5)] });
+      assert.equal(await choices.count(), 2);
+      await go(choices.last(), 175);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -2033,6 +2153,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarClearingMediaOnly) {
           await checkTorgarCalvero(book, run);
           console.log(`${engine.name()} · Salida del zigurat y calvero sin conexión`);
+        }
+        if (torgarFordTrailMediaOnly) {
+          await checkTorgarFordTrail(book, run);
+          console.log(`${engine.name()} · Puente seco, túmulo y vado de Torgar sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;
