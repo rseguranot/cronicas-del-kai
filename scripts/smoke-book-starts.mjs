@@ -2777,6 +2777,52 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             }
             await followWithSheet(choices.first(), 153);
           }
+          await restoreBranchPoint({ ...onWater, scene: '279', turn: onWater.turn + 1 });
+          await assertOriginalSceneMedia(book.id, 279);
+          await followWithSheet(choices.first(), 157);
+
+          const caught = { ...onWater, scene: '8', turn: onWater.turn + 1, endurance: 20, combatSkill: 65,
+            disciplines: [], inventory: ['Espada'] };
+          for (const [round, destination] of [[2, 311], [3, 252]]) {
+            const bookCombat = { scene: '8', turn: caught.turn, current: 0, round, enemyEndurance: 1,
+              last: { value: 9, dealt: 3, received: 0, difference: 2 } };
+            await restoreBranchPoint({ ...caught, bookCombat });
+            await assertOriginalSceneMedia(book.id, 8);
+            await page.evaluate(() => { Math.random = () => .95; });
+            await button('Tirar para el próximo asalto').click();
+            await assertOriginalSceneMedia(book.id, destination);
+          }
+          const onCliff = await getRun(book.id);
+          await choices.first().click();
+          await assertOriginalSceneMedia(book.id, 132);
+          assert.equal((await getRun(book.id)).endurance, 0);
+          await restoreBranchPoint({ ...onCliff, disciplines: ['Arte de Cazar'] });
+          await followWithSheet(choices.first(), 30);
+          await followWithSheet(choices.first(), 157);
+
+          const wallApproach = { ...onWater, scene: '196', turn: onWater.turn + 1, disciplines: [] };
+          await restoreBranchPoint(wallApproach);
+          await followWithSheet(choices.last(), 117);
+          const fork = await getRun(book.id);
+          assert.equal(await choices.count(), 2);
+          const cliffVeteran = ['Arte de Cazar', 'Invisibilidad', 'Acometida Psíquica', 'Adivinación', 'Concentración', 'Medicina',
+            'Control Animal', 'Pantalla Psíquica', 'Sentido de Orientación'];
+          await restoreBranchPoint({ ...fork, disciplines: cliffVeteran });
+          await button('Reconocer la senda con Arte de Cazar').click();
+          await scene(34).waitFor();
+          await restoreBranchPoint(fork);
+          await followWithSheet(choices.last(), 86);
+          const climb = await getRun(book.id);
+          for (const [roll, disciplines, destination] of [[6, [], 22], [7, [], 227], [2, cliffVeteran.slice(0, 4), 227]]) {
+            await restoreBranchPoint({ ...climb, disciplines });
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, roll);
+            await page.getByRole('button', { name: /^Escalar el muro/u }).click();
+            await scene(destination).waitFor();
+            const result = await getRun(book.id);
+            assert.equal(result.last.roll, roll + (disciplines.length ? 5 : 0));
+            await reopenSavedSection(book, destination);
+            assert.deepEqual(await getRun(book.id), result);
+          }
           for (const arrows of ['1 Flecha', '3 Flechas']) {
             await restoreBranchPoint({ ...atCaptain, inventory: ['Espada', 'Arco', 'Carcaj', arrows] });
             await button('Disparar al capitán').click();

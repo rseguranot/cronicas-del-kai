@@ -203,6 +203,15 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: bowReady(run) ?
         [{ to: '264', label: 'Disparar una flecha', spendArrow: true }, defend] : [defend] };
     }
+    if (run.scene === '252' && targets === '30,132' && /disciplina del magnakai de arte de cazar/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^arte de cazar$/iu) ?
+        { to: '30', label: 'Descender por el acantilado con Arte de Cazar' } : { to: '132', label: 'Intentar el descenso' }] };
+    }
+    if (run.scene === '117' && targets === '34,143,86' && /arte de cazar.*rango de archimaestro/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: rank >= 9 && knows(/^arte de cazar$/iu) ?
+        [{ to: '34', label: 'Reconocer la senda con Arte de Cazar' }] :
+        [{ to: '143', label: 'Investigar la abertura' }, { to: '86', label: 'Volver al fortín y escalar el muro' }] };
+    }
     if (run.scene === '125' && targets === '296,327' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
       const spotPatrol = rank >= 6 && knows(/^arte de cazar$/iu);
       return { ...scene, choices: [spotPatrol ? { to: '296', label: 'Examinar la costa con Arte de Cazar' } :
@@ -1360,7 +1369,8 @@ export function applySceneEntry(book, run) {
         sectionContains(book, '53', /cuero cabelludo.*pierdes 3 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 3), senoresArrowWoundTurn: run.turn };
     }
-    if (['122', '341'].includes(run.scene) && run.endurance && sectionContains(book, run.scene, /tu vida y tu misi[oó]n acaban aqu[ií]/iu)) {
+    if (['122', '132', '341'].includes(run.scene) && run.endurance &&
+        sectionContains(book, run.scene, /tu vida y tu misi[oó]n acaban (?:aqu[ií]|en la costa)/iu)) {
       return { ...run, endurance: 0 };
     }
     if (run.scene === '12' && run.xargathShoulderTurn !== run.turn &&

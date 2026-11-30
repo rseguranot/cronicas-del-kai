@@ -130,5 +130,13 @@ export const senoresScenes = {
   196: { description: 'El agua se acumula en el fondo de un paso de roca' },
   264: { description: 'Una cortina de lluvia cae frente a la boca irregular de la caverna' },
   300: { description: 'Dos arroyos se juntan entre las rocas bajo un cielo de tormenta' },
-  307: { description: 'La lluvia atraviesa una abertura entre columnas de piedra húmeda' }
+  307: { description: 'La lluvia atraviesa una abertura entre columnas de piedra húmeda' },
+  8: { description: 'Una hendidura en forma de V recorta la senda entre dos laderas' },
+  30: { description: 'La espuma alcanza un rellano angosto al pie del acantilado' },
+  86: { description: 'Las hileras desiguales de piedra se elevan hacia el cielo nocturno' },
+  117: { description: 'Las marcas de un sendero suben hacia una abertura en la pared rocosa' },
+  132: { description: 'La niebla cubre la playa bajo un acantilado', musicOnce: true },
+  252: { description: 'El sendero zigzaguea junto a una pared que cae hasta la orilla' },
+  279: { description: 'La espuma retrocede entre los guijarros de una playa solitaria' },
+  311: { description: 'Un saliente de pizarra cubierto de hierba domina la costa gris' }
 };
