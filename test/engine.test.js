@@ -491,6 +491,17 @@ test('Torgar distingue los tres combates contra el lobo y protege a Jarel con Ci
   assert.equal(resolveScriptedRoll(book, fire, 5, () => .25).run.scene, '178');
 });
 
+test('El trance de Yanis consume dos puntos una sola vez por visita', () => {
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    83: { text: ['Sientes un frío y un cansancio extraños (pierdes 2 puntos de RESISTENCIA).'] }
+  } };
+  const run = { scene: '83', turn: 18, endurance: 9 };
+  const exhausted = applySceneEntry(book, run);
+  assert.equal(exhausted.endurance, 7);
+  assert.equal(applySceneEntry(book, exhausted), exhausted);
+  assert.equal(applySceneEntry(book, { ...run, endurance: 1 }).endurance, 0);
+});
+
 test('La comida de Yanis recupera resistencia y permite llevar una ración distinta', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     119: { text: ['Recobras 3 puntos de RESISTENCIA.', 'Ha quedado bastante para una Comida.'] },

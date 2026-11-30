@@ -1038,6 +1038,10 @@ export function loseDesiertoCube(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '83' &&
+      run.tiempoTranceTurn !== run.turn && sectionContains(book, '83', /pierdes 2 puntos de resistencia/iu)) {
+    return { ...run, endurance: Math.max(0, run.endurance - 2), tiempoTranceTurn: run.turn };
+  }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '119' && run.endurance > 0 &&
       run.tiempoMealTurn !== run.turn && sectionContains(book, '119', /recobras 3 puntos de resistencia/iu)) {
     const endurance = Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Number.MAX_SAFE_INTEGER));

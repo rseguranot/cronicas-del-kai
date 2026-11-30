@@ -1689,8 +1689,21 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
               await followWithSheet(choices.nth(2), 219, { effect: false });
               await followWithSheet(choices.first(), 317);
               await readDialogue();
-              await choices.first().click();
-              await scene(93).waitFor();
+              await followWithSheet(choices.first(), 93);
+              await scene(93).locator('img.reference-art').first().evaluate(image => image.decode());
+              const audience = await getRun(book.id);
+              for (const divination of [false, true]) {
+                const disciplines = audience.disciplines.filter(name => name !== 'Adivinación');
+                if (divination) disciplines.push('Adivinación');
+                await restoreBranchPoint({ ...audience, disciplines });
+                await readDialogue();
+                assert.equal(await choices.count(), 1);
+                if (divination) await followWithSheet(choices.first(), 291, { effect: false });
+                await followWithSheet(choices.first(), 152);
+                await readDialogue();
+                await choices.first().click();
+                await scene(164).waitFor();
+              }
               await restoreBranchPoint(tower);
               await readDialogue();
               await followWithSheet(choices.nth(1), 340, { effect: false });
@@ -1703,7 +1716,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
                 await restoreBranchPoint({ ...gate, disciplines });
                 assert.equal(await choices.count(), 1);
                 await choices.first().click();
-                await scene(target).waitFor();
+                await assertOriginalSceneMedia(book.id, target);
+                const passage = await getRun(book.id);
+                assert.equal(passage.endurance, gate.endurance - (target === 83 ? 2 : 0));
+                await reopenSavedSection(book, target);
+                assert.deepEqual(await getRun(book.id), passage);
               }
               await restoreBranchPoint({ ...tower, disciplines: tower.disciplines.filter(name => name !== 'Medicina') });
               await readDialogue();
@@ -1730,6 +1747,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
               await page.getByRole('button', { name: /Dejar Hacha y guardar/iu }).click();
               await page.locator('.item-gain').filter({ hasText: 'Espada' }).waitFor();
               assert.deepEqual((await getRun(book.id)).inventory, ['Daga', 'Espada']);
+              await followWithSheet(choices.first(), 139, { effect: false });
+              await followWithSheet(choices.first(), 317);
               await restoreBranchPoint({ ...wounded, disciplines: [...wounded.disciplines, 'Medicina'], inventory: ['2 Comidas'] });
               assert.equal(await choices.count(), 1);
               await followWithSheet(button('Examinar la comida con Medicina'), 78, { effect: false });
