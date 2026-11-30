@@ -498,6 +498,11 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: hasMagnakaiCircle(run.disciplines, 'espiritu') ?
         [{ ...insight, label: 'Leer sus pensamientos con el Círculo del Espíritu' }] : answers };
     }
+    if (run.scene === '79' && targets === '115,247') {
+      const medalSpeech = /(?=[‘«“][ÉE]sta la gan[eé] en la batalla de Luomi)/iu;
+      const text = scene.text.flatMap(paragraph => paragraph.split(medalSpeech).map(part => part.trimEnd()));
+      return { ...scene, text };
+    }
     if (run.scene === '19' && targets === '93,228' && /pantalla ps[ií]quica.*rango de mentor/iu.test(scene.choices[0].label)) {
       const [sense, endure] = scene.choices;
       const mentor = (run.disciplines?.length ?? 0) >= 7 &&

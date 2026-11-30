@@ -31,16 +31,17 @@ const torgarFordTrailMediaOnly = args.includes('--medios-tumulo-vado-torgar');
 const torgarPirsiMediaOnly = args.includes('--medios-taberna-torgar');
 const torgarCetzaBridgeMediaOnly = args.includes('--medios-puente-cetza-torgar');
 const torgarCetzaChargeMediaOnly = args.includes('--medios-carga-cetza-torgar');
+const torgarCetzaRescueMediaOnly = args.includes('--medios-rescate-cetza-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
   torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly || torgarTempleMediaOnly ||
   torgarInvocationMediaOnly || torgarClearingMediaOnly || torgarFordTrailMediaOnly || torgarPirsiMediaOnly || torgarCetzaBridgeMediaOnly ||
-  torgarCetzaChargeMediaOnly;
+  torgarCetzaChargeMediaOnly || torgarCetzaRescueMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
   '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar', '--medios-tunel-zigurat-torgar',
   '--medios-invocacion-torgar', '--medios-calvero-torgar', '--medios-tumulo-vado-torgar', '--medios-taberna-torgar',
-  '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar'].includes(arg)).map(Number);
+  '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -2321,6 +2322,82 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarCetzaRescue(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const surge = button('Usar Acometida Psíquica · −2 de resistencia');
+      const medal = button('Guardar la Medalla de Luomi');
+      const withMedia = new Set([56, 79, 87, 115, 143, 165, 211, 247, 252, 297, 305, 334]);
+      const fixture = { ...run, scene: '165', dialogueStep: 0, heard: [], tableRoll: null,
+        initialEndurance: 60, endurance: 52, combatSkill: 55, disciplines: [], inventory: ['Hacha'] };
+
+      async function go(choice, to) {
+        await readDialogue();
+        await choice.click();
+        await scene(to).waitFor();
+        if (withMedia.has(to)) await assertOriginalSceneMedia(book.id, to);
+        return getRun(book.id);
+      }
+
+      async function win(to, enemySkill, expectedEndurance, { action = round, bonus = 0, cost = 0 } = {}) {
+        await readDialogue();
+        const before = await getRun(book.id);
+        await round.waitFor();
+        await page.evaluate(() => { Math.random = () => .99; });
+        await action.click();
+        await page.locator('main:not([inert])').waitFor();
+        const battle = await getRun(book.id);
+        assert.equal(battle.bookCombat.last.difference, before.combatSkill + bonus - enemySkill);
+        assert.equal(battle.bookCombat.last.dealt, expectedEndurance);
+        assert.equal(battle.bookCombat.enemyEndurance, 0);
+        assert.equal(battle.endurance, before.endurance - cost);
+        return go(choices.first(), to);
+      }
+
+      await restoreOfflineRun(book, { ...fixture, scene: '236' });
+      await go(choices.first(), 165);
+      const rescued = await go(choices.first(), 79);
+      await checkTorgarRecordedDialogue(book, 79, [['Guardia de Palacio', 79], ['Guardia de Palacio', 79]]);
+      await medal.click();
+      await page.locator('.item-gain').filter({ hasText: 'Medalla' }).waitFor();
+      const awarded = await getRun(book.id);
+      assert.deepEqual(awarded.inventory, ['Hacha', 'Medalla']);
+      await reopenSavedSection(book, 79);
+      assert.deepEqual(await getRun(book.id), awarded);
+      assert.equal(await medal.count(), 0);
+      await go(choices.last(), 247);
+      await go(choices.first(), 115);
+      await checkTorgarRecordedDialogue(book, 115, [['Tú', 115]]);
+      const temple = await win(297, 22, 32);
+      assert.deepEqual(temple.inventory, ['Hacha', 'Medalla']);
+      assert.equal(await choices.count(), 1);
+      await go(choices.first(), 143);
+      await win(56, 25, 33);
+      const line = await go(choices.first(), 211);
+      await restoreOfflineRun(book, { ...line, disciplines: ['Ataque Psíquico'] });
+      await win(87, 24, 31);
+      const end = await go(choices.first(), 66);
+      assert.deepEqual(end.inventory, ['Hacha', 'Medalla']);
+
+      await restoreOfflineRun(book, { ...temple, disciplines: ['Acometida Psíquica'], inventory: ['Sommerswerd', 'Medalla'] });
+      assert.equal(await choices.count(), 1);
+      await go(choices.first(), 252);
+      await win(305, 40, 50, { action: surge, bonus: 12, cost: 2 });
+      await go(choices.first(), 211);
+      await win(87, 24, 31, { action: surge, bonus: 12, cost: 2 });
+      await go(choices.first(), 66);
+
+      await restoreOfflineRun(book, rescued);
+      await readDialogue();
+      await go(choices.first(), 115);
+      assert.deepEqual((await getRun(book.id)).inventory, ['Hacha']);
+
+      await restoreOfflineRun(book, { ...fixture, scene: '183' });
+      await go(choices.nth(1), 334);
+      await go(choices.first(), 115);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -2449,6 +2526,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarCetzaChargeMediaOnly) {
           await checkTorgarCetzaCharge(book, run);
           console.log(`${engine.name()} · Saetas, reconocimiento y carga de Cetza sin conexión`);
+        }
+        if (torgarCetzaRescueMediaOnly) {
+          await checkTorgarCetzaRescue(book, run);
+          console.log(`${engine.name()} · Rescate, Medalla de Luomi y duelos de Cetza sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

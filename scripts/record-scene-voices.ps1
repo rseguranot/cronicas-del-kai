@@ -256,7 +256,10 @@ if ($Volume -eq 'ls-3') {
 
 if ($Volume -eq 'ls-10') {
   $Lines = @(
+    @{ File = '79-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '84%'; Body = 'Ya puedo respirar. <break time="320ms"/> Creí que nadie volvería a pasar por esta zanja.' }
+    @{ File = '79-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '92%'; Body = 'Mira, me dieron esto al volver de Luomi. <break time="210ms"/> Llévatelo. Quiero que recuerdes lo que hiciste aquí.' }
     @{ File = '111-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '113%'; Body = '¡Ha esquivado el disparo! <break time="150ms"/> ¡Sujetadlo de una vez!' }
+    @{ File = '115-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '111%'; Body = '¡Estoy aquí! <break time="130ms"/> ¡No os dejaré pasar!' }
     @{ File = '152-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '107%'; Body = '¡Dejad las jarras y cerradle el paso!' }
     @{ File = '190-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '106%'; Body = '¡Quieto ahí! <break time="240ms"/> Di la contraseña antes de dar otro paso.' }
     @{ File = '227-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '113%'; Body = '¡Es de los nuestros! <break time="170ms"/> Alzad los escudos, hay que sacarlo de la línea de tiro.' }
