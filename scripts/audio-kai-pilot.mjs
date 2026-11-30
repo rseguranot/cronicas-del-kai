@@ -939,7 +939,12 @@ for (const scene of roster.filter(({ id }) => selected(id))) {
   await wav(`${scene.id}-music`, 13, score(scene), .38);
   if (scene.effect) {
     const effect = ['ls-1', 'ls-2'].includes(volume) ? scene : { ...scene, id: scene.id + Number(volume.slice(3)) * 1000 };
-    await wav(`${scene.id}-effect`, 2.2, foley(effect), .05);
+    const direct = foley(effect);
+    const layers = (scene.foleyLayers ?? []).map(([kind, gain, delay, times], index) => ({
+      gain, delay, signal: foley({ ...effect, id: effect.id + index + 1, effect: kind, times })
+    }));
+    await wav(`${scene.id}-effect`, 2.2, time => direct(time) + layers.reduce((mix, { gain, delay, signal }) =>
+      time < delay ? mix : mix + gain * signal(time - delay), 0), .05);
   }
 }
 if (volume === 'ls-1' && selected(21)) {

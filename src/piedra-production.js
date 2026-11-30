@@ -1,4 +1,12 @@
 export const piedraScenes = {
+  200: { description: 'La luz de luna cruza el umbral húmedo y alcanza una hilera de tumbas' },
+  334: { description: 'El pasillo entre las tumbas se estrecha hasta perderse en la oscuridad' },
+  209: { description: 'Una flecha astillada yace al pie del muro en una franja de luz fría' },
+  344: { description: 'Dos pasillos se cruzan entre pilares y losas desgastadas' },
+  310: { description: 'Surcos curvos cortan el polvo entre las losas y el pie de una tumba' },
+  323: { description: 'Un reflejo pálido se extingue al pie de un umbral en sombra', musicOnce: true },
+  293: { description: 'La tapa entreabierta de la tumba derrama una franja dorada sobre el suelo' },
+  350: { description: 'La última luz dorada se desvanece sobre una losa y el polvo suspendido', musicOnce: true },
   22: { description: 'Las luces de dos calles se separan tras dejar atrás la puerta' },
   41: { description: 'Un callejón oscuro se separa de la calle que iluminan los faroles' },
   99: { description: 'Un farol se aleja por encima de los adoquines mojados' },
