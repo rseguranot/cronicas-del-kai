@@ -1,4 +1,13 @@
 export const piedraScenes = {
+  249: { description: 'Tres conductos se separan delante de la reja de entrada' },
+  235: { description: 'Un mapa desplegado recibe un hilo de luz sobre una repisa seca' },
+  269: { description: 'Unos escalones de piedra suben a una trampilla por encima del canal' },
+  107: { description: 'Entre la trampilla y los adoquines se distingue el perfil de la catedral' },
+  120: { description: 'El agua de un conducto lateral se vierte en el canal principal' },
+  140: { description: 'Una escala de hierro sale del agua y alcanza una puerta de piedra' },
+  259: { description: 'Los goznes de una puerta de piedra están cubiertos de óxido y sedimento' },
+  156: { description: 'Unas esquirlas de costra quedan en el umbral de la puerta aún cerrada' },
+  186: { description: 'Una nube de polvo baja de los goznes y deja al descubierto las juntas de la puerta' },
   200: { description: 'La luz de luna cruza el umbral húmedo y alcanza una hilera de tumbas' },
   334: { description: 'El pasillo entre las tumbas se estrecha hasta perderse en la oscuridad' },
   209: { description: 'Una flecha astillada yace al pie del muro en una franja de luz fría' },
