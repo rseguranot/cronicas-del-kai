@@ -779,16 +779,23 @@ function desiertoItemsOfKind(run, kind) {
     [{ kind, index, label: item }] : []);
 }
 
+export function desiertoTollOptions(run) {
+  return run.backpackLost ? [] : backpackPositions(run.inventory).filter(({ label }) =>
+    !mealCount(label.replace(/ · unidad \d+$/u, '')));
+}
+
 export function startDesiertoGearLoss(book, run) {
-  if (book.id !== 'ls-5' || book.mode !== 'manual' || run.scene !== '270' || run.desiertoGearLoss?.turn === run.turn ||
-      !book.scenes['270']?.text.some(text => /pierdes 2 objetos de la mochila/iu.test(text))) return run;
+  const count = { 40: 1, 270: 2 }[run.scene];
+  const printedLoss = run.scene === '40' ? /pierdes 1 objeto de la mochila, la bolsa con las coronas/iu : /pierdes 2 objetos de la mochila/iu;
+  if (book.id !== 'ls-5' || book.mode !== 'manual' || !count || run.desiertoGearLoss?.turn === run.turn ||
+      !book.scenes[run.scene]?.text.some(text => printedLoss.test(text))) return run;
   const pack = desiertoItemsOfKind(run, 'pack').length;
-  const remaining = pack ? new Array(Math.min(2, pack)).fill('pack') : ['weapon', 'special'];
-  return { ...run, desiertoGearLoss: { turn: run.turn, remaining } };
+  const remaining = pack ? new Array(Math.min(count, pack)).fill('pack') : count === 2 ? ['weapon', 'special'] : [];
+  return { ...run, gold: run.scene === '40' ? 0 : run.gold, desiertoGearLoss: { turn: run.turn, remaining } };
 }
 
 export function desiertoLossOptions(book, run) {
-  if (book.id !== 'ls-5' || book.mode !== 'manual' || run.scene !== '270' || run.desiertoGearLoss?.turn !== run.turn) return [];
+  if (book.id !== 'ls-5' || book.mode !== 'manual' || !['40', '270'].includes(run.scene) || run.desiertoGearLoss?.turn !== run.turn) return [];
   return run.desiertoGearLoss.remaining.map(kind => desiertoItemsOfKind(run, kind)).find(options => options.length) ?? [];
 }
 
@@ -901,6 +908,9 @@ const desiertoTowerFinds = {
 };
 
 const desiertoFinds = {
+  130: { matches: /arrancas la mascarilla de hierbas/iu, items: [
+    { id: 'desierto:130:mascarilla', label: 'Guardar la Mascarilla de Hierbas', item: 'Mascarilla de Hierbas', special: true, unique: true, automatic: true }
+  ] },
   100: { matches: /reposan una llave de cobre y un prisma/iu, items: [
     { id: 'desierto:100:llave', label: 'Guardar la Llave de Cobre', item: 'Llave de Cobre', special: true, unique: true },
     { id: 'desierto:100:prisma', label: 'Guardar el Prisma', item: 'Prisma', slots: 1, unique: true }

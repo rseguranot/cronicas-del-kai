@@ -7,10 +7,10 @@ import { applySceneEntry, loseDesiertoCube, sceneForRun } from './scene-rules.js
 import { characterGuide, magnakaiWeapons } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
 import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
-import { isBow, spendArrow } from './magnakai-inventory.js';
+import { isBow, loseBackpackPositions, spendArrow } from './magnakai-inventory.js';
 import { consumePackedMeal } from './scene-meals.js';
 import { validPortholes } from './scene-portholes.js';
-import { brokenWeaponOptions, collectSceneRewards, desiertoLossOptions, junglaRemedyOptions, maakenLossOptions, quarlenLossOptions } from './scene-finds.js';
+import { brokenWeaponOptions, collectSceneRewards, desiertoLossOptions, desiertoTollOptions, junglaRemedyOptions, maakenLossOptions, quarlenLossOptions } from './scene-finds.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
 const frequencies = ['entrada', 'partida', 'siempre'];
@@ -162,18 +162,21 @@ export function validRun(book, run) {
     (!run.last || (typeof run.last.label === 'string' && (run.last.roll === null || Number.isSafeInteger(run.last.roll)))));
 }
 
-export function advance(book, run, index, random = Math.random) {
+export function advance(book, run, index, random = Math.random, { tollPositions = [] } = {}) {
   if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || maakenLossOptions(book, run).length || calderoInvitation(book, run) ||
       quarlenLossOptions(book, run).length || desiertoLossOptions(book, run).length || junglaReward(book, run) || (isJungla(book) && junglaRemedyOptions(book, run).some(option => option.temple))) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];
   if (!choice || !decision?.available) return run;
+  if (choice.desiertoToll && (tollPositions.length !== 2 || new Set(tollPositions).size !== 2 ||
+      !tollPositions.every(position => desiertoTollOptions(run).some(option => option.position === position)))) return run;
   const check = choice.check;
   const roll = check ? Math.floor(random() * check.sides) + (check.zeroBased ? 0 : 1) : null;
   const success = check ? roll >= check.threshold : null;
   const outcome = check ? (success ? check.success : check.failure) : choice;
-  const fed = outcome.packedMeal ? consumePackedMeal(book, run, outcome.packedMeal) : run;
+  const paid = choice.desiertoToll ? { ...run, inventory: loseBackpackPositions(run.inventory, tollPositions) } : run;
+  const fed = outcome.packedMeal ? consumePackedMeal(book, paid, outcome.packedMeal) : paid;
   const departing = loseDesiertoCube(book, fed);
   const armed = outcome.spendArrow ? spendArrow(departing, book.id === 'ls-6' ? isBow : undefined) : departing;
   const rewarded = collectSceneRewards(book, calderoDepthLoss(book, armed, outcome.calderoDepthPayment));

@@ -22,7 +22,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, useJunglaRemedy } from './scene-finds.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, useJunglaRemedy } from './scene-finds.js';
 import { eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
@@ -412,6 +412,27 @@ function commit(next) {
   return write;
 }
 
+function showDesiertoToll(book, choiceIndex) {
+  const opening = run;
+  const items = desiertoTollOptions(opening).map(({ position, label }) =>
+    element('label', {}, element('input', { type: 'checkbox', value: String(position) }), ' ' + label));
+  const confirm = button('Entregar objetos', () => {
+    if (changing || run !== opening) return;
+    const tollPositions = [...list.querySelectorAll('input:checked')].map(input => Number(input.value));
+    const next = advance(book, opening, choiceIndex, Math.random, { tollPositions });
+    if (next !== opening) {
+      dialog.close();
+      void applyTurn(next);
+    }
+  }, 'primary');
+  confirm.disabled = true;
+  const list = element('fieldset', { onchange: () => {
+    const checked = list.querySelectorAll('input:checked').length;
+    confirm.disabled = checked !== 2;
+  } }, element('legend', {}, 'Elige dos objetos de la mochila'), items);
+  showDialog('Pagar a los guardias', list, confirm);
+}
+
 async function choose(index) {
   if (changing || !active) return;
   const { book } = active;
@@ -427,6 +448,7 @@ async function choose(index) {
     if (!escaped && (!state.won || !encounter.victories.includes(destination))) return;
     if (escaped) departing = finishCombatAdgana(run);
   }
+  if (choices[index]?.desiertoToll) return showDesiertoToll(book, index);
   const check = choices[index]?.check;
   const next = departing.endurance ? advance(book, departing, index) : departing;
   const adganaRoll = departing !== run ? { value: departing.adgana.roll, sides: 10 } : null;
@@ -1158,8 +1180,8 @@ function renderReader(focus = false) {
       crushedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
         if (!changing) applyTurn(discardCrushedKalteObject(book, run, index));
       }, 'secondary'))) :
-    desiertoItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de equipo en la cueva' },
-      element('p', {}, desiertoItems[0].kind === 'pack' ? 'Elige qué objeto cae de la mochila.' :
+    desiertoItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': run.scene === '270' ? 'Pérdida de equipo en la cueva' : 'Pérdida de equipo' },
+      element('p', {}, desiertoItems[0].kind === 'pack' ? 'Elige qué objeto pierdes de la mochila.' :
         desiertoItems[0].kind === 'special' ? 'Elige qué objeto especial pierdes.' : 'Elige qué arma pierdes.'),
       desiertoItems.map(({ label, index }) => button('Perder ' + label, () => {
         if (!changing) applyTurn(discardDesiertoItem(book, run, index));

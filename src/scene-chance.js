@@ -4,7 +4,7 @@ import { hasMagnakaiCircle } from './character-setup.js';
 import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery } from './castillo-rules.js';
 import { junglaBrewCheck, junglaCrossbowCheck, junglaTrial } from './jungla-rules.js';
 import { bowMasteryBonus, bowReady, isBow, spendArrow } from './magnakai-inventory.js';
-import { sceneForRun, swampPhase } from './scene-rules.js';
+import { desiertoTombTincture, sceneForRun, swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
 import { taunorShot, taunorShotBonus } from './taunor-shot.js';
 import { desiertoArmPenalty, desiertoArmUnavailable } from './desierto-wound.js';
@@ -14,6 +14,17 @@ const hasSixthSense = run => run.disciplines?.some(name => /^sexto sentido$/iu.t
 const knows = (run, discipline) => run.disciplines?.some(name => discipline.test(name.trim()));
 
 const desiertoTowerChecks = {
+  15: { targets: '151,175', edition: /guardi[aá]n u otro superior, resta 1/iu, threshold: 8, reverse: true,
+    bonus: run => (run.disciplines?.length ?? 0) >= 7 ? -1 : 0,
+    label: 'Buscar un escondite', outcomes: ['Encuentras un escondite', 'El enemigo te descubre'] },
+  198: { targets: '25,141', edition: /disciplina de caza, suma 3/iu, threshold: 7,
+    bonus: run => knows(run, /^caza$/iu) ? 3 : 0,
+    label: 'Esquivar el dardo', outcomes: ['El dardo te alcanza', 'Esquivas el dardo'] },
+  239: { targets: '260,324,303', edition: /caza, rastreo y camuflaje, suma 2/iu, threshold: 5,
+    bonus: run => ([/^caza$/iu, /^rastreo$/iu, /^camuflaje$/iu].every(discipline => knows(run, discipline)) ? 2 : 0) +
+      ((run.disciplines?.length ?? 0) >= 7 ? 3 : 0),
+    directItem: desiertoTombTincture, directChoices: ['260'], outcomeChoices: ['324', '303'],
+    label: 'Acercarte al centinela', outcomes: ['El centinela te descubre', 'Sorprendes al centinela'] },
   23: { targets: '77,192,114', edition: /si has perdido el uso de un brazo, resta 3/iu, threshold: 0, upperThreshold: 7,
     bonus: (run, book) => (knows(run, /^caza$/iu) ? 2 : 0) - (desiertoArmUnavailable(book, run) ? 3 : 0),
     label: 'Trepar por la chimenea', outcomes: ['Caes al barro', 'Alcanzas el conducto con heridas', 'Alcanzas el conducto'] },
@@ -192,7 +203,8 @@ export function scriptedChance(book, run) {
   const tower = book.id === 'ls-5' ? desiertoTowerChecks[run.scene] : null;
   if (tower && choices.map(choice => choice.to).join(',') === tower.targets &&
       (scene.text.some(line => tower.edition.test(line)) || choices.some(choice => tower.edition.test(choice.label)))) {
-    if (tower.directDiscipline && knows(run, tower.directDiscipline)) {
+    if (tower.directDiscipline && knows(run, tower.directDiscipline) ||
+        tower.directItem && run.inventory.some(item => tower.directItem.test(item.trim()))) {
       return { kind: 'desierto-tower', buttons: [], directChoices: tower.directChoices };
     }
     const bonus = tower.bonus(run, book);

@@ -174,6 +174,21 @@ const tiempoEncounters = {
 };
 
 const desiertoEncounters = {
+  64: { names: ['Kwaraz'], victories: ['177'], psychicBonus: 4, unarmedPenalty: 4, resumeManualRound: true },
+  106: { names: ['Correo'], victories: ['189'], openingPenalty: 2, openingPenaltyRounds: 3,
+    openingPenaltyLabel: 'Aún estás en el suelo', unarmedPenalty: 4, resumeManualRound: true },
+  110: { names: ['Kwaraz'], victories: ['40'], psychicBonus: 4, unarmedPenalty: 4, resumeManualRound: true },
+  123: { names: ['Oficial Sharnazim'], victories: ['198'], escape: '51', unarmedPenalty: 4, resumeManualRound: true },
+  135: { names: ['Guerrero Sharnazim'], victories: ['130'], defeatDestination: '161', skillPenalty: 2,
+    penaltyLabel: 'Gases nocivos', unarmedPenalty: 6, resumeManualRound: true },
+  223: { names: ['Engendro de la cripta'], victories: ['353'], unarmedPenalty: 4, resumeManualRound: true },
+  253: { names: ['Dhorgaan'], victories: ['335'], unarmedPenalty: 4, resumeManualRound: true,
+    weaponBonus: { name: /^maza enjoyada$/iu, value: 5 } },
+  324: { names: ['Centinela Drakkar'], victories: ['395'], unarmedPenalty: 4, resumeManualRound: true },
+  330: { names: ['Drakkar'], victories: ['243'], limitDestination: '394', roundLimit: 2,
+    limitText: /no lo contin[uú]es/iu, limitNotice: 'Resuelve como máximo dos asaltos.', unarmedPenalty: 4, resumeManualRound: true },
+  353: { names: ['Señor de la Oscuridad Haakon'], victories: ['400'], psychicPenalty: 2, psychicPenaltyStart: 0,
+    unarmedPenalty: 4, resumeManualRound: true },
   57: { names: ['Elix'], victories: ['2'], unarmedPenalty: 4 },
   119: { names: ['Guardias de la Puerta del Palacio'], victories: ['137'], unarmedPenalty: 4,
     freeRounds: 3, freeRoundsLabel: 'Los primeros tres asaltos no te cuestan resistencia.' },
@@ -477,7 +492,9 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const shieldPenalty = equipmentBlocked && run.inventory.some(item => /^escudo$/iu.test(item.trim())) ? 2 : 0;
   const skill = (encounter.fixedSkill ?? run.combatSkill) + (encounter.skillBonus ?? 0) + mastery + psychicSkill +
     broninBonus + surprise + alether + adgana + reinforcement - penalty - shieldPenalty - (encounter.armPenalty ?? 0) + (encounter.shieldBonus ?? 0);
-  const difference = (encounter.archery ? run.combatSkill + encounter.mastery : skill) - status.enemy.skill;
+  const weaponBonus = !disarmed && !equipmentBlocked && encounter.weaponBonus &&
+    run.inventory.some(item => encounter.weaponBonus.name.test(item.trim())) ? encounter.weaponBonus.value : 0;
+  const difference = (encounter.archery ? run.combatSkill + encounter.mastery : skill + weaponBonus) - status.enemy.skill;
   const initialLoss = Math.min(status.kaiEndurance, encounter.initialRoundCost ?? 0);
   const remainingAfterCost = status.kaiEndurance - initialLoss;
   if (!remainingAfterCost) return { ...run, endurance: 0 };
@@ -508,7 +525,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
       scene: run.scene, turn: run.turn, current,
       enemyEndurance: collapsed ? 0 : remaining || encounter.enemies[current]?.endurance || 0,
       round: status.round + 1, last: { value, received, dealt, difference, ...(venomRoll != null ? { venomRoll } : {}) },
-      ...(encounter.defeatDestination ? { openingEndurance: status.round ? run.bookCombat.openingEndurance ?? run.endurance : run.endurance } : {}),
+      ...(encounter.defeatDestination ? { openingEndurance: status.last ? run.bookCombat.openingEndurance ?? run.endurance :
+        run.endurance + (status.round ? run.combat?.received ?? 0 : 0) } : {}),
       ...(encounter.contestLoss ? { contestEndurance: endurance } : {})
     }
   };
