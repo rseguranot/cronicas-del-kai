@@ -373,5 +373,19 @@ export const desiertoAudioScenes = [
   { id: 251, air: .43, ripple: .019, ticks: .031, base: 93.77, motifGap: .85, notes: [0, 3, 7, 11],
     effect: 'stone', times: [.31, .74, 1.16] },
   { id: 316, air: .49, ripple: .013, ticks: .044, base: 73.60, motifGap: .59, notes: [0, 2, 6, 9],
-    effect: 'hall-steps', times: [.24, .53, .86, 1.32], foleyLayers: [['stone', .20, .34, [.37, .76]]] }
+    effect: 'hall-steps', times: [.24, .53, .86, 1.32], foleyLayers: [['stone', .20, .34, [.37, .76]]] },
+  { id: 333, air: .63, ripple: .016, ticks: .037, base: 71.84, motifGap: .59, notes: [0, 2, 6, 9],
+    effect: 'scree', times: [.28, .57, .96, 1.41], foleyLayers: [['stone', .19, .33, [.29, .84]]] },
+  { id: 258, air: .50, ripple: .014, ticks: .028, base: 106.32, motifGap: .72, notes: [0, 3, 6, 11],
+    effect: 'thunder', times: [.32, .71, 1.22] },
+  { id: 348, air: .52, ripple: .033, ticks: .025, base: 95.64, motifGap: .76, notes: [0, 2, 5, 10],
+    effect: 'bank-splash', times: [.27, .58, 1.13], foleyLayers: [['scree', .21, .35, [.32, .83]]] },
+  { id: 267, air: .43, ripple: .015, ticks: .034, base: 86.30, motifGap: .61, notes: [0, 1, 5, 9],
+    effect: 'hall-steps', times: [.29, .53, .81, 1.21, 1.49] },
+  { id: 330, air: .61, ripple: .010, ticks: .060, base: 55.21, motifGap: .45, notes: [0, 2, 6, 10],
+    effect: 'stone', times: [.22, .48, .81, 1.19], foleyLayers: [['thunder', .19, .31, [.29, .74]]] },
+  { id: 394, air: .42, ripple: .018, ticks: .023, base: 91.43, motifGap: .88, notes: [0, 4, 6, 11],
+    effect: 'scree', times: [.34, .77, 1.18] },
+  { id: 243, air: .40, ripple: .016, ticks: .019, base: 117.57, motifGap: .93, notes: [0, 4, 7, 12],
+    effect: 'hum', times: [.31, .62, 1.32] }
 ];
