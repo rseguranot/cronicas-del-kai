@@ -173,6 +173,7 @@ const piedraEncounters = {
     resumeManualRound: true },
   71: { names: ['Barbarroja'], victories: ['237'], escape: '279', animalSkillBonus: 2, resumeManualRound: true },
   78: { names: ['Roark'], victories: ['180'], stopAtEndurance: 11 },
+  47: { names: ['Guardaespaldas'], victories: ['263'], resumeManualRound: true },
   114: { names: ['Ladrón'], victories: ['88'], surpriseBonus: 2, resumeManualRound: true },
   138: { names: ['Guardias de la ciudad de Varetta'], victories: ['34'], resumeManualRound: true },
   282: { names: ['Ladrones'], victories: ['88'], resumeManualRound: true },

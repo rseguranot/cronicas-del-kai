@@ -8,6 +8,12 @@ const rooms = [
 
 export function varettaLodging(scene, run) {
   const destinations = scene.choices?.map(choice => choice.to).join(',');
+  if (run.scene === '211' && destinations === '17,104' && /si tienes un mapa de varetta/iu.test(scene.choices[0].label)) {
+    const hasMap = run.inventory.some(item => /^mapa de varetta$/iu.test(item.trim()));
+    return { ...scene, choices: [hasMap ?
+      { to: '17', label: 'Ir al mostrador con el Mapa de Varetta' } :
+      { to: '104', label: 'Preguntar por la calle del Latón' }] };
+  }
   if (run.scene === '17' && destinations === '144,202,251' &&
       /dormitorio com[uú]n:\s*2 coronas de oro/iu.test(scene.text.join(' '))) {
     if (run.gold >= 2) {
