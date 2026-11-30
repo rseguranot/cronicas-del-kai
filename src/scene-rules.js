@@ -8,7 +8,7 @@ import { catalog } from './catalog.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
-import { amoryPass, arrowsInQuiver, bowReady, kazonaraTicket, petardCount, spendPetard } from './magnakai-inventory.js';
+import { amoryPass, arrowsInQuiver, bowReady, kazonaraTicket, petardCount, specialObjects, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
@@ -65,6 +65,7 @@ const kalteRope = /^(?:rollo de )?cuerda$/iu;
 const fireOrb = /^esfera de fuego(?: de kalte)?$/iu;
 const crystalStar = /^(?:(?:el|la)\s+)?(?:colgante|medall[oó]n) de la estrella de cristal$/iu;
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
+const senoresCrystal = /^cristal explosivo$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 const torgarTalestria = { targets: '45,346', field: 'torgarTalestria', prompt: /visitaste el pa[ií]s de talestria/iu,
   answers: ['Ya visitaste Talestria', 'Nunca estuviste en Talestria'], actions: ['Reconocer a Adamas', 'Presentarte al condestable'] };
@@ -212,6 +213,26 @@ export function sceneForRun(book, run) {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     const rank = run.disciplines?.length ?? 0;
     const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (run.scene === '166' && targets === '282,229' && !run.inventory.some(item => senoresCrystal.test(item.trim())) &&
+        specialObjects(run.inventory).reduce((count, item) => count + item.count, 0) >= 12 &&
+        sectionContains(book, '166', /anota el cristal explosivo.*objeto especial/iu)) {
+      return { ...scene, choices: [] };
+    }
+    if (run.scene === '76' && targets === '69,210' && /usar el cristal explosivo/iu.test(scene.choices[0].label)) {
+      const hasCrystal = run.inventory.some(item => senoresCrystal.test(item.trim())) ||
+        (!run.collectedFinds?.includes('senores:166:cristal') && !run.backpackLost);
+      const work = { to: '210', label: 'Examinar el panel de control' };
+      return { ...scene, choices: hasCrystal ? [{ to: '69', label: 'Usar el Cristal Explosivo' }, work] : [work] };
+    }
+    if (run.scene === '210' && targets === '31,345,223' && /adivinaci[oó]n.*rango de principal/iu.test(scene.choices[0].label)) {
+      const warned = rank >= 6 && knows(/^adivinaci[oó]n$/iu);
+      return { ...scene, choices: warned ? [{ to: '31', label: 'Examinar el peligro con Adivinación' }] :
+        [{ to: '345', label: 'Invertir el tubo' }, { to: '223', label: 'Abandonar el dique' }] };
+    }
+    if (run.scene === '216' && targets === '21,267' && /pantalla ps[ií]quica/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^pantalla ps[ií]quica$/iu) ?
+        { to: '21', label: 'Proteger tu mente con Pantalla Psíquica' } : { to: '267', label: 'Resistir el ataque mental' }] };
+    }
     if (run.scene === '18' && targets === '264,2' && /tienes un arco y deseas usarlo/iu.test(scene.choices[0].label)) {
       const defend = { to: '2', label: 'Defenderte cuerpo a cuerpo' };
       return { ...scene, choices: bowReady(run) ?
@@ -1497,6 +1518,9 @@ export function applySceneEntry(book, run) {
     run = { ...run, visitedInvasionRoadCabin: true };
   }
   if (book.id === 'ls-12' && book.mode === 'manual') {
+    if (run.scene === '69' && sectionContains(book, '69', /tu vida y tu misi[oó]n acaban aqu[ií]/iu)) {
+      return { ...run, endurance: 0, inventory: run.inventory.filter(item => !senoresCrystal.test(item.trim())) };
+    }
     if (run.scene === '237' && run.senoresFallWoundTurn !== run.turn &&
         sectionContains(book, '237', /pierdes 1 punto de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 1), senoresFallWoundTurn: run.turn };

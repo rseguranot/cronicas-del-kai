@@ -188,5 +188,17 @@ export const senoresScenes = {
   271: { description: 'Un farol ilumina unas tablas bajo un saliente de la roca' },
   314: { description: 'Un arco de piedra deja ver la silueta difusa de la costa' },
   335: { description: 'Dos cajas y un barril descansan a la sombra de las rocas' },
-  336: { description: 'Una curva del camino se abre paso entre paredes de arenisca' }
+  336: { description: 'Una curva del camino se abre paso entre paredes de arenisca' },
+  69: { description: 'Un resplandor lejano tiñe de naranja la ensenada cubierta de humo', musicOnce: true },
+  76: { description: 'Una luz verdosa ilumina las tablas desiertas junto al agua' },
+  97: { description: 'Un callejón estrecho desemboca en el muelle entre brumas' },
+  126: { description: 'El paso bajo la reja se pierde en la sombra', effectAfterDialogue: 1 },
+  140: { description: 'Una escalera estrecha sube entre los anaqueles del almacén' },
+  202: { description: 'Las primeras luces alcanzan las losas húmedas de un patio', effectAfterDialogue: 1 },
+  210: { description: 'Una pasarela de madera cruza el agua negra entre los almacenes' },
+  216: { description: 'Un rellano de piedra queda suspendido sobre un pasaje oscuro' },
+  250: { description: 'La luz se apaga al fondo de un umbral de piedra', musicOnce: true },
+  269: { description: 'Un arco bajo enmarca un patio silencioso junto al puerto', effectAfterDialogue: 1 },
+  295: { description: 'La marea rodea las vigas de un astillero desierto' },
+  328: { description: 'Una puerta lateral de madera oscura queda entre dos muros' }
 };

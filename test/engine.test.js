@@ -377,6 +377,27 @@ test('El portón de Argazad abre rutas por disciplina o por un soborno disponibl
   assert.equal(advance(book, captured, 0).endurance, 0);
 });
 
+test('El Cristal Explosivo ocupa una plaza de objeto especial y se gasta en el dique', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    166: { text: ['Anota el Cristal Explosivo como un Objeto Especial.'], choices: [{ to: '282' }, { to: '229' }] },
+    282: { text: [], choices: [] },
+    76: { text: [], choices: [{ to: '69', label: 'Usar el Cristal Explosivo' }, { to: '210' }] },
+    69: { text: ['Tu vida y tu misión acaban aquí.'], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', turn: 4, scene: '166', inventory: ['9 Petardos', 'Mapa de Varetta', 'Medalla', 'Sommerswerd'] };
+  assert.equal(advance(book, run, 0), run);
+  const changed = collectFind(book, run, 'senores:166:cristal:cambio:0');
+  assert.deepEqual(changed.inventory, ['8 Petardos', 'Mapa de Varetta', 'Medalla', 'Sommerswerd', 'Cristal Explosivo']);
+  assert.equal(advance(book, changed, 0).scene, '282');
+  const fromExistingSave = { ...run, scene: '76', inventory: ['Espada'] };
+  assert.equal(sceneForRun(book, fromExistingSave).choices[0].to, '69');
+  const obsolete = { ...fromExistingSave, collectedFinds: ['senores:166:cristal'] };
+  assert.deepEqual(sceneForRun(book, obsolete).choices.map(choice => choice.to), ['210']);
+  const fatal = advance(book, { ...changed, scene: '76' }, 0);
+  assert.equal(fatal.endurance, 0);
+  assert.equal(fatal.inventory.includes('Cristal Explosivo'), false);
+});
+
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     159: { text: ['Borra el Látigo de tu lista de Objetos Especiales.'] },

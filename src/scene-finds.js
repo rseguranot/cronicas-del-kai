@@ -1270,6 +1270,11 @@ function argazadSupplies(section, weapons, arrows, kikas, matches) {
 const senoresFinds = {
   79: argazadSupplies(79, ['Espada', 'Daga', 'Arco'], 4, 30, /descubres varios objetos que pueden serte [uú]tiles/iu),
   271: argazadSupplies(271, ['Espada', 'Hacha', 'Espadón', 'Arco', 'Daga', 'Maza'], 6, 400, /examinas otra vez las cajas del carro/iu),
+  166: {
+    matches: /anota el cristal explosivo.*objeto especial/iu,
+    specialReward: true,
+    items: [{ id: 'senores:166:cristal', item: 'Cristal Explosivo', special: true, unique: true, automatic: true }]
+  },
   93: {
     matches: /suficiente para 10 comidas.*comida de gnallia te restablecer[aá] 2 puntos/iu,
     items: Array.from({ length: 10 }, (_, index) => {
@@ -1310,7 +1315,7 @@ function eligibleFinds(book, run) {
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
-  const limitedSpecialObjects = volume === junglaFinds || volume === calderoFinds || volume === torgarFinds;
+  const limitedSpecialObjects = volume === junglaFinds || volume === calderoFinds || volume === torgarFinds || volume === senoresFinds;
   const special = limitedSpecialObjects ? specialObjects(run.inventory) : [];
   const specialCount = special.reduce((count, item) => count + item.count, 0);
   const lunas = 4 * run.gold + (run.junglaMoons ?? 0);
@@ -1357,11 +1362,16 @@ function eligibleFinds(book, run) {
       label: 'Dejar ' + label + ' y elegir ' + find.item
     }))) : [];
   const backpackReward = scene.backpackReward && slots >= 8 ? scene.items[0] : null;
+  const specialReward = scene.specialReward && specialCount >= 12 ? scene.items[0] : null;
+  const specialTrades = specialReward ? special.map(({ item, index, count }) => ({
+    ...specialReward, id: specialReward.id + ':cambio:' + index, exclusive: specialReward.id, tradeSpecial: index,
+    automatic: false, label: 'Dejar ' + (count > 1 ? 'un Petardo' : item) + ' y guardar el ' + specialReward.item
+  })) : [];
   const rewardTrades = backpackReward ? backpackPositions(run.inventory).map(({ label, position }) => ({
     ...backpackReward, id: backpackReward.id + ':cambio:' + position, exclusive: backpackReward.id,
     slots: 0, tradeBackpack: position, automatic: false, label: 'Dejar ' + label + ' y guardar ' + backpackReward.item
   })) : [];
-  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades, ...specialTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
