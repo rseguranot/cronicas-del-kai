@@ -5,6 +5,7 @@ import { isCastillo, soakedPackOptions } from './castillo-rules.js';
 import { combatEffects } from './combat-audio.js';
 import { applySceneEntry, loseDesiertoCube, sceneForRun } from './scene-rules.js';
 import { characterGuide, magnakaiWeapons } from './character-setup.js';
+import { tiempoPackLossOptions } from './scene-finds.js';
 import { readerChoices } from './reader-choices.js';
 import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
 import { desiertoHealingAfterPassage } from './desierto-wound.js';
@@ -70,6 +71,8 @@ export function validRun(book, run) {
     (run.quarlenWonTournament == null || (book.id === 'ls-6' && run.quarlenWonTournament === true)) &&
     (run.kazonaraPaidPassage == null || (book.id === 'ls-6' && typeof run.kazonaraPaidPassage === 'boolean')) &&
     (run.tiempoBaylonVisited == null || (book.id === 'ls-11' && run.tiempoBaylonVisited === true)) &&
+    (run.tiempoPackLoss == null || (book.id === 'ls-11' && nonnegative(run.tiempoPackLoss.turn) &&
+      run.tiempoPackLoss.turn <= run.turn && typeof run.tiempoPackLoss.specialPending === 'boolean')) &&
     (run.tiempoBogGasTurn == null || (book.id === 'ls-11' && nonnegative(run.tiempoBogGasTurn) && run.tiempoBogGasTurn <= run.turn)) &&
     (run.tiempoBaylonWineTurn == null || (book.id === 'ls-11' && nonnegative(run.tiempoBaylonWineTurn) && run.tiempoBaylonWineTurn <= run.turn)) &&
     (run.tiempoPetardTurn == null || (book.id === 'ls-11' && nonnegative(run.tiempoPetardTurn) && run.tiempoPetardTurn <= run.turn)) &&
@@ -192,7 +195,7 @@ export function validRun(book, run) {
 
 export function advance(book, run, index, random = Math.random, { tollPositions = [] } = {}) {
   if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || maakenLossOptions(book, run).length || calderoInvitation(book, run) ||
-      quarlenLossOptions(book, run).length || desiertoLossOptions(book, run).length || junglaReward(book, run) || (isJungla(book) && junglaRemedyOptions(book, run).some(option => option.temple))) return run;
+      quarlenLossOptions(book, run).length || tiempoPackLossOptions(book, run).length || desiertoLossOptions(book, run).length || junglaReward(book, run) || (isJungla(book) && junglaRemedyOptions(book, run).some(option => option.temple))) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];

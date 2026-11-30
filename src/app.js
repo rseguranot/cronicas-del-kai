@@ -22,7 +22,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, isDesiertoEquipmentRecovery, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, piedraHealingPotion, quarlenLossOptions, tiempoSilverFlask, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTiempoPackObject, discardTorgarFallObject, drinkHealingPotion, isDesiertoEquipmentRecovery, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, piedraHealingPotion, quarlenLossOptions, tiempoPackLossOptions, tiempoSilverFlask, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
 import { consumeRestorativeMeal, eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, loseDesiertoCube, receivedCrystalStar, reconcileDesiertoSunSword, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
@@ -1127,6 +1127,8 @@ function renderReader(focus = false) {
   const desiertoItems = desiertoLossOptions(book, run);
   const recoveringDesiertoEquipment = run.scene === '14' && desiertoItems.length > 0;
   const torgarItems = torgarFallOptions(book, run);
+  const tiempoItems = tiempoPackLossOptions(book, run);
+  const lostSpecialItems = torgarItems.length ? torgarItems : tiempoItems;
   const junglaObject = junglaReward(book, run);
   const specialReward = junglaObject ?? calderoInvitation(book, run);
   const rewardName = junglaObject ? junglaRewardName(book, run) : 'Invitación';
@@ -1239,10 +1241,13 @@ function renderReader(focus = false) {
       crushedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
         if (!changing) applyTurn(discardCrushedKalteObject(book, run, index));
       }, 'secondary'))) :
-    torgarItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida en el río' },
-      element('p', {}, 'Elige el objeto especial que pierdes en el río.'),
-      torgarItems.map(({ item, index, count }) => button('Perder ' + (count > 1 ? 'un Petardo' : item), () => {
-        if (!changing) applyTurn(discardTorgarFallObject(book, run, index));
+    lostSpecialItems.length ? element('div', { class: 'actions end reader-next', role: 'group',
+      'aria-label': torgarItems.length ? 'Pérdida en el río' : 'Pérdida durante la huida' },
+      element('p', {}, torgarItems.length ? 'Elige el objeto especial que pierdes en el río.' :
+        'Elige el objeto especial que pierdes al huir.'),
+      lostSpecialItems.map(({ item, index, count }) => button('Perder ' + (count > 1 ? 'un Petardo' : item), () => {
+        if (!changing) applyTurn(torgarItems.length ? discardTorgarFallObject(book, run, index) :
+          discardTiempoPackObject(book, run, index));
       }, 'secondary'))) :
     desiertoItems.length ? element('div', { class: 'actions end reader-next', role: 'group',
       'aria-label': recoveringDesiertoEquipment ? 'Elegir equipo recuperado' :
@@ -1450,7 +1455,7 @@ function showBackpack() {
     book.id === 'ls-8' ? [] : [null];
   const nourished = mealOptions(book, run).length ? run : eatYanisMeal(book, run);
   const encounter = combatEncounter(book, run);
-  const canEat = !(encounter && !combatStatus(run, encounter).won) && !torgarFallOptions(book, run).length;
+  const canEat = !(encounter && !combatStatus(run, encounter).won) && !torgarFallOptions(book, run).length && !tiempoPackLossOptions(book, run).length;
   const meals = canEat ? [['laumwort', 'Laumwort'], ['gnallia', 'Gnallia'], ['senaras', 'Senaras']] : [];
   const gear = run.inventory.filter(Boolean);
   showDialog('Mochila',

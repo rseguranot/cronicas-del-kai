@@ -1,4 +1,4 @@
-import { abismoBackpackSlots, applyTorgarBrolLoss, applyTorgarFall, availableFinds, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isDesiertoEquipmentRecovery, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss, torgarFallOptions } from './scene-finds.js';
+import { abismoBackpackSlots, applyTiempoPackLoss, applyTorgarBrolLoss, applyTorgarFall, availableFinds, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isDesiertoEquipmentRecovery, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss, torgarFallOptions } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { castilloLabyrinthRecovery } from './castillo-labyrinth.js';
 import { applyCastilloEntry, castilloScene, isCastillo, meleeWeapons } from './castillo-rules.js';
@@ -621,6 +621,10 @@ export function sceneForRun(book, run) {
     if (run.scene === '209' && targets === '290,30' && /pantalla ps[ií]quica/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [knows(/^pantalla ps[ií]quica$/iu) ?
         { to: '290', label: 'Protegerte de las visiones' } : { to: '30', label: 'Afrontar las visiones' }] };
+    }
+    if (!bowReady(run) && ['193', '284'].includes(run.scene) &&
+        scene.text.some(text => /a[ñn]ade las bonificaciones que puedas tener por destreza con armas/iu.test(text))) {
+      return { ...scene, choices: [{ to: run.scene === '193' ? '62' : '257', label: 'Defenderte sin disparar' }] };
     }
     if (run.scene === '281' && targets === '193,62' && /tienes un arco/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [
@@ -2466,7 +2470,7 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.tiempoIntrusionTurn !== run.turn) {
-    const wound = { 30: 5, 81: 5, 102: 3, 120: 5, 146: 4, 169: 10, 174: 1, 216: 10, 234: 6, 293: 2, 344: 10 }[run.scene];
+    const wound = { 30: 5, 60: 2, 81: 5, 102: 3, 120: 5, 146: 4, 169: 10, 174: 1, 216: 10, 234: 6, 293: 2, 310: 7, 344: 10 }[run.scene];
     if (wound && sectionContains(book, run.scene, new RegExp('pierdes ' + wound + ' puntos? de resistencia', 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - wound), tiempoIntrusionTurn: run.turn };
     }
@@ -2575,7 +2579,7 @@ export function applySceneEntry(book, run) {
       run.tiempoTranceTurn !== run.turn && sectionContains(book, '83', /pierdes 2 puntos de resistencia/iu)) {
     return { ...run, endurance: Math.max(0, run.endurance - 2), tiempoTranceTurn: run.turn };
   }
-  run = applyTorgarBrolLoss(book, applyTorgarFall(book, run));
+  run = applyTiempoPackLoss(book, applyTorgarBrolLoss(book, applyTorgarFall(book, run)));
   if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '119' && run.endurance > 0 &&
       run.tiempoMealTurn !== run.turn && sectionContains(book, '119', /recobras 3 puntos de resistencia/iu)) {
     const endurance = Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Number.MAX_SAFE_INTEGER));

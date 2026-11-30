@@ -21,6 +21,7 @@ const tiempoGuakorOnly = args.includes('--rutas-guakor-tiempo');
 const tiempoNadaOnly = args.includes('--nada-haagadar-tiempo');
 const tiempoHaagadarOnly = args.includes('--accesos-haagadar-tiempo');
 const tiempoFinalOnly = args.includes('--desenlaces-tiempo');
+const tiempoRamasOnly = args.includes('--ramas-finales-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -65,7 +66,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
   '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
   '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo', '--tumba-baylon-tiempo',
-  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo', '--salida-tolakos-tiempo', '--rutas-guakor-tiempo', '--nada-haagadar-tiempo', '--accesos-haagadar-tiempo', '--desenlaces-tiempo'].includes(arg)).map(Number);
+  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo', '--salida-tolakos-tiempo', '--rutas-guakor-tiempo', '--nada-haagadar-tiempo', '--accesos-haagadar-tiempo', '--desenlaces-tiempo', '--ramas-finales-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -73,7 +74,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
-if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly || tiempoHaagadarOnly || tiempoFinalOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly || tiempoHaagadarOnly || tiempoFinalOnly || tiempoRamasOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -109,13 +110,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       return route.fulfill({ status: 200, headers, body: archives.get(new URL(request.url()).pathname) ?? 'OK' });
     });
 
-    if (tiempoNadaOnly || tiempoHaagadarOnly || tiempoFinalOnly) await context.addInitScript(() => {
+    if (tiempoNadaOnly || tiempoHaagadarOnly || tiempoFinalOnly || tiempoRamasOnly) await context.addInitScript(() => {
       window.playedSceneAudio = new Set();
       const play = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function (...args) {
-        this.addEventListener('timeupdate', () => {
-          if (this.currentTime > 0 && !this.paused) window.playedSceneAudio.add(this.src);
-        }, { once: true });
+        const recordPlayback = () => {
+          if (this.currentTime <= 0 || this.paused) return;
+          window.playedSceneAudio.add(this.src);
+          this.removeEventListener('timeupdate', recordPlayback);
+        };
+        this.addEventListener('timeupdate', recordPlayback);
         return play.apply(this, args);
       };
     });
@@ -3643,6 +3647,136 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       await button('Silenciar').click();
     }
 
+    async function checkTiempoRamas(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const gear = ['Espada', 'Arco', 'Carcaj', '2 Flechas'];
+      const pack = [...gear, 'Antorcha', 'Yesca', 'Cuerda', 'Botella de Agua', 'Manta', '4 Comidas', 'Escudo'];
+      const setup = { ...run, dialogueStep: 0, heard: [], inventory: gear, combatSkill: 49,
+        endurance: 60, initialEndurance: 60, disciplines: [], magnakaiMasteries: null };
+      const restore = (section, changes = {}) => restoreOfflineRun(book, { ...setup, scene: String(section), ...changes });
+      const roll = value => page.evaluate(number => { Math.random = () => (number + .5) / 10; }, value);
+      async function go(destination, action = choices.first()) {
+        await action.click();
+        await scene(destination).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        await assertOriginalSceneMedia(book.id, destination, { effect: ![138, 162].includes(destination) });
+        return getRun(book.id);
+      }
+      async function reload(saved) {
+        await reopenSavedSection(book, saved.scene);
+        assert.deepEqual(await getRun(book.id), saved);
+        assert.equal(await page.evaluate(() => navigator.onLine), false);
+      }
+      async function strike(index, raw = 9) {
+        await roll(raw);
+        await round.click();
+        await page.waitForFunction(async ({ id, index }) =>
+          (await (await import('./src/storage.js')).load('runs', id))?.bookCombat?.round === index,
+        { id: book.id, index });
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+      async function win(firstDifference, laterDifference = firstDifference) {
+        for (let index = 1; index <= 7; index++) {
+          const fought = await strike(index);
+          assert.equal(fought.bookCombat.last.difference, index === 1 ? firstDifference : laterDifference);
+          if (fought.bookCombat.current > 0) return fought;
+        }
+        assert.fail('El combate no terminó en siete asaltos.');
+      }
+
+      for (const [raw, destination, remaining] of [
+        [0, 73, [...gear, 'Antorcha', 'Cuerda', 'Manta', '2 Comidas', 'Escudo']],
+        [3, 179, [...gear, 'Antorcha', 'Yesca', '4 Comidas', 'Escudo']],
+        [7, 338, [...gear, 'Yesca', 'Botella de Agua', 'Manta', '4 Comidas', 'Escudo']]
+      ]) {
+        await restore(141, { inventory: pack });
+        assert.equal((await go(60, button('Huir por el sendero'))).endurance, 58);
+        await roll(raw);
+        const saved = await go(destination, button('Huir bajo las ramas'));
+        assert.deepEqual(saved.inventory, remaining);
+        await reload(saved);
+        if (destination === 338) {
+          assert.equal(await choices.count(), 0);
+          await button('Perder Escudo').click();
+          await page.waitForFunction(async id =>
+            (await (await import('./src/storage.js')).load('runs', id))?.tiempoPackLoss?.specialPending === false, book.id);
+          await page.locator('main:not([inert])').waitFor();
+          assert.deepEqual((await getRun(book.id)).inventory, remaining.filter(item => item !== 'Escudo'));
+          await reload(await getRun(book.id));
+        }
+        await go(138);
+      }
+
+      const archer = { disciplines: ['Maestría en el Manejo de Armas'], magnakaiMasteries: ['Arco', 'Lanza', 'Daga'] };
+      for (const [raw, destination, bonus] of [[4, 220, 0], [5, 127, 0], [6, 21, 3]]) {
+        await restore(141, bonus ? archer : {});
+        const prepared = await go(284, button('Preparar el arco'));
+        assert.deepEqual(prepared.inventory, gear);
+        await roll(raw);
+        const shot = await go(destination, button('Resolver el disparo' + (bonus ? ' · +3' : '')));
+        assert.equal(shot.last.roll, raw + bonus);
+        assert.deepEqual(shot.inventory, [...gear.slice(0, -1), '1 Flecha']);
+        if (destination !== 21) {
+          if (destination === 220) {
+            await win(21, 25);
+          } else {
+            await win(27);
+          }
+          await go(162);
+        }
+        await go(138);
+      }
+      await restore(141);
+      await go(257, button('Enfrentarte a la criatura'));
+      await win(25);
+      await go(162);
+
+      const trailSkills = ['Concentración', 'Arte de Cazar', 'Control Animal'];
+      for (const [raw, destination] of [[4, 95], [5, 19], [9, 241]]) {
+        await restore(281, { disciplines: trailSkills });
+        await go(193, button('Preparar el arco contra el Zhengha'));
+        await roll(raw);
+        const shot = await go(destination, button('Resolver el disparo'));
+        assert.equal(shot.last.roll, raw);
+        assert.deepEqual(shot.inventory, [...gear.slice(0, -1), '1 Flecha']);
+        if (destination === 95) {
+          await roll(2);
+          const escaped = await go(49, button('Esquivar el aliento del Zhengha · +4'));
+          assert.equal(escaped.last.roll, 6);
+          await go(329);
+          await reload(await getRun(book.id));
+          await verifyTiempoPlayback(329);
+          await win(14);
+        }
+        await go(265);
+      }
+      await restore(281);
+      await go(62, button('Prepararte para defenderte'));
+      await roll(5);
+      const burned = await go(310, button('Esquivar el aliento del Zhengha'));
+      assert.equal(burned.endurance, 53);
+      await reload(burned);
+      await go(329);
+      await win(14);
+      await go(265);
+
+      await restore(272);
+      await go(103, button('Combatir a los Agtahs anfibios'));
+      await win(19);
+      await go(71);
+      await go(34);
+
+      await restore(331, { combatSkill: 28 });
+      await go(187, button('Combatir a las ratas del caos'));
+      const escape = choices.filter({ hasText: /correr de vuelta al Gran Sepulcro/iu });
+      assert.equal(await escape.count(), 0);
+      for (let index = 1; index <= 3; index++) await strike(index, 3);
+      await reload(await getRun(book.id));
+      await go(298, escape);
+    }
+
     async function checkTiempoFinal(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
@@ -4197,7 +4331,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
-      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly || tiempoHaagadarOnly || tiempoFinalOnly) {
+      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly || tiempoHaagadarOnly || tiempoFinalOnly || tiempoRamasOnly) {
         await reopenOffline(book, 1);
         if (tiempoBaylonOnly) {
           await checkTiempoBaylon(book, run);
@@ -4223,6 +4357,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         } else if (tiempoLeavingTolakosOnly) {
           await checkTiempoLeavingTolakos(book, run);
           console.log(`${engine.name()} · Salida de Tolakos y viaje a Guakor sin conexión`);
+        } else if (tiempoRamasOnly) {
+          await checkTiempoRamas(book, run);
+          console.log(`${engine.name()} · Ramas finales de Nahgoth, Guakor y Baylon sin conexión`);
         } else if (tiempoFinalOnly) {
           await checkTiempoFinal(book, run);
           console.log(`${engine.name()} · Vonotar, salida del Daziarn y veneno de Jetu sin conexión`);

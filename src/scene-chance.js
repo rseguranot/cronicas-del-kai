@@ -203,10 +203,23 @@ const kalteChecks = {
   }
 };
 
+const tiempoGuakorBreath = {
+  targets: '310,49', threshold: 6, hunting: true, action: 'Esquivar el aliento del Zhengha',
+  outcomes: ['El aliento te alcanza', 'Evitas el aliento']
+};
 const tiempoGuakorChecks = {
   109: { targets: '130,295', threshold: 7, action: 'Intentar disuadir al lagarto', outcomes: ['El lagarto insiste en atacarte', 'El lagarto se retira'] },
   157: { targets: '349,230', threshold: 9, action: 'Ocultarte entre los peñascos', outcomes: ['El Zhengha descubre tu escondite', 'El Zhengha se aleja'] },
-  349: { targets: '310,49', threshold: 6, action: 'Esquivar el aliento del Zhengha', outcomes: ['El aliento te alcanza', 'Evitas el aliento'] }
+  60: { targets: '73,179,338', threshold: 3, upperThreshold: 7, action: 'Huir bajo las ramas',
+    outcomes: ['Pierdes provisiones y dos objetos', 'Pierdes tres objetos de la mochila', 'Pierdes equipo de la mochila y un objeto especial'] },
+  62: tiempoGuakorBreath,
+  95: tiempoGuakorBreath,
+  349: tiempoGuakorBreath
+};
+
+const tiempoGuakorShots = {
+  193: { targets: '95,19,241', outcomes: ['La flecha no alcanza la cabeza', 'La flecha roza el ojo', 'Alcanzas el ojo del Zhengha'] },
+  284: { targets: '220,127,21', outcomes: ['La flecha pasa sobre la boca', 'Hieres al gusano', 'La flecha acierta en la boca'] }
 };
 
 export function scriptedChance(book, run) {
@@ -316,11 +329,18 @@ export function scriptedChance(book, run) {
     return { kind: 'tiempo-haagadar-climb', buttons: [{ bonus, label: 'Superar la cornisa' + (bonus ? ' · +' + bonus : '') }],
       check: { threshold: 5, outcomes: ['El viento te arranca de la pared', 'Superas la cornisa'] } };
   }
+  const guakorShot = book.id === 'ls-11' && tiempoGuakorShots[run.scene];
+  if (guakorShot && bowReady(run) && choices.map(choice => choice.to).join(',') === guakorShot.targets &&
+      scene.text.some(text => /a[ñn]ade las bonificaciones que puedas tener por destreza con armas/iu.test(text))) {
+    const bonus = magnakaiArrowBonus(run);
+    return { kind: 'tiempo-guakor-shot', buttons: [{ bonus, label: 'Resolver el disparo' + (bonus ? ' · +' + bonus : '') }],
+      check: { threshold: 5, upperThreshold: 9, outcomes: guakorShot.outcomes, arrow: true } };
+  }
   const guakor = book.id === 'ls-11' && tiempoGuakorChecks[run.scene];
   if (guakor && choices.map(choice => choice.to).join(',') === guakor.targets) {
-    const bonus = run.scene === '349' && knows(run, /^(?:concentraci[oó]n|arte de cazar)$/iu) ? 4 : 0;
+    const bonus = guakor.hunting && knows(run, /^(?:concentraci[oó]n|arte de cazar)$/iu) ? 4 : 0;
     return { kind: 'tiempo-guakor-crossing', buttons: [{ bonus, label: guakor.action + (bonus ? ' · +4' : '') }],
-      check: { threshold: guakor.threshold, outcomes: guakor.outcomes } };
+      check: { threshold: guakor.threshold, upperThreshold: guakor.upperThreshold, outcomes: guakor.outcomes } };
   }
   if (book.id === 'ls-11' && run.scene === '5' && choices.map(choice => choice.to).join(',') === '202,318' &&
       scene.text.some(text => /compartes una comida con arke/iu.test(text)) &&
@@ -938,7 +958,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield', 'senores-rooftop-check', 'senores-cabin-check', 'senores-square-retreat',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
-    'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing', 'tiempo-haagadar-climb'].includes(rule.kind) ||
+    'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing', 'tiempo-guakor-shot', 'tiempo-haagadar-climb'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && ['70', '96', '293'].includes(run.scene)) ? run.tableRoll : null;
   if (rule.kind === 'cener-wound') {
     const raw = run.tableRoll ?? Math.floor(random() * 10);
@@ -1072,7 +1092,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'abismo-field-roll', 'abismo-hatch', 'maaken-bridge-impact', 'maaken-crossing', 'maaken-prop', 'maaken-bridge-charge', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
     'torgar-amulet', 'torgar-assault', 'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile',
-    'tiempo-beam', 'tiempo-river-cart', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing', 'tiempo-haagadar-climb'].includes(rule.kind)) {
+    'tiempo-beam', 'tiempo-river-cart', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing', 'tiempo-guakor-shot', 'tiempo-haagadar-climb'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

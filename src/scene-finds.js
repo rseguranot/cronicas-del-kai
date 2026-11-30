@@ -1245,6 +1245,38 @@ export function discardTorgarFallObject(book, run, index) {
   return { ...run, inventory: removeSpecialObject(run.inventory, index), torgarFall: { turn: run.turn, specialPending: false } };
 }
 
+const tiempoPackLosses = {
+  73: { slots: [2, 4], text: /la mitad de las comidas.*puestos segundo y cuarto/iu },
+  179: { slots: [3, 4, 5], text: /objetos de la mochila.*n[uú]meros tres, cuatro y cinco/iu },
+  338: { slots: [1, 3], text: /objeto especial que prefieras.*n[uú]meros uno y tres/iu }
+};
+
+export function applyTiempoPackLoss(book, run) {
+  if (book.id !== 'ls-11' || book.mode !== 'manual' || run.tiempoPackLoss?.turn === run.turn) return run;
+  const loss = tiempoPackLosses[run.scene];
+  if (!loss || !book.scenes[run.scene]?.text.some(line => loss.text.test(line))) return run;
+  const pack = loseBackpackPositions(run.inventory, loss.slots);
+  let mealsToLose = run.scene === '73' ? Math.floor(run.inventory.reduce((total, item) => total + mealCount(item), 0) / 2) : 0;
+  const inventory = pack.flatMap(item => {
+    const removed = Math.min(mealCount(item), mealsToLose);
+    mealsToLose -= removed;
+    return removed ? removeMealUnits(item, removed) ?? [] : [item];
+  });
+  return { ...run, inventory, tiempoPackLoss: {
+    turn: run.turn, specialPending: run.scene === '338' && specialObjects(inventory).length > 0
+  } };
+}
+
+export function tiempoPackLossOptions(book, run) {
+  return book.id === 'ls-11' && book.mode === 'manual' && run.scene === '338' && run.endurance > 0 &&
+    run.tiempoPackLoss?.turn === run.turn && run.tiempoPackLoss.specialPending ? specialObjects(run.inventory) : [];
+}
+
+export function discardTiempoPackObject(book, run, index) {
+  if (!tiempoPackLossOptions(book, run).some(option => option.index === index)) return run;
+  return { ...run, inventory: removeSpecialObject(run.inventory, index), tiempoPackLoss: { turn: run.turn, specialPending: false } };
+}
+
 const broninFind = { id: 'taunor:martillo-bronin', label: 'Guardar el ' + broninHammer, item: broninHammer,
   weapon: true, replaceWeapon: true, exclusive: 'taunor:hallazgo-bronin' };
 const broninChamber = { matches: /(?:conservar|guardar) (?:este |el )?martillo de guerra de bronin/iu, items: [broninFind] };
