@@ -440,6 +440,16 @@ function score(scene) {
 }
 
 function foley(scene) {
+  if (scene.effect === 'owl-at-distance') {
+    const calls = [[.29, 374, .32], [.68, 458, .21], [1.36, 395, .34]];
+    return time => calls.reduce((sum, [start, pitch, duration]) => {
+      const age = time - start;
+      if (age <= 0 || age >= duration) return sum;
+      const envelope = Math.sin(Math.PI * age / duration) ** 1.9;
+      const note = tau * (pitch * age - 37 * age * age);
+      return sum + envelope * (.14 * Math.sin(note) + .045 * Math.sin(note * 2.01));
+    }, 0);
+  }
   if (scene.effect === 'ritual-voices') {
     const distance = scene.voiceDistance ?? .72;
     const singers = [[.12, 98.7, 1.18], [.28, 131.2, .96], [.61, 147.5, 1.4], [.94, 103.4, 1.11]];

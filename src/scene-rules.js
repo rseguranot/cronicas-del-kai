@@ -465,6 +465,19 @@ export function sceneForRun(book, run) {
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
     const targets = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '19' && targets === '93,228' && /pantalla ps[ií]quica.*rango de mentor/iu.test(scene.choices[0].label)) {
+      const [sense, endure] = scene.choices;
+      const mentor = (run.disciplines?.length ?? 0) >= 7 &&
+        run.disciplines.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
+      return { ...scene, choices: [mentor ? { ...sense, label: 'Detectar a los fantasmas con Pantalla Psíquica' } :
+        { ...endure, label: 'Mirar hacia las sombras' }] };
+    }
+    if (run.scene === '248' && targets === '281,55' && /posees la disciplina del magnakai de acometida ps[ií]quica/iu.test(scene.choices[0].label)) {
+      const [surge, hesitate] = scene.choices;
+      const enabled = run.disciplines?.some(name => /^acometida ps[ií]quica$/iu.test(name.trim()));
+      return { ...scene, choices: [enabled ? { ...surge, label: 'Dispersar los fantasmas con Acometida Psíquica' } :
+        { ...hesitate, label: 'Sostener la luz' }] };
+    }
     if (run.scene === '93' && targets === '133,256' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [run.inventory.some(item => sunSword.test(item.trim())) ?
         { ...scene.choices[0], label: 'Desenvainar la Sommerswerd' } : { ...scene.choices[1], label: 'Continuar' }] };

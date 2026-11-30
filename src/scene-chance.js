@@ -763,7 +763,8 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (['shadow-gate', 'senores-shrapnel', 'senores-deck-fall', 'torgar-surge'].includes(rule.kind)) {
     const loss = Math.max(0, (raw || 10) - bonus);
-    const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
+    const weakened = { ...run, endurance: Math.max(0, run.endurance - loss),
+      ...(rule.kind === 'torgar-surge' ? { tableRoll: null } : {}) };
     const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: null,
       label: rule.kind === 'shadow-gate' ? `El paso por la Puerta de las Sombras te cuesta ${loss} de resistencia` :

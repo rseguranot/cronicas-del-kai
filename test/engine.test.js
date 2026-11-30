@@ -1729,7 +1729,10 @@ test('Torgar cobra el desgaste psíquico y el alimento, y conserva la tirada del
   assert.equal(saved.run.scene, '156');
   assert.equal(saved.run.endurance, 10);
   assert.equal(saved.raw, null);
-  assert.equal(resolveScriptedRoll(book, { ...surge, endurance: 10 }).run.endurance, 0);
+  const fatal = resolveScriptedRoll(book, { ...surge, endurance: 10 }, 0, () => assert.fail('Ya hay una tirada guardada.')).run;
+  assert.equal(fatal.scene, '281');
+  assert.equal(fatal.endurance, 0);
+  assert.equal(fatal.tableRoll, null);
   const armed = { ...run, scene: '67', inventory: ['Arco', 'Carcaj', '1 Flecha'] };
   assert.deepEqual(advance(book, armed, 0).inventory, ['Arco', 'Carcaj', '0 Flechas']);
   assert.deepEqual(sceneForRun(book, { ...armed, inventory: ['Arco', 'Carcaj', '0 Flechas'] }).choices.map(choice => choice.to), ['315']);

@@ -26,14 +26,15 @@ const torgarBrolRoutesOnly = args.includes('--medios-alternativas-brol-torgar');
 const torgarChasmMediaOnly = args.includes('--medios-sima-espiritus-torgar');
 const torgarTempleMediaOnly = args.includes('--medios-tunel-zigurat-torgar');
 const torgarInvocationMediaOnly = args.includes('--medios-invocacion-torgar');
+const torgarClearingMediaOnly = args.includes('--medios-calvero-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
   torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly || torgarTempleMediaOnly ||
-  torgarInvocationMediaOnly;
+  torgarInvocationMediaOnly || torgarClearingMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
   '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar', '--medios-tunel-zigurat-torgar',
-  '--medios-invocacion-torgar'].includes(arg)).map(Number);
+  '--medios-invocacion-torgar', '--medios-calvero-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -1786,6 +1787,140 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarCalvero(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const cleave = button('Desenvainar la Sommerswerd');
+      const whip = button('Usar el Látigo');
+      const lantern = button('Iluminar el calvero');
+      const withMedia = new Set([10, 19, 24, 55, 71, 74, 93, 133, 156, 168, 175, 181, 188, 228, 248, 256, 281, 326]);
+      const powers = ['Pantalla Psíquica', 'Acometida Psíquica', 'Arte de Cazar', 'Medicina', 'Adivinación', 'Control Animal', 'Concentración'];
+      const fixture = { ...run, scene: '233', dialogueStep: 0, heard: [], initialEndurance: 52,
+        endurance: 45, combatSkill: 42, disciplines: [], inventory: ['Hacha', 'Comida'] };
+
+      async function media(to) {
+        if (withMedia.has(to)) await assertOriginalSceneMedia(book.id, to, { effect: to !== 175 });
+      }
+
+      async function go(choice, to) {
+        await readDialogue();
+        await choice.click();
+        await scene(to).waitFor();
+        await media(to);
+        return getRun(book.id);
+      }
+
+      async function fight(value, action = round) {
+        await readDialogue();
+        await page.evaluate(raw => { Math.random = () => raw; }, value);
+        await action.click();
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+
+      async function win(to) {
+        await readDialogue();
+        for (let count = 0; count < 10 && await round.count(); count++) await fight(.99);
+        assert.equal((await getRun(book.id)).bookCombat.enemyEndurance, 0);
+        return go(choices.first(), to);
+      }
+
+      await restoreOfflineRun(book, fixture);
+      await go(choices.first(), 188);
+      const exit = await go(choices.first(), 341);
+      assert.deepEqual(exit.inventory, fixture.inventory);
+      await go(choices.first(), 181);
+      await go(choices.first(), 204);
+
+      await restoreOfflineRun(book, { ...fixture, scene: '41' });
+      await win(326);
+      await go(choices.first(), 341);
+      await restoreOfflineRun(book, { ...fixture, scene: '41', combatSkill: 14 });
+      for (let count = 0; count < 3; count++) await fight(.35);
+      await scene(10).waitFor();
+      await media(10);
+      assert.equal((await getRun(book.id)).endurance, 0);
+
+      await restoreOfflineRun(book, { ...exit, disciplines: powers.slice(0, 6), inventory: ['Látigo', 'Comida'] });
+      const night = await go(choices.last(), 19);
+      const startled = await go(button('Mirar hacia las sombras'), 228);
+      assert.equal(startled.endurance, night.endurance - 2);
+      await reopenSavedSection(book, 228);
+      assert.deepEqual(await getRun(book.id), startled);
+      await go(whip, 168);
+      assert.equal((await fight(.55)).bookCombat.last.difference, fixture.combatSkill + 2 - 24);
+      const whipSurge = await fight(.55, button('Usar Acometida Psíquica · −2 de resistencia'));
+      assert.equal(whipSurge.bookCombat.last.difference, fixture.combatSkill + 2 + 4 - 24);
+      await win(156);
+      const camp = await go(choices.first(), 175);
+      await button('Cazar para comer').click();
+      await page.locator('main:not([inert])').waitFor();
+      assert.equal((await getRun(book.id)).endurance, camp.endurance);
+      await restoreOfflineRun(book, { ...camp, disciplines: [] });
+      await button('Comer una ración').click();
+      await page.locator('main:not([inert])').waitFor();
+      assert.deepEqual((await getRun(book.id)).inventory, ['Látigo']);
+      await restoreOfflineRun(book, { ...camp, disciplines: [], inventory: ['Látigo'] });
+      await button('Seguir sin comer (−3 resistencia)').click();
+      await page.locator('main:not([inert])').waitFor();
+      assert.equal((await getRun(book.id)).endurance, camp.endurance - 3);
+
+      await restoreOfflineRun(book, { ...startled, inventory: ['Espada'] });
+      assert.equal(await cleave.count(), 0);
+      assert.equal(await whip.count(), 0);
+      assert.equal((await go(choices.first(), 74)).endurance, 0);
+
+      await restoreOfflineRun(book, { ...night, disciplines: powers, inventory: ['Sommerswerd'] });
+      const warned = await go(button('Detectar a los fantasmas con Pantalla Psíquica'), 93);
+      assert.equal(warned.endurance, night.endurance);
+      await go(cleave, 133);
+      assert.equal((await fight(.55)).bookCombat.last.difference, fixture.combatSkill + 8 - 32);
+      await win(156);
+
+      await restoreOfflineRun(book, { ...warned, inventory: ['Antorcha'] });
+      const cornered = await go(choices.first(), 256);
+      assert.equal(await lantern.count(), 0);
+      assert.equal((await go(choices.first(), 24)).endurance, 0);
+      await restoreOfflineRun(book, { ...cornered, inventory: ['Chisquero'] });
+      assert.equal(await lantern.count(), 0);
+
+      await restoreOfflineRun(book, { ...cornered, inventory: ['Esfera de Fuego de Kalte'],
+        disciplines: powers.filter(name => name !== 'Acometida Psíquica') });
+      await go(lantern, 248);
+      assert.equal((await go(button('Sostener la luz'), 55)).endurance, 0);
+
+      await restoreOfflineRun(book, { ...cornered, inventory: ['Linterna', 'Látigo'] });
+      assert.equal(await choices.count(), 2);
+      await go(whip, 168);
+
+      await restoreOfflineRun(book, { ...cornered, inventory: ['Antorcha', 'Chisquero'] });
+      await go(lantern, 248);
+      const surge = await go(button('Dispersar los fantasmas con Acometida Psíquica'), 281);
+      await restoreOfflineRun(book, { ...surge, tableRoll: 0 });
+      const survived = await go(button('Resolver la tirada guardada'), 156);
+      assert.equal(survived.last.roll, 0);
+      assert.equal(survived.tableRoll, null);
+      assert.equal(survived.endurance, surge.endurance - 10);
+      await reopenSavedSection(book, 156);
+      assert.deepEqual(await getRun(book.id), survived);
+
+      await restoreOfflineRun(book, { ...surge, endurance: 10, tableRoll: 0 });
+      await button('Resolver la tirada guardada').click();
+      await page.getByText('Tu resistencia llegó a cero.', { exact: true }).waitFor();
+      const fatal = await getRun(book.id);
+      assert.equal(fatal.scene, '281');
+      assert.equal(fatal.endurance, 0);
+      assert.equal(fatal.tableRoll, null);
+      await reopenSavedSection(book, 281);
+      assert.deepEqual(await getRun(book.id), fatal);
+
+      await restoreOfflineRun(book, { ...night, scene: '266', disciplines: [], inventory: ['Sommerswerd', 'Látigo'] });
+      await go(choices.first(), 71);
+      assert.equal(await cleave.count(), 1);
+      assert.equal(await whip.count(), 1);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -1894,6 +2029,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarInvocationMediaOnly) {
           await checkTorgarInvocation(book, run);
           console.log(`${engine.name()} · Invocación, dramatizaciones y salida del zigurat sin conexión`);
+        }
+        if (torgarClearingMediaOnly) {
+          await checkTorgarCalvero(book, run);
+          console.log(`${engine.name()} · Salida del zigurat y calvero sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;
