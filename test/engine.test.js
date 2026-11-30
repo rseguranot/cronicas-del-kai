@@ -5509,6 +5509,26 @@ test('las chimeneas del Desierto aplican una tirada guardada una sola vez', () =
   assert.deepEqual([right.raw, right.run.scene, right.run.last.roll], [null, '114', 7]);
 });
 
+test('Rastreo en el cruce del Desierto conduce al reconocimiento antes de elegir canal', () => {
+  const choices = [
+    { to: '173', label: 'Si posees la disciplina de Rastreo' },
+    { to: '96', label: 'Tomar el canal izquierdo' },
+    { to: '145', label: 'Tomar el canal derecho' },
+    { to: '13', label: 'Seguir de frente' }
+  ];
+  const book = { id: 'ls-5', mode: 'manual', start: '51', scenes: {
+    51: { text: [], choices },
+    173: { text: [], choices: [choices[2], choices[1], choices[3]] }
+  } };
+  const run = { ...newRun(book), phase: 'story', scene: '51' };
+  assert.deepEqual(sceneForRun(book, run).choices, choices.slice(1));
+  const tracker = { ...run, disciplines: ['Rastreo'] };
+  assert.deepEqual(sceneForRun(book, tracker).choices.map(choice => choice.to), ['173']);
+  const surveyed = advance(book, tracker, 0);
+  assert.equal(surveyed.scene, '173');
+  assert.deepEqual(sceneForRun(book, surveyed).choices.map(choice => choice.to), ['145', '96', '13']);
+});
+
 test('Curación del Desierto restaura heridas de combate al salir de una sección sin lucha', () => {
   const book = { id: 'ls-5', mode: 'manual', start: '1', scenes: {
     1: { text: [], choices: [{ to: '2', label: 'Continuar' }] },

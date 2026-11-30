@@ -310,5 +310,19 @@ export const desiertoScenes = {
   16: { description: 'Una franja de luz alcanza la grava del barranco de caliza gris' },
   99: { description: 'La sombra del atardecer cruza una hondonada de roca ocre' },
   172: { description: 'La luz reflejada tiñe de oro un abrigo natural de arenisca' },
-  72: { description: 'La sombra violeta se extiende sobre la grava al pie del saliente' }
+  72: { description: 'La sombra violeta se extiende sobre la grava al pie del saliente' },
+  51: { description: 'Tres aberturas azuladas separan las vetas grises de una caverna' },
+  123: { description: 'Un haz azulado cruza la ladera de roca y alcanza una pared cobriza' },
+  173: { description: 'Tres cauces claros se ramifican entre las laderas de pizarra azul' },
+  96: { description: 'Las manchas verdes interrumpen el gris de la roca junto a la grava' },
+  145: { description: 'Una garganta lateral queda en sombra entre farallones claros' },
+  13: { description: 'La luz oblicua recorre los pliegues cobrizos de un abrigo rocoso' },
+  198: { description: 'Un claro entre las nubes ilumina el cauce y las crestas doradas' },
+  25: { description: 'La luz del alba alcanza la grava entre dos paredes de arenisca estriada' },
+  141: { description: 'La ladera pálida se hunde bajo un cielo cubierto al fondo de la quebrada' },
+  10: { description: 'La luz gris cae sobre un lecho de arena y se pierde en la sombra' },
+  164: { description: 'Planos de caliza gris se inclinan sobre un paso de piedra suelta' },
+  108: { description: 'La luz cálida alcanza las grietas altas del paso rocoso' },
+  70: { description: 'Un giro del cauce descubre la luz de la mañana tras la arenisca' },
+  187: { description: 'La boca de la cueva enmarca estratos de caliza bajo la luz tenue' }
 };

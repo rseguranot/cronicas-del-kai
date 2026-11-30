@@ -1022,10 +1022,14 @@ export function sceneForRun(book, run) {
       const band = run.inventory.some(item => /^(?:banda negra|brazalete negro)$/iu.test(item.trim()));
       return { ...scene, choices: [band ? { ...welcome, label: 'Acercarte a la tabernera' } : { ...leave, label: 'Salir a la calle' }] };
     }
-    if (run.scene === '386' && destinations === '292,206,346' && /disciplina de rastreo/iu.test(scene.choices[0].label)) {
+    const trackingLabel = {
+      '51:173,96,145,13': 'Reconocer los canales con Rastreo',
+      '386:292,206,346': 'Reconocer la casa con Rastreo'
+    }[`${run.scene}:${destinations}`];
+    if (trackingLabel && /disciplina de rastreo/iu.test(scene.choices[0].label)) {
       const tracks = run.disciplines?.some(name => /^rastreo$/iu.test(name.trim()));
       return { ...scene, choices: tracks ?
-        [{ ...scene.choices[0], label: 'Reconocer la casa con Rastreo' }] : scene.choices.slice(1) };
+        [{ ...scene.choices[0], label: trackingLabel }] : scene.choices.slice(1) };
     }
     if (['241', '337'].includes(run.scene) && destinations === '365,225,272' && /sexto sentido/iu.test(scene.choices[0].label)) {
       const sensesIntent = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
