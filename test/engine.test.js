@@ -1299,6 +1299,28 @@ test('El diálogo de Ruanon filtra por equipo y rango y devuelve solo la espada 
   assert.deepEqual(exits({ ...returned, disciplines: trained }), ['255', '5', '86']);
 });
 
+test('El combate de la barricada admite retirada y conserva el estado de una ronda anterior', () => {
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    186: { text: ['Guerrero de Vassagonia: DESTREZA EN EL COMBATE 18 RESISTENCIA 25'],
+      choices: [{ to: '66', label: 'Eludir el combate' }, { to: '243', label: 'Seguir tras vencer' }] }
+  } };
+  const run = { scene: '186', turn: 4, endurance: 20, combatSkill: 24, disciplines: [], inventory: ['Espada'] };
+  const encounter = combatEncounter(book, run);
+  assert.equal(combatStatus(run, encounter).enemyEndurance, 25);
+  assert.equal(combatStatus(run, encounter).canEscape, true);
+  assert.deepEqual(combatEscapeDestinations(encounter), ['66']);
+  assert.deepEqual(encounter.victories, ['243']);
+  const old = { ...run, combat: { scene: '186', turn: 4, enemy: 7, received: 1, dealt: 6 } };
+  assert.equal(combatStatus(old, encounter).round, 1);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [8, 2]));
+  const escaped = resolveBookCombat(old, encounter, table, { escape: true });
+  assert.equal(escaped.endurance, 18);
+  assert.equal(combatStatus(escaped, encounter).enemyEndurance, 7);
+  const victory = resolveBookCombat(old, encounter, table);
+  assert.equal(combatStatus(victory, encounter).won, true);
+  assert.equal(combatStatus(victory, encounter).canEscape, false);
+});
+
 test('Las provisiones de las dos entradas de Maaken se agotan de forma independiente', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     79: { text: ['El embalaje contiene cinco Antorchas y una caja de Yesca.'], choices: [{ to: '117' }] },

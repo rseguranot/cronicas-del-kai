@@ -124,6 +124,7 @@ const abismoEncounters = {
     freeRounds: 1, freeRoundsLabel: 'La sorpresa evita que pierdas Resistencia en el primer asalto.' },
   169: { names: ['Guerrero Bandido'], victories: ['123'], unarmedPenalty: 4 },
   176: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
+  186: { names: ['Guerrero de Vassagonia'], victories: ['243'], escape: '66', unarmedPenalty: 4, resumeManualRound: true },
   194: { names: ['Pulpo gigante'], victories: ['32'], rollForBreath: true, unarmedPenalty: 4 },
   196: { names: ['Guerrero Bandido'], victories: ['217'], unarmedPenalty: 4 },
   202: { names: ['Guardián 1', 'Guardián 2', 'Guardián 3', 'Guardián 4', 'Guardián 5', 'Guardián 6'],
