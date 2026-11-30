@@ -770,6 +770,36 @@ export function discardQuarlenItem(book, run, position) {
   return { ...run, inventory: loseBackpackPositions(run.inventory, [position]), quarlenPackLosses: run.quarlenPackLosses - 1 };
 }
 
+function desiertoItemsOfKind(run, kind) {
+  if (kind === 'pack') return run.backpackLost ? [] : backpackPositions(run.inventory)
+    .map(({ position, label }) => ({ kind, index: position, label }));
+  if (kind === 'special') return specialObjects(run.inventory).map(({ item, index }) => ({ kind, index, label: item }));
+  return run.inventory.flatMap((item, index) => isWeapon(item) && !specialObjects([item]).length ?
+    [{ kind, index, label: item }] : []);
+}
+
+export function startDesiertoGearLoss(book, run) {
+  if (book.id !== 'ls-5' || book.mode !== 'manual' || run.scene !== '270' || run.desiertoGearLoss?.turn === run.turn ||
+      !book.scenes['270']?.text.some(text => /pierdes 2 objetos de la mochila/iu.test(text))) return run;
+  const pack = desiertoItemsOfKind(run, 'pack').length;
+  const remaining = pack ? new Array(Math.min(2, pack)).fill('pack') : ['weapon', 'special'];
+  return { ...run, desiertoGearLoss: { turn: run.turn, remaining } };
+}
+
+export function desiertoLossOptions(book, run) {
+  if (book.id !== 'ls-5' || book.mode !== 'manual' || run.scene !== '270' || run.desiertoGearLoss?.turn !== run.turn) return [];
+  return run.desiertoGearLoss.remaining.map(kind => desiertoItemsOfKind(run, kind)).find(options => options.length) ?? [];
+}
+
+export function discardDesiertoItem(book, run, index) {
+  const option = desiertoLossOptions(book, run).find(candidate => candidate.index === index);
+  if (!option) return run;
+  const inventory = option.kind === 'pack' ? loseBackpackPositions(run.inventory, [index]) :
+    option.kind === 'special' ? removeSpecialObject(run.inventory, index) : run.inventory.filter((_, at) => at !== index);
+  const loss = run.desiertoGearLoss;
+  return { ...run, inventory, desiertoGearLoss: { ...loss, remaining: loss.remaining.slice(loss.remaining.indexOf(option.kind) + 1) } };
+}
+
 const abismoFinds = {
   118: {
     matches: /pestillo sobre el que pende un l[aá]tigo/iu,
@@ -870,6 +900,16 @@ const desiertoTowerFinds = {
 };
 
 const desiertoFinds = {
+  2: { matches: /en la cajita queda hierba suficiente para una segunda aplicaci[oó]n/iu, items: [
+    { id: 'desierto:2:oede', label: 'Guardar la Hierba de Oede', item: 'Hierba de Oede', slots: 1, unique: true,
+      incompatible: /^(?:hierbas?\s+(?:de\s+)?)?oede$/iu }
+  ] },
+  281: { matches: /anota la maza enjoyada en tu carta de acci[oó]n/iu, items: [
+    { id: 'desierto:281:maza', label: 'Aceptar la Maza enjoyada', item: 'Maza enjoyada', special: true, unique: true }
+  ] },
+  400: { matches: /cuando alzas el libro sagrado/iu, items: [
+    { id: 'desierto:400:libro', item: 'Libro del Magnakai', special: true, unique: true, automatic: true }
+  ] },
   207: { matches: /8 coronas de oro y un silbato de lat[oó]n/iu, items: [
     { id: 'desierto:207:coronas', gold: 8, goldLimit: 50 },
     { id: 'desierto:207:silbato', label: 'Guardar el Silbato de latón', item: 'Silbato de latón', slots: 1, unique: true }

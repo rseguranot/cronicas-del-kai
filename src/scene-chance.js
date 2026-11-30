@@ -16,6 +16,9 @@ const desiertoTowerChecks = {
     bonus: () => 0, label: 'Resolver el salto desde la torre', outcomes: ['Caes en el estanque', 'La caída es mortal'] },
   222: { targets: '378,262', edition: /0 y 2/iu, threshold: 3, reverse: true,
     bonus: () => 0, label: 'Escabullirte del Vordak', outcomes: ['El Vordak pasa de largo', 'No consigues pasar inadvertido'] },
+  229: { targets: '385,251', edition: /sexto sentido, suma 3/iu, threshold: 7,
+    bonus: run => hasSixthSense(run) ? 3 : 0,
+    label: 'Resolver la explosión del cubo', outcomes: ['Recibes doce puntos de daño', 'Recibes seis puntos de daño'] },
   242: { targets: '262,378', edition: /defensa ps[ií]quica, suma 3/iu, threshold: 7,
     bonus: run => (knows(run, /^camuflaje$/iu) ? 2 : 0) + (knows(run, /^defensa ps[ií]quica$/iu) ? 3 : 0),
     label: 'Ocultarte del Vordak', outcomes: ['No consigues ocultarte', 'El Vordak pasa de largo'] },
@@ -27,7 +30,10 @@ const desiertoTowerChecks = {
     bonus: () => 0, label: 'Resolver la caída al jardín', outcomes: ['La caída es mortal', 'Caes en el estanque'] },
   325: { targets: '384,398', edition: /de cualquier arma/iu, threshold: 4,
     bonus: run => knows(run, /^dominio en el manejo de armas$/iu) ? 2 : 0,
-    label: 'Disparar el Dardo Somnífero', outcomes: ['El dardo no alcanza al centinela', 'El centinela queda inconsciente'] }
+    label: 'Disparar el Dardo Somnífero', outcomes: ['El dardo no alcanza al centinela', 'El centinela queda inconsciente'] },
+  392: { targets: '364,218', edition: /rango del kai de sabio, suma 3/iu, threshold: 7,
+    bonus: run => 2 * (Number(run.endurance > 25) - Number(run.endurance < 15)) + ((run.disciplines?.length ?? 0) >= 9 ? 3 : 0),
+    label: 'Resolver el efecto de la cerveza de Bor', outcomes: ['Pierdes el sentido', 'Resistes el efecto de la cerveza'] }
 };
 
 const kalteChecks = {
@@ -182,7 +188,7 @@ export function scriptedChance(book, run) {
       return { kind: 'desierto-tower', buttons: [], directChoices: tower.directChoices };
     }
     const bonus = tower.bonus(run);
-    return { kind: 'desierto-tower', buttons: [{ bonus, label: tower.label + (bonus ? ' · +' + bonus : '') }], check: tower };
+    return { kind: 'desierto-tower', buttons: [{ bonus, label: tower.label + (bonus > 0 ? ' · +' + bonus : bonus < 0 ? ' · −' + -bonus : '') }], check: tower };
   }
   if (book.id === 'ls-5' && run.scene === '224' && choices.map(choice => choice.to).join(',') === '308,319,287,240,370,257' &&
       scene.text.some(text => /rango del kai de aspirante.*suma 2/iu.test(text))) {

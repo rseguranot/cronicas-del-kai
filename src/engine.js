@@ -3,12 +3,12 @@ import { calderoDepthLoss, calderoInvitation, isCaldero } from './caldero-rules.
 import { castilloWeaponChoices } from './castillo-labyrinth.js';
 import { isCastillo, soakedPackOptions } from './castillo-rules.js';
 import { combatEffects } from './combat-audio.js';
-import { applySceneEntry, sceneForRun } from './scene-rules.js';
+import { applySceneEntry, loseDesiertoCube, sceneForRun } from './scene-rules.js';
 import { characterGuide, magnakaiWeapons } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
 import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
 import { validPortholes } from './scene-portholes.js';
-import { brokenWeaponOptions, collectSceneRewards, junglaRemedyOptions, maakenLossOptions, quarlenLossOptions } from './scene-finds.js';
+import { brokenWeaponOptions, collectSceneRewards, desiertoLossOptions, junglaRemedyOptions, maakenLossOptions, quarlenLossOptions } from './scene-finds.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
 const frequencies = ['entrada', 'partida', 'siempre'];
@@ -66,6 +66,11 @@ export function validRun(book, run) {
     (run.abismoRestTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoRestTurn) && run.abismoRestTurn <= run.turn)) &&
     (run.maakenLossTurn == null || (book.id === 'ls-4' && nonnegative(run.maakenLossTurn) && run.maakenLossTurn <= run.turn)) &&
     (run.desiertoReceivedCrystalStar == null || (book.id === 'ls-5' && run.desiertoReceivedCrystalStar === true)) &&
+    (run.desiertoGearLoss == null || (book.id === 'ls-5' && nonnegative(run.desiertoGearLoss.turn) &&
+      run.desiertoGearLoss.turn <= run.turn && Array.isArray(run.desiertoGearLoss.remaining) &&
+      run.desiertoGearLoss.remaining.length <= 2 && run.desiertoGearLoss.remaining.every(kind => ['pack', 'weapon', 'special'].includes(kind)))) &&
+    (run.desiertoLostSunSword == null || (book.id === 'ls-5' && typeof run.desiertoLostSunSword === 'string' &&
+      /^(?:sommerswerd|espada de sommer|espada del sol)$/iu.test(run.desiertoLostSunSword.trim()))) &&
     (run.desiertoBronzeCode == null || (book.id === 'ls-5' && run.desiertoBronzeCode === 67)) &&
     (run.desiertoRecoveryTurn == null || (book.id === 'ls-5' && nonnegative(run.desiertoRecoveryTurn) && run.desiertoRecoveryTurn <= run.turn)) &&
     (run.desiertoConfiscation == null || (book.id === 'ls-5' && nonnegative(run.desiertoConfiscation.gold) &&
@@ -155,7 +160,7 @@ export function validRun(book, run) {
 
 export function advance(book, run, index, random = Math.random) {
   if (castilloWeaponChoices(book, run).length || brokenWeaponOptions(book, run).length || soakedPackOptions(book, run).length || maakenLossOptions(book, run).length || calderoInvitation(book, run) ||
-      quarlenLossOptions(book, run).length || junglaReward(book, run) || (isJungla(book) && junglaRemedyOptions(book, run).some(option => option.temple))) return run;
+      quarlenLossOptions(book, run).length || desiertoLossOptions(book, run).length || junglaReward(book, run) || (isJungla(book) && junglaRemedyOptions(book, run).some(option => option.temple))) return run;
   const choices = sceneForRun(book, run)?.choices ?? [];
   const choice = choices[index];
   const decision = readerChoices(choices, run, characterGuide(book).names)[index];
@@ -164,7 +169,8 @@ export function advance(book, run, index, random = Math.random) {
   const roll = check ? Math.floor(random() * check.sides) + (check.zeroBased ? 0 : 1) : null;
   const success = check ? roll >= check.threshold : null;
   const outcome = check ? (success ? check.success : check.failure) : choice;
-  const rewarded = collectSceneRewards(book, calderoDepthLoss(book, run, outcome.calderoDepthPayment));
+  const departing = loseDesiertoCube(book, run);
+  const rewarded = collectSceneRewards(book, calderoDepthLoss(book, departing, outcome.calderoDepthPayment));
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
   const preserveDuplicates = ['ls-4', 'ls-5'].includes(book.id) || isCastillo(book) || isJungla(book) || isCaldero(book);

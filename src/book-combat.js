@@ -211,9 +211,13 @@ function printedRoundRules(scene, enemies) {
   if (enemies.length !== 1 || !scene.choices?.length) return null;
   const [victory, limit] = scene.choices;
   const common = { names: [enemies[0].name], victories: [victory.to], unarmedPenalty: 4 };
-  if (scene.choices.length === 1 && /^si vences en (?:la lucha|la pelea|el combate),/iu.test(victory.label) &&
-      scene.text.some(line => /\bno restes puntos de tu resistencia en el primer asalto\b/iu.test(line))) {
-    return { ...common, freeRounds: 1, freeRoundsLabel: 'El primer asalto no te cuesta resistencia.' };
+  if (scene.choices.length === 1 && /^si vences en (?:la lucha|la pelea|el combate),/iu.test(victory.label)) {
+    if (scene.text.some(line => /\bno restes puntos de tu resistencia en el primer asalto\b/iu.test(line))) {
+      return { ...common, freeRounds: 1, freeRoundsLabel: 'El primer asalto no te cuesta resistencia.' };
+    }
+    const penalty = scene.text.map(line =>
+      /\brestar (\d+) puntos? de tu destreza en el combate durante los (\d+) primeros asaltos\b/iu.exec(line)).find(Boolean);
+    return penalty ? { ...common, openingPenalty: Number(penalty[1]), openingPenaltyRounds: Number(penalty[2]) } : null;
   }
   if (scene.choices.length !== 2) return null;
   const maximum = /^si vences en (?:la lucha|la pelea|el combate) y [eé]st[ae] dura (\d+) asaltos o menos,/iu.exec(victory.label);

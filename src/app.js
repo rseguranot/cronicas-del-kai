@@ -22,7 +22,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, discardBrokenWeapon, discardCrushedKalteObject, discardMaakenItem, discardQuarlenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, useJunglaRemedy } from './scene-finds.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, useJunglaRemedy } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
@@ -1049,6 +1049,7 @@ function renderReader(focus = false) {
   const crushedPack = crushedKaltePackOptions(book, run);
   const maakenItems = maakenLossOptions(book, run);
   const quarlenItems = quarlenLossOptions(book, run);
+  const desiertoItems = desiertoLossOptions(book, run);
   const junglaObject = junglaReward(book, run);
   const specialReward = junglaObject ?? calderoInvitation(book, run);
   const rewardName = junglaObject ? junglaRewardName(book, run) : 'Invitación';
@@ -1150,6 +1151,12 @@ function renderReader(focus = false) {
       element('p', {}, 'Elige qué objeto de la mochila pierdes al cruzar la puerta.'),
       crushedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
         if (!changing) applyTurn(discardCrushedKalteObject(book, run, index));
+      }, 'secondary'))) :
+    desiertoItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de equipo en la cueva' },
+      element('p', {}, desiertoItems[0].kind === 'pack' ? 'Elige qué objeto cae de la mochila.' :
+        desiertoItems[0].kind === 'special' ? 'Elige qué objeto especial pierdes.' : 'Elige qué arma pierdes.'),
+      desiertoItems.map(({ label, index }) => button('Perder ' + label, () => {
+        if (!changing) applyTurn(discardDesiertoItem(book, run, index));
       }, 'secondary'))) :
     quarlenItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de objetos en Quarlen' },
       element('p', {}, Math.min(quarlenItems.length, run.quarlenPackLosses) === 1 ?

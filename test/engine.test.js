@@ -9,7 +9,7 @@ import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-setup.js';
-import { availableFinds, collectFind, discardBrokenWeapon, discardQuarlenItem, drinkHealingPotion, quarlenLossOptions, useJunglaRemedy } from '../src/scene-finds.js';
+import { availableFinds, collectFind, desiertoLossOptions, discardBrokenWeapon, discardDesiertoItem, discardQuarlenItem, drinkHealingPotion, quarlenLossOptions, useJunglaRemedy } from '../src/scene-finds.js';
 import { mealOptions, takeMeal } from '../src/scene-meals.js';
 import { advanceDialogue, applySceneEntry, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
@@ -2618,4 +2618,33 @@ test('la comida de la nave recupera resistencia después del diálogo y una vez 
   assert.equal(advanceDialogue(book, { ...run, endurance: 0 }).endurance, 0);
   assert.deepEqual(recovered.inventory, run.inventory);
   assert.equal(recovered.gold, run.gold);
+});
+
+test('la pérdida alternativa de la cueva ocupa un arma y un objeto especial', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 270: {
+    text: ['Pierdes 2 objetos de la mochila.'], choices: [{ to: '241', label: 'Continuar' }]
+  }, 241: { text: [] } } };
+  const run = applySceneEntry(book, { ...newRun({ ...book, start: '270' }),
+    phase: 'story', inventory: ['Espada', 'Llave de Cobre', 'Maza enjoyada'] });
+  assert.deepEqual(desiertoLossOptions(book, run).map(({ label }) => label), ['Espada']);
+  assert.strictEqual(advance(book, run, 0), run);
+  const one = discardDesiertoItem(book, run, 0);
+  assert.deepEqual(desiertoLossOptions(book, one).map(({ label }) => label), ['Llave de Cobre', 'Maza enjoyada']);
+  assert.strictEqual(applySceneEntry(book, one), one);
+  const two = discardDesiertoItem(book, one, 1);
+  assert.deepEqual(two.inventory, ['Llave de Cobre']);
+  assert.equal(advance(book, two, 0).scene, '241');
+});
+
+test('la tirada de Dahir usa los umbrales de resistencia sin mover los límites exactos', () => {
+  const scene = { text: ['El rango del Kai de Sabio, suma 3.'], choices: [
+    { to: '364', label: 'Continúa' }, { to: '218', label: 'Continúa' }
+  ] };
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 392: scene } };
+  const at = (endurance, disciplines = 0) => ({ scene: '392', endurance, disciplines: Array(disciplines).fill('Disciplinas') });
+  const bonus = (...args) => scriptedChance(book, at(...args)).buttons[0];
+  assert.deepEqual([14, 15, 25, 26].map(endurance => bonus(endurance).bonus), [-2, 0, 0, 2]);
+  assert.equal(bonus(14, 9).bonus, 1);
+  assert.equal(bonus(26, 9).bonus, 5);
+  assert.match(bonus(14).label, /−2$/u);
 });

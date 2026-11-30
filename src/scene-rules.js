@@ -1,4 +1,4 @@
-import { abismoBackpackSlots, brokenWeaponOptions, collectFind, collectSceneRewards, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending } from './scene-finds.js';
+import { abismoBackpackSlots, brokenWeaponOptions, collectFind, collectSceneRewards, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { castilloLabyrinthRecovery } from './castillo-labyrinth.js';
 import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.js';
@@ -12,6 +12,21 @@ const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
 const cabinNote = /^\[4\] La formulaci[oó]n del texto de esta secci[oó]n/iu;
 const specialItem = /^(?:mapa de sommerlund|casco|cota de malla|colgante de la estrella de cristal|20 gemas(?: de la cripta)?)$/iu;
+const desiertoFatal = {
+  5: /tu fuga y tu vida acaban aqu[ií]/iu,
+  18: /tu vida y tu esperanza de salvar a tu pa[ií]s/iu,
+  77: /tu vida halla as[ií] un r[aá]pido final/iu,
+  230: /tu vida y las esperanzas de sommerlund hallan aqu[ií] un tr[aá]gico final/iu,
+  232: /tu vida y la [uú]ltima esperanza de sommerlund hallan as[ií] un tr[aá]gico final/iu,
+  257: /tu muerte es instant[aá]nea/iu,
+  259: /al desangrarte hasta morir/iu,
+  261: /estrellarte contra la dura y reseca superficie salada/iu,
+  293: /se ha desangrado y est[aá] muerto/iu,
+  304: /tu vida y las esperanzas de sommerlund hallan as[ií] un triste final/iu,
+  366: /est[aá]s muerto/iu,
+  390: /tu vida y las esperanzas de sommerlund hallan as[ií] un tr[aá]gico final/iu
+};
+const desiertoCube = /^cubo de cristal negro$/iu;
 const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
 
 const quarlenInnFees = {
@@ -943,6 +958,13 @@ export function advanceDialogue(book, run) {
   return next;
 }
 
+export function loseDesiertoCube(book, run) {
+  if (book.id !== 'ls-5' || book.mode !== 'manual' || run.scene !== '229' ||
+      !sectionContains(book, '229', /el maldito objeto, [eé]ste te estalla en la mano/iu)) return run;
+  const inventory = run.inventory.filter(item => !desiertoCube.test(item.trim()));
+  return inventory.length === run.inventory.length ? run : { ...run, inventory };
+}
+
 export function applySceneEntry(book, run) {
   if (book.id === 'ls-5' && book.mode === 'manual' && !run.desiertoReceivedCrystalStar && receivedCrystalStar(run)) {
     run = { ...run, desiertoReceivedCrystalStar: true };
@@ -1002,6 +1024,25 @@ export function applySceneEntry(book, run) {
       run = { ...run, desiertoInfectionTurn: run.turn };
     }
   }
+  if (book.id === 'ls-5' && book.mode === 'manual') {
+    run = loseDesiertoCube(book, startDesiertoGearLoss(book, run));
+    if (run.scene === '321' && ['208', '344'].includes(run.last?.from) &&
+        sectionContains(book, '321', /colocas la hierba oede sobre el puente/iu)) {
+      const herb = run.inventory.findIndex(item => /^(?:hierbas?\s+(?:de\s+)?)?oede$/iu.test(item.trim()));
+      if (herb >= 0) run = { ...run, inventory: run.inventory.filter((_, at) => at !== herb) };
+    }
+    if (run.scene === '350' && sectionContains(book, '350', /la onda expansiva te tira al suelo/iu) &&
+        book.scenes['350'].choices?.map(({ to }) => to).join(',') === '253,369') {
+      const sword = run.inventory.find(item => sunSword.test(item.trim()));
+      if (sword) run = { ...run, desiertoLostSunSword: sword, inventory: run.inventory.filter(item => !sunSword.test(item.trim())) };
+    }
+    if (run.scene === '400' && completedVolume(book, run.scene) && run.endurance > 0) {
+      const { desiertoLostSunSword: sword, ...finished } = run;
+      const restored = sword && !run.inventory.some(item => sunSword.test(item.trim())) ?
+        { ...finished, inventory: [...run.inventory, sword] } : finished;
+      return collectSceneRewards(book, restored);
+    }
+  }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.desiertoInjuryTurn !== run.turn) {
     if ((run.scene === '393' && sectionContains(book, '393', /defensa ps[ií]quica, pierdes 2 puntos/iu) ||
         run.scene === '264' && sectionContains(book, '264', /defensa ps[ií]quica, resta 2 puntos/iu)) &&
@@ -1016,31 +1057,28 @@ export function applySceneEntry(book, run) {
       50: [2, /pierdes 2 puntos de resistencia/iu],
       159: [2, /pierdes 2 puntos de resistencia/iu],
       238: [1, /pierdes 1 punto de resistencia/iu],
+      251: [6, /pierdes 6 puntos de resistencia/iu],
       254: [2, /pierdes 2 puntos de resistencia/iu],
       273: [1, /pierdes 1 punto de resistencia/iu],
       285: [2, /pierdes 2 puntos de resistencia/iu],
       287: [1, /pierdes 1 punto de resistencia/iu],
       297: [4, /pierdes 4 puntos de\s*resistencia/iu],
+      350: [3, /pierdes 3 puntos de resistencia/iu],
       354: [2, /pierdes 2 puntos de resistencia/iu],
       368: [3, /pierdes 3 puntos de resistencia/iu],
       370: [3, /pierdes 3 puntos de resistencia/iu],
       371: [4, /pierdes 4 puntos de resistencia/iu],
-      372: [1, /pierdes 1 punto de resistencia/iu]
+      372: [1, /pierdes 1 punto de resistencia/iu],
+      380: [2, /pierdes 2 puntos de resistencia a causa de esa monstruosa resaca/iu],
+      385: [12, /pierdes 12 puntos de resistencia/iu]
     }[run.scene];
     if (injury && sectionContains(book, run.scene, injury[1])) {
       return { ...run, endurance: Math.max(0, run.endurance - injury[0]), desiertoInjuryTurn: run.turn };
     }
   }
   if (book.id === 'ls-5' && book.mode === 'manual') {
-    if (run.scene === '18' && sectionContains(book, '18', /tu vida y tu esperanza de salvar a tu pa[ií]s/iu) ||
-        run.scene === '5' && sectionContains(book, '5', /tu fuga y tu vida acaban aqu[ií]/iu) ||
-        run.scene === '232' && sectionContains(book, '232', /tu vida y la [uú]ltima esperanza de sommerlund hallan as[ií] un tr[aá]gico final/iu) ||
-        run.scene === '259' && sectionContains(book, '259', /al desangrarte hasta morir/iu) ||
-        run.scene === '261' && sectionContains(book, '261', /estrellarte contra la dura y reseca superficie salada/iu) ||
-        run.scene === '293' && sectionContains(book, '293', /se ha desangrado y est[aá] muerto/iu) ||
-        run.scene === '366' && sectionContains(book, '366', /est[aá]s muerto/iu)) {
-      return { ...run, endurance: 0 };
-    }
+    const fatal = desiertoFatal[run.scene];
+    if (fatal && sectionContains(book, run.scene, fatal)) return { ...run, endurance: 0 };
     if (['310', '341'].includes(run.scene) && sectionContains(book, run.scene, /agarras la llave/iu) &&
         !run.inventory.some(item => /^llave de cobre$/iu.test(item.trim()))) {
       return { ...run, inventory: [...run.inventory, 'Llave de Cobre'] };
@@ -1064,10 +1102,12 @@ export function applySceneEntry(book, run) {
       return { ...run, inventory: run.inventory.filter(item => !isWeapon(item) && !/^sommerswerd$/iu.test(item.trim())) };
     }
   }
-  if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '93' && run.endurance &&
-      run.desiertoRecoveryTurn !== run.turn && sectionContains(book, '93', /suma 1 punto a tu resistencia/iu)) {
-    const recovery = Number(run.initialEndurance == null || run.endurance < run.initialEndurance);
-    return { ...run, endurance: run.endurance + recovery, desiertoRecoveryTurn: run.turn };
+  if (book.id === 'ls-5' && book.mode === 'manual' && run.endurance && run.desiertoRecoveryTurn !== run.turn) {
+    const rest = { 93: [1, /suma 1 punto a tu resistencia/iu], 359: [2, /suma 2 puntos a tu resistencia/iu] }[run.scene];
+    if (rest && sectionContains(book, run.scene, rest[1])) {
+      const endurance = Math.max(run.endurance, Math.min(run.endurance + rest[0], run.initialEndurance ?? Infinity));
+      return { ...run, endurance, desiertoRecoveryTurn: run.turn };
+    }
   }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.scene === '4' && ['59', '138', '174'].includes(run.last?.from) &&
       sectionContains(book, '4', /te agachas para agarrar la espada/iu) && !run.inventory.includes('Espada')) {
