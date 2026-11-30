@@ -22,6 +22,24 @@ export function kazonaraCheck(scene, run) {
   return null;
 }
 
+export function cenerChoices(scene, run) {
+  const destinations = scene.choices?.map(choice => choice.to).join(',');
+  if (run.scene === '13' && destinations === '56,295,182' && /si tienes un arco/iu.test(scene.choices[0].label)) {
+    const [ranged, ...other] = scene.choices;
+    return { ...scene, choices: bowReady(run, isBow) ?
+      [{ ...ranged, label: 'Disparar una flecha', spendArrow: true }, ...other] : other };
+  }
+  if (run.scene === '295' && destinations === '321,257,182' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
+    const hasSword = run.inventory.some(item => /^(?:sommerswerd|espada de sommer|espada del sol)$/iu.test(item.trim()));
+    const [sword, attack, retreat] = scene.choices;
+    return { ...scene, choices: [
+      hasSword ? { ...sword, label: 'Desenvainar la Espada del Sol' } : { ...attack, label: 'Atacar al jefe' },
+      retreat
+    ] };
+  }
+  return scene;
+}
+
 const passages = [
   { destination: 'Luyen', price: 10 },
   { destination: 'Rhem', price: 15 },

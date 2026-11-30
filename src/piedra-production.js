@@ -1,4 +1,11 @@
 export const piedraScenes = {
+  206: { description: 'La bruma se acumula al otro lado de los troncos del soto' },
+  13: { description: 'Un altar de piedra ocupa el claro bajo una luz verdosa' },
+  56: { description: 'La luz alcanza un asta rota entre las hojas' },
+  295: { description: 'Un reflejo ámbar cruza la piedra y las raíces mojadas' },
+  182: { description: 'Una rama chamuscada queda en el sendero que sale del soto' },
+  321: { description: 'Un destello blanco ilumina la niebla sobre el altar' },
+  257: { description: 'La luz se apaga detrás del altar y la hilera de árboles', musicOnce: true, ambientOnly: true },
   331: { description: 'El camino de la aldea sube hacia la casa solariega al amanecer' },
   267: { description: 'La calzada recta deja atrás la meseta y alcanza las casas de madera' },
   27: { description: 'Los torreones enmarcan el cobertizo y su puerta de hierro' },

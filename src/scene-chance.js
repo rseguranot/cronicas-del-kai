@@ -693,6 +693,11 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu.test(text))) {
     return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
   }
+  if (book.id === 'ls-6' && run.scene === '56' && choices.length === 1 && choices[0].to === '182' &&
+      /herida del pecho/iu.test(scene.text.join(' '))) {
+    return { kind: 'cener-wound', buttons: [{ bonus: 0, label: run.tableRoll == null ?
+      'Tirar por la herida' : 'Resolver la tirada guardada' }] };
+  }
   const piedraCheck = book.id === 'ls-6' &&
     (varettaStreetCheck(scene, run) ?? denkaCheck(scene, run) ?? quarlenHorseCheck(scene, run) ?? kazonaraCheck(scene, run) ?? rhemCheck(scene, run));
   if (piedraCheck) return piedraCheck;
@@ -812,6 +817,15 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
     'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart', 'tiempo-roof-shot'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && ['70', '96', '293'].includes(run.scene)) ? run.tableRoll : null;
+  if (rule.kind === 'cener-wound') {
+    const raw = run.tableRoll ?? Math.floor(random() * 10);
+    const loss = raw || 10;
+    const wounded = { ...run, tableRoll: null, endurance: Math.max(0, run.endurance - loss) };
+    const next = wounded.endurance ? advance(book, wounded, 0) : wounded;
+    return { run: { ...next, last: { ...next.last, from: run.scene, roll: raw, automatic: true,
+      success: Boolean(next.endurance), label: 'La herida te cuesta ' + loss + ' de resistencia' } },
+      raw: run.tableRoll == null ? raw : null };
+  }
   if (rule.kind === 'varetta-guard-purse') {
     const raw = run.tableRoll ?? Math.floor(random() * 10);
     const gold = Math.min(50, run.gold + raw + 5);

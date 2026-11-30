@@ -19,7 +19,7 @@ import { varettaJoust } from './varetta-joust.js';
 import { rhemChoices, rhemColdInjury } from './rhem-rules.js';
 import { openTekaroTomb, tekaroCryptChoices } from './tekaro-crypt.js';
 import { tekaroSewerChoices } from './tekaro-sewer.js';
-import { sorenVoyage } from './soren-voyage.js';
+import { cenerChoices, sorenVoyage } from './soren-voyage.js';
 import { desiertoArmUnavailable, desiertoOede, isDesiertoSpiderPassage, recoverDesiertoEndurance } from './desierto-wound.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
@@ -50,6 +50,7 @@ const desiertoArmSymptoms = {
 const desiertoCube = /^cubo de cristal negro$/iu;
 const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
 const piedraFatal = {
+  257: /tu vida y tu b[uú]squeda terminan aqu[ií], sobre el altar/iu,
   242: /tu vida y tu b[uú]squeda acaban aqu[ií]/iu,
   52: /caes de la silla y mueres en el camino de varetta/iu,
   57: /tu b[uú]squeda y tu vida terminan as[ií] ante la puerta de denka/iu,
@@ -1141,6 +1142,8 @@ export function sceneForRun(book, run) {
     if (streets !== scene) return streets;
     const lodging = varettaLodging(scene, run);
     if (lodging !== scene) return lodging;
+    const ritual = cenerChoices(scene, run);
+    if (ritual !== scene) return ritual;
     const voyage = sorenVoyage(scene, run);
     if (voyage !== scene) return voyage;
     const rhem = rhemChoices(scene, run);
