@@ -1588,8 +1588,40 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (section === 347) {
               await readDialogue();
               await followWithSheet(choices.first(), 205);
+              await readDialogue();
+              await followWithSheet(choices.first(), 50);
             }
             if (section === 98) await heading('Fin de la aventura').waitFor();
+          }
+          await restoreBranchPoint(gully);
+          await followWithSheet(choices.nth(1), 184);
+          const camp = await getRun(book.id);
+          const armed = [...new Set([...camp.inventory, 'Arco', 'Carcaj', 'Espada'])]
+            .filter(item => !/^\d*\s*flechas?$/iu.test(item));
+          for (const [section, ammunition, label] of [
+            [72, '2 Flechas', 'Disparar una flecha'],
+            [225, '0 Flechas', 'Combatir cuerpo a cuerpo']
+          ]) {
+            await restoreBranchPoint({ ...camp, inventory: [...armed, ammunition] });
+            if (section === 225) assert.equal(await button('Disparar una flecha').count(), 0);
+            await button(label).click();
+            await assertOriginalSceneMedia(book.id, section);
+            const duel = await getRun(book.id);
+            assert.deepEqual(duel.inventory, [...armed, section === 72 ? '1 Flecha' : ammunition]);
+            assert.equal(await choices.count(), 0);
+            await page.getByText(/Yoacor.*Resistencia (37|40)/u).waitFor();
+            await restoreBranchPoint({ ...duel, combatSkill: 40, combat: {
+              scene: String(section), turn: duel.turn, enemy: 1, received: 1, dealt: 3
+            } });
+            await page.evaluate(() => { Math.random = () => .95; });
+            await button('Tirar para el próximo asalto').click();
+            await choices.first().waitFor();
+            const won = await getRun(book.id);
+            assert.equal(won.bookCombat.enemyEndurance, 0);
+            await reopenSavedSection(book, section);
+            assert.deepEqual(await getRun(book.id), won);
+            await choices.first().click();
+            await scene(56).waitFor();
           }
           await restoreBranchPoint({ ...challenged, inventory: [...withoutRod, 'Varilla de Plata'] });
           assert.equal(await choices.count(), 1);
@@ -1668,13 +1700,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           const rainShelter = await getRun(book.id);
           await readDialogue();
           assert.equal(await choices.count(), 1);
-          await choices.first().click();
-          await scene(132).waitFor();
+          await followWithSheet(choices.first(), 132, { effect: false });
           await restoreBranchPoint({ ...rainShelter, disciplines: orienting });
           await readDialogue();
           assert.equal(await choices.count(), 1);
-          await choices.first().click();
-          await scene(305).waitFor();
+          await followWithSheet(choices.first(), 305, { effect: false });
           await restoreBranchPoint(inDarkness);
           await followWithSheet(choices.last(), 236);
           await button('Reiniciar partida').waitFor();

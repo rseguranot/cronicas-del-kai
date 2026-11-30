@@ -370,6 +370,48 @@ test('Los combates de Torgar usan los rivales impresos, la retirada y las bonifi
   }
 });
 
+test('Los combates de la estepa conservan la resistencia de cada rival y admiten Acometida', () => {
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [3, 1]));
+  for (const [scene, name, enemyHealth] of [['72', 'Yoacor Herido', 37], ['225', 'Yoacor', 40]]) {
+    const book = { id: 'ls-11', mode: 'manual', scenes: { [scene]: {
+      text: [`${name}: DESTREZA EN EL COMBATE 30 RESISTENCIA ${enemyHealth}`],
+      choices: [{ to: '56', label: 'Si vences en la pelea' }]
+    } } };
+    const run = { scene, turn: 1, endurance: 25, combatSkill: 30, inventory: ['Espada'],
+      disciplines: ['Ataque Psíquico', 'Acometida Psíquica'] };
+    const encounter = combatEncounter(book, run);
+    assert.equal(combatStatus(run, encounter).enemyEndurance, enemyHealth);
+    assert.equal(combatStatus(run, encounter).canEscape, false);
+    const normal = resolveBookCombat(run, encounter, table);
+    assert.equal(normal.bookCombat.last.difference, 0);
+    assert.equal(normal.endurance, 24);
+    const surge = resolveBookCombat(run, encounter, table, { surge: true });
+    assert.equal(surge.bookCombat.last.difference, 4);
+    assert.equal(surge.endurance, 22);
+    const old = { ...run, combat: { scene, turn: 1, enemy: 2, received: 1, dealt: 3 } };
+    const victory = resolveBookCombat(old, encounter, table);
+    assert.equal(combatStatus(victory, encounter).won, true);
+    assert.deepEqual(encounter.victories, ['56']);
+  }
+});
+
+test('El disparo de la estepa exige munición y consume una sola flecha', () => {
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    184: { text: ['Si tienes un Arco y deseas emplearlo, pasa al 72.'],
+      choices: [{ to: '72', label: 'Usar el arco' }, { to: '225', label: 'Combatir' }] },
+    72: { text: [] }, 225: { text: [] }
+  } };
+  const run = { scene: '184', turn: 2, endurance: 20, gold: 5, inventory: ['Arco', 'Carcaj', '2 Flechas'] };
+  const shot = advance(book, run, 0);
+  assert.equal(shot.scene, '72');
+  assert.deepEqual(shot.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+  assert.deepEqual(applySceneEntry(book, shot).inventory, shot.inventory);
+  assert.deepEqual(advance(book, run, 1).inventory, run.inventory);
+  const empty = { ...run, inventory: ['Arco', 'Carcaj', '0 Flechas'] };
+  assert.deepEqual(sceneForRun(book, empty).choices.map(choice => choice.to), ['225']);
+  assert.equal(advance(book, empty, 0).scene, '225');
+});
+
 test('El botín de Torgar permite elegir cada objeto una vez y respeta el espacio y el oro', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     145: { text: ['Bolsa de cuero con 36 lunas (9 coronas de oro).'] }

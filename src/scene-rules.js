@@ -7,6 +7,7 @@ import { applyCalderoEntry, calderoRestoresEndurance, calderoScene, isCaldero } 
 import { catalog } from './catalog.js';
 import { addMeals, hasMeal, mealCount, mealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
+import { bowReady } from './magnakai-inventory.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
@@ -164,6 +165,13 @@ export function sceneForRun(book, run) {
   if (isCastillo(book)) return castilloScene(book, run, scene);
   if (isJungla(book)) return junglaScene(book, run, scene);
   if (isCaldero(book)) return calderoScene(run, scene);
+  if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '184' &&
+      scene.choices?.map(choice => choice.to).join(',') === '72,225' &&
+      sectionContains(book, '184', /si tienes un arco y deseas emplearlo/iu)) {
+    const melee = { to: '225', label: 'Combatir cuerpo a cuerpo' };
+    return { ...scene, choices: bowReady(run) ?
+      [{ to: '72', label: 'Disparar una flecha', spendArrow: true }, melee] : [melee] };
+  }
   if (book.id === 'ls-5' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
     const starRoutes = (run.scene === '221' && destinations === '336,275') ||

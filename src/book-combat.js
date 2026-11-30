@@ -151,6 +151,11 @@ const torgarEncounters = {
   254: { names: ['Akataces'], victories: ['220'], psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 }
 };
 
+const tiempoEncounters = {
+  72: { names: ['Yoacor Herido'], victories: ['56'], mindBlastImmune: true },
+  225: { names: ['Yoacor'], victories: ['56'], mindBlastImmune: true }
+};
+
 const desiertoEncounters = {
   231: { names: ['Drakkarim'], victories: ['290'], unarmedPenalty: 4 },
   240: { names: ['Itikar'], victories: ['217'], doubleDamage: true, unarmedPenalty: 4 },
@@ -240,7 +245,7 @@ export function combatEncounter(book, run) {
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
     book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-4' ? abismoEncounters : book.id === 'ls-5' ? desiertoEncounters :
       book.id === 'ls-6' ? piedraEncounters : book.id === 'ls-7' ? castilloEncounters : book.id === 'ls-8' ? junglaEncounters : book.id === 'ls-9' ? calderoEncounters :
-        book.id === 'ls-10' ? torgarEncounters : null;
+        book.id === 'ls-10' ? torgarEncounters : book.id === 'ls-11' ? tiempoEncounters : null;
   if (!volume || book.mode !== 'manual') return null;
   const scene = book.scenes[run.scene];
   if (!scene) return null;
@@ -279,7 +284,7 @@ export function combatEncounter(book, run) {
   const breath = encounter.rollForBreath ? (run.tableRoll || 10) +
     (run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim())) ? 2 : 0) : null;
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
-  const magnakai = [piedraEncounters, castilloEncounters, junglaEncounters, calderoEncounters, torgarEncounters].includes(volume);
+  const magnakai = [piedraEncounters, castilloEncounters, junglaEncounters, calderoEncounters, torgarEncounters, tiempoEncounters].includes(volume);
   const selectableWeapons = magnakai && !encounter.contestLoss && encounter.fixedSkill == null &&
     !encounter.liftDoor && !encounter.borrowPaidoSword && !encounter.forcedLance && run.inventory.some(isBroninHammer) ?
     [...new Set(meleeWeapons(run, encounter))] : [];
@@ -309,7 +314,7 @@ export function combatEncounter(book, run) {
   return { ...encounter, enemies, magnakai, ...context,
     ...(weapons.length ? { weapons, activeWeapon } : {}),
     ...(encounter.coldWithoutConcentration && !concentration ? { coldPerRound: encounter.coldWithoutConcentration } : {}),
-    ...(volume === torgarEncounters ? { resumeManualRound: true } : {}),
+    ...([torgarEncounters, tiempoEncounters].includes(volume) ? { resumeManualRound: true } : {}),
     ...(breath == null ? {} : { breath }),
     ...(encounter.animalSkillBonus || encounter.spiritCircleBonus ? { skillBonus: (context.skillBonus ?? 0) + animalSkill + spiritSkill } : {}),
     ...(spiritCircle && encounter.spiritPsychicSkillMultiplier ? { psychicSkillMultiplier: encounter.spiritPsychicSkillMultiplier } : {}),
