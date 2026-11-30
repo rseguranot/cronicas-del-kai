@@ -114,5 +114,13 @@ export const senoresScenes = {
   207: { description: 'El agua oscura se extiende bajo un cielo de tonos violetas' },
   296: { description: 'Pequeños puntos de luz asoman entre la niebla de un promontorio' },
   327: { description: 'La espuma golpea la pared de roca frente al mar agitado' },
-  337: { description: 'Una columna de agua salta junto a una roca oscura en el oleaje' }
+  337: { description: 'Una columna de agua salta junto a una roca oscura en el oleaje' },
+  107: { description: 'Nubes de carbón se abren sobre el horizonte borroso' },
+  111: { description: 'La luna deja un reflejo tenue en un paso entre rocas mojadas' },
+  157: { description: 'Un sendero estrecho zigzaguea por encima de la bahía' },
+  211: { description: 'Una franja de agua plateada se dibuja entre olas oscuras' },
+  215: { description: 'La vegetación se inclina bajo una roca redonda junto a la costa' },
+  234: { description: 'La luz del agua se refleja en el suelo húmedo de una cueva' },
+  245: { description: 'Un borde de espuma pálida corona una ola azul muy oscura' },
+  268: { description: 'Una ola rompe junto a una plataforma de roca volcánica' }
 };

@@ -2644,16 +2644,38 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await followWithSheet(choices.first(), 296);
           await readDialogue();
           await followWithSheet(choices.first(), 174);
+          const northCave = await getRun(book.id);
+          await restoreBranchPoint({ ...northCave, inventory: [], disciplines: ['Arte de Cazar'] });
+          await button('Seguir sin comer (−3 resistencia)').click();
+          assert.equal((await getRun(book.id)).endurance, northCave.endurance - 3);
+          await button('Resguardarte en la cueva').click();
+          await scene(307).waitFor();
 
           await restoreBranchPoint({ ...onWater, disciplines: [...solaris, 'Control Animal'] });
           await followWithSheet(choices.first(), 327);
           await followWithSheet(choices.first(), 207);
           await followWithSheet(choices.first(), 14);
           await readDialogue();
-          assert.equal(await button('Buscar dónde esconderte').count(), 1);
-          await restoreBranchPoint({ ...(await getRun(book.id)), disciplines: [...solaris, 'Control Animal', 'Medicina'] });
+          const beneathCliff = await getRun(book.id);
+          await followWithSheet(button('Buscar dónde esconderte'), 111);
+          const hiding = await getRun(book.id);
+          for (const [roll, destination] of [[6, 8], [7, 279]]) {
+            await restoreBranchPoint(hiding);
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, roll);
+            await page.getByRole('button', { name: /^Escabullirte entre las rocas/u }).click();
+            await scene(destination).waitFor();
+          }
+          await restoreBranchPoint({ ...beneathCliff, disciplines: [...solaris, 'Control Animal', 'Adivinación'],
+            inventory: ['1 Comida'] });
           await readDialogue();
-          assert.equal(await button('Ocultarte con Invisibilidad').count(), 1);
+          await followWithSheet(button('Ocultarte con Invisibilidad'), 215);
+          await readDialogue();
+          await followWithSheet(choices.first(), 157);
+          const beforeMeal = await getRun(book.id);
+          await button('Comer una ración').click();
+          assert.deepEqual((await getRun(book.id)).inventory, []);
+          await followWithSheet(button('Examinar la cueva con cautela'), 234);
+          assert.equal((await getRun(book.id)).endurance, beforeMeal.endurance);
 
           await restoreBranchPoint({ ...onWater, disciplines: [], inventory: ['Espada'], combatSkill: 40 });
           await followWithSheet(choices.first(), 327);
@@ -2669,18 +2691,19 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await assertOriginalSceneMedia(book.id, 49);
           assert.ok((await getRun(book.id)).inventory.includes('1 Flecha'));
           await button('Preparar una segunda flecha').click();
-          await scene(107).waitFor();
+          await assertOriginalSceneMedia(book.id, 107);
           const secondArrow = await getRun(book.id);
           for (const [roll, destination] of [[6, 245], [7, 211]]) {
             await restoreBranchPoint(secondArrow);
             await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, roll);
             await button('Disparar la segunda flecha').click();
-            await scene(destination).waitFor();
+            await assertOriginalSceneMedia(book.id, destination);
             const result = await getRun(book.id);
             assert.deepEqual(result.inventory, destination === 245 ? ['Espada', 'Carcaj', '0 Flechas'] :
               ['Espada', 'Arco', 'Carcaj', '1 Flecha']);
             await reopenSavedSection(book, destination);
             assert.deepEqual(await getRun(book.id), result);
+            if (destination === 245) await followWithSheet(choices.first(), 268);
           }
           for (const arrows of ['1 Flecha', '3 Flechas']) {
             await restoreBranchPoint({ ...atCaptain, inventory: ['Espada', 'Arco', 'Carcaj', arrows] });

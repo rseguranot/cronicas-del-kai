@@ -80,6 +80,32 @@ test('La costa exige rango para las disciplinas y descuenta cada disparo una sol
   assert.deepEqual(destinations({ ...run, scene: '14', disciplines: veteran.slice(0, 5) }), ['215']);
 });
 
+test('El sendero resuelve el escondite por rango y la comida antes de la cueva', () => {
+  const caveChoices = [{ to: '234', label: 'Control Animal y de Adivinación' }, { to: '307' }];
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    111: { text: ['Añade 1 por cada Disciplina del Magnakai que poseas aparte de las tres iniciales.'],
+      choices: [{ to: '8' }, { to: '279' }] },
+    8: { text: [], choices: [] },
+    279: { text: [], choices: [] },
+    157: { text: ['Debes tomar una Comida o perderás 3 puntos de RESISTENCIA.'], choices: caveChoices },
+    174: { text: ['Debes tomar una Comida o perder 3 puntos de RESISTENCIA.'], choices: caveChoices }
+  } };
+  const disciplines = ['Arte de Cazar', 'Control Animal', 'Adivinación', 'Medicina'];
+  const run = { ...newRun(book), scene: '111', turn: 4, endurance: 18, disciplines, inventory: ['1 Comida'] };
+  assert.equal(resolveScriptedRoll(book, run, 1, () => .65).run.scene, '8');
+  assert.equal(resolveScriptedRoll(book, run, 1, () => .75).run.scene, '279');
+  const cave = { ...run, scene: '157' };
+  assert.deepEqual(mealOptions(book, cave).map(({ id }) => id), ['ration']);
+  const fed = takeMeal(book, cave, 'ration');
+  assert.deepEqual(fed.inventory, []);
+  assert.equal(fed.endurance, 18);
+  assert.equal(advance(book, fed, 0).scene, '234');
+  const cold = { ...cave, scene: '174', inventory: [], disciplines: ['Arte de Cazar'] };
+  const hungry = takeMeal(book, cold, 'skip');
+  assert.equal(hungry.endurance, 15);
+  assert.equal(advance(book, hungry, 0).scene, '307');
+});
+
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     159: { text: ['Borra el Látigo de tu lista de Objetos Especiales.'] },

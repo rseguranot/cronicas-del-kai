@@ -65,6 +65,10 @@ const calderoStops = {
   252: /has de tomar una comida o perder 3 puntos de resistencia/iu
 };
 const tiempoStops = { 334: /debes consumir una comida o perder 3 puntos de resistencia/iu };
+const senoresStops = {
+  157: /debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu,
+  174: /debes tomar una comida o perder 3 puntos de resistencia/iu
+};
 const torgarStops = {
   175: /ahora debes consumir una comida o perder 3 puntos de resistencia/iu,
   204: /ahora tienes que consumir una comida o perder 3 puntos de resistencia/iu,
@@ -74,7 +78,8 @@ const torgarStops = {
 };
 const mealStops = {
   'ls-1': stops, 'ls-2': fuegoStops, 'ls-3': kalteStops, 'ls-4': abismoStops,
-  'ls-5': desiertoStops, 'ls-6': piedraStops, 'ls-7': castilloStops, 'ls-8': junglaStops, 'ls-9': calderoStops, 'ls-10': torgarStops, 'ls-11': tiempoStops
+  'ls-5': desiertoStops, 'ls-6': piedraStops, 'ls-7': castilloStops, 'ls-8': junglaStops, 'ls-9': calderoStops,
+  'ls-10': torgarStops, 'ls-11': tiempoStops, 'ls-12': senoresStops
 };
 
 function foodItem(item, index) {
@@ -164,7 +169,7 @@ export function mealOptions(book, run) {
   const cannotHuntHere = (book.id === 'ls-3' && ['132', '155', '237'].includes(run.scene)) ||
     (volume === abismoStops && ['13', '19', '78', '129', '141', '185', '269', '324', '339'].includes(run.scene)) ||
     volume === desiertoStops || (volume === calderoStops && ['175', '218'].includes(run.scene)) ||
-    (volume === torgarStops && run.scene === '250') || volume === tiempoStops;
+    (volume === torgarStops && run.scene === '250') || volume === tiempoStops || volume === senoresStops;
   if (book.id === 'ls-3' && run.scene === '132' && ['295', '309'].includes(run.last?.from)) return [];
   if (!inn && !cannotHuntHere && run.disciplines?.some(name => name.trim().toLowerCase() === (['ls-6', 'ls-7', 'ls-8', 'ls-9', 'ls-10'].includes(book.id) ? 'arte de cazar' : 'caza'))) return [{ id: 'hunt', label: 'Cazar para comer' }];
   const options = volume === piedraStops && run.backpackLost ? [] : packedMealOptions(run);

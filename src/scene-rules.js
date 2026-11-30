@@ -223,6 +223,12 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [invisible ? { to: '215', label: 'Ocultarte con Invisibilidad' } :
         { to: '111', label: 'Buscar dónde esconderte' }] };
     }
+    if (['157', '174'].includes(run.scene) && targets === '234,307' &&
+        /control animal y de adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+      const wary = knows(/^control animal$/iu) && knows(/^adivinaci[oó]n$/iu);
+      return { ...scene, choices: [wary ? { to: '234', label: 'Examinar la cueva con cautela' } :
+        { to: '307', label: 'Resguardarte en la cueva' }] };
+    }
     if ((run.scene === '60' && targets === '270,192,344' || run.scene === '309' && targets === '77,128,213') && !bowReady(run)) {
       return { ...scene, choices: scene.choices.slice(1) };
     }

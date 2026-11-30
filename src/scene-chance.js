@@ -442,6 +442,12 @@ export function scriptedChance(book, run) {
     return { kind: 'senores-coast-shot', buttons: [{ bonus, label: label + (bonus ? ' · +' + bonus : '') }],
       check: { threshold: 7, outcomes: ['Pierdes la flecha y el arco', 'Aciertas y recuperas la flecha'] } };
   }
+  if (book.id === 'ls-12' && run.scene === '111' && choices.map(choice => choice.to).join(',') === '8,279' &&
+      scene.text.some(text => /cada disciplina del magnakai.*aparte de las tres iniciales/iu.test(text))) {
+    const bonus = Math.max(0, (run.disciplines?.length ?? 0) - 3);
+    return { kind: 'senores-coast-hide', buttons: [{ bonus, label: 'Escabullirte entre las rocas' + (bonus ? ' · +' + bonus : '') }],
+      check: { threshold: 8, outcomes: ['La patrulla te descubre', 'Te alejas sin que te vean'] } };
+  }
   if (book.id === 'ls-12' && ['253', '290', '334'].includes(run.scene) && choices.map(choice => choice.to).join(',') === '122,53,321' &&
       /arte de cazar, (?:suma|a[ñn]ade) 2.*c[ií]rculo de la ciencia del esp[ií]ritu, (?:suma|a[ñn]ade) 3/iu.test(scene.text.join(' '))) {
     const bonus = (knows(run, /^arte de cazar$/iu) ? 2 : 0) + (hasMagnakaiCircle(run.disciplines, 'espiritu') ? 3 : 0);
@@ -586,7 +592,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const savedRoll = ['kazonara-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
-    'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot',
+    'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide',
     'torgar-amulet', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge'].includes(rule.kind) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
@@ -667,7 +673,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
   if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
-    'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot'].includes(rule.kind)) {
+    'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;
