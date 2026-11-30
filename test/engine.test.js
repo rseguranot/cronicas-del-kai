@@ -3574,6 +3574,39 @@ test('Medicina recupera un punto al dejar una sección sin combate y se aplica t
   }
 });
 
+test('Medicina en Piedra respeta las recuperaciones explícitas y el máximo al entrar y salir', () => {
+  const onward = to => [{ to, label: 'Continuar' }];
+  const book = { id: 'ls-6', mode: 'manual', start: '185', scenes: {
+    185: { text: [], choices: onward('266') },
+    266: { text: ['Restablece 1 punto de tu Resistencia.'], choices: onward('93') },
+    93: { text: [], choices: [] },
+    251: { text: ['El descanso nocturno te restablece 3 puntos de Resistencia.'], choices: onward('300') },
+    300: { text: [], choices: [] },
+    112: { text: ['El Agua de Taunor restablece 6 puntos de Resistencia.'], choices: onward('338') },
+    338: { text: [], choices: [] }
+  } };
+  const reader = { ...newRun(book), endurance: 12, initialEndurance: 20, disciplines: ['Medicina'] };
+
+  const beer = advance(book, reader, 0);
+  assert.equal(beer.endurance, 14);
+  assert.equal(applySceneEntry(book, beer).endurance, 14);
+  assert.equal(advance(book, beer, 0).endurance, 15);
+  assert.equal(advance(book, { ...reader, endurance: 19 }, 0).endurance, 20);
+
+  const rested = applySceneEntry(book, { ...reader, scene: '251' });
+  assert.equal(rested.endurance, 15);
+  assert.equal(applySceneEntry(book, rested).endurance, 15);
+  assert.equal(advance(book, rested, 0).endurance, 16);
+
+  const spring = { ...reader, scene: '112' };
+  const drank = collectFind(book, spring, 'taunor:112:agua:beber');
+  assert.equal(drank.endurance, 18);
+  assert.equal(collectFind(book, drank, 'taunor:112:agua:beber').endurance, 18);
+  assert.equal(advance(book, drank, 0).endurance, 19);
+  const almostFull = collectFind(book, { ...spring, endurance: 17 }, 'taunor:112:agua:beber');
+  assert.equal(advance(book, almostFull, 0).endurance, 20);
+});
+
 test('Castillo conserva la pista del mármol, consume la Llave de Oro y vacía el carcaj tras la caída', () => {
   const book = { id: 'ls-7', mode: 'manual', start: '333', scenes: {
     333: { text: ['La Llave desaparece.', 'Ves el número 123. Anota este número.'], choices: [] },
