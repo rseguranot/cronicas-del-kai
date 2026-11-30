@@ -16,10 +16,11 @@ const torgarEncountersOnly = args.includes('--encuentros-torgar');
 const torgarEndingMediaOnly = args.includes('--medios-final-torgar');
 const torgarVariantsMediaOnly = args.includes('--medios-variantes-torgar');
 const torgarGuardMediaOnly = args.includes('--medios-guardia-torgar');
-const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly;
+const torgarApproachMediaOnly = args.includes('--medios-vado-torgar');
+const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly || torgarApproachMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
-  '--medios-variantes-torgar', '--medios-guardia-torgar'].includes(arg)).map(Number);
+  '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -902,6 +903,71 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarApproachMedia(book, run) {
+      const choices = page.locator('.choice');
+      const ambientOnly = new Set([6, 12, 45, 84, 125]);
+      const disciplines = ['Arte de Cazar', 'Invisibilidad', 'Sentido de Orientación', 'Adivinación', 'Concentración', 'Maestría en el Manejo de Armas'];
+      const fixture = { ...run, scene: '84', disciplines, inventory: ['Espada', '7 Comidas'], torgarTalestria: null };
+
+      async function go(choice, destination) {
+        await readDialogue();
+        const prior = await getRun(book.id);
+        await choice.click();
+        await scene(destination).waitFor();
+        await assertOriginalSceneMedia(book.id, destination, { effect: !ambientOnly.has(destination) });
+        const after = await getRun(book.id);
+        assert.equal(after.turn, prior.turn + 1);
+        for (const field of ['endurance', 'initialEndurance', 'combatSkill', 'gold', 'inventory', 'disciplines']) {
+          assert.deepEqual(after[field], prior[field], `Sección ${destination}, ${field}`);
+        }
+        return after;
+      }
+
+      await restoreOfflineRun(book, fixture);
+      await assertOriginalSceneMedia(book.id, 84, { effect: false });
+      await go(choices.first(), 146);
+      assert.equal(await button('Guardar truchas para 2 Comidas').count(), 0);
+      await button('Guardar trucha para una Comida').click();
+      await page.locator('.item-gain').filter({ hasText: 'Comida' }).waitFor();
+      const supplies = await getRun(book.id);
+      assert.deepEqual(supplies.inventory, ['Espada', '8 Comidas']);
+      await reopenSavedSection(book, 146);
+      assert.deepEqual(await getRun(book.id), supplies);
+      assert.equal(await button('Guardar trucha para una Comida').count(), 0);
+
+      const camp = await go(choices.first(), 335);
+      await button('Cazar para comer').click();
+      await choices.first().waitFor();
+      await go(choices.first(), 125);
+      const bridge = await go(choices.first(), 140);
+      await button('Cazar para comer').click();
+      await choices.first().waitFor();
+      assert.equal(await choices.count(), 1);
+      await go(choices.first(), 12);
+      await go(choices.first(), 61);
+      await go(choices.first(), 6);
+      const adamas = await go(button('Ya visitaste Talestria'), 45);
+      assert.equal(adamas.torgarTalestria, true);
+      await go(choices.first(), 127);
+      const encampment = await go(choices.first(), 120);
+      assert.equal(encampment.endurance, fixture.endurance);
+      assert.deepEqual(encampment.inventory, supplies.inventory);
+      await reopenSavedSection(book, 120);
+      assert.deepEqual(await getRun(book.id), encampment);
+
+      await restoreOfflineRun(book, { ...camp, disciplines: [] });
+      await button('Comer una ración').click();
+      await choices.first().waitFor();
+      assert.deepEqual((await getRun(book.id)).inventory, ['Espada', '7 Comidas']);
+      await restoreOfflineRun(book, { ...bridge, disciplines: [], inventory: ['Espada'] });
+      await button('Seguir sin comer (−3 resistencia)').click();
+      await choices.first().waitFor();
+      assert.equal((await getRun(book.id)).endurance, bridge.endurance - 3);
+      await button('Esperar a los jinetes').waitFor();
+      await button('Ocultarte bajo el puente').waitFor();
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -970,6 +1036,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarGuardMediaOnly) {
           await checkTorgarGuardMedia(book, run);
           console.log(`${engine.name()} · Guardia y entradas de Torgar sin conexión`);
+        }
+        if (torgarApproachMediaOnly) {
+          await checkTorgarApproachMedia(book, run);
+          console.log(`${engine.name()} · Del vado a la audiencia de Adamas sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;
