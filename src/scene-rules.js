@@ -926,9 +926,12 @@ export function sceneForRun(book, run) {
     }
     const price = {
       265: { destinations: '397,256', match: /darle una corona de oro/iu, cost: 1, label: 'Dar una corona a la mendiga' },
-      276: { destinations: '326,202', match: /dar a la vieja 5 coronas de oro/iu, cost: 5, label: 'Pagar cinco coronas a Soushilla' }
+      276: { destinations: '326,202', match: /dar a la vieja 5 coronas de oro/iu, cost: 5, label: 'Pagar cinco coronas a Soushilla' },
+      362: { destinations: '237,388', match: /encargar una copa de la deliciosa bebida/iu,
+        printedPrice: /cada copa cuesta 1 corona/iu, cost: 1, label: 'Comprar una copa de jala · 1 corona' }
     }[run.scene];
-    if (price && destinations === price.destinations && price.match.test(scene.choices[0].label)) {
+    if (price && destinations === price.destinations && price.match.test(scene.choices[0].label) &&
+        (!price.printedPrice || sectionContains(book, run.scene, price.printedPrice))) {
       const [pay, leave] = scene.choices;
       return { ...scene, choices: run.gold >= price.cost ?
         [{ ...pay, label: price.label, gold: -price.cost }, leave] : [leave] };

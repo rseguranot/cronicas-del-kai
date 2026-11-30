@@ -23,6 +23,27 @@ import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('La jala exige una corona y recupera un punto de resistencia una vez', () => {
+  const book = { id: 'ls-5', mode: 'manual', start: '362', scenes: {
+    362: { text: ['Cada copa cuesta 1 corona.'], choices: [
+      { to: '237', label: 'Si quieres encargar una copa de la deliciosa bebida' },
+      { to: '388', label: 'Abandonar la casa de comidas' }
+    ] },
+    237: { text: ['Suma 1 punto de resistencia.'], choices: [{ to: '376', label: 'Continuar' }] },
+    388: { text: [], choices: [] },
+    376: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), scene: '362', gold: 1, endurance: 17, initialEndurance: 21 };
+  const paid = advance(book, run, 0);
+  assert.deepEqual([paid.scene, paid.gold, paid.endurance], ['237', 0, 18]);
+  assert.deepEqual([advance(book, paid, 0).gold, applySceneEntry(book, paid).endurance], [0, 18]);
+  const declined = advance(book, run, 1);
+  assert.deepEqual([declined.scene, declined.gold, declined.endurance], ['388', 1, 17]);
+  const poor = { ...run, gold: 0 };
+  assert.deepEqual(sceneForRun(book, poor).choices.map(({ to }) => to), ['388']);
+  assert.equal(advance(book, poor, 0).scene, '388');
+});
+
 test('Rastreo identifica la casa antes de llamar a la puerta en el Desierto', () => {
   const book = { id: 'ls-5', mode: 'manual', scenes: { 386: { choices: [
     { to: '292', label: 'Con la disciplina de Rastreo' },
