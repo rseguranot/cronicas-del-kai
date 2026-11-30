@@ -58,6 +58,10 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       await page.getByRole('navigation', { name: 'Herramientas de lectura' }).getByRole('button', { name: 'Audio', exact: true }).click();
       await modal.getByRole('button', { name: action, exact: true }).click();
     };
+    const returnHome = async () => {
+      await button('← Biblioteca').click();
+      await button('Inicio').click();
+    };
     const saveName = 'Guardar sin conexión';
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -205,8 +209,8 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await modal.getByLabel('Nombre de la partida').fill('Camino de la derecha');
     await button('Guardar copia').click();
     await modal.waitFor({ state: 'hidden' });
-    await button('Inicio').click();
-    await button('Nueva partida').click();
+    await returnHome();
+    await button('Iniciar').click();
     await modal.getByRole('button', { name: 'Huida de la Oscuridad', exact: true }).click();
     await button('Reiniciar').click();
     await heading('Introducción').waitFor();
@@ -227,7 +231,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     const [download] = await Promise.all([page.waitForEvent('download'), button('Exportar partida').click()]);
     const file = await download.path();
     await button('Cerrar').click();
-    await button('Inicio').click();
+    await returnHome();
     await button('Cargar partida').click();
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button('Elegir archivo de partida').click()]);
     await chooser.setFiles({ name: 'partida.json', mimeType: 'application/json', buffer: await readFile(file) });
@@ -788,7 +792,7 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await combat.getByText('Has vencido.').waitFor();
     await page.locator('.choice').filter({ hasText: /si los matas a todos/i }).click();
     await page.locator('[data-scene="278"]').waitFor();
-    await button('Inicio').click();
+    await returnHome();
     assert.equal(await button('Instalar app').count(), 0);
     assert.equal(await main.getByRole('article').count(), 12);
     assert.equal(await page.locator('.topbar nav').evaluate(nav => getComputedStyle(nav).position), 'fixed');
