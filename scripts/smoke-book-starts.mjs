@@ -2960,6 +2960,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
               last: { value: 9, dealt: 3, received: 0, difference: 2 } };
             await restoreBranchPoint({ ...caught, bookCombat });
             await assertOriginalSceneMedia(book.id, 8);
+            await readDialogue();
             await page.evaluate(() => { Math.random = () => .95; });
             await button('Tirar para el próximo asalto').click();
             await assertOriginalSceneMedia(book.id, destination);

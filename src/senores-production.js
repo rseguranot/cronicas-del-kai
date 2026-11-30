@@ -138,5 +138,13 @@ export const senoresScenes = {
   132: { description: 'La niebla cubre la playa bajo un acantilado', musicOnce: true },
   252: { description: 'El sendero zigzaguea junto a una pared que cae hasta la orilla' },
   279: { description: 'La espuma retrocede entre los guijarros de una playa solitaria' },
-  311: { description: 'Un saliente de pizarra cubierto de hierba domina la costa gris' }
+  311: { description: 'Un saliente de pizarra cubierto de hierba domina la costa gris' },
+  22: { description: 'Una campana de bronce cuelga junto a una almena bajo la luna' },
+  34: { description: 'Una abertura de contorno liso interrumpe la cara rugosa de la montaña' },
+  96: { description: 'Grava y losas rotas cubren el suelo bajo un muro alto' },
+  137: { description: 'Un saliente de piedra forma un abrigo junto a un valle en niebla' },
+  143: { description: 'Una cornisa pedregosa cruza la pared del paso bajo un cielo despejado' },
+  227: { description: 'Los escalones húmedos de una muralla descienden hacia la niebla' },
+  247: { description: 'La luz entra por una rendija en un paso angosto entre muros' },
+  349: { description: 'Un tramo de calzada antigua serpentea entre rocas desgastadas' }
 };

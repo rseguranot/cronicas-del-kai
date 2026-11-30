@@ -170,6 +170,53 @@ test('La herida ocular solo vuelve permanentes las pérdidas posteriores y la ar
   assert.equal(fatal.endurance, 0);
 });
 
+test('La patrulla penaliza dos asaltos sin Adivinación ni Arte de Cazar', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    8: { text: ['Giaks: DESTREZA EN EL COMBATE 19 RESISTENCIA 27'],
+      choices: [{ to: '311' }, { to: '252' }] }
+  } };
+  const run = { ...newRun(book), scene: '8', turn: 7, combatSkill: 19, endurance: 20, inventory: ['Espada'], disciplines: [] };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, 0]));
+  const encounter = combatEncounter(book, run);
+  const first = resolveBookCombat(run, encounter, table);
+  const second = resolveBookCombat(first, encounter, table);
+  const third = resolveBookCombat(second, encounter, table);
+  assert.deepEqual([first, second, third].map(round => round.bookCombat.last.difference), [-2, -2, 0]);
+  for (const discipline of ['Adivinación', 'Arte de Cazar']) {
+    const warned = { ...run, disciplines: [discipline] };
+    assert.equal(resolveBookCombat(warned, combatEncounter(book, warned), table).bookCombat.last.difference, 0);
+  }
+});
+
+test('La atalaya conserva la Sommerswerd envainada y respeta el momento de saltar', () => {
+  const stats = ['Centinelas Giaks: DESTREZA EN EL COMBATE 17 RESISTENCIA 22'];
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    22: { text: stats, choices: [{ to: '247', label: 'Si posees la Sommerswerd' }, { to: '96' }, { to: '349' }] },
+    247: { text: stats, choices: [{ to: '96' }, { to: '349' }] },
+    96: { text: ['Círculo de Luz y el Círculo de Solaris, añade 3.'], choices: [{ to: '72' }, { to: '161' }] },
+    72: { text: [], choices: [] },
+    161: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), scene: '22', turn: 7, combatSkill: 17, endurance: 20, disciplines: [],
+    inventory: ['Sommerswerd', 'Espada'] };
+  const original = combatEncounter(book, run);
+  assert.equal(combatStatus(run, original).canEscapeFreely, true);
+  assert.equal(combatEncounter(book, { ...run, inventory: ['Espada'] }).freeEscape, null);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, 0]));
+  assert.equal(resolveBookCombat(run, original, table).bookCombat.last.difference, 0);
+  const hesitation = { ...run, scene: '247' };
+  const encounter = combatEncounter(book, hesitation);
+  const first = resolveBookCombat(hesitation, encounter, table);
+  const second = resolveBookCombat(first, encounter, table);
+  const third = resolveBookCombat(second, encounter, table);
+  assert.deepEqual([first, second, third].map(round => round.bookCombat.last.difference), [-4, -4, 0]);
+  assert.deepEqual([first, second, third].map(round => combatStatus(round, encounter).canEscape), [false, true, false]);
+  const fall = { ...run, scene: '96', disciplines: ['Control Animal', 'Medicina', 'Arte de Cazar', 'Invisibilidad',
+    'Sentido de Orientación'] };
+  assert.equal(resolveScriptedRoll(book, { ...fall, disciplines: [] }, 0, () => .25).run.scene, '72');
+  assert.equal(resolveScriptedRoll(book, fall, 3, () => .25).run.scene, '161');
+});
+
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     159: { text: ['Borra el Látigo de tu lista de Objetos Especiales.'] },

@@ -212,6 +212,10 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: bowReady(run) ?
         [{ to: '264', label: 'Disparar una flecha', spendArrow: true }, defend] : [defend] };
     }
+    if (run.scene === '22' && targets === '247,96,349' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: run.inventory.some(item => sunSword.test(item.trim())) ?
+        [{ ...scene.choices[0], label: 'Intentar desenvainar la Sommerswerd' }, ...scene.choices.slice(1)] : scene.choices.slice(1) };
+    }
     if (run.scene === '252' && targets === '30,132' && /disciplina del magnakai de arte de cazar/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [knows(/^arte de cazar$/iu) ?
         { to: '30', label: 'Descender por el acantilado con Arte de Cazar' } : { to: '132', label: 'Intentar el descenso' }] };
@@ -220,6 +224,10 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: rank >= 9 && knows(/^arte de cazar$/iu) ?
         [{ to: '34', label: 'Reconocer la senda con Arte de Cazar' }] :
         [{ to: '143', label: 'Investigar la abertura' }, { to: '86', label: 'Volver al fortín y escalar el muro' }] };
+    }
+    if (run.scene === '143' && targets === '93,303' && /disciplina del magnakai de medicina/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^medicina$/iu) ?
+        { to: '93', label: 'Examinar las paredes con Medicina' } : { to: '303', label: 'Seguir por el túnel' }] };
     }
     if (run.scene === '125' && targets === '296,327' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
       const spotPatrol = rank >= 6 && knows(/^arte de cazar$/iu);

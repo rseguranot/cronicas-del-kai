@@ -133,6 +133,7 @@ const abismoEncounters = {
 };
 
 const sunSwordName = /^(?:sommerswerd|espada del sol|espada de sommer)$/iu;
+const otherThanSunSword = /^(?!(?:sommerswerd|espada del sol|espada de sommer)$)./iu;
 
 const piedraEncounters = {
   12: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, freeRounds: 2,
@@ -216,6 +217,8 @@ const senoresEncounters = {
     deadlineGoal: 'para dejar atrás a la primera patrulla', openingPenalty: 2, openingPenaltyRounds: 2,
     openingPenaltyLabel: 'Emboscada', openingPenaltyAvoidedByHunting: true, divinationAvoidsHuntingPenalty: true },
   16: { names: ['Marinero Drakkar'], victories: ['243'], openingPenalty: 4, openingPenaltyRounds: 2, openingPenaltyLabel: 'Caída y ataque sorpresa' },
+  22: { names: ['Centinelas Giaks'], victories: ['349'], escape: '96', freeEscape: '247',
+    sheathedSunSword: true, allowedWeapons: otherThanSunSword },
   32: { names: ['Drakkar (atacado por sorpresa)'], victories: ['253'], disarmedRounds: 2 },
   35: { names: ['Xargath'], victories: ['66'], escape: '277', mindBlastImmune: true },
   39: { names: ['Pelotón de Asalto Drakkarim'], victories: ['28'] },
@@ -229,6 +232,8 @@ const senoresEncounters = {
   213: { names: ['Oficial de Marina Drakkar'], victories: ['232'], escape: '274', escapeAfter: 2 },
   224: { names: ['Infante de Marina Drakkar'], victories: ['91'], escape: '58', escapeAfter: 2, disarmedRounds: 2, mindBlastImmune: true },
   239: { names: ['Artillero Drakkarim'], victories: ['272', '155'], victoryDeadline: 3, deadlineGoal: 'para evitar que den la alarma' },
+  247: { names: ['Centinelas Giaks'], victories: ['349'], escape: '96', escapeAfter: 2, disarmedRounds: 2,
+    sheathedSunSword: true, allowedWeapons: otherThanSunSword },
   248: { names: ['Sargento de Marina Drakkarim'], victories: ['290'], escape: '7', escapeAfter: 2 },
   259: { names: ['Artillero Drakkar'], victories: ['272', '155'], disarmedRounds: 2, disarmedUnlessHunting: true,
     victoryDeadline: 3, deadlineGoal: 'para evitar que den la alarma' },
@@ -431,6 +436,7 @@ export function combatEncounter(book, run) {
   const elixBonus = desierto && run.scene === '57' && run.desiertoFoughtElix &&
     scene.text.some(line => /si con anterioridad has luchado con un elix/iu.test(line)) ? 2 : 0;
   return { ...encounter, enemies, magnakai, ...context,
+    ...(encounter.sheathedSunSword && !run.inventory.some(item => sunSwordName.test(item.trim())) ? { freeEscape: null } : {}),
     ...(encounter.disarmedUnlessHunting && hunting ? { disarmedRounds: 0 } : {}),
     ...(encounter.openingPenaltyAvoidedByHunting && hunting ? { openingPenalty: 0 } : {}),
     ...(armPenalty ? { armPenalty } : {}),
@@ -560,7 +566,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence +
     openingPenalty + (status.round + 1) * (encounter.cumulativeRoundPenalty ?? 0) + (disarmed && !encounter.unarmed ? 4 : 0);
   const equipmentBlocked = status.round < (encounter.blockedEquipmentRounds ?? 0);
-  const sunSword = encounter.sunSword && !encounter.unarmed && !disarmed && !encounter.forcedLance && !encounter.spectralWhip &&
+  const sunSword = encounter.sunSword && !encounter.sheathedSunSword && !encounter.unarmed && !disarmed && !encounter.forcedLance && !encounter.spectralWhip &&
     (encounter.activeWeapon ? [encounter.activeWeapon] : run.inventory)
       .some(item => sunSwordName.test(item.trim()));
   const broninBonus = !encounter.unarmed && !disarmed && !equipmentBlocked && encounter.activeWeapon && isBroninHammer(encounter.activeWeapon) ? 1 : 0;

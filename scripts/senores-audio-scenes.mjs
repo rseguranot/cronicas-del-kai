@@ -269,5 +269,21 @@ export const senoresAudioScenes = [
   { id: 279, air: .373, ripple: .786, ticks: .020, base: 136.86, motifGap: .933, notes: [0, 5, 11, 14, 7],
     effect: 'bank-splash', times: [.24, .76, 1.17, 1.59] },
   { id: 311, air: .622, ripple: .517, ticks: .070, base: 99.57, motifGap: .683, notes: [0, 2, 10, 7, 14],
-    effect: 'hall-steps', times: [.22, .58, .85, 1.25, 1.61] }
+    effect: 'hall-steps', times: [.22, .58, .85, 1.25, 1.61] },
+  { id: 22, air: .372, ripple: .305, ticks: .068, base: 95.68, motifGap: .530, notes: [0, 2, 6, 11, 8],
+    effect: 'gate-bell', times: [.20, .65, 1.05, 1.48] },
+  { id: 34, air: .543, ripple: .443, ticks: .055, base: 106.53, motifGap: .705, notes: [0, 7, 11, 6, 2],
+    effect: 'scree', times: [.24, .66, 1.16, 1.63] },
+  { id: 96, air: .325, ripple: .344, ticks: .077, base: 73.44, motifGap: .519, notes: [0, 1, 9, 5, 11],
+    effect: 'marble-impact', times: [.13, .42, .87, 1.37] },
+  { id: 137, air: .163, ripple: .205, ticks: .033, base: 140.69, motifGap: .945, notes: [0, 5, 7, 12, 16],
+    effect: 'cloth', times: [.27, .71, 1.13, 1.54] },
+  { id: 143, air: .665, ripple: .382, ticks: .055, base: 89.27, motifGap: .647, notes: [0, 1, 4, 11, 7],
+    effect: 'scree', times: [.21, .54, .98, 1.58] },
+  { id: 227, air: .302, ripple: .233, ticks: .049, base: 117.62, motifGap: .751, notes: [0, 3, 9, 12, 7],
+    effect: 'hall-steps', times: [.15, .47, .82, 1.21, 1.58] },
+  { id: 247, air: .192, ripple: .184, ticks: .023, base: 80.89, motifGap: .734, notes: [0, 5, 8, 13, 11],
+    effect: 'cloth', times: [.28, .63, 1.02, 1.56] },
+  { id: 349, air: .431, ripple: .457, ticks: .055, base: 123.92, motifGap: .698, notes: [0, 7, 10, 14, 5],
+    effect: 'hall-steps', times: [.19, .44, .70, 1.14, 1.54] }
 ];
