@@ -265,5 +265,14 @@ export const desiertoScenes = {
   365: { description: 'La luz alcanza el borde lejano de una cuenca de arenisca' },
   225: { description: 'Estratos crema y rojizos rodean un abrigo natural' },
   211: { description: 'Vetas verdes afloran entre las repisas de arenisca ocre' },
-  318: { description: 'Una ladera iluminada desciende hacia el horizonte claro' }
+  318: { description: 'Una ladera iluminada desciende hacia el horizonte claro' },
+  216: { description: 'Un barranco seco se abre entre escarpes ocres' },
+  284: { description: 'La bruma de polvo cubre los estratos de pizarra rojiza' },
+  342: { description: 'Vetas de cobre y caliza se extienden entre dos cauces' },
+  296: { description: 'La luz reflejada alcanza un abrigo de arenisca dorada' },
+  362: { description: 'Estratos de arenisca pálida enmarcan las laderas azuladas' },
+  237: { description: 'Una loma de caliza clara se abre hacia cerros violáceos' },
+  227: { description: 'Las paredes acanaladas proyectan sombras sobre el cauce seco' },
+  388: { description: 'Dos crestas erosionadas enmarcan una cuenca de terracota y grava' },
+  367: { description: 'Dos cauces secos se encuentran entre estratos de arenisca clara' }
 };
