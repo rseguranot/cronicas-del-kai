@@ -1132,6 +1132,12 @@ export function sceneForRun(book, run) {
     if (run.scene === '222' && destinations === '106' && !run.endurance) {
       return { ...scene, choices: [] };
     }
+    if (run.scene === '272' && destinations === '342,100,250' && /disciplina del magnakai de medicina/iu.test(scene.choices[2].label)) {
+      const knowsMedicine = run.disciplines?.some(name => /^medicina$/iu.test(name.trim()));
+      const [chapel, road, plants] = scene.choices;
+      return { ...scene, choices: [chapel, road,
+        ...(knowsMedicine ? [{ ...plants, label: 'Reconocer las plantas con Medicina' }] : [])] };
+    }
     if (run.scene === '253' && destinations === '35,54' &&
         sectionContains(book, '253', /una habitaci[oó]n por una noche cuesta 2 coronas de oro, m[aá]s 1 corona/iu)) {
       const room = run.gold >= 3;
