@@ -263,7 +263,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             17, 41, 45, 61, 115, 133, 194, 212, 241, 265, 276, 307, 343,
             8, 26, 32, 36, 88, 136, 155, 189, 225, 240, 277, 304, 321,
             20, 47, 94, 151, 158, 181, 216, 234, 300, 313,
-            64, 76, 96, 116, 167, 197, 219, 268, 320, 334, 340, 341];
+            64, 76, 96, 116, 167, 197, 219, 268, 320, 334, 340, 341,
+            23, 105, 118, 170, 221, 228, 282, 308];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -281,7 +282,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 704);
+        assert.equal(cachedResources.length, 736);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -521,6 +522,38 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await assertOriginalSceneMedia('ls-4', 161);
         await readDialogue();
         await scene(161).locator('.choice').first().waitFor();
+        await resumeAt(118, ['Espada del Sol', 'Llave de Hierro']);
+        await assertOriginalSceneMedia('ls-4', 118);
+        assert.equal(await scene(118).locator('.choice').count(), 3);
+        await button('Guardar el Látigo en la mochila').click();
+        assert.ok((await getRun(book.id)).inventory.includes('Látigo (mochila)'));
+        await scene(118).locator('.choice').first().click();
+        await assertOriginalSceneMedia('ls-4', 308);
+        assert.equal(await scene(308).locator('.choice').count(), 0);
+        const nextRound = button('Tirar para el próximo asalto');
+        await nextRound.waitFor();
+        await page.evaluate(() => { Math.random = () => .95; });
+        for (let round = 0; round < 8 && await nextRound.count(); round++) await nextRound.click();
+        await scene(308).locator('.choice').click();
+        await scene(127).waitFor();
+        await resumeAt(118, ['Llave de Bronce']);
+        assert.equal(await scene(118).locator('.choice').count(), 2);
+        await scene(118).locator('.choice').first().click();
+        await assertOriginalSceneMedia('ls-4', 170);
+        await scene(170).locator('.choice').last().click();
+        await assertOriginalSceneMedia('ls-4', 221);
+        await resumeAt(170, ['Llave de Bronce']);
+        await scene(170).locator('.choice').first().click();
+        await assertOriginalSceneMedia('ls-4', 228);
+        await scene(228).locator('.choice').first().click();
+        await assertOriginalSceneMedia('ls-4', 23);
+        assert.equal(await scene(23).locator('.choice').count(), 1);
+        await scene(23).locator('.choice').click();
+        await assertOriginalSceneMedia('ls-4', 282);
+        await resumeAt(23, []);
+        assert.equal(await scene(23).locator('.choice').count(), 1);
+        await scene(23).locator('.choice').click();
+        await assertOriginalSceneMedia('ls-4', 105);
         await context.setOffline(false);
       } else if (book.number === 5) {
         await page.locator('.choice').filter({ hasText: /rendir/iu }).click();

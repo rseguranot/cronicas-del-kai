@@ -124,7 +124,8 @@ const abismoEncounters = {
   277: { names: ['Dogos de Vassagonia'], victories: ['155'], unarmedPenalty: 4 },
   284: { names: ['Guerrero Bandido'], victories: ['7'], escape: '89', unarmedPenalty: 4 },
   287: { names: ['Guerrero Bandido'], victories: ['75'], unarmedPenalty: 4 },
-  299: { names: ['Jefe de los bandidos'], victories: ['121'], unarmedPenalty: 4 }
+  299: { names: ['Jefe de los bandidos'], victories: ['121'], unarmedPenalty: 4 },
+  308: { names: ['Elix'], victories: ['127'], unarmedPenalty: 4 }
 };
 
 const piedraEncounters = {

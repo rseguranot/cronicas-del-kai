@@ -770,6 +770,10 @@ export function discardQuarlenItem(book, run, position) {
 }
 
 const abismoFinds = {
+  118: {
+    matches: /pestillo sobre el que pende un l[aá]tigo/iu,
+    items: [{ id: 'abismo:118:latigo', label: 'Guardar el Látigo en la mochila', item: 'Látigo (mochila)', slots: 1, unique: true }]
+  },
   152: { matches: /al registrar el cuerpo encuentras los siguientes objetos/iu, items: [
     { id: 'abismo:152:espada', label: 'Guardar la Espada', item: 'Espada', weapon: true },
     { id: 'abismo:152:coronas', gold: 6, goldLimit: 50 },

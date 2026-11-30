@@ -1,4 +1,12 @@
 const captions = {
+  23: 'El corredor termina ante una puerta de madera con bisagras oscuras',
+  105: 'El polvo flota en el recodo de una escalera de piedra',
+  118: 'Una puerta de hierro comparte el rellano con una escalera curva',
+  170: 'La escalera baja hasta una galería de piedra húmeda',
+  221: 'Los fragmentos de roca se acumulan en el cruce de galerías',
+  228: 'Un túnel bajo desemboca en un vestíbulo con una puerta al fondo',
+  282: 'La puerta abierta deja entrar la luz en el pasadizo',
+  308: 'Un resplandor anaranjado corta la oscuridad de la cámara',
   64: 'Una escalera de caracol conecta los niveles de la cámara',
   76: 'Las antorchas iluminan un banco y la cuerda junto a la pared',
   96: 'El casco se alza entre el agua revuelta y la bóveda baja',
