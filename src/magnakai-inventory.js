@@ -74,9 +74,10 @@ export function bowMasteryBonus(run) {
     run.magnakaiMasteries?.includes('Arco') ? 3 : 0;
 }
 
-export function spendArrow(run, acceptsBow) {
-  if (!bowReady(run, acceptsBow)) return run;
-  const remaining = arrowsInQuiver(run.inventory) - 1;
+export function spendArrow(run, acceptsBow, count = 1) {
+  if (!Number.isSafeInteger(count) || count < 1 || !bowReady(run, acceptsBow)) return run;
+  const remaining = arrowsInQuiver(run.inventory) - count;
+  if (remaining < 0) return run;
   return { ...run, inventory: [...run.inventory.filter(item => !arrows.test(item.trim())), remaining === 1 ? '1 Flecha' : remaining + ' Flechas'] };
 }
 

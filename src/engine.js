@@ -191,7 +191,8 @@ export function advance(book, run, index, random = Math.random, { tollPositions 
       { ...run, inventory: run.inventory.filter((_, position) => position !== outcome.handOverWeapon) };
   const fed = outcome.packedMeal ? consumePackedMeal(book, paid, outcome.packedMeal) : paid;
   const departing = loseDesiertoCube(book, fed);
-  const armed = outcome.spendArrow ? spendArrow(departing, book.id === 'ls-6' ? isBow : undefined) : departing;
+  const armed = outcome.spendArrow ? spendArrow(departing, book.id === 'ls-6' ? isBow : undefined,
+    typeof outcome.spendArrow === 'number' ? outcome.spendArrow : 1) : departing;
   const rewarded = collectSceneRewards(book, calderoDepthLoss(book, armed, outcome.calderoDepthPayment));
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];

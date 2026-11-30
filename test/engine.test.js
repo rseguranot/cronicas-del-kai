@@ -671,6 +671,26 @@ test('La escalera del acorazado conserva la huida y consume exactamente un petar
   assert.equal(combatEncounter(book, { ...atStairs, scene: '68', inventory: ['Lanza'] }).skillPenalty ?? 0, 0);
 });
 
+test('Los disparos sucesivos del acorazado necesitan una y luego dos flechas', () => {
+  const exits = (...targets) => targets.map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    113: { text: [], choices: exits('131', '239') }, 131: { text: [], choices: exits('259', '292') },
+    239: { text: [] }, 292: { text: [] }, 259: { text: [] }
+  } };
+  const reader = { scene: '113', turn: 1, endurance: 18, gold: 0, disciplines: [], inventory: ['Arco', 'Carcaj', '3 Flechas'] };
+  const shot = advance(book, reader, 0);
+  assert.equal(shot.scene, '131');
+  assert.ok(shot.inventory.includes('2 Flechas'));
+  const followUp = advance(book, shot, 0);
+  assert.equal(followUp.scene, '259');
+  assert.ok(followUp.inventory.includes('0 Flechas'));
+  const understocked = { ...shot, inventory: ['Arco', 'Carcaj', '1 Flecha'] };
+  const melee = advance(book, understocked, 0);
+  assert.equal(melee.scene, '292');
+  assert.deepEqual(melee.inventory, understocked.inventory);
+  assert.equal(advance(book, { ...reader, inventory: ['Arco'] }, 0).scene, '239');
+});
+
 test('El trance de Yanis consume dos puntos una sola vez por visita', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     83: { text: ['Sientes un frío y un cansancio extraños (pierdes 2 puntos de RESISTENCIA).'] }

@@ -181,5 +181,17 @@ export const senoresAudioScenes = [
   { id: 219, air: .588, ripple: .801, ticks: .054, base: 95.49, motifGap: .710, notes: [0, 6, 1, 11, 15],
     effect: 'wood', times: [.16, .43, .71, 1.19, 1.55] },
   { id: 302, air: .199, ripple: .253, ticks: .079, base: 80.06, motifGap: .454, notes: [0, 1, 7, 10, 6],
-    effect: 'thunder', times: [.23, .50, .92, 1.51] }
+    effect: 'thunder', times: [.23, .50, .92, 1.51] },
+  { id: 51, air: .268, ripple: .333, ticks: .081, base: 87.51, motifGap: .614, notes: [0, 3, 8, 11, 2],
+    effect: 'grille', times: [.22, .58, 1.03, 1.52] },
+  { id: 113, air: .432, ripple: .879, ticks: .036, base: 93.21, motifGap: .78, notes: [0, 5, 11, 7, 13],
+    effect: 'rough-shout', times: [.19, .49, .94, 1.51] },
+  { id: 131, air: .561, ripple: .603, ticks: .052, base: 118.63, motifGap: .597, notes: [0, 2, 9, 1, 7],
+    effect: 'bolt-hit', times: [.21, .50, .87, 1.61] },
+  { id: 239, air: .308, ripple: .404, ticks: .086, base: 102.14, motifGap: .458, notes: [0, 6, 3, 11, 2],
+    effect: 'curved-blade', times: [.19, .51, .84, 1.19, 1.56] },
+  { id: 259, air: .383, ripple: .530, ticks: .071, base: 107.77, motifGap: .513, notes: [0, 1, 8, 4, 11],
+    effect: 'bolt-hit', times: [.14, .69, 1.02, 1.52] },
+  { id: 292, air: .617, ripple: .696, ticks: .098, base: 69.44, motifGap: .484, notes: [0, 3, 10, 5, 12],
+    effect: 'bridge-clamor', times: [.21, .44, .83, 1.16, 1.59] }
 ];

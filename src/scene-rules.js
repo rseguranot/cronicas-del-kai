@@ -8,7 +8,7 @@ import { catalog } from './catalog.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
-import { amoryPass, bowReady, kazonaraTicket, petardCount, spendPetard } from './magnakai-inventory.js';
+import { amoryPass, arrowsInQuiver, bowReady, kazonaraTicket, petardCount, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
@@ -205,6 +205,15 @@ export function sceneForRun(book, run) {
     }
     if (run.scene === '163' && targets === '119,213') {
       return { ...scene, choices: bowReady(run) ? [{ ...scene.choices[0], spendArrow: true }, scene.choices[1]] : scene.choices.slice(1) };
+    }
+    if (run.scene === '113' && targets === '131,239') {
+      const melee = { ...scene.choices[1], label: 'Atacar cuerpo a cuerpo' };
+      return { ...scene, choices: bowReady(run) ?
+        [{ ...scene.choices[0], label: 'Disparar al capitán', spendArrow: true }, melee] : [melee] };
+    }
+    if (run.scene === '131' && targets === '259,292') {
+      return { ...scene, choices: bowReady(run) && arrowsInQuiver(run.inventory) >= 2 ?
+        [{ ...scene.choices[0], label: 'Disparar dos flechas', spendArrow: 2 }, scene.choices[1]] : scene.choices.slice(1) };
     }
     if (run.scene === '266' && targets === '302,169,68') {
       return { ...scene, choices: petardCount(run.inventory) ?

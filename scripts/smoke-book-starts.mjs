@@ -2589,6 +2589,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           assert.equal(await button('Usar un Petardo').count(), 0);
           await followWithSheet(choices.last(), 68);
           await button('Tirar para el próximo asalto').waitFor();
+          await winBoardingCombat(await getRun(book.id), 51);
+          await followWithSheet(choices.first(), 169);
           await restoreBranchPoint({ ...atMetalStairs, inventory: [...atMetalStairs.inventory, '2 Petardos'] });
           await button('Usar un Petardo').click();
           await assertOriginalSceneMedia(book.id, 302);
@@ -2601,8 +2603,43 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await readDialogue();
           const atDeck = await getRun(book.id);
           await followWithSheet(choices.first(), 84);
+          await followWithSheet(choices.first(), 113);
+          const atCaptain = await getRun(book.id);
+          assert.equal(await button('Disparar al capitán').count(), 0);
+          await followWithSheet(button('Atacar cuerpo a cuerpo'), 239);
+          await button('Tirar para el próximo asalto').waitFor();
+          const fightingGunner = await getRun(book.id);
+          for (const [round, destination] of [[2, 272], [3, 155]]) {
+            const bookCombat = { scene: '239', turn: fightingGunner.turn, current: 0, round, enemyEndurance: 1,
+              last: { value: 9, dealt: 3, received: 0, difference: 1 } };
+            await restoreBranchPoint({ ...fightingGunner, combatSkill: 40, bookCombat });
+            await page.evaluate(() => { Math.random = () => .95; });
+            await button('Tirar para el próximo asalto').click();
+            await scene(destination).waitFor();
+            assert.equal((await getRun(book.id)).bookCombat.round, round + 1);
+          }
+          for (const arrows of ['1 Flecha', '3 Flechas']) {
+            await restoreBranchPoint({ ...atCaptain, inventory: ['Espada', 'Arco', 'Carcaj', arrows] });
+            await button('Disparar al capitán').click();
+            await assertOriginalSceneMedia(book.id, 131);
+            const captainShot = await getRun(book.id);
+            assert.ok(captainShot.inventory.includes(arrows === '1 Flecha' ? '0 Flechas' : '2 Flechas'));
+            if (arrows === '1 Flecha') {
+              assert.equal(await button('Disparar dos flechas').count(), 0);
+              await followWithSheet(choices.first(), 292);
+            } else {
+              await button('Disparar dos flechas').click();
+              await assertOriginalSceneMedia(book.id, 259);
+              const twinShot = await getRun(book.id);
+              assert.ok(twinShot.inventory.includes('0 Flechas'));
+              await reopenSavedSection(book, 259);
+              assert.deepEqual(await getRun(book.id), twinShot);
+            }
+            await button('Tirar para el próximo asalto').waitFor();
+          }
           await restoreBranchPoint({ ...atDeck, disciplines: ['Invisibilidad', 'Sentido de Orientación'] });
           await followWithSheet(choices.first(), 219);
+          await followWithSheet(choices.first(), 113);
           await restoreBranchPoint({ ...atSteelDoor, disciplines: ['Adivinación'] });
           await followWithSheet(choices.first(), 26);
           await followWithSheet(choices.first(), 169);

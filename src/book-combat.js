@@ -209,7 +209,12 @@ const senoresEncounters = {
   198: { names: ['Drakkar'], victories: ['253'], forcedUnarmed: true },
   213: { names: ['Oficial de Marina Drakkar'], victories: ['232'], escape: '274', escapeAfter: 2 },
   224: { names: ['Infante de Marina Drakkar'], victories: ['91'], escape: '58', escapeAfter: 2, disarmedRounds: 2, mindBlastImmune: true },
+  239: { names: ['Artillero Drakkarim'], victories: ['272', '155'], victoryDeadline: 3, deadlineGoal: 'para evitar que den la alarma' },
   248: { names: ['Sargento de Marina Drakkarim'], victories: ['290'], escape: '7', escapeAfter: 2 },
+  259: { names: ['Artillero Drakkar'], victories: ['272', '155'], disarmedRounds: 2, disarmedUnlessHunting: true,
+    victoryDeadline: 3, deadlineGoal: 'para evitar que den la alarma' },
+  292: { names: ['Artilleros Drakkarim'], victories: ['272'], freeRounds: 2,
+    freeRoundsLabel: 'La sorpresa evita que pierdas Resistencia en los dos primeros asaltos.' },
   347: { names: ['Infantes de Marina Drakkarim'], victories: ['28'] }
 };
 
@@ -403,6 +408,7 @@ export function combatEncounter(book, run) {
   const elixBonus = desierto && run.scene === '57' && run.desiertoFoughtElix &&
     scene.text.some(line => /si con anterioridad has luchado con un elix/iu.test(line)) ? 2 : 0;
   return { ...encounter, enemies, magnakai, ...context,
+    ...(encounter.disarmedUnlessHunting && hunting ? { disarmedRounds: 0 } : {}),
     ...(armPenalty ? { armPenalty } : {}),
     ...(shieldBonus ? { shieldBonus } : {}),
     ...(elixBonus ? { skillBonus: (encounter.skillBonus ?? 0) + elixBonus } : {}),
