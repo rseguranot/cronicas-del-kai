@@ -1335,6 +1335,11 @@ const tiempoJetuFind = {
 const tiempoFinds = {
   36: tiempoJetuFind,
   121: tiempoJetuFind,
+  146: {
+    matches: /hongos del [aá]rbol de baylon.*objeto de la mochila/iu,
+    items: [{ id: 'tiempo:146:hongos', label: 'Guardar los Hongos del Árbol de Baylon',
+      item: 'Hongos del Árbol de Baylon', slots: 1, unique: true, enduranceRequired: true }]
+  },
   277: tiempoJetuFind,
   267: {
     matches: /la tienda rebosa de armas y provisiones/iu,

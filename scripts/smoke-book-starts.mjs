@@ -9,6 +9,7 @@ const args = process.argv.slice(3);
 const campaign = args.includes('--campaign');
 const preparationOnly = args.includes('--preparacion');
 const readerToolsOnly = args.includes('--reader-tools');
+const tiempoBaylonOnly = args.includes('--baylon-sepulcro-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -51,7 +52,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-invocacion-torgar', '--medios-calvero-torgar', '--medios-tumulo-vado-torgar', '--medios-taberna-torgar',
   '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar',
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
-  '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar'].includes(arg)).map(Number);
+  '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -59,6 +60,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
+if (tiempoBaylonOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -2900,6 +2902,104 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTiempoBaylon(book, run) {
+      const choices = page.locator('.choice');
+      const ownSections = new Set([25, 42, 59, 65, 116, 146, 169, 192, 216, 218, 304, 339, 344]);
+      const ambientOnly = new Set([25, 59]);
+      const mentor = ['Arte de Cazar', 'Sentido de Orientación', 'Invisibilidad', 'Control Animal', 'Medicina',
+        'Adivinación', 'Concentración'];
+      const start = { ...run, scene: '247', dialogueStep: 0, heard: [], endurance: 34, initialEndurance: 34,
+        inventory: ['Arco', 'Carcaj', '1 Flecha'], disciplines: mentor.slice(0, 5), magnakaiMasteries: null };
+      const restore = async (section, changes = {}) =>
+        restoreOfflineRun(book, { ...start, scene: String(section), ...changes });
+      async function go(choice, target) {
+        await readDialogue();
+        await choice.click();
+        await scene(target).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        if (ownSections.has(target)) {
+          await assertOriginalSceneMedia(book.id, target, { effect: !ambientOnly.has(target),
+            visible: target !== 25 });
+        }
+        return getRun(book.id);
+      }
+      async function dodge(roll, target) {
+        await page.evaluate(value => { Math.random = () => (value + .01) / 10; }, roll);
+        const saved = await go(button('Esquivar el dardo del claro'), target);
+        assert.equal(saved.last.automatic, true);
+        assert.equal(saved.last.roll, roll);
+        return saved;
+      }
+
+      await restore(247);
+      const oriented = await go(button('Orientarte desde el árbol caído'), 59);
+      assert.deepEqual(oriented.disciplines, start.disciplines);
+      const usedArrow = await go(button('Disparar una flecha hacia las ramas'), 339);
+      assert.deepEqual(usedArrow.inventory, ['Arco', 'Carcaj', '0 Flechas']);
+      await reopenSavedSection(book, 339);
+      assert.deepEqual(await getRun(book.id), usedArrow);
+
+      await restore(59, { inventory: usedArrow.inventory });
+      assert.equal(await button('Disparar una flecha hacia las ramas').count(), 0);
+      const underCover = await go(button('Refugiarte tras el árbol con Odel'), 218);
+      assert.deepEqual(underCover.inventory, usedArrow.inventory);
+
+      await restore(247, { disciplines: mentor.slice(0, 4) });
+      await go(button('Seguir a Odel'), 192);
+      const poison = await dodge(3, 65);
+      assert.equal(poison.endurance, start.endurance);
+      assert.equal(await button('Tratar la herida con Medicina').count(), 0);
+      await go(button('Resistir el veneno del dardo'), 324);
+      await restore(65, { disciplines: mentor });
+      await go(button('Tratar la herida con Medicina'), 255);
+
+      await restore(192);
+      const wounded = await dodge(4, 146);
+      assert.equal(wounded.endurance, start.endurance - 4);
+      await button('Guardar los Hongos del Árbol de Baylon').click();
+      await page.locator('.item-gain').filter({ hasText: 'Hongos del Árbol de Baylon' }).waitFor();
+      const fungi = await getRun(book.id);
+      assert.equal(fungi.inventory.at(-1), 'Hongos del Árbol de Baylon');
+      await reopenSavedSection(book, 146);
+      assert.deepEqual(await getRun(book.id), fungi);
+      assert.equal(await button('Guardar los Hongos del Árbol de Baylon').count(), 0);
+      await go(choices.first(), 82);
+      await restore(192);
+      assert.equal((await dodge(7, 146)).endurance, start.endurance - 4);
+      await restore(192);
+      assert.equal((await dodge(8, 304)).endurance, start.endurance);
+
+      for (const discipline of ['Sentido de Orientación', 'Adivinación']) {
+        await restore(131, { disciplines: [discipline] });
+        await go(button('Examinar la cerradura con tus disciplinas'), 116);
+        await go(choices.first(), 25);
+      }
+      await restore(131, { disciplines: [] });
+      await go(button('Examinar los símbolos'), 25);
+      assert.equal(await choices.count(), 4);
+      await button('Ver los símbolos de la puerta').click();
+      const reference = page.getByRole('dialog').getByRole('img', { name: 'Dibujo para resolver el acertijo' });
+      await reference.evaluate(img => img.decode());
+      await page.keyboard.press('Escape');
+
+      let endurance = start.endurance;
+      for (const [group, destination] of [['A', 216], ['B', 344], ['D', 169]]) {
+        const shocked = await go(button('Trazar el grupo ' + group), destination);
+        endurance -= 10;
+        assert.equal(shocked.endurance, endurance);
+        await reopenSavedSection(book, destination);
+        assert.deepEqual(await getRun(book.id), shocked);
+        assert.equal((await go(choices.first(), 25)).endurance, endurance);
+      }
+      const inside = await go(button('Trazar el grupo C'), 42);
+      assert.equal(inside.endurance, endurance);
+      await go(choices.first(), 54);
+      await restore(25, { endurance: 10 });
+      assert.equal((await go(button('Trazar el grupo A'), 216)).endurance, 0);
+      assert.equal(await scene(216).locator('.choice').count(), 0);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     async function checkTorgarRavine(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
@@ -3074,6 +3174,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
+      if (tiempoBaylonOnly) {
+        await reopenOffline(book, 1);
+        await checkTiempoBaylon(book, run);
+        assert.deepEqual(errors, []);
+        console.log(`${engine.name()} · Árbol de Baylon y Gran Sepulcro sin conexión`);
+        continue;
+      }
       if (torgarAssaultOnly) {
         await reopenOffline(book, 1);
         await checkTorgarAssault(book, run);

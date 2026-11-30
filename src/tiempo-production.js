@@ -189,5 +189,18 @@ export const tiempoScenes = {
   285: { description: 'Un sendero sale del campamento entre troncos cubiertos de musgo' },
   293: { description: 'La bruma gris apaga la luz de la cabaña' },
   300: { description: 'Un mausoleo de piedra clara se alza junto al bosque' },
-  314: { description: 'Una botella y dos tazas recogen la luz de la vela', ambientOnly: true }
+  314: { description: 'Una botella y dos tazas recogen la luz de la vela', ambientOnly: true },
+  25: { description: 'La pieza de arcilla alisada aguarda en el hierro ennegrecido', ambientOnly: true },
+  42: { description: 'Las antorchas se encienden al fondo de la cámara sellada' },
+  59: { description: 'Dos brillos tenues asoman entre las ramas sobre el árbol caído', ambientOnly: true },
+  65: { description: 'La vista se oscurece a ras de suelo junto al tronco de Baylon', musicOnce: true },
+  116: { description: 'Un fulgor recorre las juntas de la puerta del sepulcro' },
+  146: { description: 'Los hongos pálidos crecen en las grietas húmedas del tronco caído' },
+  169: { description: 'Una descarga cae en diagonal desde el dintel de piedra' },
+  192: { description: 'Algo cruza el haz de luz junto a la fractura del tronco' },
+  216: { description: 'Un arco blanco sale de un orificio sobre la puerta' },
+  218: { description: 'Una abertura entre dos árboles se distingue desde el abrigo del tronco' },
+  304: { description: 'El dardo se hunde en la tierra y unas hojas caen de la bóveda del bosque' },
+  339: { description: 'Las hojas se desprenden de las ramas altas sobre el claro' },
+  344: { description: 'La descarga recorre el marco de piedra de la entrada' }
 };

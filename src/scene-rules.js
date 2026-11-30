@@ -441,6 +441,26 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [remedy ?
         { to: '277', label: 'Pedir a Odel que te dé el remedio' } : { to: '11', label: 'Afrontar los efectos del veneno' }] };
     }
+    if (run.scene === '59' && targets === '339,218' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ to: '339', label: 'Disparar una flecha hacia las ramas', spendArrow: true }] : []),
+        { to: '218', label: 'Refugiarte tras el árbol con Odel' }
+      ] };
+    }
+    if (run.scene === '65' && targets === '255,324' && /medicina.*mentor/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [rank >= 7 && knows(/^medicina$/iu) ?
+        { to: '255', label: 'Tratar la herida con Medicina' } : { to: '324', label: 'Resistir el veneno del dardo' }] };
+    }
+    if (run.scene === '131' && targets === '116,25' && /sentido de orientaci[oó]n.*adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^(?:sentido de orientaci[oó]n|adivinaci[oó]n)$/iu) ?
+        { to: '116', label: 'Examinar la cerradura con tus disciplinas' } :
+        { to: '25', label: 'Examinar los símbolos' }] };
+    }
+    if (run.scene === '25' && targets === '131,216,344,42,169' && book.scenes['131']?.image &&
+        /s[ií]mbolos de los cuales s[oó]lo uno es el correcto/iu.test(scene.text.join(' '))) {
+      return { ...scene, referenceArt: book.scenes['131'].image,
+        choices: scene.choices.slice(1).map((choice, index) => ({ ...choice, label: 'Trazar el grupo ' + 'ABCD'[index] })) };
+    }
     if (run.scene === '275' && targets === '283,6' && /sentido de orientaci[oó]n.*tutor/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [rank >= 5 && knows(/^sentido de orientaci[oó]n$/iu) ?
         { to: '283', label: 'Localizar el origen del zumbido' } : { to: '6', label: 'Rodear el monolito' }] };
@@ -1964,7 +1984,7 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.tiempoIntrusionTurn !== run.turn) {
-    const wound = { 102: 3, 174: 1, 234: 6, 293: 2 }[run.scene];
+    const wound = { 102: 3, 146: 4, 169: 10, 174: 1, 216: 10, 234: 6, 293: 2, 344: 10 }[run.scene];
     if (wound && sectionContains(book, run.scene, new RegExp('pierdes ' + wound + ' puntos? de resistencia', 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - wound), tiempoIntrusionTurn: run.turn };
     }

@@ -273,6 +273,11 @@ export function scriptedChance(book, run) {
     return { kind: 'tiempo-scout-dart', buttons: [{ bonus, label: bonus ? `Esquivar el dardo · +${bonus}` : 'Esquivar el dardo' }],
       check: { threshold: 3, upperThreshold: 8, outcomes: ['El dardo te alcanza de lleno', 'El dardo te hiere', 'Esquivas el dardo'] } };
   }
+  if (book.id === 'ls-11' && run.scene === '192' && choices.map(choice => choice.to).join(',') === '65,146,304' &&
+      scene.text.some(text => /es el disparo de una cerbatana/iu.test(text))) {
+    return { kind: 'tiempo-scout-dart', buttons: [{ bonus: 0, label: 'Esquivar el dardo del claro' }],
+      check: { threshold: 4, upperThreshold: 8, outcomes: ['El dardo te alcanza de lleno', 'El dardo te roza el cuello', 'Esquivas el dardo'] } };
+  }
   if (book.id === 'ls-11' && ['299', '332'].includes(run.scene) && choices.length === 1 && choices[0].to === '165' &&
       scene.text.some(text => /arte de cazar, resta 2/iu.test(text))) {
     const bonus = knows(run, /^arte de cazar$/iu) ? -2 : 0;
