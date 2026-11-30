@@ -3075,7 +3075,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
     async function checkTiempoRoof(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
-      const ownSections = new Set([22, 32, 76, 123, 136, 151, 200, 251, 274, 306, 333]);
+      const ownSections = new Set([17, 22, 32, 45, 76, 97, 113, 123, 136, 147, 151, 171, 200, 206, 237, 249, 251, 263,
+        274, 287, 306, 326, 333]);
       const ambientOnly = new Set([32, 251]);
       const start = { ...run, dialogueStep: 0, heard: [], inventory: ['Espada', 'Arco', 'Carcaj', '1 Flecha'],
         disciplines: ['Arte de Cazar'], magnakaiMasteries: null, combatSkill: 56, endurance: 33, initialEndurance: 33 };
@@ -3113,6 +3114,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           assert.equal(outcome.last.roll, value);
           assert.equal(outcome.last.automatic, true);
           assert.deepEqual(outcome.inventory, shot.inventory);
+          const combat = await go(choices.first(), [22, 97, 206][index]);
+          assert.deepEqual(combat.inventory, shot.inventory);
+          assert.equal(combat.endurance, start.endurance);
         }
       }
 
@@ -3146,6 +3150,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       await reopenSavedSection(book, 306);
       assert.deepEqual(await getRun(book.id), retreat);
       await go(choices.first(), 237);
+      await go(choices.first(), 68);
 
       await restore(200);
       await go(button('Ordenarle que se aparte de las piedras'), 136);

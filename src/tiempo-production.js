@@ -224,5 +224,17 @@ export const tiempoScenes = {
   251: { description: 'El brillo de las mesas queda atrás al volver a la escalera', ambientOnly: true },
   274: { description: 'Una ráfaga cruza las losas junto a la escotilla abierta' },
   306: { description: 'La escala tensa se eleva y una luz dorada queda entre las tumbas' },
-  333: { description: 'Un resplandor fugaz se refleja sobre las losas mojadas' }
+  333: { description: 'Un resplandor fugaz se refleja sobre las losas mojadas' },
+  17: { description: 'Una flecha entera cae sobre la pizarra mojada' },
+  45: { description: 'El impacto levanta pequeñas esquirlas del parapeto' },
+  97: { description: 'Un reflejo de bronce ilumina las marcas sobre las losas de la azotea' },
+  113: { description: 'Una saeta queda atravesada junto a una grieta de la cubierta' },
+  147: { description: 'El borde de la azotea se abre hacia las copas lejanas del bosque' },
+  171: { description: 'Un fragmento de metal doblado queda sobre una losa rayada' },
+  206: { description: 'Una franja de luz entre la bruma señala el centro de la cubierta' },
+  237: { description: 'Una neblina azul oculta la salida entre las lápidas de la necrópolis' },
+  249: { description: 'El astil quebrado y las plumas se dispersan sobre la piedra' },
+  263: { description: 'Un eslabón negro y unas fibras caen junto a un charco' },
+  287: { description: 'La niebla gira sobre una pluma junto al borde de la azotea' },
+  326: { description: 'Los eslabones sueltos resaltan sobre la piedra gris del pretil' }
 };
