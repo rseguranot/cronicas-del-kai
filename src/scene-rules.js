@@ -190,7 +190,7 @@ export function sceneForRun(book, run) {
   if (isCaldero(book)) return calderoScene(run, scene);
   if (book.id === 'ls-12' && book.mode === 'manual') {
     const targets = scene.choices?.map(choice => choice.to).join(',');
-    if (run.scene === '60' && targets === '270,192,344' && !bowReady(run)) {
+    if ((run.scene === '60' && targets === '270,192,344' || run.scene === '309' && targets === '77,128,213') && !bowReady(run)) {
       return { ...scene, choices: scene.choices.slice(1) };
     }
     if (run.scene === '12' && targets === '82,236,135' ||

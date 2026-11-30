@@ -385,8 +385,19 @@ export function scriptedChance(book, run) {
       buttons: [{ bonus, label: 'Disparar a la oreja' + (bonus ? ' · +' + bonus : '') }],
       check: { arrow: true, threshold: 9, outcomes: ['La flecha rebota en la coraza', 'La flecha alcanza el oído'] } };
   }
-  if (book.id === 'ls-12' && run.scene === '290' && choices.map(choice => choice.to).join(',') === '122,53,321' &&
-      /arte de cazar, suma 2.*c[ií]rculo de la ciencia del esp[ií]ritu, suma 3/iu.test(scene.text.join(' '))) {
+  if (book.id === 'ls-12' && run.scene === '172' && run.tableRoll == null && choices.length === 1 && choices[0].to === '222' &&
+      /0 es igual a 10.*c[ií]rculo de la ciencia de solaris, resta 2/iu.test(scene.text.join(' '))) {
+    const bonus = hasMagnakaiCircle(run.disciplines, 'solaris') ? 2 : 0;
+    return { kind: 'senores-deck-fall', buttons: [{ bonus, label: 'Resolver la caída' + (bonus ? ' · Solaris −2 de daño' : '') }] };
+  }
+  if (book.id === 'ls-12' && run.scene === '209' && choices.map(choice => choice.to).join(',') === '309,151' &&
+      /por cada disciplina del magnakai.*tres habilidades iniciales, a[ñn]ade 1/iu.test(scene.text.join(' '))) {
+    const bonus = Math.max(0, (run.disciplines?.length ?? 0) - 3);
+    return { kind: 'senores-deck-helm', buttons: [{ bonus, label: 'Maniobrar con el timón' + (bonus ? ' · +' + bonus : '') }],
+      check: { threshold: 10, outcomes: ['El acorazado embiste el casco', 'El acorazado pasa rozando la nave'] } };
+  }
+  if (book.id === 'ls-12' && ['290', '334'].includes(run.scene) && choices.map(choice => choice.to).join(',') === '122,53,321' &&
+      /arte de cazar, (?:suma|a[ñn]ade) 2.*c[ií]rculo de la ciencia del esp[ií]ritu, (?:suma|a[ñn]ade) 3/iu.test(scene.text.join(' '))) {
     const bonus = (knows(run, /^arte de cazar$/iu) ? 2 : 0) + (hasMagnakaiCircle(run.disciplines, 'espiritu') ? 3 : 0);
     return { kind: 'senores-deck-arrow', buttons: [{ bonus, label: 'Reaccionar a la flecha' + (bonus ? ' · +' + bonus : '') }],
       check: { thresholds: [4, 8], outcomes: ['La flecha te alcanza de lleno', 'La flecha te hiere', 'Esquivas la flecha'] } };
@@ -526,7 +537,8 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
-  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'torgar-chasm', 'torgar-serpent'].includes(rule.kind) ? run.tableRoll : null;
+  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
+    'torgar-chasm', 'torgar-serpent'].includes(rule.kind) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {
@@ -578,13 +590,13 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       success: Boolean(next.endurance), label: raw ? 'La herida te cuesta ' + raw + ' puntos de resistencia' :
         'Consigues atravesar la abertura sin perder resistencia' } }, raw };
   }
-  if (rule.kind === 'shadow-gate' || rule.kind === 'senores-shrapnel') {
-    const loss = raw || 10;
+  if (['shadow-gate', 'senores-shrapnel', 'senores-deck-fall'].includes(rule.kind)) {
+    const loss = Math.max(0, (raw || 10) - bonus);
     const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
     const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: null,
       label: rule.kind === 'shadow-gate' ? `El paso por la Puerta de las Sombras te cuesta ${loss} de resistencia` :
-        `La metralla te cuesta ${loss} de resistencia` } }, raw };
+        rule.kind === 'senores-deck-fall' ? `La caída te cuesta ${loss} de resistencia` : `La metralla te cuesta ${loss} de resistencia` } }, raw };
   }
   if (rule.kind === 'table-money') {
     const earnings = (raw || 10) * 3 - 1;
@@ -603,7 +615,8 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (['castillo-corridor', 'desierto-aviary', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow'].includes(rule.kind)) {
+  if (['castillo-corridor', 'desierto-aviary', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
+    'senores-deck-helm'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;
