@@ -1,4 +1,12 @@
 export const piedraScenes = {
+  2: { description: 'Unas redomas de vidrio reciben la luz de la ventana entre hierbas y tarros' },
+  152: { description: 'Un escaparate polvoriento da a una calle estrecha de Luyen' },
+  98: { description: 'Arcos, hojas de metal y escudos ocupan las estanterías de una armería' },
+  275: { description: 'Tres mapas y varios rollos de pergamino se extienden sobre el mostrador' },
+  231: { description: 'Dos cajones atados con cuerda esperan junto a la pasarela del barco' },
+  124: { description: 'Desde la borda se ven las luces del muelle al pie de las murallas de Rhem' },
+  59: { description: 'Un camino sube junto a la muralla mientras los adoquines siguen hacia los amarres' },
+  290: { description: 'Un abrevadero recoge la luz de las cantinas junto a un arco bajo de piedra' },
   77: { description: 'La lona empapada cruza por encima de la cubierta y el palo mayor se pierde en la niebla' },
   215: { description: 'Cuerdas y un barril estrechan el paso al pie del mástil' },
   111: { description: 'Una bolsa ocre y un frasco de vidrio quedan sobre una repisa de cubierta' },
