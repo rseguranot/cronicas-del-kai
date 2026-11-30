@@ -1,4 +1,12 @@
 export const piedraScenes = {
+  318: { description: 'El canal gira hacia una cámara verdosa con hebras suspendidas en el arco' },
+  32: { description: 'Unas hebras finas se curvan sobre el agua a la entrada de la cámara' },
+  4: { description: 'Un fragmento de hierro ennegrecido queda entre las hebras y la piedra húmeda' },
+  64: { description: 'Desde el canal lateral vuelven a verse las dos salidas de la confluencia' },
+  349: { description: 'Una cortina de hebras cruza una cámara abovedada bañada por luz verde', musicOnce: true },
+  339: { description: 'La rampa mojada sube a una cámara circular cuyo suelo se pierde en sombra' },
+  80: { description: 'Una luz cálida revela los anillos de piedra de un pozo profundo', musicOnce: true },
+  90: { description: 'Un reflejo frío apenas alcanza la pared de una cámara circular', musicOnce: true },
   249: { description: 'Tres conductos se separan delante de la reja de entrada' },
   235: { description: 'Un mapa desplegado recibe un hilo de luz sobre una repisa seca' },
   269: { description: 'Unos escalones de piedra suben a una trampilla por encima del canal' },
