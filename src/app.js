@@ -1267,7 +1267,8 @@ function renderReader(focus = false) {
         if (!changing) applyTurn(leaveCastilloWeapon(book, run, item));
       }, 'secondary'))) :
     brokenWeapons.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida de arma' },
-      element('p', {}, book.id === 'ls-7' ? 'Elige el arma que perdiste entre las telarañas.' :
+      element('p', {}, book.id === 'ls-4' ? 'Elige el arma que se llevó la corriente.' :
+        book.id === 'ls-7' ? 'Elige el arma que perdiste entre las telarañas.' :
         book.id === 'ls-6' ? 'Elige el arma que corroyó el ácido.' :
         book.id === 'ls-9' ? 'Elige el arma que soltaste.' :
         book.id === 'ls-8' ? (run.scene === '187' ? 'Elige el arma que aplastó el Korkuna.' : 'Elige el arma que desintegró la esfera.') :
