@@ -3552,18 +3552,26 @@ test('Castillo protege del veneno con Medicina y deja recuperar el arma en el te
 });
 
 test('Medicina recupera un punto al dejar una sección sin combate y se aplica también en los saltos', () => {
-  const book = { id: 'ls-7', mode: 'manual', start: '16', scenes: {
-    16: { text: [], choices: [{ to: '61', label: 'Pasar' }] },
-    61: { text: [], choices: [{ to: '16', label: 'Volver' }] }
-  } };
-  const reader = { ...newRun(book), endurance: 18, initialEndurance: 20, disciplines: ['Medicina'] };
-  const next = advance(book, reader, 0);
-  assert.equal(next.endurance, 19);
-  assert.equal(jumpToSection(book, next, '16').endurance, 20);
-  const fought = applyCombatRound(reader, 10, 1, 2);
-  assert.equal(advance(book, fought, 0).endurance, 17);
-  // A fight at this scene in an earlier turn must not suppress healing on the current visit.
-  assert.equal(advance(book, { ...fought, turn: 2 }, 0).endurance, 18);
+  for (const id of ['ls-6', 'ls-7']) {
+    const book = { id, mode: 'manual', start: '16', scenes: {
+      16: { text: [], choices: [{ to: '61', label: 'Pasar' }] },
+      61: { text: [], choices: [{ to: '16', label: 'Volver' }] }
+    } };
+    const reader = { ...newRun(book), endurance: 18, initialEndurance: 20, disciplines: ['Medicina'] };
+    const next = advance(book, reader, 0);
+    assert.equal(next.endurance, 19);
+    const recovered = jumpToSection(book, next, '16');
+    assert.equal(recovered.endurance, 20);
+    assert.equal(advance(book, recovered, 0).endurance, 20);
+    assert.equal(advance(book, { ...reader, disciplines: [] }, 0).endurance, 18);
+    const fought = applyCombatRound(reader, 10, 1, 2);
+    assert.equal(advance(book, fought, 0).endurance, 17);
+    // A fight at this scene in an earlier turn must not suppress healing on the current visit.
+    assert.equal(advance(book, { ...fought, turn: 2 }, 0).endurance, 18);
+    const automatic = { ...reader, bookCombat: { scene: reader.scene, turn: reader.turn,
+      current: 1, round: 2, enemyEndurance: 0, last: { value: 8, received: 0, dealt: 10, difference: 3 } } };
+    assert.equal(advance(book, automatic, 0).endurance, 18);
+  }
 });
 
 test('Castillo conserva la pista del mármol, consume la Llave de Oro y vacía el carcaj tras la caída', () => {

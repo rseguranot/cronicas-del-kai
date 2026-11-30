@@ -1,6 +1,6 @@
 export function magnakaiEnduranceAfterPassage(book, run) {
   const { endurance, initialEndurance } = run;
-  if (book.mode !== 'manual' || !/^ls-[789]$/u.test(book.id) || !/^[1-9]\d*$/u.test(run.scene) ||
+  if (book.mode !== 'manual' || !/^ls-[6-9]$/u.test(book.id) || !/^[1-9]\d*$/u.test(run.scene) ||
       endurance <= 0 || initialEndurance == null || endurance >= initialEndurance ||
       !run.disciplines?.some(discipline => /^medicina$/iu.test(discipline.trim()))) return endurance;
 
