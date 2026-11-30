@@ -919,10 +919,23 @@ const desiertoFinds = {
     items: [{ id: 'desierto:169:banda', label: 'Comprar Banda negra · 2 coronas', item: 'Banda negra', gold: -2, special: true, unique: true }] }
 };
 
+const torgarFinds = {
+  145: {
+    matches: /\b9 coronas de oro\b/iu,
+    items: [
+      { id: 'torgar:145:coronas', gold: 9, goldLimit: 50 },
+      { id: 'torgar:145:latigo', label: 'Guardar el Látigo', item: 'Látigo', special: true, unique: true },
+      { id: 'torgar:145:antorcha', label: 'Guardar la Antorcha', item: 'Antorcha', slots: 1, unique: true },
+      { id: 'torgar:145:chisquero', label: 'Guardar el Chisquero', item: 'Chisquero', slots: 1, unique: true },
+      { id: 'torgar:145:agua', label: 'Guardar la Botella de Agua', item: 'Botella de Agua', slots: 1, unique: true }
+    ]
+  }
+};
+
 function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
     book.id === 'ls-3' ? kalteFinds : book.id === 'ls-4' ? abismoFinds : book.id === 'ls-5' ? desiertoFinds : book.id === 'ls-7' ? castilloFinds :
-      book.id === 'ls-8' ? junglaFinds : book.id === 'ls-9' ? calderoFinds : null;
+      book.id === 'ls-8' ? junglaFinds : book.id === 'ls-9' ? calderoFinds : book.id === 'ls-10' ? torgarFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (volume === kalteFinds && run.scene === '223' && !kalteSledSuppliesPending(book, run)) return [];
   if (book.mode !== 'manual' || !scene ||
@@ -931,11 +944,13 @@ function eligibleFinds(book, run) {
   const weapons = run.inventory.filter(item => isWeapon(item) &&
     (volume !== castilloFinds || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())));
   const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : volume === abismoFinds ? abismoBackpackSlots(run.inventory) :
-    volume === desiertoFinds || volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ? backpackSlots(run.inventory) : 0;
+    volume === desiertoFinds || volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ||
+    volume === torgarFinds ? backpackSlots(run.inventory) : 0;
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
-  const special = volume === junglaFinds || volume === calderoFinds ? specialObjects(run.inventory) : [];
+  const limitedSpecialObjects = volume === junglaFinds || volume === calderoFinds || volume === torgarFinds;
+  const special = limitedSpecialObjects ? specialObjects(run.inventory) : [];
   const specialCount = special.reduce((count, item) => count + item.count, 0);
   const lunas = 4 * run.gold + (run.junglaMoons ?? 0);
   const quivers = run.inventory.filter(item => /^carcaj$/iu.test(item.trim())).length;
@@ -974,7 +989,7 @@ function eligibleFinds(book, run) {
     (!find.afterRoll || run.tableRoll != null) &&
     (find.moons == null || find.moons <= lunas) &&
     (!find.moons || !find.quiverArrows || (quivers > 0 && arrowsInQuiver(run.inventory) < 6 * quivers)) &&
-    (!find.special || find.tradeSpecial != null || specialCount < 12 || volume !== junglaFinds && volume !== calderoFinds) &&
+    (!find.special || find.tradeSpecial != null || specialCount < 12 || !limitedSpecialObjects) &&
     (!find.exclusive || !run.collectedFinds?.includes(find.exclusive)) &&
     (find.slots == null || slots + find.slots <= 8) &&
     (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&

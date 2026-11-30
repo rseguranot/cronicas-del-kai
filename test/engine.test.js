@@ -281,6 +281,24 @@ test('La caída de Torgar resta tres puntos por visita y conserva la pérdida al
   assert.equal(applySceneEntry(book, { ...injured, turn: 13 }).endurance, 0);
 });
 
+test('El botín de Torgar permite elegir cada objeto una vez y respeta el espacio y el oro', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    145: { text: ['Bolsa de cuero con 36 lunas (9 coronas de oro).'] }
+  } };
+  const run = { scene: '145', turn: 12, endurance: 15, gold: 47, inventory: ['8 Comidas'] };
+  const options = availableFinds(book, run);
+  assert.deepEqual(options.map(item => item.label), ['Recoger 3 coronas', 'Guardar el Látigo']);
+  const withWhip = collectFind(book, run, 'torgar:145:latigo');
+  const picked = collectFind(book, withWhip, 'torgar:145:coronas');
+  assert.equal(picked.gold, 50);
+  assert.deepEqual(picked.inventory, ['8 Comidas', 'Látigo']);
+  assert.deepEqual(availableFinds(book, picked), []);
+  const space = { ...picked, inventory: ['7 Comidas', 'Látigo'] };
+  assert.deepEqual(availableFinds(book, space).map(item => item.item), ['Antorcha', 'Chisquero', 'Botella de Agua']);
+  const full = collectFind(book, space, 'torgar:145:chisquero');
+  assert.deepEqual(availableFinds(book, full), []);
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

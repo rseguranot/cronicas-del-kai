@@ -53,6 +53,11 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     const main = page.getByRole('main');
     const modal = page.getByRole('dialog');
     const heading = name => main.getByRole('heading', { name, exact: true });
+    const bookOptions = button('Opciones de Huida de la Oscuridad');
+    const toggleSound = async action => {
+      await page.getByRole('navigation', { name: 'Herramientas de lectura' }).getByRole('button', { name: 'Audio', exact: true }).click();
+      await modal.getByRole('button', { name: action, exact: true }).click();
+    };
     const saveName = 'Guardar sin conexión';
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -63,7 +68,8 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await modal.getByRole('heading', { name: 'Abrir mi biblioteca personal' }).waitFor();
     assert.equal(new URL(page.url()).origin, url.origin);
     await button('Cerrar').click();
-    await button(saveName).click();
+    await bookOptions.click();
+    await modal.getByRole('button', { name: saveName, exact: true }).click();
     await modal.getByRole('heading', { name: 'Abrir mi biblioteca personal' }).waitFor();
     await button('Cerrar').click();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 60000 });
@@ -81,7 +87,8 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.reload();
     await button('Iniciar lectura').waitFor();
     await page.screenshot({ path: `${screenshots}/${engine.name()}-inicio.png` });
-    await button('Reglas').click();
+    await bookOptions.click();
+    await modal.getByRole('button', { name: 'Reglas', exact: true }).click();
     try { await modal.getByRole('heading', { name: 'Reglas y guía' }).waitFor(); } catch (error) {
       const visibleStatus = await page.locator('#status, .dialog-note, dialog p').allTextContents();
       throw new Error(`${engine.name()}: no se abrieron las reglas. ${visibleStatus.join(' ')}`, { cause: error });
@@ -120,9 +127,9 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await button('Guardar ficha').click();
     await page.getByRole('button', { name: /Sexto sentido/i }).waitFor();
     assert.match(await page.getByRole('img', { name: 'Sendero entre pinos humeantes y brasas al amanecer' }).getAttribute('src'), /scenes\/ls-1\/1\.jpg$/);
-    await button('Activar sonido').click();
+    await toggleSound('Activar sonido');
     await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/1-${track}.mp3`)));
-    await button('Silenciar').click();
+    await toggleSound('Silenciar');
     await page.screenshot({ path: `${screenshots}/${engine.name()}-lectura.png` });
 
     await button('Tomar el camino de la derecha').click();
@@ -267,10 +274,10 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       const outcomeImage = page.locator(`[data-scene="${destination}"] .scene-art img`);
       await outcomeImage.evaluate(image => image.decode());
       assert.ok((await outcomeImage.getAttribute('src')).endsWith(`/ls-1/${destination}.jpg`));
-      await button('Activar sonido').click();
+      await toggleSound('Activar sonido');
       await page.waitForFunction(target => window.kaiPlayed.includes(`/media/scenes/ls-1/${target}-effect.mp3`), destination);
       assert.equal(await page.evaluate(target => window.kaiPlayed.includes(`/media/scenes/ls-1/${target}-effect.mp3`), other), false);
-      await button('Silenciar').click();
+      await toggleSound('Silenciar');
     }
     await resumeScene(52);
     await button('Ficha').click();
@@ -336,9 +343,9 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       const variant = page.locator(`.scene-art img[src$="/158-${outcome}.jpg"]`);
       await variant.evaluate(image => image.decode());
       assert.equal(await button('Intentar esquivar el rayo').count(), 0);
-      await button('Activar sonido').click();
+      await toggleSound('Activar sonido');
       await page.waitForFunction(id => window.kaiPlayed.includes(`/media/scenes/ls-1/158-${id}-effect.mp3`), outcome);
-      await button('Silenciar').click();
+      await toggleSound('Silenciar');
       await button('Ficha').click();
       assert.equal(await stamina.inputValue(), String(endurance));
       await button('Cerrar').click();
@@ -413,9 +420,9 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     assert.match(range[1], /^bytes 0-31\//);
     assert.equal(range[2], 32);
     assert.match(range[3], /^audio\/mpeg\b/u);
-    await button('Activar sonido').click();
+    await toggleSound('Activar sonido');
     await page.waitForFunction(() => ['ambient', 'music', 'effect'].every(track => window.kaiPlayed.includes(`/media/scenes/ls-1/333-${track}.mp3`)));
-    await button('Silenciar').click();
+    await toggleSound('Silenciar');
     await resumeScene(156);
     await page.locator('.choice').filter({ hasText: /nadar a favor de la corriente/iu }).click();
     await page.locator('[data-scene="294"]').waitFor();
@@ -441,14 +448,14 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     const nextRound = button('Tirar para el próximo asalto');
     await nextRound.waitFor();
     assert.equal(await page.locator('.choice').count(), 0);
-    await button('Activar sonido').click();
+    await toggleSound('Activar sonido');
     await page.evaluate(() => { window.kaiPlayed.length = 0; });
     await page.evaluate(() => { Math.random = () => .1; });
     await nextRound.click();
     await combat.getByText('Asalto 1 · Tirada 1 · Infliges 3 · Recibes 5').waitFor();
     await combat.getByText('Tu resistencia: 15').waitFor();
     await page.waitForFunction(() => ['hit', 'damage'].every(cue => window.kaiPlayed.includes(`/media/event-${cue}.wav`)));
-    await button('Silenciar').click();
+    await toggleSound('Silenciar');
     await page.evaluate(() => { Math.random = () => .99; });
     await page.locator('.choice').filter({ hasText: /eludir el combate/i }).click();
     await page.locator('[data-scene="23"]').waitFor();
@@ -508,9 +515,9 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
       await button('Resolver la embestida').click();
       const art = page.locator(`[data-scene="188"] img[src$="/188-${outcome}.jpg"]`);
       await art.evaluate(image => image.decode());
-      await button('Activar sonido').click();
+      await toggleSound('Activar sonido');
       await page.waitForFunction(id => window.kaiPlayed.includes(`/media/scenes/ls-1/188-${id}-effect.mp3`), outcome);
-      await button('Silenciar').click();
+      await toggleSound('Silenciar');
       await page.reload();
       await button('Continuar').click();
       await art.waitFor();
@@ -535,10 +542,10 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await page.evaluate(() => { Math.random = () => .1; });
     await nextRound.click();
     await page.locator('[data-scene="271"] img[src$="/271.jpg"]').waitFor();
-    await button('Activar sonido').click();
+    await toggleSound('Activar sonido');
     await page.waitForFunction(() => ['/media/event-damage.wav', '/media/scenes/ls-1/271-effect.mp3']
       .every(path => window.kaiPlayed.includes(path)));
-    await button('Silenciar').click();
+    await toggleSound('Silenciar');
     await resumeScene(227);
     await setCombatStats(32);
     await page.evaluate(() => { Math.random = () => .99; });

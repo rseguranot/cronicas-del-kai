@@ -967,15 +967,6 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const assertTorgarMedia = (section, options) => assertOriginalSceneMedia(book.id, section, options);
         const followTorgarChoice = (choice, section, media) => followSavedChoice(book, choice, section, media);
         const choices = page.locator('.choice');
-        async function saveTorgarSheet(fields) {
-          await button('Ficha').click();
-          const sheet = page.getByRole('dialog', { name: 'Ficha de aventura' });
-          for (const [field, value] of fields) await sheet.getByLabel(field, { exact: true }).fill(String(value));
-          await button('Guardar ficha', sheet).click();
-          await sheet.waitFor({ state: 'hidden' });
-          return getRun(book.id);
-        }
-
         async function restartTorgar() {
           await button('← Biblioteca').click();
           await button(`Opciones de ${book.title}`).click();
@@ -1038,11 +1029,17 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const beforeLoot = await getRun(book.id);
         await page.getByText(/9 Coronas de Oro/iu).first().waitFor();
         const inventory = [...new Set([...beforeLoot.inventory, 'Látigo', 'Antorcha'])];
-        const loot = await saveTorgarSheet([
-          ['Inventario (separado por comas)', inventory.join(', ')], ['Oro', beforeLoot.gold + 9]
-        ]);
+        const expectedGold = Math.min(beforeLoot.gold + 9, 50);
+        const foundGold = expectedGold - beforeLoot.gold;
+        if (foundGold) await button(`Recoger ${foundGold} ${foundGold === 1 ? 'corona' : 'coronas'}`).click();
+        if (!beforeLoot.inventory.includes('Látigo')) await button('Guardar el Látigo').click();
+        if (!beforeLoot.inventory.includes('Antorcha')) await button('Guardar la Antorcha').click();
+        const loot = await getRun(book.id);
         assert.deepEqual(loot.inventory, inventory);
-        assert.equal(loot.gold, beforeLoot.gold + 9);
+        assert.equal(loot.gold, expectedGold);
+        await reopenSavedSection(book, 145);
+        assert.deepEqual(await getRun(book.id), loot);
+        assert.equal(await button('Guardar el Látigo').count(), 0);
         await followTorgarChoice(choices.first(), 75);
         await restoreOfflineRun(book, { ...encounter, disciplines: [...encounter.disciplines, 'Invisibilidad'] });
         await readDialogue();
