@@ -936,9 +936,22 @@ const torgarFinds = {
   }
 };
 
+const taunorFinds = Object.fromEntries([65, 106, 112, 190, 246].map(section => {
+  const draw = `taunor:${section}:agua`;
+  return [section, {
+    matches: /agua de taunor.*(?:resistencia|guardarla)/iu,
+    items: [
+      { id: draw + ':beber', label: 'Beber el Agua de Taunor', heal: 6, exclusive: draw },
+      { id: draw + ':guardar', label: 'Guardar el Agua de Taunor', item: 'Agua de Taunor',
+        slots: 1, unique: true, exclusive: draw }
+    ]
+  }];
+}));
+
 function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
-    book.id === 'ls-3' ? kalteFinds : book.id === 'ls-4' ? abismoFinds : book.id === 'ls-5' ? desiertoFinds : book.id === 'ls-7' ? castilloFinds :
+    book.id === 'ls-3' ? kalteFinds : book.id === 'ls-4' ? abismoFinds : book.id === 'ls-5' ? desiertoFinds :
+      book.id === 'ls-6' ? taunorFinds : book.id === 'ls-7' ? castilloFinds :
       book.id === 'ls-8' ? junglaFinds : book.id === 'ls-9' ? calderoFinds : book.id === 'ls-10' ? torgarFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (volume === kalteFinds && run.scene === '223' && !kalteSledSuppliesPending(book, run)) return [];
@@ -949,7 +962,7 @@ function eligibleFinds(book, run) {
     (volume !== castilloFinds || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())));
   const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : volume === abismoFinds ? abismoBackpackSlots(run.inventory) :
     volume === desiertoFinds || volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ||
-    volume === torgarFinds ? backpackSlots(run.inventory) : 0;
+    volume === torgarFinds || volume === taunorFinds ? backpackSlots(run.inventory) : 0;
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
@@ -987,6 +1000,7 @@ function eligibleFinds(book, run) {
     }))) : [];
   return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!find.endurance || run.endurance > 0) &&
+    (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
     (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
     (find.goldLimit == null || run.gold < find.goldLimit) &&
@@ -998,7 +1012,7 @@ function eligibleFinds(book, run) {
     (find.slots == null || slots + find.slots <= 8) &&
     (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&
     (!find.backpack || run.backpackLost) &&
-    (!run.backpackLost || (!find.item && !find.meals && !find.boza && find.gold) || find.weapon || find.special || find.backpack) &&
+    (!run.backpackLost || (!find.item && !find.meals && !find.boza && find.gold) || find.heal || find.weapon || find.special || find.backpack) &&
     (!find.weapon || ((find.trade || weapons.length < 2) && (find.duplicate || !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase())))));
 }
 
@@ -1055,6 +1069,7 @@ export function collectFind(book, run, id) {
       run.junglaMoons && gold === 50 ? { junglaMoons: 0 } : {}),
     ...(find.endurance ? { endurance: run.endurance + find.endurance,
       ...(run.initialEndurance != null ? { initialEndurance: run.initialEndurance + find.endurance } : {}) } : {}),
+    ...(find.heal ? { endurance: Math.min(run.initialEndurance, run.endurance + find.heal) } : {}),
     ...(find.backpack ? { backpackLost: false } : {}),
     ...(find.repeatable ? {} : { collectedFinds: [...(run.collectedFinds ?? []), id, ...(find.exclusive ? [find.exclusive] : [])] }) };
 }
@@ -1111,16 +1126,18 @@ export function useJunglaRemedy(book, run, id) {
 export function drinkHealingPotion(book, run) {
   if (book.id === 'ls-8') return useJunglaRemedy(book, run, 'larnuma');
   const infection = book.id === 'ls-5' && run.desiertoInfectionTurn != null;
-  if (!['ls-2', 'ls-3', 'ls-5', 'ls-7'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
+  if (!['ls-2', 'ls-3', 'ls-5', 'ls-6', 'ls-7'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
       (!infection && (run.initialEndurance == null || run.endurance >= run.initialEndurance))) return run;
   const kalte = book.id === 'ls-3';
   if (kalte && (['170', '175'].includes(run.scene) || (run.scene === '304' &&
       (run.bookCombat?.turn !== run.turn || run.bookCombat.scene !== run.scene || !run.bookCombat.round)))) return run;
   const laumspur = book.id === 'ls-5' || book.id === 'ls-7';
-  const potionName = kalte ? kalteRedPotion : laumspur ? /^poci[oó]n (?:curativa )?de laumspur$/iu : /^poci[oó]n curativa$/iu;
+  const taunor = book.id === 'ls-6';
+  const potionName = taunor ? /^agua de taunor$/iu :
+    kalte ? kalteRedPotion : laumspur ? /^poci[oó]n (?:curativa )?de laumspur$/iu : /^poci[oó]n curativa$/iu;
   const potion = run.inventory.findIndex(item => potionName.test(item.trim()));
   if (potion < 0) return run;
-  const restored = Math.max(0, Math.min(kalte ? 5 : laumspur ? 4 : 3, (run.initialEndurance ?? run.endurance) - run.endurance));
+  const restored = Math.max(0, Math.min(taunor ? 6 : kalte ? 5 : laumspur ? 4 : 3, (run.initialEndurance ?? run.endurance) - run.endurance));
   const inventory = run.inventory.filter((_, index) => index !== potion);
   return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory,
     ...(infection ? { desiertoInfectionTurn: null } : {}) };

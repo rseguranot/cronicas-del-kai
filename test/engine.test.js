@@ -299,6 +299,28 @@ test('El botín de Torgar permite elegir cada objeto una vez y respeta el espaci
   assert.deepEqual(availableFinds(book, full), []);
 });
 
+test('Taunor distingue beber el agua de guardarla y recupera el bastón una sola vez', () => {
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    112: { text: ['Agua de Taunor para restablecer 6 puntos de resistencia.'] },
+    338: { text: ['El bastón de roble yace en el suelo. Lo recuperas.'] }
+  } };
+  const run = { scene: '112', turn: 5, gold: 0, endurance: 20, initialEndurance: 24, inventory: [] };
+  const drank = collectFind(book, run, 'taunor:112:agua:beber');
+  assert.equal(drank.endurance, 24);
+  assert.equal(drank.initialEndurance, 24);
+  assert.deepEqual(availableFinds(book, drank), []);
+  const stored = collectFind(book, run, 'taunor:112:agua:guardar');
+  assert.equal(stored.endurance, 20);
+  assert.deepEqual(availableFinds(book, stored), []);
+  const restored = drinkHealingPotion(book, { ...stored, scene: '338', endurance: 15 });
+  assert.equal(restored.endurance, 21);
+  assert.deepEqual(restored.inventory, []);
+  assert.deepEqual(availableFinds(book, { ...run, backpackLost: true }).map(find => find.id), ['taunor:112:agua:beber']);
+  const recovered = applySceneEntry(book, { ...restored, scene: '338' });
+  assert.deepEqual(recovered.inventory, ['Bastón de Roble']);
+  assert.equal(applySceneEntry(book, recovered), recovered);
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

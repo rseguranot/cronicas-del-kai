@@ -1,4 +1,10 @@
 const captions = {
+  50: 'La penumbra se extiende detrás de una puerta entreabierta',
+  127: 'Una escalera gastada asciende desde el fondo de la cámara',
+  257: 'Las bandas de hierro de la puerta apenas reflejan la luz',
+  267: 'Un haz oblicuo cruza las aberturas del pasadizo',
+  285: 'Los pilares cortan la luz tenue en el corredor abovedado',
+  342: 'La corriente pasa entre las rocas lisas al pie de la pared',
   23: 'El corredor termina ante una puerta de madera con bisagras oscuras',
   105: 'El polvo flota en el recodo de una escalera de piedra',
   118: 'Una puerta de hierro comparte el rellano con una escalera curva',
@@ -206,6 +212,7 @@ const captions = {
 };
 
 const speakers = {
+  50: ['Tú'],
   116: ["Capitán D’Val", "Capitán D’Val", "Capitán D’Val", "Capitán D’Val"],
   320: ['Explorador', 'Tú'],
   341: ['Soldado'],
@@ -248,9 +255,9 @@ export function abismoProduction(section) {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
     effect: ['1', '4', '48', '54', '95', '120', '157', '162', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
-    ...(section === '121' ? { effectAfterDialogue: 1 } : {}),
+    ...(['50', '121'].includes(section) ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
-    ...(['17', '99', '181', '192', '242', '334'].includes(section) ? { musicOnce: true } : {}),
+    ...(['17', '99', '181', '192', '242', '267', '334'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null

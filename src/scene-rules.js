@@ -959,6 +959,11 @@ export function applySceneEntry(book, run) {
       sectionContains(book, run.scene, /pierdes 3 puntos de resistencia/iu)) {
     return { ...run, endurance: Math.max(0, run.endurance - 3), quarlenInjuryTurn: run.turn };
   }
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '338' &&
+      sectionContains(book, '338', /bast[oó]n de roble.*lo recuperas/iu) &&
+      !run.inventory.some(item => /^bast[oó]n de roble(?: de cyrilus)?$/iu.test(item.trim()))) {
+    return { ...run, inventory: [...run.inventory, 'Bastón de Roble'] };
+  }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '252' &&
       sectionContains(book, '252', /has ganado el torneo.*arco hecho de madera de roble y plata/iu) &&
       !run.inventory.some(item => /^arco (?:de plata de duadon|de roble y plata)$/iu.test(item.trim()))) {

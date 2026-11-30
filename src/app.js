@@ -1331,7 +1331,8 @@ function showSheet() {
       await applyTurn(next);
       if (run === next) dialog.close();
     }, 'secondary')) : []),
-    book.id !== 'ls-8' && healed !== run ? button(`Beber ${['ls-5', 'ls-7'].includes(book.id) ? 'la Poción de Laumspur' : 'la poción curativa'} · ${
+    book.id !== 'ls-8' && healed !== run ? button(`Beber ${book.id === 'ls-6' ? 'el Agua de Taunor' :
+      ['ls-5', 'ls-7'].includes(book.id) ? 'la Poción de Laumspur' : 'la poción curativa'} · ${
       run.desiertoInfectionTurn != null ? 'Trata la infección' : `+${healed.endurance - run.endurance} resistencia`}`, async () => {
       if (changing) return;
       const next = drinkHealingPotion(book, run);

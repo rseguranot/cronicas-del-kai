@@ -264,7 +264,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             8, 26, 32, 36, 88, 136, 155, 189, 225, 240, 277, 304, 321,
             20, 47, 94, 151, 158, 181, 216, 234, 300, 313,
             64, 76, 96, 116, 167, 197, 219, 268, 320, 334, 340, 341,
-            23, 105, 118, 170, 221, 228, 282, 308];
+            23, 105, 118, 170, 221, 228, 282, 308, 50, 127, 257, 267, 285, 342];
           const AudioDecoder = window.AudioContext ?? window.webkitAudioContext;
           const audio = AudioDecoder ? new AudioDecoder() : null;
           try {
@@ -282,7 +282,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             if (audio) await audio.close();
           }
         });
-        assert.equal(cachedResources.length, 736);
+        assert.equal(cachedResources.length, 760);
         assert.ok(cachedResources.every(value => value > 0));
         const roll = engine === webkit || campaign ? .95 : 0;
         const outcome = roll > .5 ? 171 : 25;
@@ -533,9 +533,12 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const nextRound = button('Tirar para el próximo asalto');
         await nextRound.waitFor();
         await page.evaluate(() => { Math.random = () => .95; });
-        for (let round = 0; round < 8 && await nextRound.count(); round++) await nextRound.click();
+        for (let round = 0; round < 8 && await nextRound.count(); round++) {
+          await nextRound.click();
+          await page.locator('main:not([inert])').waitFor();
+        }
         await scene(308).locator('.choice').click();
-        await scene(127).waitFor();
+        await assertOriginalSceneMedia('ls-4', 127);
         await resumeAt(118, ['Llave de Bronce']);
         assert.equal(await scene(118).locator('.choice').count(), 2);
         await scene(118).locator('.choice').first().click();
@@ -550,10 +553,34 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(await scene(23).locator('.choice').count(), 1);
         await scene(23).locator('.choice').click();
         await assertOriginalSceneMedia('ls-4', 282);
+        await scene(282).locator('.choice').click();
+        await assertOriginalSceneMedia('ls-4', 257);
         await resumeAt(23, []);
         assert.equal(await scene(23).locator('.choice').count(), 1);
         await scene(23).locator('.choice').click();
         await assertOriginalSceneMedia('ls-4', 105);
+        await resumeAt(285, ['Espada del Sol']);
+        await assertOriginalSceneMedia('ls-4', 285);
+        assert.equal(await scene(285).locator('.choice').count(), 0);
+        await nextRound.waitFor();
+        await page.evaluate(() => { Math.random = () => .95; });
+        for (let round = 0; round < 8 && await nextRound.count(); round++) {
+          await nextRound.click();
+          await page.locator('main:not([inert])').waitFor();
+        }
+        await scene(285).locator('.choice').click();
+        await scene(71).waitFor();
+        await resumeAt(221, []);
+        await scene(221).locator('.choice').last().click();
+        await assertOriginalSceneMedia('ls-4', 342);
+        await resumeAt(221, []);
+        await scene(221).locator('.choice').first().click();
+        await assertOriginalSceneMedia('ls-4', 50);
+        await dialogue.waitFor();
+        await readDialogue();
+        await scene(50).locator('.choice').last().click();
+        await assertOriginalSceneMedia('ls-4', 267);
+        await button('Reiniciar partida').waitFor();
         await context.setOffline(false);
       } else if (book.number === 5) {
         await page.locator('.choice').filter({ hasText: /rendir/iu }).click();
@@ -994,6 +1021,24 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal((await getRun(book.id)).gold, 2);
         await reopenSavedSection(book, 141);
         assert.equal((await getRun(book.id)).gold, 2);
+        const atFountain = { ...(await getRun(book.id)), scene: '112', endurance: 18, initialEndurance: 24, inventory: [] };
+        await restoreOfflineRun(book, atFountain);
+        await button('Beber el Agua de Taunor').click();
+        assert.equal((await getRun(book.id)).endurance, 24);
+        assert.equal(await button('Guardar el Agua de Taunor').count(), 0);
+        await restoreOfflineRun(book, atFountain);
+        await button('Guardar el Agua de Taunor').click();
+        const beforeStaff = await getRun(book.id);
+        assert.deepEqual(beforeStaff.inventory, ['Agua de Taunor']);
+        assert.equal(beforeStaff.endurance, 18);
+        await scene(112).locator('.choice').last().click();
+        await assertOriginalSceneMedia(book.id, 338);
+        assert.deepEqual((await getRun(book.id)).inventory, ['Agua de Taunor', 'Bastón de Roble']);
+        await reopenSavedSection(book, 338);
+        await button('Ficha').click();
+        await button('Beber el Agua de Taunor · +6 resistencia').click();
+        assert.equal((await getRun(book.id)).endurance, 24);
+        assert.deepEqual((await getRun(book.id)).inventory, ['Bastón de Roble']);
         await context.setOffline(false);
       } else if (book.number === 8) {
         assert.ok(run.inventory.includes('Pase'));
