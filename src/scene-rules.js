@@ -1159,6 +1159,11 @@ export function sceneForRun(book, run) {
         (!run.endurance || mealOptions(book, run).length)) {
       return { ...scene, choices: [] };
     }
+    if (run.scene === '247' && destinations === '206,13,102' && /disciplina del magnakai de adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+      const sensesDanger = run.disciplines?.some(name => /^adivinaci[oó]n$/iu.test(name.trim()));
+      const [warning, ...other] = scene.choices;
+      return { ...scene, choices: sensesDanger ? [{ ...warning, label: 'Reconocer el peligro con Adivinación' }, ...other] : other };
+    }
     if (run.scene === '220' && destinations === '73' && sectionContains(book, '220', /descontar de tu carta de acci[oó]n las coronas que eches/iu)) {
       return { ...scene, donation: true };
     }
