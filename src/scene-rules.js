@@ -254,6 +254,12 @@ export function sceneForRun(book, run) {
         { to: '206', label: 'Salir de la caverna' }
       ] };
     }
+    if (run.scene === '103' && targets === '276,185' && /quieres disparar/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: bowReady(run) ? [
+        { to: '276', label: 'Disparar ahora', spendArrow: true },
+        { to: '185', label: 'Esperar y disparar cuando se mueva', spendArrow: true }
+      ] : [{ to: '206', label: 'Salir de la caverna' }] };
+    }
     if (run.scene === '125' && targets === '296,327' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
       const spotPatrol = rank >= 6 && knows(/^arte de cazar$/iu);
       return { ...scene, choices: [spotPatrol ? { to: '296', label: 'Examinar la costa con Arte de Cazar' } :
@@ -1435,9 +1441,13 @@ export function applySceneEntry(book, run) {
         sectionContains(book, '44', /pierdes 6 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 6), senoresCaveWoundTurn: run.turn };
     }
-    if (run.scene === '72' && run.endurance &&
-        sectionContains(book, '72', /tu vida y tu misi[oó]n encuentran.*su tr[aá]gico final/iu)) {
+    if (['62', '72'].includes(run.scene) && run.endurance &&
+        sectionContains(book, run.scene, /tu vida y tu misi[oó]n encuentran.*su tr[aá]gico final/iu)) {
       return { ...run, endurance: 0 };
+    }
+    if (['226', '276'].includes(run.scene) && run.senoresShockTurn !== run.turn &&
+        sectionContains(book, run.scene, /pierdes 3 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 3), senoresShockTurn: run.turn };
     }
     if (run.scene === '183' && run.senoresColdNightTurn !== run.turn &&
         sectionContains(book, '183', /noche a la intemperie te cuesta 4 puntos de resistencia/iu)) {

@@ -234,6 +234,7 @@ const senoresEncounters = {
   32: { names: ['Drakkar (atacado por sorpresa)'], victories: ['253'], disarmedRounds: 2 },
   35: { names: ['Xargath'], victories: ['66'], escape: '277', mindBlastImmune: true },
   39: { names: ['Pelotón de Asalto Drakkarim'], victories: ['28'] },
+  55: { names: ['Ictakko'], victories: ['343'], electricWounds: true },
   58: { names: ['Marinero Drakkar'], victories: ['243'], openingPenalty: 2, openingPenaltyRounds: 1, openingPenaltyLabel: 'Ataque sorpresa' },
   68: { names: ['Contramaestre del Acorazado'], victories: ['51'], escape: '169', escapeAfter: 1 },
   100: { names: ['Infante de Marina Drakkar'], victories: ['248'], escape: '7' },
@@ -244,6 +245,7 @@ const senoresEncounters = {
   198: { names: ['Drakkar'], victories: ['253'], forcedUnarmed: true },
   213: { names: ['Oficial de Marina Drakkar'], victories: ['232'], escape: '274', escapeAfter: 2 },
   224: { names: ['Infante de Marina Drakkar'], victories: ['91'], escape: '58', escapeAfter: 2, disarmedRounds: 2, mindBlastImmune: true },
+  226: { names: ['Ictakko'], victories: ['343'], electricWounds: true },
   239: { names: ['Artillero Drakkarim'], victories: ['272', '155'], victoryDeadline: 3, deadlineGoal: 'para evitar que den la alarma' },
   247: { names: ['Centinelas Giaks'], victories: ['349'], escape: '96', escapeAfter: 2, disarmedRounds: 2,
     sheathedSunSword: true, allowedWeapons: otherThanSunSword },
@@ -252,6 +254,7 @@ const senoresEncounters = {
     victoryDeadline: 3, deadlineGoal: 'para evitar que den la alarma' },
   264: { names: ['Egorgh'], victories: ['153'], psychicSkillMultiplier: 2 },
   268: { names: ['Carroñero del Mar'], victories: ['14'], mindBlastImmune: true, lastingEyeWound: true },
+  276: { names: ['Ictakko (herido)'], victories: ['343'], electricWounds: true, disarmedRounds: 2 },
   292: { names: ['Artilleros Drakkarim'], victories: ['272'], freeRounds: 2,
     freeRoundsLabel: 'La sorpresa evita que pierdas Resistencia en los dos primeros asaltos.' },
   307: { names: ['Egorgh'], victories: ['153'], psychicSkillMultiplier: 2 },
@@ -449,6 +452,7 @@ export function combatEncounter(book, run) {
   const elixBonus = desierto && run.scene === '57' && run.desiertoFoughtElix &&
     scene.text.some(line => /si con anterioridad has luchado con un elix/iu.test(line)) ? 2 : 0;
   return { ...encounter, enemies, magnakai, ...context,
+    ...(encounter.electricWounds && concentration && (run.disciplines?.length ?? 0) >= 9 ? { electricWounds: false } : {}),
     ...(encounter.sheathedSunSword && !run.inventory.some(item => sunSwordName.test(item.trim())) ? { freeEscape: null } : {}),
     ...(encounter.disarmedUnlessHunting && hunting ? { disarmedRounds: 0 } : {}),
     ...(encounter.openingPenaltyAvoidedByHunting && hunting ? { openingPenalty: 0 } : {}),
@@ -609,8 +613,10 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const [enemyLoss, kaiLoss] = result;
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
   const drowning = encounter.breath != null && status.round >= encounter.breath ? 2 : 0;
-  const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + (encounter.coldPerRound ?? 0) + drowning + (empowered ? 2 : 0);
   const tableLoss = encounter.allySharesDamage && kaiLoss != null ? Math.ceil(kaiLoss / 2) : kaiLoss;
+  const electricLoss = encounter.electricWounds && tableLoss > 0 ? 1 : 0;
+  const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + (encounter.coldPerRound ?? 0) + drowning +
+    electricLoss + (empowered ? 2 : 0);
   const hit = interrupted || status.round < (encounter.freeRounds ?? 0) ? 0 :
     Math.min(remainingAfterCost, (tableLoss ?? remainingAfterCost) * (encounter.receivedMultiplier ?? 1) + extraLoss);
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;

@@ -1171,6 +1171,7 @@ function renderReader(focus = false) {
       element('p', {}, (encounter.openingPenaltyLabel ?? 'Ataque sorpresa') + ' · −' + encounter.openingPenalty + ' de destreza durante los primeros ' +
         encounter.openingPenaltyRounds + ' asaltos') : null,
     encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
+    encounter.electricWounds ? element('p', {}, 'Descarga eléctrica · Pierdes 1 punto adicional de resistencia cada vez que la criatura te hiere.') : null,
     encounter.breath == null ? null : element('p', {}, battle.round < encounter.breath ?
       `Aire para ${encounter.breath - battle.round} asaltos más` : 'Falta de aire · −2 de resistencia por asalto'),
     encounter.freeRoundsLabel && battle.round < encounter.freeRounds ? element('p', {}, encounter.freeRoundsLabel) : null,

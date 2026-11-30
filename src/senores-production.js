@@ -156,5 +156,17 @@ export const senoresScenes = {
   206: { description: 'Una cornisa angosta de granito se pierde en la bruma del valle' },
   303: { description: 'Una fisura oscura divide el suelo mojado bajo las estalactitas' },
   315: { description: 'La luz se pierde entre los salientes de una grieta profunda' },
-  323: { description: 'Los restos de una torre sobresalen de la llanura costera entre la niebla' }
+  323: { description: 'Los restos de una torre sobresalen de la llanura costera entre la niebla' },
+  37: { description: 'Una carretera de grava se pierde entre las colinas costeras' },
+  55: { description: 'Grietas oscuras atraviesan el fondo de una caverna alta' },
+  62: { description: 'Un borde de pizarra sobresale sobre el valle cubierto de niebla', musicOnce: true },
+  87: { description: 'Una galería se abre hacia un resplandor tenue al fondo de la cueva' },
+  103: { description: 'La humedad del suelo devuelve un reflejo junto a la grieta' },
+  123: { description: 'El tramo de roca se ensancha hasta convertirse en sendero' },
+  185: { description: 'Trozos desprendidos de piedra yacen bajo el techo de la caverna' },
+  226: { description: 'Una luz azulada ilumina por un instante las rocas mojadas' },
+  251: { description: 'La última luz del horizonte alcanza un camino visto desde un nicho de roca' },
+  276: { description: 'El agua gotea sobre una repisa oscura en la cueva' },
+  304: { description: 'Un resplandor cálido alcanza las rocas en un claro junto al sendero' },
+  343: { description: 'Un paso de roca se abre hacia un reflejo azul al fondo de la caverna' }
 };

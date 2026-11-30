@@ -295,6 +295,27 @@ test('La caverna conserva las raciones de Gnallia y suma por separado las ayudas
   assert.equal(applySceneEntry(book, damaged), damaged);
 });
 
+test('El Ictakko agrava las heridas de combate salvo con Concentración de Archimaestro', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    276: { text: ['Pierdes 3 puntos de RESISTENCIA.', 'Ictakko (herido): DESTREZA EN EL COMBATE 24 RESISTENCIA 31'],
+      choices: [{ to: '343' }] }
+  } };
+  const run = { ...newRun(book), scene: '276', turn: 3, combatSkill: 24, endurance: 20, initialEndurance: 22,
+    inventory: ['Espada'], disciplines: [] };
+  const entered = applySceneEntry(book, run);
+  assert.equal(entered.endurance, 17);
+  assert.equal(applySceneEntry(book, entered), entered);
+  const table = (hit) => Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, hit]));
+  const encounter = combatEncounter(book, entered);
+  const first = resolveBookCombat(entered, encounter, table(2));
+  assert.equal(first.bookCombat.last.difference, -4);
+  assert.equal(first.bookCombat.last.received, 3);
+  assert.equal(resolveBookCombat(entered, encounter, table(0)).endurance, 17);
+  const master = { ...entered, disciplines: ['Concentración', 'Arte de Cazar', 'Invisibilidad', 'Adivinación', 'Medicina',
+    'Sentido de Orientación', 'Control Animal', 'Maestría en el Manejo de Armas', 'Pantalla Psíquica'] };
+  assert.equal(resolveBookCombat(master, combatEncounter(book, master), table(2)).bookCombat.last.received, 2);
+});
+
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     159: { text: ['Borra el Látigo de tu lista de Objetos Especiales.'] },
