@@ -3,7 +3,7 @@ import { hasMagnakaiCircle, hasMagnakaiMastery, weaponMasteryReady } from './cha
 import { castilloCombatSkill, castilloEncounters, meleeWeapons } from './castillo-rules.js';
 import { calderoEncounters } from './caldero-rules.js';
 import { junglaEncounters } from './jungla-rules.js';
-import { aletherFruitCount, baylonSword, changeAletherFruit, isBroninHammer, isWeapon } from './magnakai-inventory.js';
+import { aletherFruitCount, baylonSword, changeAletherFruit, isBroninHammer, isHelshezag, isWeapon } from './magnakai-inventory.js';
 import { archeryContest } from './archery-contest.js';
 
 const encounters = {
@@ -309,7 +309,16 @@ const tiempoEncounters = {
     allowedWeapons: sunSwordName, spiritCircleBonus: 2 }
 };
 
+const helgedadCombat = { freeEscape: '208', sheathedSunSword: true, allowedWeapons: otherThanSunSword };
+
 const senoresEncounters = {
+  67: { ...helgedadCombat, names: ['Servidores de Taktaal'], victories: ['228', '121'], victoryDeadline: 4,
+    deadlineGoal: 'para escapar antes de que lleguen refuerzos' },
+  83: { ...helgedadCombat, names: ['Servidores de Taktaal'], victories: ['228'], freeRounds: 2,
+    freeRoundsLabel: 'La sorpresa evita que pierdas Resistencia en los dos primeros asaltos.' },
+  104: { ...helgedadCombat, names: ['Servidores de Taktaal'], victories: ['164'] },
+  170: { ...helgedadCombat, names: ['Gules de Helgedad'], victories: ['280'], psychicImmune: true },
+  342: { ...helgedadCombat, names: ['Xaghash'], victories: ['106'] },
   23: { names: ['Plaak'], victories: ['312'], psychicImmune: true, unarmedPenalty: 4,
     disarmedRounds: 1, disarmedUnlessHunting: true },
   136: { names: ['Plaak'], victories: ['218'], psychicImmune: true, unarmedPenalty: 4,
@@ -517,7 +526,7 @@ export function combatEncounter(book, run) {
         !scene.choices.some(choice => choice.to === destination)) ||
       ([encounter.invisibleEscape, encounter.freeEscape].some(destination => destination &&
         !scene.choices.some(choice => choice.to === destination)))) return null;
-  const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || /^sommerswerd$/iu.test(item.trim()));
+  const unarmed = encounter.unarmedPenalty && !run.inventory.some(item => isWeapon(item) || isHelshezag(item) || /^sommerswerd$/iu.test(item.trim()));
   if (encounter.rollForBreath && (run.tableRoll == null || !scene.text.some(line =>
     /(?:aguantar|soportar) bajo el agua, (?:perder[aá]s|tendr[aá]s que restarte) 2 puntos/iu.test(line)))) return null;
   const breath = encounter.rollForBreath ? (run.tableRoll || 10) +
@@ -527,12 +536,14 @@ export function combatEncounter(book, run) {
     torgarEncounters, tiempoEncounters, senoresEncounters].includes(volume);
   const selectableWeapons = magnakai && !encounter.contestLoss && encounter.fixedSkill == null &&
     !encounter.liftDoor && !encounter.borrowPaidoSword && !encounter.forcedLance &&
-    (encounter.longWeaponPenalty || run.inventory.some(isBroninHammer)) ?
+    (encounter.longWeaponPenalty || run.inventory.some(item => isBroninHammer(item) || isHelshezag(item))) ?
     [...new Set(meleeWeapons(run, encounter))] : [];
-  const weapons = encounter.longWeaponPenalty || selectableWeapons.some(isBroninHammer) ? selectableWeapons : [];
+  const weapons = encounter.longWeaponPenalty || selectableWeapons.some(item => isBroninHammer(item) || isHelshezag(item)) ?
+    selectableWeapons : [];
   const selected = run.meleeWeapon?.scene === run.scene && run.meleeWeapon.turn === run.turn ? run.meleeWeapon.item : null;
   const activeWeapon = weapons.includes(selected) ? selected :
-    weapons.find(item => sunSwordName.test(item.trim())) ?? weapons.find(item => !isBroninHammer(item)) ?? weapons[0];
+    weapons.find(item => sunSwordName.test(item.trim())) ??
+    weapons.find(item => !isBroninHammer(item) && !isHelshezag(item)) ?? weapons[0];
   const context = magnakai ? castilloCombatSkill(run, encounter, activeWeapon) : {};
   if (!context) return null;
   const shielded = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
@@ -707,6 +718,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
     (encounter.activeWeapon ? [encounter.activeWeapon] : run.inventory)
       .some(item => sunSwordName.test(item.trim()));
   const broninBonus = !encounter.unarmed && !disarmed && !equipmentBlocked && encounter.activeWeapon && isBroninHammer(encounter.activeWeapon) ? 1 : 0;
+  const cursedSword = !disarmed && !equipmentBlocked && encounter.activeWeapon && isHelshezag(encounter.activeWeapon);
+  const cursedBonus = cursedSword ? (/^señor de la oscuridad\b/iu.test(status.enemy.name) ? 7 : 5) : 0;
   const masteredSword = /^(?:espada(?: corta)?|espad[oó]n)$/iu.test(run.weaponMastery ?? '') &&
     run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const lanceMastery = /^lanza$/iu.test(run.weaponMastery ?? '') && run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
@@ -719,7 +732,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const reinforcement = status.current > 0 ? encounter.bonusAfterFirstEnemy ?? 0 : 0;
   const shieldPenalty = equipmentBlocked && run.inventory.some(item => /^escudo$/iu.test(item.trim())) ? 2 : 0;
   const skill = (encounter.fixedSkill ?? run.combatSkill) + (encounter.skillBonus ?? 0) + mastery + psychicSkill +
-    broninBonus + surprise + alether + adgana + reinforcement - penalty - shieldPenalty - (encounter.armPenalty ?? 0) + (encounter.shieldBonus ?? 0);
+    broninBonus + cursedBonus + surprise + alether + adgana + reinforcement - penalty - shieldPenalty - (encounter.armPenalty ?? 0) + (encounter.shieldBonus ?? 0);
   const weaponBonus = !disarmed && !equipmentBlocked && encounter.weaponBonus &&
     run.inventory.some(item => encounter.weaponBonus.name.test(item.trim())) ? encounter.weaponBonus.value : 0;
   const difference = (encounter.archery ? run.combatSkill + encounter.mastery - (encounter.skillPenalty ?? 0) : skill + weaponBonus) - status.enemy.skill;
@@ -740,7 +753,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const hit = interrupted || status.round < (encounter.freeRounds ?? 0) ? 0 :
     Math.min(remainingAfterCost, (tableLoss ?? remainingAfterCost) * (encounter.receivedMultiplier ?? 1) + extraLoss);
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
-  const received = initialLoss + (venomRoll === null ? hit : venomRoll === 9 ? remainingAfterCost : 0);
+  const curseLoss = cursedSword && status.round > 0 ? 1 : 0;
+  const received = initialLoss + Math.min(remainingAfterCost, (venomRoll === null ? hit : venomRoll === 9 ? remainingAfterCost : 0) + curseLoss);
   const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) || (encounter.psychicVulnerable && (mind || empowered)) ? 2 : 1;
   const maximumDamage = status.enemyEndurance - Number(Boolean(encounter.nonlethalDefeat));
   const dealt = interrupted || escape || status.round < (encounter.enemyFreeRounds ?? 0) ? 0 : Math.min(maximumDamage,

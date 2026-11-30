@@ -15,6 +15,7 @@ export const scarletSaber = 'Sable del Guerrero Escarlata';
 export const baylonSword = /^espad[oó]n de coraz[oó]n de hierro$/iu;
 export const broninHammer = 'Martillo de guerra de bronin';
 export const isBroninHammer = item => /^martillo de guerra de bronin$/iu.test(item.trim());
+export const isHelshezag = item => /^(?:espada )?helshezag$/iu.test(item.trim());
 
 export function isWeapon(item) {
   return weapon.test(item.trim()) && !/^daga de tavig \(mochila\)$/iu.test(item.trim());
@@ -94,7 +95,7 @@ export function spendArrow(run, acceptsBow, count = 1) {
 }
 
 function isSpecialObject(name) {
-  return special.test(name) || /^anillo de rub[ií]es$/iu.test(name);
+  return special.test(name) || isHelshezag(name) || /^anillo de rub[ií]es$/iu.test(name);
 }
 
 export function specialObjects(inventory) {

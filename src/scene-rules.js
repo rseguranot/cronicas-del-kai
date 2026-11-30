@@ -235,6 +235,17 @@ export function sceneForRun(book, run) {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     const rank = run.disciplines?.length ?? 0;
     const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (run.scene === '48' && targets === '324,156' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      const [bow, hand] = scene.choices;
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ ...bow, label: 'Preparar el arco' }] : []),
+        { ...hand, label: 'Acercarte con un arma de mano' }
+      ] };
+    }
+    if (run.scene === '324' && targets === '25,193,287' && !bowReady(run) && run.tableRoll == null &&
+        book.scenes['156'] && sectionContains(book, '324', /bonificaciones que tengas por el uso de un arco/iu)) {
+      return { ...scene, skipTableRoll: true, choices: [{ to: '156', label: 'Acercarte sin disparar' }] };
+    }
     const helgedadCheck = {
       233: { targets: '136,73', discipline: /^medicina$/iu, rank: 7, text: /medicina.*mentor/iu,
         labels: ['Neutralizar el veneno con Medicina', 'Resistir al veneno'] },
@@ -2228,6 +2239,14 @@ export function applySceneEntry(book, run) {
     if (run.scene === '136' && run.senoresPlaakWoundTurn !== run.turn &&
         sectionContains(book, '136', /veneno letal.*a costa de 4 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 4), senoresPlaakWoundTurn: run.turn };
+    }
+    if (run.scene === '67' && run.senoresAmbushWoundTurn !== run.turn &&
+        sectionContains(book, '67', /pierdes 3 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 3), senoresAmbushWoundTurn: run.turn };
+    }
+    if (run.scene === '208' && run.endurance &&
+        sectionContains(book, '208', /tu vida natural y tu misi[oó]n acaban aqu[ií]/iu)) {
+      return { ...run, endurance: 0 };
     }
     const psychicWound = { 244: 4, 267: 8 }[run.scene];
     if (psychicWound && run.senoresPsychicWoundTurn !== run.turn &&

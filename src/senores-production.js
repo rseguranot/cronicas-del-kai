@@ -1,4 +1,11 @@
 export const senoresScenes = {
+  48: { description: 'Una nube de fuego ilumina los tejados sobre la calle mojada' },
+  67: { description: 'Una lámpara a ras del suelo ilumina la grava del umbral' },
+  83: { description: 'Las sombras de una reja cruzan la galería de piedra' },
+  104: { description: 'La torre vierte luz escarlata en el patio de basalto' },
+  170: { description: 'El vapor de azufre se acumula donde la bóveda se abre a la roca' },
+  242: { description: 'Un puente de piedra se pierde en la niebla del callejón' },
+  342: { description: 'Una reja baja corta el paso entre las columnas negras' },
   33: { description: 'Un farol distante se refleja en el drenaje del túnel' },
   124: { description: 'Los balcones oscuros dominan una plaza cubierta de ceniza' },
   249: { description: 'La escalera de granito sube hacia el arco iluminado' },

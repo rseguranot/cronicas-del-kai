@@ -23,6 +23,34 @@ import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('Helshezag es opcional en Helgedad y cobra Resistencia desde el segundo asalto', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    240: { text: ['Si deseas quedarte con Helshezag, anótala como Objeto Especial.'], choices: [] },
+    342: { text: ['Xaghash: DESTREZA EN EL COMBATE 32 RESISTENCIA 42'],
+      choices: [{ to: '208', label: 'Desenvainar la Sommerswerd' }, { to: '106', label: 'Si ganas el combate' }] }
+  } };
+  const state = { scene: '240', turn: 3, endurance: 30, initialEndurance: 30, combatSkill: 32,
+    gold: 0, inventory: ['Espada', 'Sommerswerd'], disciplines: [] };
+  const sword = collectFind(book, state, 'senores:240:helshezag');
+  assert.ok(specialObjects(sword.inventory).some(({ item }) => item === 'Helshezag'));
+  assert.equal(collectFind(book, sword, 'senores:240:helshezag'), sword);
+  const run = { ...sword, scene: '342', turn: 4 };
+  const ordinary = combatEncounter(book, run);
+  assert.equal(ordinary.activeWeapon, 'Espada');
+  assert.equal(ordinary.freeEscape, '208');
+  const ready = collectFind(book, run, 'combate:usar:Helshezag');
+  const armed = combatEncounter(book, ready);
+  assert.equal(armed.activeWeapon, 'Helshezag');
+  assert.ok(!armed.weapons.includes('Sommerswerd'));
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, 0]));
+  const resolve = (current, encounter) => resolveBookCombat(current, encounter, table, { random: () => .4 });
+  assert.equal(combatStatus(resolve(run, ordinary), ordinary).last.difference, 0);
+  const first = resolve(ready, armed);
+  assert.equal(combatStatus(first, armed).last.difference, 5);
+  assert.equal(first.endurance, 30);
+  assert.equal(resolve(first, armed).endurance, 29);
+});
+
 test('Curación reconoce la morada antes de elegir en Barrakeesh', () => {
   const book = { id: 'ls-5', mode: 'manual', scenes: { 113: { choices: [
     { to: '53', label: 'Si posees la disciplina de Curación' },

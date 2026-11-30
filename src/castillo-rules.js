@@ -1,4 +1,4 @@
-import { backpackSlots, baylonSword, bowReady, emptyQuiver, isBow, isBroninHammer, isWeapon, loseBackpackPositions, petardCount, scarletSaber, spendArrow, spendPetard } from './magnakai-inventory.js';
+import { backpackSlots, baylonSword, bowReady, emptyQuiver, isBow, isBroninHammer, isHelshezag, isWeapon, loseBackpackPositions, petardCount, scarletSaber, spendArrow, spendPetard } from './magnakai-inventory.js';
 import { castilloLabyrinthEntry, labyrinthSword } from './castillo-labyrinth.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { mealCount } from './scene-meals.js';
@@ -21,7 +21,7 @@ const serpentClue = /n[uú]mero 123\b.*anota este n[uú]mero/iu;
 const lightDestinations = { 16: '61', 258: '289', 348: '49' };
 
 function handWeapon(item) {
-  return sunSword.test(item.trim()) || (isWeapon(item) && !isBow(item));
+  return sunSword.test(item.trim()) || isHelshezag(item) || (isWeapon(item) && !isBow(item));
 }
 
 function lightFor(inventory) {
@@ -628,7 +628,7 @@ export function castilloCombatSkill(run, encounter, activeWeapon) {
       skillPenalty: hasDiscipline(run, 'Concentración') ? 0 : 4, penaltyLabel: 'Peso de la puerta' };
   }
   const handWeapons = activeWeapon ? [activeWeapon] : meleeWeapons(run, encounter);
-  const masteredWeaponName = item => [labyrinthSword, scarletSaber].includes(item) ? 'Espada' :
+  const masteredWeaponName = item => [labyrinthSword, scarletSaber].includes(item) || isHelshezag(item) ? 'Espada' :
     isBroninHammer(item) ? 'Martillo de guerra' : baylonSword.test(item.trim()) ? 'Espadón' : item;
   const knowsMastery = run.disciplines?.some(name => /^maestr[ií]a en el manejo de armas$/iu.test(name.trim()));
   const mastered = knowsMastery && handWeapons.some(item => run.magnakaiMasteries?.some(weapon =>

@@ -725,6 +725,19 @@ export function scriptedChance(book, run) {
     return { kind: 'senores-square-retreat', buttons: [{ bonus, label: 'Retroceder por la plaza' + (bonus ? ' · +4' : '') }],
       check: { threshold: 5, outcomes: ['Te cierran el paso', 'Escapas por el callejón'] } };
   }
+  if (book.id === 'ls-12' && run.scene === '242' && choices.map(choice => choice.to).join(',') === '120,173' &&
+      scene.text.some(line => /sentido de orientaci[oó]n.*mentor.*suma 5/iu.test(line))) {
+    const bonus = (run.disciplines?.length ?? 0) >= 7 && knows(run, /^sentido de orientaci[oó]n$/iu) ? 5 : 0;
+    return { kind: 'senores-square-retreat', buttons: [{ bonus, label: 'Escapar por la callejuela' + (bonus ? ' · +5' : '') }],
+      check: { threshold: 7, outcomes: ['Siguen tus huellas', 'Pierden tu rastro'] } };
+  }
+  if (book.id === 'ls-12' && run.scene === '324' && choices.map(choice => choice.to).join(',') === '25,193,287' &&
+      (bowReady(run) || run.tableRoll != null) && scene.text.some(line => /arte de cazar.*archimaestro.*suma 3/iu.test(line))) {
+    const hunting = (run.disciplines?.length ?? 0) >= 9 && knows(run, /^arte de cazar$/iu) ? 3 : 0;
+    const bonus = magnakaiArrowBonus(run) + hunting;
+    return { kind: 'senores-road-shot', buttons: [{ bonus, label: 'Disparar al guardia' + (bonus ? ' · +' + bonus : '') }],
+      check: { arrow: true, thresholds: [5, 10], outcomes: ['El disparo falla', 'La flecha alcanza al guardia', 'El disparo abre paso'] } };
+  }
   if (book.id === 'ls-12' && ['273', '98', '59'].includes(run.scene)) {
     const alarm = run.scene === '273';
     const targets = alarm ? '59,23' : '233,205';

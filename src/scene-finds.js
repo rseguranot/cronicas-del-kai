@@ -3,7 +3,7 @@ import { addMeals, mealCount, removeMealUnits, yanisMeal } from './scene-meals.j
 import { combatEncounter, combatStatus } from './book-combat.js';
 import { meleeWeapons } from './castillo-rules.js';
 import { addBoza, addQuiverArrows, aletherFruitCount, aletherFruitName, amoryPass, arrowsInQuiver, backpackPositions, backpackSlots,
-  broninHammer, changeAletherFruit, isBroninHammer, isDesiertoWeapon, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
+  broninHammer, changeAletherFruit, isBroninHammer, isDesiertoWeapon, isHelshezag, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 import { tekaroMap } from './rhem-rules.js';
 import { tekaroCorrodedWeapon } from './tekaro-sewer.js';
@@ -1513,6 +1513,10 @@ function rooftopSentinelFinds(matches) {
 }
 
 const senoresFinds = {
+  240: {
+    matches: /quedarte con helshezag.*objeto especial/iu,
+    items: [{ id: 'senores:240:helshezag', item: 'Helshezag', special: true, unique: true }]
+  },
   52: {
     matches: /volteas el cad[aá]ver del giak y lo registras/iu,
     items: [
@@ -1673,7 +1677,7 @@ function eligibleFinds(book, run) {
 
 function meleeWeaponActions(book, run) {
   const tiempoCloseCombat = book.id === 'ls-11' && run.scene === '201';
-  if (!run.endurance || !tiempoCloseCombat && !run.inventory.some(isBroninHammer)) return [];
+  if (!run.endurance || !tiempoCloseCombat && !run.inventory.some(item => isBroninHammer(item) || isHelshezag(item))) return [];
   const encounter = combatEncounter(book, run);
   if (!(encounter?.weapons?.length > 1)) return [];
   const { won, round } = combatStatus(run, encounter);
