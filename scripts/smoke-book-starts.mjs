@@ -1210,7 +1210,41 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await followTorgarChoice(choices.first(), 342, { effect: false });
         await readDialogue();
         await followTorgarChoice(choices.first(), 25, { effect: false });
+        await followTorgarChoice(choices.first(), 38);
+        await readDialogue();
+        const gathering = await getRun(book.id);
+        assert.ok(!gathering.disciplines.includes('Adivinación'));
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 275, { effect: false });
+        await readDialogue();
+        await restoreOfflineRun(book, { ...gathering, disciplines: [...gathering.disciplines, 'Adivinación'] });
+        await readDialogue();
+        assert.equal(await choices.count(), 1);
+        await followTorgarChoice(choices.first(), 157, { effect: false });
         const whip = loot.inventory.find(item => item === 'Látigo');
+        const ration = /^(?:comidas?|raci[oó]n(?:es)?)$/iu;
+        async function finishTorgarStop({ hasWhip, hasFood }) {
+          const arrived = await getRun(book.id);
+          assert.equal(arrived.scene, '250');
+          assert.equal(arrived.inventory.includes(whip), hasWhip);
+          const inventoryWithoutFood = arrived.inventory.filter(item => !ration.test(item));
+          const atStop = { ...arrived, inventory: hasFood ? [...inventoryWithoutFood, 'Comida'] : inventoryWithoutFood };
+          await restoreOfflineRun(book, atStop);
+          await button('Ficha').click();
+          const mealSheet = page.getByRole('dialog', { name: 'Ficha de aventura' });
+          const expectedEndurance = atStop.endurance - (hasFood ? 0 : 3);
+          if (hasFood) {
+            await mealSheet.getByLabel('Inventario (separado por comas)', { exact: true }).fill(inventoryWithoutFood.join(', '));
+          } else {
+            await mealSheet.getByLabel('Resistencia', { exact: true }).fill(String(expectedEndurance));
+          }
+          await button('Guardar ficha', mealSheet).click();
+          await mealSheet.waitFor({ state: 'hidden' });
+          const afterMeal = await getRun(book.id);
+          assert.deepEqual(afterMeal.inventory, inventoryWithoutFood);
+          assert.equal(afterMeal.endurance, expectedEndurance);
+          await followTorgarChoice(choices.first(), 242);
+        }
         await restoreOfflineRun(book, { ...patrol, inventory: [...new Set([...patrol.inventory, whip])] });
         assert.equal(await choices.count(), 1);
         await followTorgarChoice(choices.first(), 185, { effect: false });
@@ -1230,14 +1264,34 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await sheet.waitFor({ state: 'hidden' });
         assert.deepEqual((await getRun(book.id)).inventory, withoutWhip);
         await followTorgarChoice(choices.first(), 39);
+        await followTorgarChoice(choices.first(), 250);
+        await finishTorgarStop({ hasWhip: false, hasFood: false });
         await restoreOfflineRun(book, challenged);
         await followTorgarChoice(choices.last(), 198, { effect: false });
         await readDialogue();
         await followTorgarChoice(choices.first(), 39);
+        await followTorgarChoice(choices.first(), 250);
+        await finishTorgarStop({ hasWhip: true, hasFood: true });
         await restoreOfflineRun(book, { ...challenged, disciplines: [...challenged.disciplines, 'Adivinación'] });
         assert.equal(await choices.count(), 3);
         await followTorgarChoice(choices.first(), 302, { effect: false });
         await followTorgarChoice(choices.last(), 118);
+        const mounted = await getRun(book.id);
+        assert.ok(mounted.inventory.includes(whip));
+        await button('Registrar ronda manual').click();
+        const mountedRound = page.getByRole('dialog', { name: 'Registrar ronda' });
+        await mountedRound.getByLabel('Resistencia del rival antes de la ronda').fill('3');
+        await mountedRound.getByLabel('Tu pérdida de resistencia').fill('1');
+        await mountedRound.getByLabel('Pérdida de resistencia del rival').fill('3');
+        await button('Aplicar pérdidas', mountedRound).click();
+        await mountedRound.getByText(/^Ronda registrada\./u).waitFor();
+        const won = await getRun(book.id);
+        assert.equal(won.combat.enemy, 0);
+        assert.equal(won.endurance, mounted.endurance - 1);
+        await page.keyboard.press('Escape');
+        await followTorgarChoice(choices.last(), 239);
+        await followTorgarChoice(choices.first(), 250);
+        await followTorgarChoice(choices.first(), 242);
         await restoreOfflineRun(book, greeting);
         await choices.last().click();
         await assertTorgarMedia(134);
