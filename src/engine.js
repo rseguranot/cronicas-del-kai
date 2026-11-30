@@ -68,6 +68,7 @@ export function validRun(book, run) {
     (run.quarlenWonTournament == null || (book.id === 'ls-6' && run.quarlenWonTournament === true)) &&
     (run.kazonaraPaidPassage == null || (book.id === 'ls-6' && typeof run.kazonaraPaidPassage === 'boolean')) &&
     (run.tiempoBaylonVisited == null || (book.id === 'ls-11' && run.tiempoBaylonVisited === true)) &&
+    (run.tiempoBaylonWineTurn == null || (book.id === 'ls-11' && nonnegative(run.tiempoBaylonWineTurn) && run.tiempoBaylonWineTurn <= run.turn)) &&
     (run.tiempoPetardTurn == null || (book.id === 'ls-11' && nonnegative(run.tiempoPetardTurn) && run.tiempoPetardTurn <= run.turn)) &&
     (run.varettaRestTurn == null || (book.id === 'ls-6' && nonnegative(run.varettaRestTurn) && run.varettaRestTurn <= run.turn)) &&
     (run.varettaJoust == null || (book.id === 'ls-6' && nonnegative(run.varettaJoust.turn) && run.varettaJoust.turn <= run.turn &&

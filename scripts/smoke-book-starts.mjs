@@ -14,6 +14,7 @@ const tiempoCryptOnly = args.includes('--camara-tiempo');
 const tiempoRoofOnly = args.includes('--azotea-tiempo');
 const tiempoNecropolisOnly = args.includes('--necropolis-tiempo');
 const tiempoBaylonTombOnly = args.includes('--tumba-baylon-tiempo');
+const tiempoBaylonWineOnly = args.includes('--desenlaces-baylon-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -57,7 +58,8 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar',
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
   '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
-  '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo', '--tumba-baylon-tiempo'].includes(arg)).map(Number);
+  '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo', '--tumba-baylon-tiempo',
+  '--desenlaces-baylon-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -65,7 +67,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
-if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -3364,6 +3366,90 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTiempoBaylonWine(book, run) {
+      const choices = page.locator('.choice');
+      const ownSections = new Set([14, 66, 88, 99, 125, 154, 223, 253, 261, 323]);
+      const first = { ...run, dialogueStep: 0, heard: [], inventory: ['Espada', 'Comida'],
+        endurance: 19, initialEndurance: 35, disciplines: [], magnakaiMasteries: null, tiempoBaylonVisited: true };
+      const mentor = ['Medicina', 'Adivinación', 'Arte de Cazar', 'Control Animal', 'Invisibilidad',
+        'Concentración', 'Sentido de Orientación'];
+      const restore = (section, changes = {}) => restoreOfflineRun(book, { ...first, scene: String(section), ...changes });
+      async function go(choice, destination) {
+        await choice.click();
+        await scene(destination).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        if (ownSections.has(destination)) {
+          await assertOriginalSceneMedia(book.id, destination, { effect: ![154, 223].includes(destination) });
+        }
+        return getRun(book.id);
+      }
+      const flask = 'Frasco de Plata · 2 tragos';
+      async function keep(label) {
+        await button(label).click();
+        await page.locator('.item-gain').filter({ hasText: 'Frasco de Plata' }).waitFor();
+        return getRun(book.id);
+      }
+
+      for (const [group, trap] of [['A', 14], ['C', 125], ['D', 88]]) {
+        await restore(315, { disciplines: mentor.slice(0, 6) });
+        await go(button('Elegir el grupo ' + group), trap);
+        assert.equal(await button('Neutralizar el veneno con Medicina').count(), 0);
+        const poisoned = await go(button('Resistir el gas venenoso'), 99);
+        assert.equal(poisoned.endurance, 0);
+        await reopenSavedSection(book, 99);
+        assert.deepEqual(await getRun(book.id), poisoned);
+
+        await restore(315, { disciplines: mentor });
+        await go(button('Elegir el grupo ' + group), trap);
+        const safe = await go(button('Neutralizar el veneno con Medicina'), 223);
+        assert.equal(safe.endurance, first.endurance);
+        assert.deepEqual(safe.inventory, first.inventory);
+        await go(choices.first(), 272);
+      }
+
+      await restore(315);
+      await go(button('Elegir el grupo B'), 253);
+      await go(choices.first(), 154);
+      await go(choices.first(), 27);
+
+      await restore(315);
+      await go(button('Elegir el grupo B'), 253);
+      await go(choices.nth(1), 66);
+      const refused = await go(button('Dejar el frasco en el sarcófago'), 323);
+      assert.deepEqual(refused.inventory, first.inventory);
+      assert.equal(refused.endurance, first.endurance);
+
+      await restore(66);
+      const tasted = await go(button('Beber un trago de vino'), 261);
+      assert.equal(tasted.endurance, 23);
+      await reopenSavedSection(book, 261);
+      assert.deepEqual(await getRun(book.id), tasted);
+      const kept = await keep('Guardar el Frasco de Plata');
+      assert.deepEqual(kept.inventory, [...first.inventory, flask]);
+      assert.equal(await button('Guardar el Frasco de Plata').count(), 0);
+      await go(choices.first(), 323);
+      for (const [endurance, carried] of [[27, [...first.inventory, 'Frasco de Plata · 1 trago']], [31, first.inventory]]) {
+        await button('Mochila', page.getByRole('navigation', { name: 'Herramientas de lectura' })).click();
+        const pack = page.getByRole('dialog', { name: 'Mochila' });
+        await button('Beber del Frasco de Plata · +4 resistencia', pack).click();
+        await pack.waitFor({ state: 'hidden' });
+        const saved = await getRun(book.id);
+        assert.equal(saved.endurance, endurance);
+        assert.deepEqual(saved.inventory, carried);
+        await reopenSavedSection(book, 323);
+        assert.deepEqual(await getRun(book.id), saved);
+      }
+      await go(choices.first(), 27);
+
+      const full = ['Ropa', 'Cuerda', 'Linterna', 'Yesca', 'Pedernal', 'Manta', 'Cuenco', 'Venda'];
+      await restore(66, { endurance: 34, inventory: full });
+      assert.equal((await go(button('Beber un trago de vino'), 261)).endurance, 35);
+      assert.equal(await button('Guardar el Frasco de Plata').count(), 0);
+      const exchanged = await keep('Dejar Ropa y guardar ' + flask);
+      assert.deepEqual(exchanged.inventory, [...full.slice(1), flask]);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     async function checkTorgarRavine(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
@@ -3538,7 +3624,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
-      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly) {
+      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly) {
         await reopenOffline(book, 1);
         if (tiempoBaylonOnly) {
           await checkTiempoBaylon(book, run);
@@ -3552,9 +3638,12 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         } else if (tiempoNecropolisOnly) {
           await checkTiempoNecropolis(book, run);
           console.log(`${engine.name()} · Primera Piedra de la Ciencia y necrópolis sin conexión`);
-        } else {
+        } else if (tiempoBaylonTombOnly) {
           await checkTiempoBaylonTomb(book, run);
           console.log(`${engine.name()} · Criptas de Tolakos y tumba de Baylon sin conexión`);
+        } else {
+          await checkTiempoBaylonWine(book, run);
+          console.log(`${engine.name()} · Desenlaces de Baylon y Frasco de Plata sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

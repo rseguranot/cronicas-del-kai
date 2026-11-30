@@ -22,7 +22,7 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, isDesiertoEquipmentRecovery, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, piedraHealingPotion, quarlenLossOptions, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, isDesiertoEquipmentRecovery, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, piedraHealingPotion, quarlenLossOptions, tiempoSilverFlask, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
 import { consumeRestorativeMeal, eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, loseDesiertoCube, receivedCrystalStar, reconcileDesiertoSunSword, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
@@ -1440,6 +1440,7 @@ function showSheet() {
 function showBackpack() {
   const { book } = active;
   const healingItems = book.id === 'ls-6' ? [...new Set(run.inventory.filter(item => piedraHealingPotion.test(item.trim())))] :
+    book.id === 'ls-11' ? [...new Set(run.inventory.filter(item => tiempoSilverFlask.test(item.trim())))] :
     book.id === 'ls-8' ? [] : [null];
   const nourished = mealOptions(book, run).length ? run : eatYanisMeal(book, run);
   const encounter = combatEncounter(book, run);
@@ -1486,7 +1487,8 @@ function showBackpack() {
     ...healingItems.flatMap(item => {
       const healed = drinkHealingPotion(book, run, item);
       if (healed === run) return [];
-      const name = item ? (/^poci[oó]n/iu.test(item.trim()) ? 'la ' : 'el ') + item :
+      const name = item && tiempoSilverFlask.test(item.trim()) ? 'del Frasco de Plata' :
+        item ? (/^poci[oó]n/iu.test(item.trim()) ? 'la ' : 'el ') + item :
         ['ls-5', 'ls-7'].includes(book.id) ? 'la Poción de Laumspur' : 'la poción curativa';
       const effect = run.desiertoInfectionTurn != null ? 'Trata la infección' : `+${healed.endurance - run.endurance} resistencia`;
       return [button(`Beber ${name} · ${effect}`, async () => {

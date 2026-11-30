@@ -469,6 +469,14 @@ export function sceneForRun(book, run) {
         ...take, label: 'Dejar ' + item + ' y recoger el sable', handOverWeapon: index
       }))), skip] };
     }
+    if (['14', '88', '125'].includes(run.scene) && targets === '223,99' &&
+        /medicina.*mentor/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [rank >= 7 && knows(/^medicina$/iu) ?
+        { to: '223', label: 'Neutralizar el veneno con Medicina' } : { to: '99', label: 'Resistir el gas venenoso' }] };
+    }
+    if (run.scene === '66' && targets === '261,323' && /beber algo del vino/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [{ to: '261', label: 'Beber un trago de vino' }, { to: '323', label: 'Dejar el frasco en el sarcófago' }] };
+    }
     if (run.scene === '166' && targets === '197,315' &&
         /sentido de orientaci[oó]n.*adivinaci[oó]n/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [knows(/^(?:sentido de orientaci[oó]n|adivinaci[oó]n)$/iu) ?
@@ -2123,6 +2131,15 @@ export function applySceneEntry(book, run) {
         inventory.splice(index, 1, ...(remaining ? [remaining] : []));
         return { ...run, inventory, tiempoJetuRemedyTurn: run.turn };
       }
+    }
+    if (run.scene === '99' && run.endurance && sectionContains(book, '99', /coma provocado por el veneno/iu)) {
+      return { ...run, endurance: 0 };
+    }
+    if (run.scene === '261' && run.endurance && run.tiempoBaylonWineTurn !== run.turn &&
+        sectionContains(book, '261', /cada trago te permite recobrar 4 puntos de resistencia/iu)) {
+      const restored = Math.max(0, Math.min(4, (run.initialEndurance ?? run.endurance) - run.endurance));
+      return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored),
+        tiempoBaylonWineTurn: run.turn };
     }
     if (run.scene === '166' && !run.tiempoBaylonVisited &&
         sectionContains(book, '166', /cerradura de la puerta es semejante a la del gran sepulcro/iu)) {

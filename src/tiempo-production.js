@@ -253,5 +253,15 @@ export const tiempoScenes = {
   272: { description: 'La yedra desciende desde la cúpula de Juilor hasta los charcos' },
   298: { description: 'La bruma gira sobre las piedras arañadas ante la puerta del Gran Sepulcro' },
   315: { description: 'El cuartel de arcilla húmeda queda al alcance de la mano', ambientOnly: true },
-  331: { description: 'La puerta abierta de Sedron deja ver una cámara oscura' }
+  331: { description: 'La puerta abierta de Sedron deja ver una cámara oscura' },
+  14: { description: 'Un abanico de vapor blanco cubre de golpe la entrada' },
+  66: { description: 'El frasco de plata descansa junto a la hoja ceremonial de oro' },
+  88: { description: 'El vapor gélido se curva junto al cuartel de arcilla' },
+  99: { description: 'La entrada se pierde en la bruma al desvanecerse la luz', musicOnce: true },
+  125: { description: 'Un chorro azul de vapor sale de un agujero en el muro' },
+  154: { description: 'Los tapices apagados cubren parte de los muebles bajo la escalera', ambientOnly: true },
+  223: { description: 'El hierro de la cerradura sigue encajado mientras se disipa la niebla', ambientOnly: true },
+  253: { description: 'Los tubos verdosos alumbran el pasillo hacia el sarcófago de plata' },
+  261: { description: 'Unas gotas de vino brillan junto al frasco de plata' },
+  323: { description: 'La puerta de piedra queda junto a la escalera iluminada desde la terraza' }
 };

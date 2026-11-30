@@ -1387,6 +1387,12 @@ const tiempoFinds = {
     items: [{ id: 'tiempo:146:hongos', label: 'Guardar los Hongos del Árbol de Baylon',
       item: 'Hongos del Árbol de Baylon', slots: 1, unique: true, enduranceRequired: true }]
   },
+  261: {
+    matches: /si deseas quedarte con este frasco de plata/iu,
+    backpackReward: true,
+    items: [{ id: 'tiempo:261:frasco', label: 'Guardar el Frasco de Plata',
+      item: 'Frasco de Plata · 2 tragos', slots: 1, enduranceRequired: true, exclusive: 'tiempo:261:frasco' }]
+  },
   277: tiempoJetuFind,
   267: {
     matches: /la tienda rebosa de armas y provisiones/iu,
@@ -1739,8 +1745,20 @@ export function useDesiertoRemedy(book, run, id) {
 
 export const piedraHealingPotion = /^(?:agua de taunor|poci[oó]n de laumspur|elixir de rendalim)$/iu;
 
+export const tiempoSilverFlask = /^frasco de plata · ([12]) tragos?$/iu;
+
 export function drinkHealingPotion(book, run, selected = null) {
   if (book.id === 'ls-8') return useJunglaRemedy(book, run, 'larnuma');
+  if (book.id === 'ls-11' && book.mode === 'manual' && run.endurance > 0 && run.endurance < run.initialEndurance &&
+      !run.backpackLost) {
+    const index = run.inventory.findIndex(item => (selected == null || item === selected) && tiempoSilverFlask.test(item.trim()));
+    if (index === -1) return run;
+    const doses = Number(tiempoSilverFlask.exec(run.inventory[index].trim())[1]);
+    const inventory = [...run.inventory];
+    inventory.splice(index, 1, ...(doses === 2 ? ['Frasco de Plata · 1 trago'] : []));
+    const restored = Math.min(4, run.initialEndurance - run.endurance);
+    return { ...run, endurance: run.endurance + restored, combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored), inventory };
+  }
   const infection = book.id === 'ls-5' && run.desiertoInfectionTurn != null;
   if (!['ls-2', 'ls-3', 'ls-5', 'ls-6', 'ls-7'].includes(book.id) || book.mode !== 'manual' || !run.endurance ||
       (!infection && (run.initialEndurance == null || run.endurance >= run.initialEndurance))) return run;
