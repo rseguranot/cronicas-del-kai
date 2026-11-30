@@ -541,6 +541,26 @@ test('La jauría de Cetza exige vencer y distingue el cuarto asalto del quinto',
   assert.equal(combatDestination(strike(fourth), encounter), '321');
 });
 
+test('El Guerrero Escarlata se retira a veinte y distingue la muerte automática de una pérdida numérica', () => {
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    274: { text: ['Guerrero Escarlata: DESTREZA EN EL COMBATE 29 RESISTENCIA 38'],
+      choices: [{ to: '306', label: 'Si reduces su RESISTENCIA a 20 puntos o menos' },
+        { to: '123', label: 'Si logras Muerte automática' }] }
+  } };
+  const run = { ...newRun(book), scene: '274', combatSkill: 29, endurance: 25 };
+  const encounter = combatEncounter(book, run);
+  const strike = loss => {
+    const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [loss, 0]));
+    return resolveBookCombat(run, encounter, table, { random: () => .5 });
+  };
+  assert.equal(combatDestination(strike(17), encounter), null);
+  assert.equal(combatDestination(strike(18), encounter), '306');
+  assert.equal(combatDestination(strike(38), encounter), '306');
+  const decisive = strike(null);
+  assert.equal(decisive.bookCombat.last.automaticKill, true);
+  assert.equal(combatDestination(decisive, encounter), '123');
+});
+
 test('Jarel comparte el daño del Gorodon y los dos Pirsianos combaten sucesivamente', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     172: { text: ['Gorodon: DESTREZA EN EL COMBATE 29 RESISTENCIA 36'],

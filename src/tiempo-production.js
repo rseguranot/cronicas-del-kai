@@ -213,5 +213,16 @@ export const tiempoScenes = {
   221: { description: 'La cámara del tesoro empieza a distinguirse a través del arco azul' },
   255: { description: 'La luz vuelve a ganar terreno sobre el musgo y las raíces', ambientOnly: true },
   320: { description: 'Una luz gris y fría entra por la escotilla recién abierta' },
-  324: { description: 'La bruma borra la copa de los árboles y oscurece el claro', musicOnce: true }
+  324: { description: 'La bruma borra la copa de los árboles y oscurece el claro', musicOnce: true },
+  22: { description: 'El borde de la azotea se pierde bajo el viento y la niebla' },
+  32: { description: 'Dos reflejos dorados se distinguen desde la escotilla', ambientOnly: true },
+  76: { description: 'Una chispa se apaga sobre la piedra gris del pretil' },
+  123: { description: 'La escala vacía se pierde en el cielo sobre las tumbas' },
+  136: { description: 'Una ráfaga descubre las losas en medio de la niebla' },
+  151: { description: 'Un remolino de polvo atraviesa la cubierta en diagonal' },
+  200: { description: 'Un ala oscura asoma entre las ramas sobre las piedras doradas' },
+  251: { description: 'El brillo de las mesas queda atrás al volver a la escalera', ambientOnly: true },
+  274: { description: 'Una ráfaga cruza las losas junto a la escotilla abierta' },
+  306: { description: 'La escala tensa se eleva y una luz dorada queda entre las tumbas' },
+  333: { description: 'Un resplandor fugaz se refleja sobre las losas mojadas' }
 };

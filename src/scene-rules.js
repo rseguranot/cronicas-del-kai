@@ -442,6 +442,19 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [remedy ?
         { to: '277', label: 'Pedir a Odel que te dé el remedio' } : { to: '11', label: 'Afrontar los efectos del veneno' }] };
     }
+    if (run.scene === '200' && targets === '32,274,136' && /posees un arco/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ to: '32', label: 'Preparar el arco' }] : []),
+        { to: '274', label: 'Interceptar al guerrero' },
+        { to: '136', label: 'Ordenarle que se aparte de las piedras' }
+      ] };
+    }
+    if (run.scene === '32' && targets === '76,151,333' && /si deseas apuntar a la celada/iu.test(scene.choices[0].label)) {
+      if (!bowReady(run)) return { ...scene, choices: [{ to: '274', label: 'Interceptar al guerrero sin disparar' }] };
+      return { ...scene, choices: scene.choices.map((choice, index) => ({
+        ...choice, label: ['Disparar a la celada', 'Disparar a la garganta', 'Disparar al pecho'][index], spendArrow: true
+      })) };
+    }
     if (run.scene === '54' && targets === '107,221' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [run.inventory.some(item => sunSword.test(item.trim())) ?
         { to: '107', label: 'Acercarte con la Sommerswerd' } : { to: '221', label: 'Acercarte al arco azul' }] };

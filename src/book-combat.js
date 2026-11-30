@@ -237,24 +237,34 @@ const torgarEncounters = {
   349: torgarWolf
 };
 
+const tiempoScarletWarrior = {
+  names: ['Guerrero Escarlata'], victories: ['306', '123'],
+  stopAtEndurance: 20, stopAtEnduranceText: /resistencia a 20 puntos o menos/iu,
+  automaticKillDestination: '123'
+};
+
 const tiempoEncounters = {
   10: { names: ['Banda de Agtahs'], victories: ['114'], mindBlastImmune: true, disarmedRounds: 2 },
+  22: tiempoScarletWarrior,
   37: { names: ['Jefe de la Banda de Agtahs'], victories: ['254'], escape: '303', escapeFrom: 3, mindBlastImmune: true },
   72: { names: ['Yoacor Herido'], victories: ['56'], mindBlastImmune: true },
   77: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true, openingPenalty: 3, openingPenaltyRounds: 2,
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
+  97: tiempoScarletWarrior,
   108: { names: ['Ookors'], victories: ['203'] },
   128: { names: ['Agtah'], victories: ['289'], mindBlastImmune: true },
   155: { names: ['Agtah'], victories: ['289'], mindBlastImmune: true },
   194: { names: ['Ookors'], victories: ['203'] },
   201: { names: ['Perro Agtah'], victories: ['254', '37'], mindBlastImmune: true,
     victoryDeadline: 3, deadlineGoal: 'para despejar el paso', longWeaponPenalty: 2 },
+  206: tiempoScarletWarrior,
   225: { names: ['Yoacor'], victories: ['56'], mindBlastImmune: true },
   226: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true },
   240: { names: ['Ookors'], victories: ['203'] },
   256: { names: ['Ookors'], victories: ['203'], openingPenalty: 2, openingPenaltyRounds: 1,
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
   273: { names: ['Agtah Rayado'], victories: ['201'], mindBlastImmune: true },
+  274: tiempoScarletWarrior,
   319: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true, openingPenalty: 3, openingPenaltyRounds: 2,
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' }
 };
@@ -447,6 +457,8 @@ export function combatEncounter(book, run) {
         /obtienes un 1.*pierdes el equilibrio/iu.test(choice.label))) ||
       (encounter.stopAtEndurance != null && !scene.choices.some(choice => choice.to === encounter.victories[0] &&
         (encounter.stopAtEnduranceText ?? /resistencia de roark a 11 o menos/iu).test(choice.label))) ||
+      (encounter.automaticKillDestination && !scene.choices.some(choice => choice.to === encounter.automaticKillDestination &&
+        /muerte autom[aá]tica/iu.test(choice.label))) ||
       (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination &&
         /pierdes (?:alg[uú]n )?puntos? de resistencia/iu.test(choice.label))) ||
       (encounter.allyDamage && !scene.text.some(line => /resta 3 puntos adicionales.*fenor/iu.test(line))) ||
@@ -601,7 +613,10 @@ export function combatDestination(round, encounter, escaping = false) {
   if (encounter.contestLoss && state.kaiEndurance === 0) return encounter.contestLoss;
   if (encounter.archery && state.won) return encounter.victories[0];
   if (encounter.damageDestination && state.last?.received) return encounter.damageDestination;
-  if (round.endurance > 0 && encounter.stopAtEndurance != null && state.enemyEndurance <= encounter.stopAtEndurance) return encounter.victories[0];
+  if (round.endurance > 0 && encounter.stopAtEndurance != null && state.enemyEndurance <= encounter.stopAtEndurance) {
+    return encounter.automaticKillDestination && state.last?.automaticKill ?
+      encounter.automaticKillDestination : encounter.victories[0];
+  }
   if (!escaping && encounter.limitDestination && round.endurance > 0 && !state.won && state.round >= encounter.roundLimit) return encounter.limitDestination;
   if (round.endurance > 0 && state.round === 1 && encounter.compareFirstRound) {
     const { received, dealt } = state.last;
@@ -701,6 +716,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
       scene: run.scene, turn: run.turn, current,
       enemyEndurance: collapsed ? 0 : remaining || encounter.enemies[current]?.endurance || 0,
       round: status.round + 1, last: { value, received, dealt, difference, ...(venomRoll != null ? { venomRoll } : {}),
+        ...(encounter.automaticKillDestination && enemyLoss == null && dealt > 0 && remaining === 0 ? { automaticKill: true } : {}),
         ...(lastingLoss ? { lastingLoss } : {}) },
       ...(eyeWound ? { eyeWound: true } : {}),
       ...(encounter.defeatDestination ? { openingEndurance: status.last ? run.bookCombat.openingEndurance ?? run.endurance :

@@ -274,6 +274,12 @@ export function scriptedChance(book, run) {
     return { kind: 'tiempo-scout-dart', buttons: [{ bonus, label: bonus ? `Esquivar el dardo · +${bonus}` : 'Esquivar el dardo' }],
       check: { threshold: 3, upperThreshold: 8, outcomes: ['El dardo te alcanza de lleno', 'El dardo te hiere', 'Esquivas el dardo'] } };
   }
+  const roofShotTargets = { 76: '249,171,113', 151: '147,326,17', 333: '45,263,287' };
+  if (book.id === 'ls-11' && choices.map(choice => choice.to).join(',') === roofShotTargets[run.scene] &&
+      /comprendido entre 0 y 4/iu.test(choices[0].label)) {
+    return { kind: 'tiempo-roof-shot', buttons: [{ bonus: 0, label: 'Resolver el disparo' }],
+      check: { threshold: 5, upperThreshold: 9, outcomes: ['La flecha falla', 'La flecha hiere al guerrero', 'La flecha alcanza de lleno'] } };
+  }
   if (book.id === 'ls-11' && run.scene === '192' && choices.map(choice => choice.to).join(',') === '65,146,304' &&
       scene.text.some(text => /es el disparo de una cerbatana/iu.test(text))) {
     return { kind: 'tiempo-scout-dart', buttons: [{ bonus: 0, label: 'Esquivar el dardo del claro' }],
@@ -761,7 +767,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
-    'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart'].includes(rule.kind) ||
+    'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart', 'tiempo-roof-shot'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && ['70', '96', '293'].includes(run.scene)) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
@@ -873,7 +879,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
     'torgar-amulet', 'torgar-assault', 'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile',
-    'tiempo-beam', 'tiempo-river-cart', 'tiempo-scout-dart'].includes(rule.kind)) {
+    'tiempo-beam', 'tiempo-river-cart', 'tiempo-scout-dart', 'tiempo-roof-shot'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

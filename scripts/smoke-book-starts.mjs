@@ -11,6 +11,7 @@ const preparationOnly = args.includes('--preparacion');
 const readerToolsOnly = args.includes('--reader-tools');
 const tiempoBaylonOnly = args.includes('--baylon-sepulcro-tiempo');
 const tiempoCryptOnly = args.includes('--camara-tiempo');
+const tiempoRoofOnly = args.includes('--azotea-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -54,7 +55,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar',
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
   '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
-  '--camara-tiempo'].includes(arg)).map(Number);
+  '--camara-tiempo', '--azotea-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -62,7 +63,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
-if (tiempoBaylonOnly || tiempoCryptOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -3071,6 +3072,112 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTiempoRoof(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const ownSections = new Set([22, 32, 76, 123, 136, 151, 200, 251, 274, 306, 333]);
+      const ambientOnly = new Set([32, 251]);
+      const start = { ...run, dialogueStep: 0, heard: [], inventory: ['Espada', 'Arco', 'Carcaj', '1 Flecha'],
+        disciplines: ['Arte de Cazar'], magnakaiMasteries: null, combatSkill: 56, endurance: 33, initialEndurance: 33 };
+      const restore = (section, changes = {}) =>
+        restoreOfflineRun(book, { ...start, scene: String(section), ...changes });
+      async function go(choice, target) {
+        await readDialogue();
+        await choice.click();
+        await scene(target).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        if (ownSections.has(target)) await assertOriginalSceneMedia(book.id, target, { effect: !ambientOnly.has(target) });
+        return getRun(book.id);
+      }
+
+      await restore(7, { inventory: [...start.inventory, 'Espadón de Corazón de Hierro'] });
+      const left = await go(choices.first(), 251);
+      assert.equal(left.inventory.at(-1), 'Espadón de Corazón de Hierro');
+      await go(choices.first(), 320);
+      await go(choices.first(), 200);
+      const aiming = await go(button('Preparar el arco'), 32);
+      assert.deepEqual(aiming.inventory, left.inventory);
+
+      const shots = [
+        { area: 'celada', section: 76, results: [249, 171, 113] },
+        { area: 'garganta', section: 151, results: [147, 326, 17] },
+        { area: 'pecho', section: 333, results: [45, 263, 287] }
+      ];
+      for (const { area, section, results } of shots) {
+        for (const [index, value] of [4, 5, 9].entries()) {
+          await restore(32);
+          const shot = await go(button('Disparar a la ' + area).or(button('Disparar al ' + area)), section);
+          assert.deepEqual(shot.inventory, ['Espada', 'Arco', 'Carcaj', '0 Flechas']);
+          await page.evaluate(roll => { Math.random = () => (roll + .5) / 10; }, value);
+          const outcome = await go(button('Resolver el disparo'), results[index]);
+          assert.equal(outcome.last.roll, value);
+          assert.equal(outcome.last.automatic, true);
+          assert.deepEqual(outcome.inventory, shot.inventory);
+        }
+      }
+
+      await restore(200, { inventory: ['Espada', 'Arco', 'Carcaj', '0 Flechas'] });
+      assert.equal(await button('Preparar el arco').count(), 0);
+      await go(button('Interceptar al guerrero'), 274);
+      const numeric = await page.evaluate(async id => {
+        const { load } = await import('./src/storage.js');
+        const { combatTable } = await import('./src/combat-table.js');
+        const table = await combatTable(await load('books', id));
+        return table.findIndex(row => Number.isFinite(row.at(-1)[0]) && row.at(-1)[0] >= 6 && row.at(-1)[1] === 0);
+      }, book.id);
+      assert.ok(numeric >= 0);
+      for (let attempt = 0; attempt < 4 && (await getRun(book.id)).scene === '274'; attempt++) {
+        const before = await getRun(book.id);
+        await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, numeric);
+        await round.click();
+        await page.waitForFunction(async ({ id, prior }) => {
+          const { load } = await import('./src/storage.js');
+          const after = await load('runs', id);
+          return after.scene !== '274' || after.bookCombat?.round > prior;
+        }, { id: book.id, prior: before.bookCombat?.round ?? 0 });
+        await page.locator('main:not([inert])').waitFor();
+      }
+      await scene(306).waitFor();
+      await assertOriginalSceneMedia(book.id, 306);
+      const retreat = await getRun(book.id);
+      assert.ok(retreat.bookCombat.enemyEndurance <= 20);
+      assert.ok(retreat.bookCombat.enemyEndurance > 0);
+      assert.equal(retreat.bookCombat.last.automaticKill, undefined);
+      await reopenSavedSection(book, 306);
+      assert.deepEqual(await getRun(book.id), retreat);
+      await go(choices.first(), 237);
+
+      await restore(200);
+      await go(button('Ordenarle que se aparte de las piedras'), 136);
+      await go(choices.first(), 22);
+      const decisive = await page.evaluate(async id => {
+        const { load } = await import('./src/storage.js');
+        const { combatTable } = await import('./src/combat-table.js');
+        const table = await combatTable(await load('books', id));
+        return table.findIndex(row => row.at(-1)[0] === null && row.at(-1)[1] === 0);
+      }, book.id);
+      assert.ok(decisive >= 0);
+      await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, decisive);
+      const won = await go(round, 123);
+      assert.equal(won.bookCombat.last.automaticKill, true);
+      assert.equal(won.bookCombat.enemyEndurance, 0);
+      await reopenSavedSection(book, 123);
+      assert.deepEqual(await getRun(book.id), won);
+      await go(choices.first(), 237);
+      for (const [section, skill, endurance] of [[97, 27, 34], [206, 25, 30]]) {
+        await restore(section);
+        const opponent = await page.evaluate(async id => {
+          const { load } = await import('./src/storage.js');
+          const { combatEncounter } = await import('./src/book-combat.js');
+          return combatEncounter((await load('books', id)).book, await load('runs', id))?.enemies[0];
+        }, book.id);
+        assert.deepEqual([opponent.skill, opponent.endurance], [skill, endurance]);
+        await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, decisive);
+        assert.equal((await go(round, 123)).bookCombat.last.automaticKill, true);
+      }
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     async function checkTorgarRavine(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
@@ -3245,14 +3352,17 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
-      if (tiempoBaylonOnly || tiempoCryptOnly) {
+      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly) {
         await reopenOffline(book, 1);
         if (tiempoBaylonOnly) {
           await checkTiempoBaylon(book, run);
           console.log(`${engine.name()} · Árbol de Baylon y Gran Sepulcro sin conexión`);
-        } else {
+        } else if (tiempoCryptOnly) {
           await checkTiempoCrypt(book, run);
           console.log(`${engine.name()} · Cámara del Sepulcro y salida de Baylon sin conexión`);
+        } else {
+          await checkTiempoRoof(book, run);
+          console.log(`${engine.name()} · Azotea del Sepulcro sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

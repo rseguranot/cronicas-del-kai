@@ -169,6 +169,7 @@ export function validRun(book, run) {
         run.bookCombat.last?.value, run.bookCombat.last?.received, run.bookCombat.last?.dealt].every(nonnegative) &&
       run.bookCombat.turn <= run.turn && run.bookCombat.current <= 6 && run.bookCombat.last.value <= 9 &&
       (run.bookCombat.last.venomRoll == null || (nonnegative(run.bookCombat.last.venomRoll) && run.bookCombat.last.venomRoll <= 9)) &&
+      (run.bookCombat.last.automaticKill == null || run.bookCombat.last.automaticKill === true) &&
       (run.bookCombat.contestEndurance == null || nonnegative(run.bookCombat.contestEndurance)) &&
       (run.bookCombat.openingEndurance == null || nonnegative(run.bookCombat.openingEndurance)) &&
       Number.isSafeInteger(run.bookCombat.last.difference))) &&
