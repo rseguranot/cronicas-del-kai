@@ -393,5 +393,21 @@ export const senoresAudioScenes = [
   { id: 295, air: 0.405, ripple: 0.407, ticks: 0.068, base: 122.64, motifGap: 0.829, notes: [0, 5, 7, 14, 5],
     effect: 'bank-splash', times: [0.280, 0.570, 1.040, 1.560] },
   { id: 328, air: 0.422, ripple: 0.540, ticks: 0.072, base: 126.77, motifGap: 0.860, notes: [0, 6, 8, 15, 6],
-    effect: 'grille', times: [0.293, 0.587, 1.068, 1.581] }
+    effect: 'grille', times: [0.293, 0.587, 1.068, 1.581] },
+  { id: 21, air: 0.319, ripple: 0.229, ticks: 0.043, base: 92.63, motifGap: 0.585, notes: [0, 1, 7, 12, 2],
+    effect: 'hum', times: [0.190, 0.410, 0.780, 1.390] },
+  { id: 31, air: 0.343, ripple: 0.355, ticks: 0.050, base: 96.45, motifGap: 0.632, notes: [0, 2, 8, 13, 3],
+    effect: 'cloth', times: [0.201, 0.443, 0.808, 1.414] },
+  { id: 147, air: 0.367, ripple: 0.283, ticks: 0.057, base: 100.27, motifGap: 0.679, notes: [0, 3, 9, 14, 4],
+    effect: 'blade-tip', times: [0.212, 0.476, 0.836, 1.438] },
+  { id: 152, air: 0.391, ripple: 0.409, ticks: 0.064, base: 104.09, motifGap: 0.726, notes: [0, 4, 10, 15, 5],
+    effect: 'hall-steps', times: [0.223, 0.509, 0.864, 1.462] },
+  { id: 223, air: 0.415, ripple: 0.337, ticks: 0.071, base: 107.91, motifGap: 0.773, notes: [0, 5, 11, 12, 6],
+    effect: 'ladder', times: [0.234, 0.542, 0.892, 1.486] },
+  { id: 244, air: 0.439, ripple: 0.265, ticks: 0.078, base: 111.73, motifGap: 0.820, notes: [0, 1, 12, 13, 7],
+    effect: 'hot-stone', times: [0.245, 0.575, 0.920, 1.510] },
+  { id: 267, air: 0.463, ripple: 0.391, ticks: 0.085, base: 115.55, motifGap: 0.867, notes: [0, 2, 7, 14, 8],
+    effect: 'hum', times: [0.256, 0.608, 0.948, 1.534] },
+  { id: 345, air: 0.487, ripple: 0.319, ticks: 0.092, base: 119.37, motifGap: 0.914, notes: [0, 3, 8, 15, 2],
+    effect: 'roof-collapse', times: [0.267, 0.641, 0.976, 1.558] }
 ];

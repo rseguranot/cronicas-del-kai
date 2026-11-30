@@ -1521,6 +1521,14 @@ export function applySceneEntry(book, run) {
     if (run.scene === '69' && sectionContains(book, '69', /tu vida y tu misi[oó]n acaban aqu[ií]/iu)) {
       return { ...run, endurance: 0, inventory: run.inventory.filter(item => !senoresCrystal.test(item.trim())) };
     }
+    if (run.scene === '345' && run.endurance && sectionContains(book, '345', /tu vida y tu misi[oó]n acaban aqu[ií]/iu)) {
+      return { ...run, endurance: 0 };
+    }
+    const psychicWound = { 244: 4, 267: 8 }[run.scene];
+    if (psychicWound && run.senoresPsychicWoundTurn !== run.turn &&
+        sectionContains(book, run.scene, new RegExp('pierdes ' + psychicWound + ' puntos de resistencia', 'iu'))) {
+      return { ...run, endurance: Math.max(0, run.endurance - psychicWound), senoresPsychicWoundTurn: run.turn };
+    }
     if (run.scene === '237' && run.senoresFallWoundTurn !== run.turn &&
         sectionContains(book, '237', /pierdes 1 punto de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 1), senoresFallWoundTurn: run.turn };

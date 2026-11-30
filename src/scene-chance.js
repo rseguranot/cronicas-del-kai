@@ -427,6 +427,12 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
     return { kind: 'shadow-gate', buttons: [{ label: 'Atravesar la Puerta de las Sombras', bonus: 0 }] };
   }
+  if (book.id === 'ls-12' && run.scene === '21' && choices.map(choice => choice.to).join(',') === '244,152' &&
+      scene.text.some(line => /por cada disciplina del magnakai.*suma 1/iu.test(line))) {
+    const bonus = run.disciplines?.length ?? 0;
+    return { kind: 'senores-mental-shield', buttons: [{ bonus, label: 'Sostener el escudo psíquico · +' + bonus }],
+      check: { threshold: 7, outcomes: ['Rechazas el ataque con una herida', 'Rechazas el ataque sin heridas'] } };
+  }
   if (book.id === 'ls-12' && run.scene === '180' && run.tableRoll == null && choices.length === 1 && choices[0].to === '71' &&
       scene.text.some(text => /0 es igual a 10.*heridas causadas por la metralla/iu.test(text))) {
     return { kind: 'senores-shrapnel', buttons: [{ label: 'Resolver las heridas de metralla', bonus: 0 }] };
@@ -662,7 +668,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   const savedRoll = ['kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
-    'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap',
+    'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
     'torgar-amulet', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && run.scene === '293') ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
@@ -745,7 +751,8 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
     'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide',
-    'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap'].includes(rule.kind)) {
+    'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap',
+    'senores-mental-shield'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;

@@ -200,5 +200,13 @@ export const senoresScenes = {
   250: { description: 'La luz se apaga al fondo de un umbral de piedra', musicOnce: true },
   269: { description: 'Un arco bajo enmarca un patio silencioso junto al puerto', effectAfterDialogue: 1 },
   295: { description: 'La marea rodea las vigas de un astillero desierto' },
-  328: { description: 'Una puerta lateral de madera oscura queda entre dos muros' }
+  328: { description: 'Una puerta lateral de madera oscura queda entre dos muros' },
+  21: { description: 'Ondas violetas se desvanecen en una sala circular' },
+  31: { description: 'Una luz ámbar se filtra hacia la cubierta de mantenimiento' },
+  147: { description: 'Pilares oscuros rodean un camino iluminado por brasas', effectAfterDialogue: 1 },
+  152: { description: 'La luz de la luna cae sobre las losas de un pasaje tranquilo' },
+  223: { description: 'Una escalera de mano desciende entre vigas de un taller portuario' },
+  244: { description: 'Destellos blancos y violetas se reflejan sobre las losas húmedas' },
+  267: { description: 'Reflejos rojizos tiemblan al pie de una escalera de basalto' },
+  345: { description: 'Un resplandor anaranjado ilumina el puerto oscuro a lo lejos', musicOnce: true }
 };

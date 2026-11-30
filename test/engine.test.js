@@ -398,6 +398,30 @@ test('El Cristal Explosivo ocupa una plaza de objeto especial y se gasta en el d
   assert.equal(fatal.inventory.includes('Cristal Explosivo'), false);
 });
 
+test('La defensa psíquica suma las disciplinas y aplica el daño al entrar', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    21: { text: ['Por cada Disciplina del Magnakai que poseas, incluyendo tus tres habilidades iniciales, suma 1 al número.'],
+      choices: [{ to: '244' }, { to: '152' }] },
+    152: { text: [], choices: [] },
+    244: { text: ['Pierdes 4 puntos de Resistencia.'], choices: [] },
+    267: { text: ['Pierdes 8 puntos de Resistencia.'], choices: [] },
+    345: { text: ['Tu vida y tu misión acaban aquí.'], choices: [] }
+  } };
+  const run = { ...newRun(book), scene: '21', phase: 'story', endurance: 20, initialEndurance: 20,
+    disciplines: ['Pantalla Psíquica', 'Medicina', 'Adivinación'] };
+  const { bonus } = scriptedChance(book, run).buttons[0];
+  assert.equal(bonus, 3);
+  const wounded = resolveScriptedRoll(book, run, bonus, () => .35).run;
+  assert.equal(wounded.scene, '244');
+  assert.equal(wounded.endurance, 16);
+  assert.deepEqual(applySceneEntry(book, wounded), wounded);
+  const unharmed = resolveScriptedRoll(book, { ...run, tableRoll: 4 }, bonus, () => .05).run;
+  assert.equal(unharmed.scene, '152');
+  assert.equal(unharmed.endurance, 20);
+  assert.equal(applySceneEntry(book, { ...run, scene: '267' }).endurance, 12);
+  assert.equal(applySceneEntry(book, { ...run, scene: '345' }).endurance, 0);
+});
+
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     159: { text: ['Borra el Látigo de tu lista de Objetos Especiales.'] },
