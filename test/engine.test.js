@@ -10,7 +10,7 @@ import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-setup.js';
 import { availableFinds, brokenWeaponOptions, collectFind, desiertoLossOptions, discardBrokenWeapon, discardDesiertoItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, quarlenLossOptions, torgarFallOptions, useJunglaRemedy } from '../src/scene-finds.js';
-import { consumeLaumwort, eatYanisMeal, mealOptions, takeMeal } from '../src/scene-meals.js';
+import { consumeLaumwort, consumeRestorativeMeal, eatYanisMeal, mealOptions, takeMeal } from '../src/scene-meals.js';
 import { advanceDialogue, applySceneEntry, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, prepareCombatAlether, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { acceptJunglaLodestone } from '../src/jungla-rules.js';
@@ -261,6 +261,38 @@ test('La atalaya conserva la Sommerswerd envainada y respeta el momento de salta
     'Sentido de Orientación'] };
   assert.equal(resolveScriptedRoll(book, { ...fall, disciplines: [] }, 0, () => .25).run.scene, '72');
   assert.equal(resolveScriptedRoll(book, fall, 3, () => .25).run.scene, '161');
+});
+
+test('La caverna conserva las raciones de Gnallia y suma por separado las ayudas de la cornisa', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    93: { text: ['Hay suficiente para 10 Comidas. Cada Comida de Gnallia te restablecerá 2 puntos de RESISTENCIA.'], choices: [{ to: '303' }] },
+    303: { text: [], choices: [{ to: '315', label: 'Solaris y del Espíritu' }, { to: '44' }, { to: '206' }] },
+    44: { text: ['Pierdes 6 puntos de RESISTENCIA.'], choices: [{ to: '55' }] },
+    206: { text: ['Si tienes una Cuerda, añade 1. Si tienes el rango de Primado, suma 2. Con Solaris, añade 3.'],
+      choices: [{ to: '62' }, { to: '123' }] },
+    62: { text: [], choices: [] },
+    123: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), scene: '93', turn: 8, endurance: 16, initialEndurance: 19, inventory: ['7 Comidas'] };
+  const saved = collectFind(book, run, 'senores:93:gnallia:1:guardar');
+  assert.deepEqual(saved.inventory, ['7 Comidas', 'Comida de Gnallia']);
+  assert.equal(availableFinds(book, saved).some(find => find.id.endsWith(':guardar')), false);
+  const fed = consumeRestorativeMeal(book, saved, 'gnallia');
+  assert.equal(fed.endurance, 18);
+  assert.deepEqual(fed.inventory, ['7 Comidas']);
+  const sampled = collectFind(book, fed, 'senores:93:gnallia:2:comer');
+  assert.equal(sampled.endurance, 19);
+  assert.deepEqual(availableFinds(book, sampled).map(find => find.id), ['senores:93:gnallia:3:guardar']);
+  const unprepared = { ...run, scene: '206', inventory: [], disciplines: [] };
+  assert.equal(resolveScriptedRoll(book, unprepared, 0, () => .45).run.scene, '62');
+  const veteran = { ...unprepared, inventory: ['Cuerda'], disciplines: ['Arte de Cazar', 'Invisibilidad', 'Sentido de Orientación', 'Medicina'], tableRoll: 0 };
+  const crossed = resolveScriptedRoll(book, veteran, 6, () => .95).run;
+  assert.equal(crossed.scene, '123');
+  assert.equal(crossed.last.roll, 6);
+  const damaged = advance(book, { ...run, scene: '303', disciplines: [] }, 0);
+  assert.equal(damaged.scene, '44');
+  assert.equal(damaged.endurance, 10);
+  assert.equal(applySceneEntry(book, damaged), damaged);
 });
 
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {

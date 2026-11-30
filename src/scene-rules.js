@@ -234,6 +234,26 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [knows(/^medicina$/iu) ?
         { to: '93', label: 'Examinar las paredes con Medicina' } : { to: '303', label: 'Seguir por el túnel' }] };
     }
+    if (run.scene === '165' && targets === '323,191' && /adivinaci[oó]n.*rango de mentor/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [rank >= 7 && knows(/^adivinaci[oó]n$/iu) ?
+        { to: '323', label: 'Examinar las ruinas con Adivinación' } : { to: '191', label: 'Continuar por el camino' }] };
+    }
+    if (run.scene === '191' && targets === '251,37' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [rank >= 6 && knows(/^arte de cazar$/iu) ?
+        { to: '251', label: 'Observar el sendero con Arte de Cazar' } : { to: '37', label: 'Averiguar qué se acerca' }] };
+    }
+    if (run.scene === '303' && targets === '315,44,206' && /solaris y del esp[ií]ritu/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: hasMagnakaiCircle(run.disciplines, 'solaris') && hasMagnakaiCircle(run.disciplines, 'espiritu') ?
+        [{ to: '315', label: 'Concentrarte en lo que hay bajo la grieta' }] :
+        [{ to: '44', label: 'Acercarte a la grieta' }, { to: '206', label: 'Salir de la caverna' }] };
+    }
+    if (run.scene === '315' && targets === '103,226,206' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ to: '103', label: 'Apuntar el arco hacia la grieta' }] : []),
+        ...(meleeWeapons(run, {}).length ? [{ to: '226', label: 'Preparar un arma de mano' }] : []),
+        { to: '206', label: 'Salir de la caverna' }
+      ] };
+    }
     if (run.scene === '125' && targets === '296,327' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
       const spotPatrol = rank >= 6 && knows(/^arte de cazar$/iu);
       return { ...scene, choices: [spotPatrol ? { to: '296', label: 'Examinar la costa con Arte de Cazar' } :
@@ -1411,6 +1431,14 @@ export function applySceneEntry(book, run) {
     run = { ...run, visitedInvasionRoadCabin: true };
   }
   if (book.id === 'ls-12' && book.mode === 'manual') {
+    if (run.scene === '44' && run.senoresCaveWoundTurn !== run.turn &&
+        sectionContains(book, '44', /pierdes 6 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 6), senoresCaveWoundTurn: run.turn };
+    }
+    if (run.scene === '72' && run.endurance &&
+        sectionContains(book, '72', /tu vida y tu misi[oó]n encuentran.*su tr[aá]gico final/iu)) {
+      return { ...run, endurance: 0 };
+    }
     if (run.scene === '183' && run.senoresColdNightTurn !== run.turn &&
         sectionContains(book, '183', /noche a la intemperie te cuesta 4 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 4), senoresColdNightTurn: run.turn };

@@ -23,7 +23,7 @@ import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
 import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, isDesiertoEquipmentRecovery, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, piedraHealingPotion, quarlenLossOptions, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
-import { consumeLaumwort, eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
+import { consumeRestorativeMeal, eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
@@ -1436,7 +1436,8 @@ function showBackpack() {
     book.id === 'ls-8' ? [] : [null];
   const nourished = mealOptions(book, run).length ? run : eatYanisMeal(book, run);
   const encounter = combatEncounter(book, run);
-  const laumwort = (encounter && !combatStatus(run, encounter).won) || torgarFallOptions(book, run).length ? run : consumeLaumwort(book, run);
+  const canEat = !(encounter && !combatStatus(run, encounter).won) && !torgarFallOptions(book, run).length;
+  const meals = canEat ? [['laumwort', 'Laumwort'], ['gnallia', 'Gnallia']] : [];
   const gear = run.inventory.filter(Boolean);
   showDialog('Mochila',
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
@@ -1465,13 +1466,16 @@ function showBackpack() {
       await applyTurn(next);
       if (run === next) dialog.close();
     }, 'secondary')) : []),
-    laumwort !== run ? button('Comer Laumwort · +' + (laumwort.endurance - run.endurance) + ' resistencia', async () => {
-      if (changing) return;
-      const next = consumeLaumwort(book, run);
-      if (next === run) return;
-      await applyTurn(next);
-      if (run === next) dialog.close();
-    }, 'secondary') : null,
+    ...meals.flatMap(([id, label]) => {
+      const fed = consumeRestorativeMeal(book, run, id);
+      return fed === run ? [] : [button(`Comer ${label} · +${fed.endurance - run.endurance} resistencia`, async () => {
+        if (changing) return;
+        const next = consumeRestorativeMeal(book, run, id);
+        if (next === run) return;
+        await applyTurn(next);
+        if (run === next) dialog.close();
+      }, 'secondary')];
+    }),
     ...healingItems.flatMap(item => {
       const healed = drinkHealingPotion(book, run, item);
       if (healed === run) return [];

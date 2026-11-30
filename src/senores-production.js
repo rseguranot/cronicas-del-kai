@@ -146,5 +146,15 @@ export const senoresScenes = {
   143: { description: 'Una cornisa pedregosa cruza la pared del paso bajo un cielo despejado' },
   227: { description: 'Los escalones húmedos de una muralla descienden hacia la niebla' },
   247: { description: 'La luz entra por una rendija en un paso angosto entre muros' },
-  349: { description: 'Un tramo de calzada antigua serpentea entre rocas desgastadas' }
+  349: { description: 'Un tramo de calzada antigua serpentea entre rocas desgastadas' },
+  44: { description: 'Un reflejo oblicuo ilumina el borde de una grieta en la roca' },
+  72: { description: 'La niebla cubre una ladera quebrada bajo un cielo sin luna', musicOnce: true },
+  93: { description: 'Un resplandor ocre recorre las paredes mojadas del túnel' },
+  161: { description: 'La niebla azul cubre una explanada pedregosa al pie de un muro' },
+  165: { description: 'Una senda costera domina la bahía gris bajo un cielo velado' },
+  191: { description: 'El agua de lluvia corre entre las rocas junto al sendero costero' },
+  206: { description: 'Una cornisa angosta de granito se pierde en la bruma del valle' },
+  303: { description: 'Una fisura oscura divide el suelo mojado bajo las estalactitas' },
+  315: { description: 'La luz se pierde entre los salientes de una grieta profunda' },
+  323: { description: 'Los restos de una torre sobresalen de la llanura costera entre la niebla' }
 };

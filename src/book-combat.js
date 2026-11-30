@@ -238,6 +238,7 @@ const senoresEncounters = {
   68: { names: ['Contramaestre del Acorazado'], victories: ['51'], escape: '169', escapeAfter: 1 },
   100: { names: ['Infante de Marina Drakkar'], victories: ['248'], escape: '7' },
   148: { names: ['Infantes de Marina Drakkarim'], victories: ['28'] },
+  161: { names: ['Arqueros Giaks'], victories: ['349'] },
   192: { names: ['Xargath'], victories: ['299'], mindBlastImmune: true },
   194: { names: ['Marinero Drakkar'], victories: ['243'], openingPenalty: 2, openingPenaltyRounds: 1, openingPenaltyLabel: 'Ataque sorpresa' },
   198: { names: ['Drakkar'], victories: ['253'], forcedUnarmed: true },

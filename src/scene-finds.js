@@ -1253,12 +1253,27 @@ const tiempoFinds = {
   }
 };
 
+const senoresFinds = {
+  93: {
+    matches: /suficiente para 10 comidas.*comida de gnallia te restablecer[aá] 2 puntos/iu,
+    items: Array.from({ length: 10 }, (_, index) => {
+      const exclusive = 'senores:93:gnallia:' + (index + 1);
+      const afterFind = index ? 'senores:93:gnallia:' + index : null;
+      return [
+        { id: exclusive + ':guardar', label: 'Guardar una Comida de Gnallia', meals: 1, mealLabel: 'Comida de Gnallia',
+          slots: 1, enduranceRequired: true, exclusive, afterFind },
+        { id: exclusive + ':comer', label: 'Comer Gnallia', heal: 2, exclusive, afterFind }
+      ];
+    }).flat()
+  }
+};
+
 function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
     book.id === 'ls-3' ? kalteFinds : book.id === 'ls-4' ? abismoFinds : book.id === 'ls-5' ? desiertoFinds :
       book.id === 'ls-6' ? taunorFinds : book.id === 'ls-7' ? castilloFinds :
       book.id === 'ls-8' ? junglaFinds : book.id === 'ls-9' ? calderoFinds : book.id === 'ls-10' ? torgarFinds :
-        book.id === 'ls-11' ? tiempoFinds : null;
+        book.id === 'ls-11' ? tiempoFinds : book.id === 'ls-12' ? senoresFinds : null;
   const scene = volume && Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (volume === kalteFinds && run.scene === '223' && !kalteSledSuppliesPending(book, run)) return [];
   if (book.mode !== 'manual' || !scene ||
@@ -1275,7 +1290,7 @@ function eligibleFinds(book, run) {
       label: 'Dejar ' + item + ' y ' + find.label.replace(/^(?:Guardar|Aceptar|Comprar)/u, verb => verb.toLocaleLowerCase('es')), trade: item }))) : [];
   const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : volume === abismoFinds ? abismoBackpackSlots(run.inventory) :
     volume === desiertoFinds || volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ||
-    volume === torgarFinds || volume === taunorFinds || volume === tiempoFinds ? backpackSlots(run.inventory) : 0;
+    volume === torgarFinds || volume === taunorFinds || volume === tiempoFinds || volume === senoresFinds ? backpackSlots(run.inventory) : 0;
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];

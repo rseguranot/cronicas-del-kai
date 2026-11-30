@@ -491,6 +491,14 @@ export function scriptedChance(book, run) {
     return { kind: 'senores-wall-fall', buttons: [{ bonus, label: 'Recobrar el equilibrio' + (bonus ? ' · +3' : '') }],
       check: { threshold: 5, outcomes: ['El golpe te deja aturdido', 'Te incorporas tras la caída'] } };
   }
+  if (book.id === 'ls-12' && run.scene === '206' && choices.map(choice => choice.to).join(',') === '62,123' &&
+      scene.text.some(text => /si tienes una cuerda, a[ñn]ade 1.*rango de primado.*suma 2.*solaris, a[ñn]ade 3/iu.test(text))) {
+    const rope = run.inventory.some(item => /^(?:rollo de )?cuerda$/iu.test(item.trim())) ? 1 : 0;
+    const hunting = (run.disciplines?.length ?? 0) >= 4 && knows(run, /^arte de cazar$/iu) ? 2 : 0;
+    const bonus = rope + hunting + (hasMagnakaiCircle(run.disciplines, 'solaris') ? 3 : 0);
+    return { kind: 'senores-cave-ledge', buttons: [{ bonus, label: 'Atravesar la cornisa' + (bonus ? ' · +' + bonus : '') }],
+      check: { threshold: 5, outcomes: ['Pierdes pie en la cornisa', 'Alcanzas el otro lado'] } };
+  }
   if (book.id === 'ls-12' && ['253', '290', '334'].includes(run.scene) && choices.map(choice => choice.to).join(',') === '122,53,321' &&
       /arte de cazar, (?:suma|a[ñn]ade) 2.*c[ií]rculo de la ciencia del esp[ií]ritu, (?:suma|a[ñn]ade) 3/iu.test(scene.text.join(' '))) {
     const bonus = (knows(run, /^arte de cazar$/iu) ? 2 : 0) + (hasMagnakaiCircle(run.disciplines, 'espiritu') ? 3 : 0);
@@ -635,7 +643,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const savedRoll = ['kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
-    'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
+    'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge',
     'torgar-amulet', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && run.scene === '293') ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
@@ -718,7 +726,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
     'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide',
-    'senores-climb-wall', 'senores-wall-fall'].includes(rule.kind)) {
+    'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;

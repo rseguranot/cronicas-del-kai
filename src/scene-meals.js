@@ -1,6 +1,6 @@
 const quantities = { una: 1, dos: 2, tres: 3, cuatro: 4 };
-const foodName = /^(?:(\d+|una|dos|tres|cuatro)\s+)?(comidas?|raci[oó]n(?:es)?)( especial(?:es)?)?(?: de (laumspur|laumwort|yanis))?$/iu;
-const mealSources = { laumspur: 'Laumspur', laumwort: 'Laumwort', yanis: 'Yanis' };
+const foodName = /^(?:(\d+|una|dos|tres|cuatro)\s+)?(comidas?|raci[oó]n(?:es)?)( especial(?:es)?)?(?: de (laumspur|laumwort|yanis|gnallia))?$/iu;
+const mealSources = { laumspur: 'Laumspur', laumwort: 'Laumwort', yanis: 'Yanis', gnallia: 'Gnallia' };
 export const yanisMeal = 'Comida de Yanis';
 const stops = {
   130: /\btienes que tomar ahora una comida\b/iu,
@@ -112,9 +112,13 @@ export function removeMealUnits(item, count) {
 }
 
 export function consumeLaumwort(book, run) {
+  return consumeRestorativeMeal(book, run, 'laumwort');
+}
+
+export function consumeRestorativeMeal(book, run, id) {
   if (book.mode !== 'manual' || !run.endurance || run.endurance >= (run.initialEndurance ?? run.endurance)) return run;
-  if (mealOptions(book, run).some(option => option.id === 'laumwort')) return takeMeal(book, run, 'laumwort');
-  return consumePackedMeal(book, run, 'laumwort');
+  if (mealOptions(book, run).some(option => option.id === id)) return takeMeal(book, run, id);
+  return consumePackedMeal(book, run, id);
 }
 
 export function addMeals(inventory, quantity, label = 'Comida') {
@@ -145,7 +149,7 @@ export function consumePackedMeal(book, run, id) {
   const meal = run.inventory.map(foodItem).find(item => item?.type === id);
   if (!meal) return run;
   const inventory = run.inventory.map((item, index) => index === meal.index ? removeMealUnits(item, 1) : item).filter(Boolean);
-  if (id === 'laumwort') {
+  if (id === 'laumwort' || id === 'gnallia') {
     const restored = Math.min(2, Math.max(0, (run.initialEndurance ?? run.endurance) - run.endurance));
     return { ...run, inventory, endurance: run.endurance + restored,
       ...(restored ? { combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored) } : {}) };
