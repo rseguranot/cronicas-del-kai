@@ -8,7 +8,7 @@ import { catalog } from './catalog.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
-import { amoryPass, arrowsInQuiver, backpackSlots, baylonSword, bowReady, kazonaraTicket, petardCount, scarletSaber, specialObjects, spendPetard } from './magnakai-inventory.js';
+import { amoryPass, arrowsInQuiver, backpackSlots, baylonSword, bowReady, isZejarArrow, kazonaraTicket, petardCount, scarletSaber, specialObjects, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { tournamentChoices, tournamentEntry } from './quarlen-tournament.js';
 import { quarlenHorseChoices } from './quarlen-horse.js';
@@ -77,6 +77,7 @@ const fireOrb = /^esfera de fuego(?: de kalte)?$/iu;
 const crystalStar = /^(?:(?:el|la)\s+)?(?:colgante|medall[oó]n) de la estrella de cristal$/iu;
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const senoresCrystal = /^cristal explosivo$/iu;
+const senoresRelicBlade = /^(?:daga de vashna|(?:espada )?helshezag)$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 const tiempoJetuRemedy = /^(?:(?:(?:\d+|una|dos|tres|cuatro)\s+)?(?:comidas?|raciones?) de |(?:poci[oó]n(?: roja)?|dosis|hierba)(?: de)? )?(?:laumspur|laumwort|oede)(?:\s*\(.*\))?$/iu;
 const torgarTalestria = { targets: '45,346', field: 'torgarTalestria', prompt: /visitaste el pa[ií]s de talestria/iu,
@@ -235,6 +236,28 @@ export function sceneForRun(book, run) {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     const rank = run.disciplines?.length ?? 0;
     const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (run.scene === '176' && targets === '208,230,238,340' && /zejar-dulaga/iu.test(scene.choices[2].label)) {
+      const [sun, relic, arrow, hand] = scene.choices;
+      const blade = run.inventory.some(item => senoresRelicBlade.test(item.trim()));
+      const specialArrow = run.inventory.find(isZejarArrow);
+      const ready = specialArrow && run.inventory.some(item => /^arco\b/iu.test(item.trim())) &&
+        run.inventory.some(item => /^carcaj$/iu.test(item.trim()));
+      return { ...scene, choices: [
+        ...(run.inventory.some(item => sunSword.test(item.trim())) ? [{ ...sun, label: 'Desenvainar la Sommerswerd' }] : []),
+        ...(blade ? [{ ...relic, label: 'Atacar con la Daga de Vashna o Helshezag' }] : []),
+        ...(ready ? [{ ...arrow, label: 'Disparar la Flecha Zejar-dulaga', drop: [specialArrow] }] : []),
+        { ...hand, label: 'Empuñar un arma de mano' }
+      ] };
+    }
+    if (run.scene === '306' && targets === '214,88,3' && /sommerswerd/iu.test(scene.choices[0].label)) {
+      const [sun, relic, hand] = scene.choices;
+      if (run.inventory.some(item => sunSword.test(item.trim()))) {
+        return { ...scene, choices: [{ ...sun, label: 'Desenvainar la Sommerswerd' }] };
+      }
+      return { ...scene, choices: [run.inventory.some(item => senoresRelicBlade.test(item.trim())) ?
+        { ...relic, label: 'Empuñar la Daga de Vashna o Helshezag' } :
+        { ...hand, label: 'Hacer frente a Gnaag' }] };
+    }
     if (run.scene === '48' && targets === '324,156' && /tienes un arco/iu.test(scene.choices[0].label)) {
       const [bow, hand] = scene.choices;
       return { ...scene, choices: [
@@ -247,6 +270,8 @@ export function sceneForRun(book, run) {
       return { ...scene, skipTableRoll: true, choices: [{ to: '156', label: 'Acercarte sin disparar' }] };
     }
     const helgedadCheck = {
+      50: { targets: '203,102', discipline: /^adivinaci[oó]n$/iu, rank: 0, text: /adivinaci[oó]n/iu,
+        labels: ['Examinar la aparición con Adivinación', 'Enfrentarte a la criatura'] },
       233: { targets: '136,73', discipline: /^medicina$/iu, rank: 7, text: /medicina.*mentor/iu,
         labels: ['Neutralizar el veneno con Medicina', 'Resistir al veneno'] },
       80: { targets: '33,249', discipline: /^arte de cazar$/iu, rank: 9, text: /arte de cazar.*archimaestro/iu,
@@ -2271,6 +2296,15 @@ export function applySceneEntry(book, run) {
     if (psychicWound && run.senoresPsychicWoundTurn !== run.turn &&
         sectionContains(book, run.scene, new RegExp('pierdes ' + psychicWound + ' puntos de resistencia', 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - psychicWound), senoresPsychicWoundTurn: run.turn };
+    }
+    if (run.scene === '258' && run.senoresPsychicWoundTurn !== run.turn &&
+        sectionContains(book, '258', /pierdes 8 puntos de resistencia.*anillo ps[ií]quico/iu)) {
+      const ring = run.inventory.some(item => /^(?:anillo ps[ií]quico|anillo de cristal gris)$/iu.test(item.trim()));
+      return { ...run, endurance: Math.max(0, run.endurance - (ring ? 3 : 8)), senoresPsychicWoundTurn: run.turn };
+    }
+    if (run.scene === '350' && run.inventory.some(item => senoresCrystal.test(item.trim())) &&
+        sectionContains(book, '350', /sacas el cristal explosivo de tu mochila/iu)) {
+      return { ...run, inventory: run.inventory.filter(item => !senoresCrystal.test(item.trim())) };
     }
     if (run.scene === '237' && run.senoresFallWoundTurn !== run.turn &&
         sectionContains(book, '237', /pierdes 1 punto de resistencia/iu)) {

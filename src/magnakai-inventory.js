@@ -16,6 +16,7 @@ export const baylonSword = /^espad[oó]n de coraz[oó]n de hierro$/iu;
 export const broninHammer = 'Martillo de guerra de bronin';
 export const isBroninHammer = item => /^martillo de guerra de bronin$/iu.test(item.trim());
 export const isHelshezag = item => /^(?:espada )?helshezag$/iu.test(item.trim());
+export const isZejarArrow = item => /^(?:flecha )?zejar[-\s]dulaga$/iu.test(item.trim());
 
 export function isWeapon(item) {
   return weapon.test(item.trim()) && !/^daga de tavig \(mochila\)$/iu.test(item.trim());
@@ -95,7 +96,7 @@ export function spendArrow(run, acceptsBow, count = 1) {
 }
 
 function isSpecialObject(name) {
-  return special.test(name) || isHelshezag(name) || /^anillo de rub[ií]es$/iu.test(name);
+  return special.test(name) || isHelshezag(name) || isZejarArrow(name) || /^anillo de rub[ií]es$/iu.test(name);
 }
 
 export function specialObjects(inventory) {
@@ -108,10 +109,11 @@ export function specialObjects(inventory) {
 
 export function removeSpecialObject(inventory, index) {
   const losesQuiver = /^carcaj$/iu.test(inventory[index]?.trim() ?? '');
-  const remainingArrows = losesQuiver ? Math.min(arrowsInQuiver(inventory), 6 * (inventory.filter(item => /^carcaj$/iu.test(item.trim())).length - 1)) : null;
   const hasOtherQuiver = losesQuiver && inventory.some((item, position) => position !== index && /^carcaj$/iu.test(item.trim()));
+  const remainingArrows = hasOtherQuiver ? Math.min(arrowsInQuiver(inventory),
+    6 * (inventory.filter(item => /^carcaj$/iu.test(item.trim())).length - 1) - Number(inventory.some(isZejarArrow))) : null;
   const remainingInventory = inventory.flatMap((item, position) => {
-    if (losesQuiver && arrows.test(item.trim())) return [];
+    if (losesQuiver && (arrows.test(item.trim()) || !hasOtherQuiver && isZejarArrow(item))) return [];
     if (position !== index) return [item];
     const stack = petards.exec(item.trim());
     const remaining = stack ? quantity(stack) - 1 : 0;

@@ -731,6 +731,12 @@ export function scriptedChance(book, run) {
     return { kind: 'senores-square-retreat', buttons: [{ bonus, label: 'Escapar por la callejuela' + (bonus ? ' · +5' : '') }],
       check: { threshold: 7, outcomes: ['Siguen tus huellas', 'Pierden tu rastro'] } };
   }
+  if (book.id === 'ls-12' && run.scene === '203' && choices.map(choice => choice.to).join(',') === '102,114' &&
+      scene.text.some(line => /c[ií]rculo de la ciencia del esp[ií]ritu, a[ñn]ade 5/iu.test(line))) {
+    const bonus = hasMagnakaiCircle(run.disciplines, 'espiritu') ? 5 : 0;
+    return { kind: 'senores-mental-shield', buttons: [{ bonus, label: 'Levantar una barrera mental' + (bonus ? ' · +5' : '') }],
+      check: { threshold: 7, outcomes: ['La criatura se alimenta de tu miedo', 'La barrera debilita a la criatura'] } };
+  }
   if (book.id === 'ls-12' && run.scene === '324' && choices.map(choice => choice.to).join(',') === '25,193,287' &&
       (bowReady(run) || run.tableRoll != null) && scene.text.some(line => /arte de cazar.*archimaestro.*suma 3/iu.test(line))) {
     const hunting = (run.disciplines?.length ?? 0) >= 9 && knows(run, /^arte de cazar$/iu) ? 3 : 0;

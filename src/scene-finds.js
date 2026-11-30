@@ -3,7 +3,7 @@ import { addMeals, mealCount, removeMealUnits, yanisMeal } from './scene-meals.j
 import { combatEncounter, combatStatus } from './book-combat.js';
 import { meleeWeapons } from './castillo-rules.js';
 import { addBoza, addQuiverArrows, aletherFruitCount, aletherFruitName, amoryPass, arrowsInQuiver, backpackPositions, backpackSlots,
-  broninHammer, changeAletherFruit, isBroninHammer, isDesiertoWeapon, isHelshezag, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
+  broninHammer, changeAletherFruit, isBroninHammer, isDesiertoWeapon, isHelshezag, isWeapon, isZejarArrow, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 import { tekaroMap } from './rhem-rules.js';
 import { tekaroCorrodedWeapon } from './tekaro-sewer.js';
@@ -1517,6 +1517,11 @@ function rooftopSentinelFinds(matches) {
 }
 
 const senoresFinds = {
+  187: {
+    matches: /zejar-dulaga, una flecha venenosa/iu,
+    zejarArrow: true,
+    items: []
+  },
   240: {
     matches: /quedarte con helshezag.*objeto especial/iu,
     items: [{ id: 'senores:240:helshezag', item: 'Helshezag', special: true, unique: true }]
@@ -1635,9 +1640,14 @@ function eligibleFinds(book, run) {
   const vaultArrows = calderoArrows ? [{ id: 'caldero:' + run.scene + ':flechas', quiverArrows: calderoArrows,
     label: calderoArrows === 1 ? 'Guardar una Flecha' : 'Guardar ' + calderoArrows + ' Flechas' }] : [];
   const argazadArrows = volume === senoresFinds && scene.arrows && quivers > 0 ?
-    Math.max(0, Math.min(scene.arrows, 6 - arrowsInQuiver(run.inventory))) : 0;
+    Math.max(0, Math.min(scene.arrows, 6 - arrowsInQuiver(run.inventory) - Number(run.inventory.some(isZejarArrow)))) : 0;
   const roadArrows = argazadArrows ? [{ id: 'senores:' + run.scene + ':flechas', quiverArrows: argazadArrows,
     label: argazadArrows === 1 ? 'Guardar una Flecha' : 'Guardar ' + argazadArrows + ' Flechas' }] : [];
+  const crowdedQuiver = quivers > 0 && arrowsInQuiver(run.inventory) >= 6 * quivers;
+  const zejarOffers = scene.zejarArrow && quivers > 0 && !run.inventory.some(isZejarArrow) ? [{
+    id: 'senores:187:zejar', item: 'Flecha Zejar-dulaga', special: true, unique: true, exchangeQuiverArrow: crowdedQuiver,
+    label: crowdedQuiver ? 'Cambiar una flecha por la Zejar-dulaga' : 'Guardar la Flecha Zejar-dulaga'
+  }] : [];
   const scroll = volume === junglaFinds && run.scene === '312' && specialCount === 12 ? scene.items[0] : null;
   const scrollTrades = scroll ? special.map(({ item, index, count }) => ({
     ...scroll, id: scroll.id + ':' + index, tradeSpecial: index,
@@ -1660,7 +1670,7 @@ function eligibleFinds(book, run) {
   })) : [];
   return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates),
     ...arrowTrade, ...supplyArrowOffers, ...ringDeals, ...scrollTrades,
-    ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades, ...specialTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+    ...templeArrows, ...vaultArrows, ...roadArrows, ...zejarOffers, ...prizeTrades, ...specialTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
@@ -1731,6 +1741,7 @@ export function collectFind(book, run, id) {
   const exchanged = find.trade ? run.inventory.indexOf(find.trade) : -1;
   const carried = find.tradeSpecial != null ? removeSpecialObject(run.inventory, find.tradeSpecial) :
     find.tradeBackpack != null ? loseBackpackPositions(run.inventory, [find.tradeBackpack]) :
+      find.exchangeQuiverArrow ? addQuiverArrows(run.inventory, -1) :
       exchanged < 0 ? run.inventory : run.inventory.filter((_, index) => index !== exchanged);
   const acquiredEmptyQuiver = find.emptyQuiver || find.id === 'jungla:168:carcaj' &&
     !carried.some(item => /^carcaj$/iu.test(item.trim()));

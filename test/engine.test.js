@@ -23,6 +23,49 @@ import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('la Zejar-dulaga ocupa una plaza del carcaj y se gasta al dispararla', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    187: { text: ['La vara es una Zejar-dulaga, una flecha venenosa.'], choices: [] },
+    176: { text: [], choices: [
+      { to: '208', label: 'Si tienes la Sommerswerd' }, { to: '230', label: 'Atacar con Helshezag' },
+      { to: '238', label: 'Usar un Arco y una Flecha Zejar-dulaga' }, { to: '340', label: 'Empuñar un arma de mano' }
+    ] },
+    238: { text: [], choices: [] }
+  } };
+  const run = { scene: '187', turn: 5, endurance: 30, initialEndurance: 30, combatSkill: 18,
+    gold: 0, inventory: ['Arco', 'Carcaj', '6 Flechas'], disciplines: [] };
+  const prepared = collectFind(book, run, 'senores:187:zejar');
+  assert.deepEqual(prepared.inventory, ['Arco', 'Carcaj', '5 Flechas', 'Flecha Zejar-dulaga']);
+  assert.equal(availableFinds(book, { ...run, inventory: ['Arco'] }).length, 0);
+  const atGate = { ...prepared, scene: '176', turn: 6 };
+  assert.deepEqual(sceneForRun(book, atGate).choices.map(choice => choice.to), ['238', '340']);
+  const fired = advance(book, atGate, 0);
+  assert.equal(fired.scene, '238');
+  assert.deepEqual(fired.inventory, ['Arco', 'Carcaj', '5 Flechas']);
+});
+
+test('las dos hojas de Helgedad aplican el bono con el arma empuñada', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    88: { text: ['Señor de la Oscuridad Gnaag: DESTREZA EN EL COMBATE 50 RESISTENCIA 70'],
+      choices: [{ to: '350', label: 'Si ganas el combate' }] }
+  } };
+  const run = { scene: '88', turn: 3, endurance: 30, initialEndurance: 30, combatSkill: 42,
+    gold: 0, inventory: ['Daga de Vashna', 'Helshezag', 'Sommerswerd'], disciplines: ['Ataque Psíquico'] };
+  const dagger = combatEncounter(book, run);
+  assert.equal(dagger.activeWeapon, 'Daga de Vashna');
+  assert.deepEqual(dagger.weapons, ['Daga de Vashna', 'Helshezag']);
+  const chosen = collectFind(book, run, 'combate:usar:Helshezag');
+  const sword = combatEncounter(book, chosen);
+  assert.equal(sword.activeWeapon, 'Helshezag');
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [1, 0]));
+  const resolve = (current, encounter) => resolveBookCombat(current, encounter, table, { random: () => .4 });
+  assert.equal(combatStatus(resolve(run, dagger), dagger).last.difference, 4);
+  const first = resolve(chosen, sword);
+  assert.equal(combatStatus(first, sword).last.difference, 4);
+  assert.equal(first.endurance, 30);
+  assert.equal(resolve(first, sword).endurance, 29);
+});
+
 test('Helshezag es opcional en Helgedad y cobra Resistencia desde el segundo asalto', () => {
   const book = { id: 'ls-12', mode: 'manual', scenes: {
     240: { text: ['Si deseas quedarte con Helshezag, anótala como Objeto Especial.'], choices: [] },

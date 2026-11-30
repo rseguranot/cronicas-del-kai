@@ -315,8 +315,17 @@ const tiempoEncounters = {
 };
 
 const helgedadCombat = { freeEscape: '208', sheathedSunSword: true, allowedWeapons: otherThanSunSword };
+const helgedadRelicDuel = {
+  allowedWeapons: /^(?:daga de vashna|(?:espada )?helshezag)$/iu,
+  sheathedSunSword: true, helgedadRelicBonus: 12, mindBlastImmune: true
+};
+const mindReaper = { names: ['Segador de Mentes'], victories: ['306'], psychicSkillMultiplier: 2 };
 
 const senoresEncounters = {
+  88: { ...helgedadRelicDuel, names: ['Señor de la Oscuridad Gnaag'], victories: ['350'] },
+  102: mindReaper,
+  114: mindReaper,
+  230: { ...helgedadRelicDuel, names: ['Señor de la Oscuridad Taktaal (herido)'], victories: ['78'] },
   67: { ...helgedadCombat, names: ['Servidores de Taktaal'], victories: ['228', '121'], victoryDeadline: 4,
     deadlineGoal: 'para escapar antes de que lleguen refuerzos' },
   83: { ...helgedadCombat, names: ['Servidores de Taktaal'], victories: ['228'], freeRounds: 2,
@@ -541,9 +550,10 @@ export function combatEncounter(book, run) {
     torgarEncounters, tiempoEncounters, senoresEncounters].includes(volume);
   const selectableWeapons = magnakai && !encounter.contestLoss && encounter.fixedSkill == null &&
     !encounter.liftDoor && !encounter.borrowPaidoSword && !encounter.forcedLance &&
-    (encounter.longWeaponPenalty || run.inventory.some(item => isBroninHammer(item) || isHelshezag(item))) ?
+    (encounter.longWeaponPenalty || encounter.helgedadRelicBonus || run.inventory.some(item => isBroninHammer(item) || isHelshezag(item))) ?
     [...new Set(meleeWeapons(run, encounter))] : [];
-  const weapons = encounter.longWeaponPenalty || selectableWeapons.some(item => isBroninHammer(item) || isHelshezag(item)) ?
+  const weapons = encounter.longWeaponPenalty || encounter.helgedadRelicBonus ||
+    selectableWeapons.some(item => isBroninHammer(item) || isHelshezag(item)) ?
     selectableWeapons : [];
   const selected = run.meleeWeapon?.scene === run.scene && run.meleeWeapon.turn === run.turn ? run.meleeWeapon.item : null;
   const activeWeapon = weapons.includes(selected) ? selected :
@@ -725,6 +735,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const broninBonus = !encounter.unarmed && !disarmed && !equipmentBlocked && encounter.activeWeapon && isBroninHammer(encounter.activeWeapon) ? 1 : 0;
   const cursedSword = !disarmed && !equipmentBlocked && encounter.activeWeapon && isHelshezag(encounter.activeWeapon);
   const cursedBonus = cursedSword ? (/^señor de la oscuridad\b/iu.test(status.enemy.name) ? 7 : 5) : 0;
+  const relicBonus = !disarmed && !equipmentBlocked && encounter.activeWeapon ?
+    encounter.helgedadRelicBonus ?? cursedBonus : 0;
   const masteredSword = /^(?:espada(?: corta)?|espad[oó]n)$/iu.test(run.weaponMastery ?? '') &&
     run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const lanceMastery = /^lanza$/iu.test(run.weaponMastery ?? '') && run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
@@ -737,7 +749,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const reinforcement = status.current > 0 ? encounter.bonusAfterFirstEnemy ?? 0 : 0;
   const shieldPenalty = equipmentBlocked && run.inventory.some(item => /^escudo$/iu.test(item.trim())) ? 2 : 0;
   const skill = (encounter.fixedSkill ?? run.combatSkill) + (encounter.skillBonus ?? 0) + mastery + psychicSkill +
-    broninBonus + cursedBonus + surprise + alether + adgana + reinforcement - penalty - shieldPenalty - (encounter.armPenalty ?? 0) + (encounter.shieldBonus ?? 0);
+    broninBonus + relicBonus + surprise + alether + adgana + reinforcement - penalty - shieldPenalty - (encounter.armPenalty ?? 0) + (encounter.shieldBonus ?? 0);
   const weaponBonus = !disarmed && !equipmentBlocked && encounter.weaponBonus &&
     run.inventory.some(item => encounter.weaponBonus.name.test(item.trim())) ? encounter.weaponBonus.value : 0;
   const difference = (encounter.archery ? run.combatSkill + encounter.mastery - (encounter.skillPenalty ?? 0) : skill + weaponBonus) - status.enemy.skill;
