@@ -16,7 +16,7 @@ import { rhemChoices, rhemColdInjury } from './rhem-rules.js';
 import { openTekaroTomb, tekaroCryptChoices } from './tekaro-crypt.js';
 import { tekaroSewerChoices } from './tekaro-sewer.js';
 import { sorenVoyage } from './soren-voyage.js';
-import { desiertoArmUnavailable, desiertoOede, recoverDesiertoEndurance } from './desierto-wound.js';
+import { desiertoArmUnavailable, desiertoOede, isDesiertoSpiderPassage, recoverDesiertoEndurance } from './desierto-wound.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
@@ -574,6 +574,7 @@ export function sceneForRun(book, run) {
     }
   }
   if (book.id === 'ls-5' && book.mode === 'manual') {
+    if (isDesiertoSpiderPassage(book, run.scene)) return { ...scene, skipTableRoll: true };
     const destinations = scene.choices?.map(choice => choice.to).join(',');
     if (run.scene === '31' && destinations === '143,183' && /esfera de fuego de kalte o yesca/iu.test(scene.choices[0].label)) {
       const [ignite, climb] = scene.choices;

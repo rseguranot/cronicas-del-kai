@@ -3,6 +3,13 @@ export const desiertoOede = /^(?:hierbas?\s+(?:de\s+)?)?oede$/iu;
 
 const isDesierto = book => book.id === 'ls-5' && book.mode === 'manual';
 
+export function isDesiertoSpiderPassage(book, sceneId) {
+  if (!isDesierto(book) || sceneId !== '162') return false;
+  const scene = book.scenes?.[sceneId];
+  return scene?.choices?.length === 1 && scene.choices[0].to === '114' &&
+    scene.text.some(line => /si has perdido el uso de un brazo, no puedes luchar.*0\s*=\s*10/iu.test(line));
+}
+
 export const desiertoArmUnavailable = (book, run) => isDesierto(book) && Boolean(run.desiertoGangrene);
 
 export function desiertoArmPenalty(book, run) {
@@ -54,5 +61,6 @@ export function useDesiertoOede(book, run, id) {
   const next = { ...run, inventory: run.inventory.filter((_, at) => at !== index) };
   if (id === 'endurance') return recoverDesiertoEndurance(next, option.recovered);
   delete next.desiertoGangrene;
+  if (isDesiertoSpiderPassage(book, run.scene) && next.tableRoll != null) next.tableRoll = null;
   return next;
 }

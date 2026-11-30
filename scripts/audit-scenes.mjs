@@ -62,6 +62,7 @@ try {
       const { tableRule } = await import('./src/table-roll.js');
       const { completedVolume, sceneForRun } = await import('./src/scene-rules.js');
       const { scriptedChance, resolveScriptedRoll } = await import('./src/scene-chance.js');
+      const { isDesiertoSpiderPassage } = await import('./src/desierto-wound.js');
       const { wheelOffer } = await import('./src/scene-wheel.js');
       const { portholesOffer } = await import('./src/scene-portholes.js');
       const { combatTable } = await import('./src/combat-table.js');
@@ -107,7 +108,9 @@ try {
         const rule = tableRule(visible);
         const rollSheet = book.id === 'ls-7' && id === '225' ?
           { ...emptySheet, inventory: ['Arco', 'Carcaj', '6 Flechas'] } : emptySheet;
-        const scripted = scriptedChance(book, rollSheet) || wheelOffer(book, emptySheet) || portholesOffer(book, emptySheet);
+        const conditionalRoll = isDesiertoSpiderPassage(book, id) ?
+          scriptedChance(book, { ...emptySheet, desiertoGangrene: 2 }) : null;
+        const scripted = scriptedChance(book, rollSheet) || conditionalRoll || wheelOffer(book, emptySheet) || portholesOffer(book, emptySheet);
         const preparatoryRoll = scripted?.kind === 'maaken-breath';
         const encounterSheet = preparatoryRoll ? resolveScriptedRoll(book, rollSheet, 0, () => 0)?.run : emptySheet;
         const automaticEncounter = Boolean(encounterSheet && combatEncounter(book, encounterSheet));
@@ -129,8 +132,10 @@ try {
           navigation: { kind: navigation, targets, reachableByLinks: reachedByLinks.has(id), reachableByReaderRoutes: reachedByReader.has(id),
             roll: variants.length ? 'automatic-inline' :
             scripted ? 'automatic' : rule ? (rule.routes ? 'automatic' : 'assisted') : null,
+            ...(conditionalRoll ? { rollCondition: 'brazo-inutilizado' } : {}),
             missingOutcomeMedia, puzzle: puzzle?.answers ? { outcomes: puzzle.answers, incorrectOutcome: puzzle.miss ?? null } : null },
-          encounter: { scored: scoredEncounter, automatic: automaticEncounter },
+          encounter: { scored: scoredEncounter, automatic: automaticEncounter,
+            ...(conditionalRoll ? { condition: 'brazo-utilizable' } : {}) },
           decisions: { filteredWithEmptySheet: initial.filter(choice => !choice.available).length, visiblePageDirections },
           review: [
             !production?.image && 'arte-original-por-producir',

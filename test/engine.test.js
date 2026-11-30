@@ -4500,6 +4500,35 @@ test('la tirada de Dahir usa los umbrales de resistencia sin mover los límites 
   assert.match(bonus(14).label, /−2$/u);
 });
 
+test('las chimeneas del Desierto aplican una tirada guardada una sola vez', () => {
+  const ending = { text: [], choices: [] };
+  const book = { id: 'ls-5', mode: 'manual', start: '162', scenes: {
+    162: { text: ['Arañas del Vapor: DESTREZA EN EL COMBATE 10 RESISTENCIA 35',
+      'Si has perdido el uso de un brazo, no puedes luchar. Elige al azar un número de la Tabla de la Suerte (0 = 10).'],
+    choices: [{ to: '114', label: 'Pasar al 114' }] },
+    23: { text: ['Si has perdido el uso de un brazo, resta 3.'], choices: [
+      { to: '77', label: 'Caer' }, { to: '192', label: 'Trepar con heridas' }, { to: '114', label: 'Continuar' }
+    ] },
+    77: ending, 114: ending, 192: ending
+  } };
+  const healthy = { ...newRun(book), phase: 'story', turn: 8, combatSkill: 18, inventory: ['Espada'] };
+  assert.equal(tableRule(sceneForRun(book, healthy)), null);
+  assert.equal(scriptedChance(book, healthy), null);
+  assert.ok(combatEncounter(book, healthy));
+  const injured = { ...healthy, desiertoGangrene: 2, tableRoll: 0 };
+  const noReroll = () => assert.fail('La tirada ya está guardada');
+  assert.equal(combatEncounter(book, injured), null);
+  const restored = useDesiertoOede(book, { ...injured, inventory: ['Espada', 'Hierba de Oede'] }, 'arm');
+  assert.equal(restored.tableRoll, null);
+  assert.ok(combatEncounter(book, restored));
+  const alive = resolveScriptedRoll(book, injured, 0, noReroll);
+  assert.deepEqual([alive.raw, alive.run.scene, alive.run.endurance, alive.run.last.roll, alive.run.tableRoll], [null, '114', 10, 0, null]);
+  const fatal = resolveScriptedRoll(book, { ...injured, endurance: 10 }, 0, noReroll);
+  assert.deepEqual([fatal.raw, fatal.run.scene, fatal.run.endurance, fatal.run.last.roll, fatal.run.tableRoll], [null, '162', 0, 0, null]);
+  const right = resolveScriptedRoll(book, { ...injured, scene: '23', tableRoll: 8, disciplines: ['Caza'] }, -1, noReroll);
+  assert.deepEqual([right.raw, right.run.scene, right.run.last.roll], [null, '114', 7]);
+});
+
 test('Curación del Desierto restaura heridas de combate al salir de una sección sin lucha', () => {
   const book = { id: 'ls-5', mode: 'manual', start: '1', scenes: {
     1: { text: [], choices: [{ to: '2', label: 'Continuar' }] },

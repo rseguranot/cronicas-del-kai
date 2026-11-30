@@ -10,7 +10,7 @@ import { taunorShot } from './taunor-shot.js';
 import { rhemCheck } from './rhem-rules.js';
 import { kazonaraCheck } from './soren-voyage.js';
 import { varettaRiddle } from './varetta-wager.js';
-import { desiertoArmPenalty, desiertoArmUnavailable } from './desierto-wound.js';
+import { desiertoArmPenalty, desiertoArmUnavailable, isDesiertoSpiderPassage } from './desierto-wound.js';
 
 const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hacer un último esfuerzo'];
 const hasSixthSense = run => run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
@@ -237,11 +237,13 @@ export function scriptedChance(book, run) {
       return { kind: 'desierto-tower', buttons: [], directChoices: tower.directChoices };
     }
     const bonus = tower.bonus(run, book);
-    return { kind: 'desierto-tower', buttons: [{ bonus, label: tower.label + (bonus > 0 ? ' · +' + bonus : bonus < 0 ? ' · −' + -bonus : '') }], check: tower };
+    const label = run.scene === '23' && run.tableRoll != null ? 'Aplicar la tirada guardada' :
+      tower.label + (bonus > 0 ? ' · +' + bonus : bonus < 0 ? ' · −' + -bonus : '');
+    return { kind: 'desierto-tower', buttons: [{ bonus, label }], check: tower };
   }
-  if (run.scene === '162' && desiertoArmUnavailable(book, run) && choices.map(choice => choice.to).join(',') === '114' &&
-      scene.text.some(line => /si has perdido el uso de un brazo, no puedes luchar.*0 = 10/iu.test(line))) {
-    return { kind: 'desierto-spiders', buttons: [{ bonus: 0, label: 'Pasar junto a las arañas' }] };
+  if (isDesiertoSpiderPassage(book, run.scene) && desiertoArmUnavailable(book, run)) {
+    return { kind: 'desierto-spiders', buttons: [{ bonus: 0,
+      label: run.tableRoll == null ? 'Pasar junto a las arañas' : 'Aplicar la tirada guardada' }] };
   }
   if (book.id === 'ls-5' && run.scene === '224' && choices.map(choice => choice.to).join(',') === '308,319,287,240,370,257' &&
       scene.text.some(text => /rango del kai de aspirante.*suma 2/iu.test(text))) {
@@ -666,7 +668,8 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
-  const savedRoll = ['kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
+  const savedChimneyRoll = rule.kind === 'desierto-spiders' || rule.kind === 'desierto-tower' && run.scene === '23';
+  const savedRoll = savedChimneyRoll || ['kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
     'torgar-amulet', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge'].includes(rule.kind) ||
@@ -686,11 +689,12 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (rule.kind === 'desierto-spiders') {
     const loss = raw || 10;
-    const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
+    const weakened = { ...run, tableRoll: null, endurance: Math.max(0, run.endurance - loss) };
     const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
     if (next === weakened && weakened.endurance) return null;
     return { run: { ...next, last: { ...next.last, automatic: true, from: run.scene, roll: raw,
-      success: Boolean(next.endurance), label: 'Las arañas te cuestan ' + loss + ' de resistencia' } }, raw };
+      success: Boolean(next.endurance), label: 'Las arañas te cuestan ' + loss + ' de resistencia' } },
+      raw: savedRoll == null ? raw : null };
   }
   if (rule.kind === 'desierto-door') {
     if (run.combatSkill == null) return null;

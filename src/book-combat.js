@@ -1,4 +1,4 @@
-import { desiertoArmPenalty, desiertoArmUnavailable } from './desierto-wound.js';
+import { desiertoArmPenalty, desiertoArmUnavailable, isDesiertoSpiderPassage } from './desierto-wound.js';
 import { hasMagnakaiCircle, hasMagnakaiMastery, weaponMasteryReady } from './character-setup.js';
 import { castilloCombatSkill, castilloEncounters, meleeWeapons } from './castillo-rules.js';
 import { calderoEncounters } from './caldero-rules.js';
@@ -393,8 +393,7 @@ export function combatEncounter(book, run) {
   if (!volume || book.mode !== 'manual') return null;
   const scene = book.scenes[run.scene];
   if (!scene) return null;
-  if (run.scene === '162' && desiertoArmUnavailable(book, run) &&
-      scene.text.some(line => /si has perdido el uso de un brazo, no puedes luchar/iu.test(line))) return null;
+  if (isDesiertoSpiderPassage(book, run.scene) && desiertoArmUnavailable(book, run)) return null;
   const configured = Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (!configured && volume !== desiertoEncounters) return null;
   const printed = printedCombatants(scene);
