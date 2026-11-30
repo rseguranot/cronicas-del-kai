@@ -280,6 +280,8 @@ const tiempoEncounters = {
   68: { names: ['Batidores Agtahs'], victories: ['101'], mindBlastImmune: true,
     openingPenalty: 3, openingPenaltyRounds: 2, openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
   72: { names: ['Yoacor Herido'], victories: ['56'], mindBlastImmune: true },
+  84: { names: ['Villanos de Sommerlund'], victories: ['120'] },
+  120: { names: ['Vonotar el Traidor (con Anillo de Energía)'], victories: ['350'], psychicImmune: true },
   77: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true, openingPenalty: 3, openingPenaltyRounds: 2,
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
   97: tiempoScarletWarrior,

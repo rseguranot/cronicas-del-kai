@@ -78,7 +78,7 @@ const crystalStar = /^(?:(?:el|la)\s+)?(?:colgante|medall[oó]n) de la estrella 
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const senoresCrystal = /^cristal explosivo$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
-const tiempoJetuRemedy = /^(?:(?:\d+\s+)?(?:comidas?|raciones?) de |(?:poci[oó]n(?: roja)?|dosis|hierba)(?: de)? )?(?:laumspur|laumwort|oede)(?:\s*\(.*\))?$/iu;
+const tiempoJetuRemedy = /^(?:(?:(?:\d+|una|dos|tres|cuatro)\s+)?(?:comidas?|raciones?) de |(?:poci[oó]n(?: roja)?|dosis|hierba)(?: de)? )?(?:laumspur|laumwort|oede)(?:\s*\(.*\))?$/iu;
 const torgarTalestria = { targets: '45,346', field: 'torgarTalestria', prompt: /visitaste el pa[ií]s de talestria/iu,
   answers: ['Ya visitaste Talestria', 'Nunca estuviste en Talestria'], actions: ['Reconocer a Adamas', 'Presentarte al condestable'] };
 const torgarDanarg = { targets: '260,114', field: 'torgarDanarg', prompt: /visitaste el danarg/iu,
@@ -2340,7 +2340,7 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.tiempoIntrusionTurn !== run.turn) {
-    const wound = { 30: 5, 81: 5, 102: 3, 146: 4, 169: 10, 174: 1, 216: 10, 234: 6, 293: 2, 344: 10 }[run.scene];
+    const wound = { 30: 5, 81: 5, 102: 3, 120: 5, 146: 4, 169: 10, 174: 1, 216: 10, 234: 6, 293: 2, 344: 10 }[run.scene];
     if (wound && sectionContains(book, run.scene, new RegExp('pierdes ' + wound + ' puntos? de resistencia', 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - wound), tiempoIntrusionTurn: run.turn };
     }

@@ -325,5 +325,10 @@ export const tiempoScenes = {
   259: { description: 'Un farol caído ilumina las chispas junto al umbral' },
   279: { description: 'La puerta de hierro se abre hacia la plaza del monolito' },
   308: { description: 'Una franja de luz marca el paso libre entre umbral y corredor' },
-  327: { description: 'Dos reflejos amarillos tiemblan en el agua del túnel' }
+  327: { description: 'Dos reflejos amarillos tiemblan en el agua del túnel' },
+  11: { description: 'El dosel se desdibuja sobre los hongos ocres', ambientOnly: true, musicOnce: true },
+  84: { description: 'La escalera se refleja en el mármol más allá de la mesa', effectAfterDialogue: true },
+  120: { description: 'Una llamarada azul ilumina el cofrecillo abierto junto al arco' },
+  277: { description: 'Un frasco de vidrio recoge la luz junto a la raíz mojada' },
+  350: { description: 'Una luz dorada se desvanece bajo el arco oscuro', musicOnce: true }
 };

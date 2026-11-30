@@ -587,5 +587,14 @@ export const tiempoAudioScenes = [
   { id: 308, air: 0.24, ripple: 0.08, ticks: 0.03, base: 109.67, motifGap: 1.31, notes: [0, 5, 12, 16, 21],
     effect: 'hall-steps', times: [0.452, 0.696, 1.070, 1.594] },
   { id: 327, air: 0.59, ripple: 0.23, ticks: 0.05, base: 49.54, motifGap: 1.03, notes: [0, 1, 5, 10, 14],
-    effect: 'marsh-hiss', times: [0.463, 0.709, 1.085, 1.611] }
+    effect: 'marsh-hiss', times: [0.463, 0.709, 1.085, 1.611] },
+  { id: 11, air: 0.22, ripple: 0.09, ticks: 0.02, base: 48.32, motifGap: 1.44, notes: [0, 1, 7, 10, 15] },
+  { id: 84, air: 0.24, ripple: 0.08, ticks: 0.05, base: 61.38, motifGap: 1.17, notes: [0, 3, 8, 12, 17],
+    effect: 'curved-blade', times: [0.328, 0.661, 0.974, 1.347] },
+  { id: 120, air: 0.34, ripple: 0.07, ticks: 0.06, base: 54.29, motifGap: 1.05, notes: [0, 1, 6, 13, 10],
+    effect: 'bolt-hit', times: [0.346, 0.682, 0.998, 1.374] },
+  { id: 277, air: 0.21, ripple: 0.15, ticks: 0.06, base: 101.26, motifGap: 1.52, notes: [0, 4, 9, 16, 19],
+    effect: 'bottles', times: [0.364, 0.703, 1.022, 1.401] },
+  { id: 350, air: 0.24, ripple: 0.05, ticks: 0.03, base: 116.24, motifGap: 1.53, notes: [0, 5, 12, 16, 21],
+    effect: 'gems', times: [0.382, 0.724, 1.046, 1.428] }
 ];
