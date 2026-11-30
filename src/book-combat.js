@@ -338,6 +338,9 @@ const helgedadRelicDuel = {
   sheathedSunSword: true, helgedadRelicBonus: 12, mindBlastImmune: true
 };
 const mindReaper = { names: ['Segador de Mentes'], victories: ['306'], psychicSkillMultiplier: 2 };
+const helgedadLiganim = {
+  names: ['Liganim'], victories: ['246'], psychicDamage: 1, psychicDefense: /^pantalla ps[ií]quica$/iu, unarmedPenalty: 4
+};
 
 const senoresEncounters = {
   15: { names: ['Vladoka'], victories: ['308'], unarmedPenalty: 4 },
@@ -345,7 +348,13 @@ const senoresEncounters = {
   88: { ...helgedadRelicDuel, names: ['Señor de la Oscuridad Gnaag'], victories: ['350'] },
   102: mindReaper,
   114: mindReaper,
+  133: { names: ['Señor de la Oscuridad Kraagenskûl (sin Helshezag)'], victories: ['240'],
+    sheathedSunSword: true, allowedWeapons: /^$/u, skillBonus: 7, mindBlastImmune: true },
+  160: helgedadLiganim,
   230: { ...helgedadRelicDuel, names: ['Señor de la Oscuridad Taktaal (herido)'], victories: ['78'] },
+  275: { names: ['Señor de la Oscuridad Kraagenskûl (herido)'], victories: ['318'],
+    allowedWeapons: sunSwordName, mindBlastImmune: true },
+  348: helgedadLiganim,
   291: { ...helgedadCombat, names: ['Guardias del Sector Imperial'], victories: ['95', '199'],
     mindBlastImmune: true, victoryDeadline: 5, deadlineGoal: 'para abrir paso antes de la alarma' },
   67: { ...helgedadCombat, names: ['Servidores de Taktaal'], victories: ['228', '121'], victoryDeadline: 4,
@@ -743,7 +752,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const mind = !encounter.psychicImmune && run.disciplines?.some(name =>
     !encounter.mindBlastImmune && (/^ataque ps[ií]quico$/iu.test(name.trim()) ||
       (encounter.magnakai && /^acometida ps[ií]quica$/iu.test(name.trim()))));
-  const defense = run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()));
+  const defense = run.disciplines?.some(name => (encounter.psychicDefense ?? /^defensa ps[ií]quica$/iu).test(name.trim()));
   const surprise = status.round === 0 ? encounter.surpriseBonus ?? 0 : 0;
   const influence = status.round >= (encounter.psychicPenaltyStart ?? 1) && !defense ? encounter.psychicPenalty ?? 0 : 0;
   const disarmed = status.round < (encounter.disarmedRounds ?? 0) || Boolean(encounter.firstRoundUnarmed && status.round === 0);

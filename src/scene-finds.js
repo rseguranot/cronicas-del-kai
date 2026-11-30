@@ -1576,6 +1576,10 @@ function rooftopSentinelFinds(matches) {
 }
 
 const senoresFinds = {
+  246: {
+    matches: /todo lo que obtienes es una llave negra/iu,
+    items: [{ id: 'senores:246:llave', item: 'Llave Negra (mochila)', label: 'Guardar Llave Negra', slots: 1, unique: true }]
+  },
   228: {
     matches: /registras sus bolsillos y mochilas/iu,
     items: [

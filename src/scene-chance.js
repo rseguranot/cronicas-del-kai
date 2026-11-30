@@ -701,6 +701,12 @@ export function scriptedChance(book, run) {
     return { kind: 'senores-coast-hide', buttons: [{ bonus, label: 'Escabullirte entre las rocas' + (bonus ? ' · +' + bonus : '') }],
       check: { threshold: 8, outcomes: ['La patrulla te descubre', 'Te alejas sin que te vean'] } };
   }
+  if (book.id === 'ls-12' && run.scene === '46' && choices.map(choice => choice.to).join(',') === '348,70' &&
+      scene.text.some(text => /invisibilidad y pantalla ps[ií]quica, suma 4/iu.test(text))) {
+    const bonus = knows(run, /^invisibilidad$/iu) && knows(run, /^pantalla ps[ií]quica$/iu) ? 4 : 0;
+    return { kind: 'senores-coast-hide', buttons: [{ bonus, label: 'Ocultarte en las sombras' + (bonus ? ' · +4' : '') }],
+      check: { threshold: 6, outcomes: ['El vigía te descubre', 'El vigía pasa de largo'] } };
+  }
   if (book.id === 'ls-12' && run.scene === '86' && choices.map(choice => choice.to).join(',') === '22,227' &&
       scene.text.some(text => /invisibilidad, suma 2.*arte de cazar.*rango de primado.*s[uú]male 3/iu.test(text))) {
     const invisibility = knows(run, /^invisibilidad$/iu) ? 2 : 0;

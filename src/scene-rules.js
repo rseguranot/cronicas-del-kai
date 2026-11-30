@@ -277,7 +277,7 @@ export function sceneForRun(book, run) {
       '130:278,29': /posees una llave negra/iu
     }[`${run.scene}:${targets}`];
     if (armeriaItem && armeriaItem.test(scene.choices[0].label)) {
-      const item = run.scene === '54' ? /^cubo negro$/iu : /^llave negra$/iu;
+      const item = run.scene === '54' ? /^cubo negro$/iu : /^llave negra(?: \(mochila\))?$/iu;
       const hasItem = run.inventory.some(name => item.test(name.trim()));
       return { ...scene, choices: [scene.choices[hasItem ? 0 : 1]] };
     }
@@ -326,6 +326,8 @@ export function sceneForRun(book, run) {
         labels: ['Observar con Arte de Cazar', 'Seguir por la cámara'] },
       197: { targets: '124,283', discipline: /^adivinaci[oó]n$/iu, rank: 9, text: /adivinaci[oó]n.*archimaestro/iu,
         labels: ['Examinar la plaza con Adivinación', 'Acercarte a la plaza'] },
+      316: { targets: '124,283', discipline: /^adivinaci[oó]n$/iu, rank: 9, text: /adivinaci[oó]n.*archimaestro/iu,
+        labels: ['Examinar las torres con Adivinación', 'Salir a la plaza'] },
       249: { targets: '83,67', discipline: /^sentido de orientaci[oó]n$/iu, rank: 5, text: /sentido de orientaci[oó]n.*tutor/iu,
         labels: ['Reconocer el cruce con Sentido de Orientación', 'Subir por la escalera'] }
     }[run.scene];
@@ -2371,7 +2373,8 @@ export function applySceneEntry(book, run) {
     }
     const streetWound = {
       13: { loss: 5, text: /p[eé]rdida de 5 puntos de resistencia/iu },
-      67: { loss: 3, text: /pierdes 3 puntos de resistencia/iu }
+      67: { loss: 3, text: /pierdes 3 puntos de resistencia/iu },
+      220: { loss: 2, text: /pierdes 2 puntos de resistencia/iu }
     }[run.scene];
     if (streetWound && run.senoresAmbushWoundTurn !== run.turn && sectionContains(book, run.scene, streetWound.text)) {
       return { ...run, endurance: Math.max(0, run.endurance - streetWound.loss), senoresAmbushWoundTurn: run.turn };
