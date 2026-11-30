@@ -256,8 +256,11 @@ if ($Volume -eq 'ls-3') {
 
 if ($Volume -eq 'ls-10') {
   $Lines = @(
+    @{ File = '51-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '94%'; Body = 'El guardia ya se ha ido. <break time="230ms"/> Acércate al fuego y cuéntame por qué has venido a buscarme.' }
     @{ File = '79-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '84%'; Body = 'Ya puedo respirar. <break time="320ms"/> Creí que nadie volvería a pasar por esta zanja.' }
     @{ File = '79-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '92%'; Body = 'Mira, me dieron esto al volver de Luomi. <break time="210ms"/> Llévatelo. Quiero que recuerdes lo que hiciste aquí.' }
+    @{ File = '92-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '89%'; Body = 'Me pides que lo arriesgue todo y lo sabes. <break time="260ms"/> Pero he oído lo suficiente para entender qué ocurrirá si nadie te ayuda. Iré contigo.' }
+    @{ File = '92-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '96%'; Body = 'Reúne tus cosas mientras aviso de que salimos. <break time="170ms"/> Cuanto antes crucemos esos caminos, mejor.' }
     @{ File = '105-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '108%'; Body = 'El rey me manda a buscar reservas. <break time="180ms"/> En el puente apenas queda una línea. Si tu príncipe dispone de hombres, éste es el momento de enviarlos.' }
     @{ File = '105-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = 'Ya veo. <break time="260ms"/> Si también lo necesitan en la colina, tendré que reunir a quien pueda aquí abajo.' }
     @{ File = '111-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '113%'; Body = '¡Ha esquivado el disparo! <break time="150ms"/> ¡Sujetadlo de una vez!' }
@@ -266,12 +269,16 @@ if ($Volume -eq 'ls-10') {
     @{ File = '148-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '114%'; Body = '¡Ahora, por la abertura! <break time="130ms"/> ¡Que nadie se quede atrás!' }
     @{ File = '152-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '107%'; Body = '¡Dejad las jarras y cerradle el paso!' }
     @{ File = '190-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '106%'; Body = '¡Quieto ahí! <break time="240ms"/> Di la contraseña antes de dar otro paso.' }
+    @{ File = '202-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '116%'; Body = '¡Cuidado, viene otro por los pinos!' }
     @{ File = '227-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '113%'; Body = '¡Es de los nuestros! <break time="170ms"/> Alzad los escudos, hay que sacarlo de la línea de tiro.' }
+    @{ File = '282-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '91%'; Body = 'Sigue este sendero. <break time="200ms"/> Si el arroyo guarda el rumbo, veremos las viejas casas antes de que el sol esté alto.' }
     @{ File = '287-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'Eso era lo que necesitaba oír. <break time="240ms"/> Ya puedes bajar la ballesta.' }
     @{ File = '287-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Yo te guiaré desde aquí. <break time="200ms"/> Llévate este paño sobre los ojos. Si el barón te prende, no sabrás indicarle por dónde entramos.' }
     @{ File = '288-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '116%'; Body = '¡Al puente con los heridos! <break time="180ms"/> ¡Nosotros cubrimos la salida!' }
     @{ File = '316-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '122%'; Body = '¡Por ahí, acaba de dejar la zanja!' }
     @{ File = '316-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '109%'; Body = '¡Alto en el camino! <break time="200ms"/> ¡Da la contraseña y deja que te veamos las manos!' }
+    @{ File = '329-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '81%'; Body = 'Quédate donde pueda verte. <break time="300ms"/> Algo se ha acercado sin pisar el sendero.' }
+    @{ File = '329-voz-2'; Voice = 'Andres'; Language = 'es-MX'; Rate = '96%'; Body = 'Mira los pinos bajos. <break time="220ms"/> Se ha movido una rama.' }
     @{ File = '347-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '116%'; Body = '¡La contraseña es falsa! <break time="140ms"/> ¡Tocad la alarma!' }
     @{ File = '347-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '113%'; Body = '¡Arqueros al parapeto, soltad las cuerdas a mi señal!' }
     @{ File = '263-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '96%'; Body = 'Desde esta piedra alzo mi ruego. <break time="250ms"/> Danos tu fuerza para quebrar a quienes marchan contra nosotros.' }

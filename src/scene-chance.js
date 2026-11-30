@@ -415,7 +415,8 @@ export function scriptedChance(book, run) {
   if (book.id === 'ls-10' && run.scene === '70' && bowReady(run) && choices.map(choice => choice.to).join(',') === '336,349,195' &&
       scene.text.some(text => /bonificaciones.+lanzamiento de proyectiles/iu.test(text))) {
     const bonus = torgarBowBonus(run);
-    return { kind: 'torgar-bow', buttons: [{ bonus, label: 'Disparar al lobo' + (bonus ? ' · +' + bonus : '') }],
+    const action = run.tableRoll == null ? 'Disparar al lobo' : 'Resolver la tirada guardada';
+    return { kind: 'torgar-bow', buttons: [{ bonus, label: action + (bonus ? ' · +' + bonus : '') }],
       check: { arrow: true, threshold: 3, upperThreshold: 8, outcomes: ['La flecha roza al lobo', 'La flecha hiere al lobo en la boca', 'La flecha derriba al lobo'] } };
   }
   if (book.id === 'ls-10' && run.scene === '96' && (bowReady(run) || run.tableRoll != null) &&
@@ -455,7 +456,8 @@ export function scriptedChance(book, run) {
   if (book.id === 'ls-10' && run.scene === '234' && choices.map(choice => choice.to).join(',') === '312,178' &&
       scene.text.some(text => /c[ií]rculo de la ciencia de fuego, suma 5/iu.test(text))) {
     const bonus = hasMagnakaiCircle(run.disciplines, 'fuego') ? 5 : 0;
-    return { kind: 'torgar-jarel', buttons: [{ bonus, label: 'Proteger a Jarel' + (bonus ? ' · +5' : '') }],
+    const action = run.tableRoll == null ? 'Proteger a Jarel' : 'Resolver la tirada guardada';
+    return { kind: 'torgar-jarel', buttons: [{ bonus, label: action + (bonus ? ' · +5' : '') }],
       check: { threshold: 7, outcomes: ['Hieres al lobo y se vuelve contra ti', 'Derribas al lobo antes de que alcance a Jarel'] } };
   }
   if (book.id === 'ls-10' && run.scene === '235' && choices.map(choice => choice.to).join(',') === '182,279' &&
@@ -749,9 +751,9 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   const savedRoll = savedChimneyRoll || ['kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
-    'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge',
+    'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
     'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart'].includes(rule.kind) ||
-    (rule.kind === 'torgar-bow' && ['96', '293'].includes(run.scene)) ? run.tableRoll : null;
+    (rule.kind === 'torgar-bow' && ['70', '96', '293'].includes(run.scene)) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {

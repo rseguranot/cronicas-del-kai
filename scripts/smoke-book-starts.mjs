@@ -34,17 +34,18 @@ const torgarCetzaChargeMediaOnly = args.includes('--medios-carga-cetza-torgar');
 const torgarCetzaRescueMediaOnly = args.includes('--medios-rescate-cetza-torgar');
 const torgarCetzaStreetsMediaOnly = args.includes('--medios-callejas-cetza-torgar');
 const torgarCetzaReservesMediaOnly = args.includes('--medios-reservas-cetza-torgar');
+const torgarTaintorMediaOnly = args.includes('--medios-taintor-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
   torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly || torgarTempleMediaOnly ||
   torgarInvocationMediaOnly || torgarClearingMediaOnly || torgarFordTrailMediaOnly || torgarPirsiMediaOnly || torgarCetzaBridgeMediaOnly ||
-  torgarCetzaChargeMediaOnly || torgarCetzaRescueMediaOnly || torgarCetzaStreetsMediaOnly || torgarCetzaReservesMediaOnly;
+  torgarCetzaChargeMediaOnly || torgarCetzaRescueMediaOnly || torgarCetzaStreetsMediaOnly || torgarCetzaReservesMediaOnly || torgarTaintorMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
   '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar', '--medios-tunel-zigurat-torgar',
   '--medios-invocacion-torgar', '--medios-calvero-torgar', '--medios-tumulo-vado-torgar', '--medios-taberna-torgar',
   '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar', '--medios-rescate-cetza-torgar',
-  '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar'].includes(arg)).map(Number);
+  '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -2570,6 +2571,114 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarTaintor(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const bow = button('Preparar el arco contra el lobo');
+      const melee = button('Enfrentar al lobo cuerpo a cuerpo');
+      const jarel = ['Jarel', 329];
+      const withMedia = new Set([70, 85, 92, 178, 187, 195, 202, 234, 282, 312, 329, 336, 349]);
+      const kit = ['Hacha', 'Arco', 'Carcaj', '2 Flechas'];
+      const start = { ...run, scene: '51', dialogueStep: 0, heard: [], tableRoll: null, initialEndurance: 60,
+        endurance: 52, combatSkill: 53, disciplines: [], inventory: kit, magnakaiMasteries: null };
+
+      async function go(choice, to) {
+        await readDialogue();
+        await choice.click();
+        await scene(to).waitFor();
+        if (withMedia.has(to)) await assertOriginalSceneMedia(book.id, to, { effect: to !== 92 });
+        return getRun(book.id);
+      }
+
+      async function scout(saved, value, label, to, total) {
+        await restoreOfflineRun(book, saved);
+        await page.evaluate(random => { Math.random = () => random; }, value);
+        const resolved = await go(button(label), to);
+        assert.equal(resolved.last.roll, total);
+        assert.equal(resolved.tableRoll, null);
+        return resolved;
+      }
+
+      async function strike(value) {
+        await page.evaluate(random => { Math.random = () => random; }, value);
+        await round.click();
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+
+      async function leaveForest() {
+        await checkTorgarRecordedDialogue(book, 202, [jarel]);
+        await go(choices.first(), 282);
+        await checkTorgarRecordedDialogue(book, 282, [jarel]);
+        await go(choices.first(), 231);
+      }
+
+      await restoreOfflineRun(book, start);
+      await checkTorgarRecordedDialogue(book, 51, [jarel]);
+      await go(choices.first(), 92);
+      await checkTorgarRecordedDialogue(book, 92, [jarel, jarel]);
+      await go(choices.first(), 85);
+      const guardPost = await go(choices.first(), 329);
+      await checkTorgarRecordedDialogue(book, 329, [jarel, jarel]);
+      const arrow = await go(bow, 70);
+
+      const grazed = await scout({ ...arrow, tableRoll: 2 }, .95, 'Resolver la tirada guardada', 336, 2);
+      assert.deepEqual(grazed.inventory, ['Hacha', 'Arco', 'Carcaj', '1 Flecha']);
+      await reopenSavedSection(book, 336);
+      assert.deepEqual(await getRun(book.id), grazed);
+      const unarmed = await strike(.75);
+      assert.equal(unarmed.bookCombat.last.difference, start.combatSkill - 4 - 26);
+      assert.equal(unarmed.bookCombat.enemyEndurance, 46 - unarmed.bookCombat.last.dealt);
+      const armed = await strike(.95);
+      assert.equal(armed.bookCombat.last.difference, start.combatSkill - 26);
+      assert.equal(armed.bookCombat.enemyEndurance, 0);
+      await go(choices.first(), 202);
+      await leaveForest();
+
+      const wounded = await scout(arrow, .35, 'Disparar al lobo', 349, 3);
+      assert.deepEqual(wounded.inventory, grazed.inventory);
+      const immediate = await strike(.95);
+      assert.equal(immediate.bookCombat.last.difference, start.combatSkill - 25);
+      assert.equal(immediate.bookCombat.last.dealt, 42);
+      await go(choices.first(), 202);
+
+      const mastery = { ...arrow, magnakaiMasteries: ['Arco', 'Espada', 'Daga'],
+        disciplines: ['Maestría en el Manejo de Armas', 'Arte de Cazar', 'Medicina', 'Invisibilidad',
+          'Concentración', 'Sentido de Orientación', 'Control Animal'] };
+      const stopped = await scout(mastery, .35, 'Disparar al lobo · +5', 195, 8);
+      assert.deepEqual(stopped.inventory, grazed.inventory);
+      await go(choices.first(), 202);
+
+      await restoreOfflineRun(book, { ...guardPost, inventory: ['Hacha', 'Arco', 'Carcaj', '0 Flechas'] });
+      await readDialogue();
+      assert.equal(await bow.count(), 0);
+      const pack = await go(melee, 187);
+      const quick = await strike(.95);
+      assert.equal(quick.bookCombat.last.dealt, 49);
+      await go(choices.first(), 202);
+
+      await restoreOfflineRun(book, { ...pack, combatSkill: 27 });
+      for (let count = 0; count < 4; count++) await strike(.55);
+      await scene(234).waitFor();
+      await assertOriginalSceneMedia(book.id, 234);
+      const protracted = await getRun(book.id);
+      assert.equal(protracted.bookCombat.round, 4);
+      assert.equal(protracted.bookCombat.enemyEndurance, 21);
+
+      await scout(protracted, .65, 'Proteger a Jarel', 312, 6);
+      const woundedWolf = await strike(.95);
+      assert.equal(woundedWolf.bookCombat.last.difference, 6);
+      assert.equal(woundedWolf.bookCombat.enemyEndurance + woundedWolf.bookCombat.last.dealt, 36);
+      for (let count = 0; count < 4 && await round.count(); count++) await strike(.95);
+      assert.equal((await getRun(book.id)).bookCombat.enemyEndurance, 0);
+      await go(choices.first(), 178);
+      await go(choices.first(), 282);
+      await scout({ ...protracted, tableRoll: 2, disciplines: ['Maestría en el Manejo de Armas', 'Arte de Cazar'] },
+        .95, 'Resolver la tirada guardada · +5', 178, 7);
+      await go(choices.first(), 282);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -2710,6 +2819,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarCetzaReservesMediaOnly) {
           await checkTorgarCetzaReserves(book, run);
           console.log(`${engine.name()} · Reservas, emboscada y herida de Cetza sin conexión`);
+        }
+        if (torgarTaintorMediaOnly) {
+          await checkTorgarTaintor(book, run);
+          console.log(`${engine.name()} · Jarel, viaje de Taintor y desenlaces de los lobos sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

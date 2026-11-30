@@ -538,6 +538,19 @@ export function sceneForRun(book, run) {
       const text = scene.text.flatMap(paragraph => paragraph.split(medalSpeech).map(part => part.trimEnd()));
       return { ...scene, text };
     }
+    if (run.scene === '92' && targets === '85' && sectionContains(book, '92', /el jefe de los guerrilleros te escucha/iu)) {
+      const text = scene.text.flatMap(paragraph =>
+        paragraph.split(/[‘«“]((?:hablas|ven,)[^’»”]*)[’»”]/iu)
+          .map((part, index) => index % 2 ? '—' + part.trim() : part.trim()).filter(Boolean));
+      return { ...scene, text };
+    }
+    if (run.scene === '202' && targets === '282' && sectionContains(book, '202', /jarel te advierte a gritos/iu)) {
+      const text = scene.text.flatMap(paragraph => {
+        const warning = paragraph.match(/^(.+?:)\s*[-–—]\s*(¡hay otro!)\s*(.*)$/iu);
+        return warning ? [warning[1], '—' + warning[2], warning[3]].filter(Boolean) : [paragraph];
+      });
+      return { ...scene, text };
+    }
     if (run.scene === '19' && targets === '93,228' && /pantalla ps[ií]quica.*rango de mentor/iu.test(scene.choices[0].label)) {
       const [sense, endure] = scene.choices;
       const mentor = (run.disciplines?.length ?? 0) >= 7 &&
