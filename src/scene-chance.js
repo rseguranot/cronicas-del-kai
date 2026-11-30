@@ -708,6 +708,12 @@ export function scriptedChance(book, run) {
         check: { threshold, outcomes } };
     }
   }
+  if (book.id === 'ls-12' && run.scene === '124' && choices.map(choice => choice.to).join(',') === '342,48' &&
+      scene.text.some(line => /c[ií]rculo de la ciencia de solaris, a[ñn]ade 4/iu.test(line))) {
+    const bonus = hasMagnakaiCircle(run.disciplines, 'solaris') ? 4 : 0;
+    return { kind: 'senores-square-retreat', buttons: [{ bonus, label: 'Retroceder por la plaza' + (bonus ? ' · +4' : '') }],
+      check: { threshold: 5, outcomes: ['Te cierran el paso', 'Escapas por el callejón'] } };
+  }
   if (book.id === 'ls-12' && ['273', '98', '59'].includes(run.scene)) {
     const alarm = run.scene === '273';
     const targets = alarm ? '59,23' : '233,205';
@@ -881,7 +887,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   const savedChimneyRoll = rule.kind === 'desierto-spiders' || rule.kind === 'desierto-tower' && run.scene === '23';
   const savedRoll = savedChimneyRoll || ['maaken-prop', 'maaken-bridge-charge', 'abismo-field-roll', 'abismo-field-arrow', 'abismo-hatch', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
-    'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield', 'senores-rooftop-check', 'senores-cabin-check',
+    'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield', 'senores-rooftop-check', 'senores-cabin-check', 'senores-square-retreat',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
     'tiempo-beam', 'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall', 'tiempo-scout-dart', 'tiempo-roof-shot', 'tiempo-guakor-crossing'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && ['70', '96', '293'].includes(run.scene)) ? run.tableRoll : null;
@@ -993,7 +999,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   if (['abismo-field-arrow', 'castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
     'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide',
     'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap',
-    'senores-mental-shield', 'senores-rooftop-check', 'senores-cabin-check', 'tiempo-hide'].includes(rule.kind)) {
+    'senores-mental-shield', 'senores-rooftop-check', 'senores-cabin-check', 'senores-square-retreat', 'tiempo-hide'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;

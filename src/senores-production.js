@@ -1,4 +1,8 @@
 export const senoresScenes = {
+  33: { description: 'Un farol distante se refleja en el drenaje del túnel' },
+  124: { description: 'Los balcones oscuros dominan una plaza cubierta de ceniza' },
+  249: { description: 'La escalera de granito sube hacia el arco iluminado' },
+  283: { description: 'Una luz escarlata alcanza los adoquines al pie de la torre' },
   23: { description: 'Los reflejos verdes se abren paso por debajo del umbral de hierro' },
   59: { description: 'Una lámpara fría proyecta sombras sobre las placas remachadas' },
   73: { description: 'Una franja de luz azul se extingue bajo la puerta del camarote', quiet: true },

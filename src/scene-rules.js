@@ -240,7 +240,9 @@ export function sceneForRun(book, run) {
       80: { targets: '33,249', discipline: /^arte de cazar$/iu, rank: 9, text: /arte de cazar.*archimaestro/iu,
         labels: ['Observar con Arte de Cazar', 'Seguir por la cámara'] },
       197: { targets: '124,283', discipline: /^adivinaci[oó]n$/iu, rank: 9, text: /adivinaci[oó]n.*archimaestro/iu,
-        labels: ['Examinar la plaza con Adivinación', 'Acercarte a la plaza'] }
+        labels: ['Examinar la plaza con Adivinación', 'Acercarte a la plaza'] },
+      249: { targets: '83,67', discipline: /^sentido de orientaci[oó]n$/iu, rank: 5, text: /sentido de orientaci[oó]n.*tutor/iu,
+        labels: ['Reconocer el cruce con Sentido de Orientación', 'Subir por la escalera'] }
     }[run.scene];
     if (helgedadCheck && helgedadCheck.targets === targets && helgedadCheck.text.test(scene.choices[0].label)) {
       const index = rank >= helgedadCheck.rank && knows(helgedadCheck.discipline) ? 0 : 1;
