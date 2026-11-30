@@ -1232,6 +1232,13 @@ export function applySceneEntry(book, run) {
     run = { ...run, visitedInvasionRoadCabin: true };
   }
   if (book.id === 'ls-12' && book.mode === 'manual') {
+    if (run.scene === '63' && run.last?.from === '317' && run.endurance > 0 && !run.senoresKagonitaTaken &&
+        !run.inventory.some(item => /^cota de mallas? de kagonita$/iu.test(item.trim())) &&
+        sectionContains(book, '63', /cota de malla de kagonita.*incrementar[aá].*en 3 puntos.*resistencia en 1 punto/iu)) {
+      return { ...run, senoresKagonitaTaken: true, inventory: [...run.inventory, 'Cota de Malla de Kagonita'],
+        combatSkill: run.combatSkill == null ? null : run.combatSkill + 3, endurance: run.endurance + 1,
+        ...(run.initialEndurance == null ? {} : { initialEndurance: run.initialEndurance + 1 }) };
+    }
     if (run.scene === '16' && run.senoresSteelWoundTurn !== run.turn &&
         sectionContains(book, '16', /cubierta de acero.*pierdes 3 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 3), senoresSteelWoundTurn: run.turn };

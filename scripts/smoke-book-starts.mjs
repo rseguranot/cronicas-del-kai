@@ -2493,6 +2493,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await choices.first().click();
           await assertOriginalSceneMedia(book.id, 58);
           await winBoardingCombat(await getRun(book.id), 243);
+          const atSteelDoor = await getRun(book.id);
+          await restoreBranchPoint({ ...atSteelDoor, disciplines: [] });
+          await followWithSheet(choices.first(), 266);
+          await followWithSheet(choices.first(), 169);
+          await restoreBranchPoint({ ...atSteelDoor, disciplines: ['Adivinación'] });
+          await followWithSheet(choices.first(), 26);
+          await followWithSheet(choices.first(), 169);
           const deckWeapons = ['Espada', 'Arco', 'Carcaj', '2 Flechas', 'Sommerswerd'];
           for (const [index, target] of [77, 128, 213].entries()) {
             await restoreBranchPoint({ ...rammed, inventory: deckWeapons });
@@ -2523,6 +2530,18 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
               await winBoardingCombat(await getRun(book.id), 28);
               await readDialogue();
               await followWithSheet(choices.last(), 317);
+              const foundArmor = await getRun(book.id);
+              await choices.first().click();
+              await assertOriginalSceneMedia(book.id, 63);
+              const wearingArmor = await getRun(book.id);
+              assert.equal(wearingArmor.combatSkill, foundArmor.combatSkill + 3);
+              assert.equal(wearingArmor.endurance, foundArmor.endurance + 1);
+              assert.ok(wearingArmor.inventory.includes('Cota de Malla de Kagonita'));
+              await reopenSavedSection(book, 63);
+              assert.deepEqual(await getRun(book.id), wearingArmor);
+              await followWithSheet(choices.first(), 188);
+              await restoreBranchPoint(foundArmor);
+              await followWithSheet(choices.last(), 188);
               await restoreBranchPoint({ ...aimingAtOfficer, disciplines: ['Adivinación', ...fallVeteran.slice(0, 4)] });
               await followWithSheet(choices.first(), 163);
               const armoredOfficer = await getRun(book.id);

@@ -638,6 +638,20 @@ test('El salto al acorazado aplica la herida y distingue las dos sorpresas', () 
   }
 });
 
+test('La cota de kagonita ajusta la ficha solo cuando se acepta desde el registro', () => {
+  const text = ['La Cota de Malla de Kagonita incrementará tu DESTREZA EN EL COMBATE en 3 puntos y tu RESISTENCIA en 1 punto.'];
+  const book = { id: 'ls-12', mode: 'manual', scenes: { 63: { text } } };
+  const run = { scene: '63', turn: 12, combatSkill: 22, endurance: 17, initialEndurance: 24,
+    inventory: ['Cota de Cuero'], last: { from: '317' } };
+  const equipped = applySceneEntry(book, run);
+  assert.deepEqual(equipped.inventory, ['Cota de Cuero', 'Cota de Malla de Kagonita']);
+  assert.deepEqual([equipped.combatSkill, equipped.endurance, equipped.initialEndurance], [25, 18, 25]);
+  assert.equal(applySceneEntry(book, equipped), equipped);
+  const legacy = { ...run, inventory: ['Cota de malla de kagonita'] };
+  assert.equal(applySceneEntry(book, legacy), legacy);
+  assert.equal(backpackSlots(equipped.inventory), 0);
+});
+
 test('El trance de Yanis consume dos puntos una sola vez por visita', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     83: { text: ['Sientes un frío y un cansancio extraños (pierdes 2 puntos de RESISTENCIA).'] }
