@@ -219,7 +219,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar').click();
         await button(book.title, page.getByRole('dialog')).click();
         await heading('Introducción').waitFor({ timeout: local ? 25000 : 90000 });
-        await button('Inicio').click();
+        await button('Inicio', page.getByRole('main')).click();
         await button(`Opciones de ${book.title}`).click();
         await button('Guardar sin conexión', page.getByRole('dialog')).click();
         await page.getByText('Libro disponible sin conexión.', { exact: true }).waitFor({ timeout: downloadTimeout });
@@ -294,7 +294,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         continue;
       }
       if (preparationOnly) {
-        await button('Inicio').click();
+        await button('Inicio', page.getByRole('main')).click();
         console.log(`${engine.name()} · Preparación de ${book.title}`);
         continue;
       }
@@ -302,7 +302,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.equal(await button('Usar Sexto sentido').count(), 0);
         await button('Seguir el camino de la izquierda').click();
         await scene(275).waitFor();
-        await button('Inicio').click();
+        await button('Inicio', page.getByRole('main')).click();
         await button(`Opciones de ${book.title}`).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Nueva partida', exact: true }).click();
         await button('Reiniciar').click();
@@ -1167,7 +1167,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const followTorgarChoice = (choice, section, media) => followSavedChoice(book, choice, section, media);
         const choices = page.locator('.choice');
         async function restartTorgar() {
-          await button('Inicio').click();
+          await button('Inicio', page.getByRole('main')).click();
           await button(`Opciones de ${book.title}`).click();
           await button('Nueva partida', page.getByRole('dialog')).click();
           await button('Reiniciar').click();
@@ -1794,7 +1794,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.ok(await page.locator('.choice').count(), book.title);
       }
       await assertNoPage();
-      await button('Inicio').click();
+      await button('Inicio', page.getByRole('main')).click();
       if (campaign && book.number < 4) {
         const current = await getRun(book.id);
         priorDisciplines = current.disciplines;

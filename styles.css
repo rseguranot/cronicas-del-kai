@@ -70,7 +70,7 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .reader-layout { max-width: 1040px; margin: 0 auto; padding: 16px 24px 70px; }
 .reader-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .reader-top .quiet { padding-inline: 8px; }
-body:has(.story-layout) .topbar { display: none; }
+body:has(:is(.story-layout, .preparation-layout)) .topbar { display: none; }
 .reader-toolbar { position: sticky; z-index: 2; top: 0; width: min(100%, 690px); margin-inline: auto;
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding: 5px;
   background: #191813; border: 1px solid #4b3c26; border-radius: 12px; }
@@ -267,7 +267,7 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
   .cover-button .book-info { align-self: start; }
   .book-info strong { font-size: 1.24rem; line-height: 1.12; text-wrap: wrap; }
   .reader-layout { padding-top: 10px; }
-  body:has(.story-layout) { padding-bottom: 0; }
+  body:has(:is(.story-layout, .preparation-layout)) { padding-bottom: 0; }
   .story-layout { padding-top: 0; }
   .story-layout .reader-toolbar { width: auto; margin: 0 -14px; padding-top: max(5px, env(safe-area-inset-top)); gap: 0;
     border-width: 0 0 1px; border-radius: 0; }

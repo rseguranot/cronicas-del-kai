@@ -906,7 +906,7 @@ function renderPreparation(focus) {
   element('div', { class: isHuida ? 'actions begin-adventure' : 'actions' }, submit));
   const missingEquipment = !intro && catalogBook && !equipment;
   if (isHuida && !intro) form.dispatchEvent(new Event('change'));
-  main.replaceChildren(element('div', { class: 'reader-layout' },
+  main.replaceChildren(element('div', { class: 'reader-layout preparation-layout' },
     element('div', { class: 'reader-top' }, button('Inicio', () => renderLibrary(), 'quiet'),
       button('Guía', () => showReference(), 'quiet')),
     element('article', { class: 'reading' }, element('p', { class: 'eyebrow' }, book.title), title,
