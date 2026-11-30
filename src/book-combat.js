@@ -3,7 +3,7 @@ import { hasMagnakaiCircle, hasMagnakaiMastery, weaponMasteryReady } from './cha
 import { castilloCombatSkill, castilloEncounters, meleeWeapons } from './castillo-rules.js';
 import { calderoEncounters } from './caldero-rules.js';
 import { junglaEncounters } from './jungla-rules.js';
-import { aletherFruitCount, changeAletherFruit, isBroninHammer, isWeapon } from './magnakai-inventory.js';
+import { aletherFruitCount, baylonSword, changeAletherFruit, isBroninHammer, isWeapon } from './magnakai-inventory.js';
 import { archeryContest } from './archery-contest.js';
 
 const encounters = {
@@ -281,6 +281,8 @@ const tiempoEncounters = {
   194: { names: ['Ookors'], victories: ['203'] },
   201: { names: ['Perro Agtah'], victories: ['254', '37'], mindBlastImmune: true,
     victoryDeadline: 3, deadlineGoal: 'para despejar el paso', longWeaponPenalty: 2 },
+  204: { names: ['Señor del Caos (gravemente herido)'], victories: ['302'], mindBlastImmune: true,
+    allowedWeapons: baylonSword, sheathedSunSword: true, weaponBonus: { name: baylonSword, value: 8 } },
   206: tiempoScarletWarrior,
   225: { names: ['Yoacor'], victories: ['56'], mindBlastImmune: true },
   226: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true },
@@ -291,7 +293,9 @@ const tiempoEncounters = {
   274: tiempoScarletWarrior,
   298: { ...tiempoOctagtahs, escape: '166' },
   319: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true, openingPenalty: 3, openingPenaltyRounds: 2,
-    openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' }
+    openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },
+  341: { names: ['Señor del Caos (ligeramente herido)'], victories: ['47'], mindBlastImmune: true,
+    allowedWeapons: sunSwordName, spiritCircleBonus: 2 }
 };
 
 const senoresEncounters = {

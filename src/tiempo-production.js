@@ -263,5 +263,11 @@ export const tiempoScenes = {
   223: { description: 'El hierro de la cerradura sigue encajado mientras se disipa la niebla', ambientOnly: true },
   253: { description: 'Los tubos verdosos alumbran el pasillo hacia el sarcófago de plata' },
   261: { description: 'Unas gotas de vino brillan junto al frasco de plata' },
-  323: { description: 'La puerta de piedra queda junto a la escalera iluminada desde la terraza' }
+  323: { description: 'La puerta de piedra queda junto a la escalera iluminada desde la terraza' },
+  27: { description: 'Las antorchas se extienden entre las tumbas y se pierden en la linde' },
+  40: { description: 'Una abertura oscura corta el bosque de Nahgoth',
+    effectAfterDialogue: true, speakers: [['Señor del Caos', 40], ['Señor del Caos', 40]] },
+  111: { description: 'Un tronco enorme hunde parte de la terraza', musicOnce: true },
+  204: { description: 'Un destello verdoso cruza el polvo junto al parapeto agrietado' },
+  341: { description: 'Una franja dorada ilumina el polvo que se alza más allá del parapeto' }
 };

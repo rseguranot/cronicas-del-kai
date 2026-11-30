@@ -12,6 +12,7 @@ export const kazonaraTicket = /^billete(?: del kazonara)?(?: (?:a|para) (?:luyen
 export const amoryPass = /^cess(?: (?:de|para) amory)?$/iu;
 
 export const scarletSaber = 'Sable del Guerrero Escarlata';
+export const baylonSword = /^espad[oó]n de coraz[oó]n de hierro$/iu;
 export const broninHammer = 'Martillo de guerra de bronin';
 export const isBroninHammer = item => /^martillo de guerra de bronin$/iu.test(item.trim());
 

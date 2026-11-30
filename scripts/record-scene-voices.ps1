@@ -1,7 +1,7 @@
 param(
   [string]$Profile = 'personal',
   [string]$Region = 'us-east-1',
-  [ValidateSet('ls-1','ls-2','ls-3','ls-10')]
+  [ValidateSet('ls-1','ls-2','ls-3','ls-10','ls-11')]
   [string]$Volume = 'ls-1',
   [switch]$Draft,
   [switch]$Replace
@@ -295,6 +295,13 @@ if ($Volume -eq 'ls-10') {
     @{ File = '147-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = 'Esa flecha no te servirá. <break time="240ms"/> Depón el arco y aún podrás salir con vida.' }
     @{ File = '174-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '84%'; Body = 'Quieto. <break time="320ms"/> Entrégate ahora y te dejaré salir con vida.' }
     @{ File = '41-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '109%'; Body = '¡No me abandones ahora! <break time="150ms"/> ¡Aparta a este intruso de mí!' }
+  )
+}
+
+if ($Volume -eq 'ls-11') {
+  $Lines = @(
+    @{ File = '40-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '78%'; Body = '¿De veras te atreves a quedarte? <break time="240ms"/> Hasta las piedras tiemblan cuando me oyen llegar.' }
+    @{ File = '40-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '83%'; Body = 'Ya has tenido tu ocasión de huir. <break time="260ms"/> Acércate, Lorkon. Oigamos cuánto tarda el bosque en callar.' }
   )
 }
 

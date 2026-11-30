@@ -15,6 +15,7 @@ const tiempoRoofOnly = args.includes('--azotea-tiempo');
 const tiempoNecropolisOnly = args.includes('--necropolis-tiempo');
 const tiempoBaylonTombOnly = args.includes('--tumba-baylon-tiempo');
 const tiempoBaylonWineOnly = args.includes('--desenlaces-baylon-tiempo');
+const tiempoChaosOnly = args.includes('--caos-tolakos-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -59,7 +60,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
   '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
   '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo', '--tumba-baylon-tiempo',
-  '--desenlaces-baylon-tiempo'].includes(arg)).map(Number);
+  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -67,7 +68,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
-if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -3450,6 +3451,92 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTiempoChaos(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const sections = new Set([27, 40, 111, 204, 341]);
+      const spirit = ['Acometida Psíquica', 'Pantalla Psíquica', 'Concentración', 'Adivinación'];
+      const heirloom = 'Espadón de Corazón de Hierro';
+      const flask = 'Frasco de Plata · 1 trago';
+      const start = { ...run, dialogueStep: 0, heard: [], combatSkill: 50, endurance: 46,
+        initialEndurance: 46, disciplines: [], magnakaiMasteries: null, inventory: ['Espada', flask] };
+      const restore = (section, changes = {}) => restoreOfflineRun(book, { ...start, scene: String(section), ...changes });
+      async function go(choice, target) {
+        await readDialogue();
+        await choice.click();
+        await scene(target).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        if (sections.has(target)) await assertOriginalSceneMedia(book.id, target);
+        return getRun(book.id);
+      }
+      async function playRound(roll, action = round) {
+        const before = await getRun(book.id);
+        await page.evaluate(n => { Math.random = () => (n + .5) / 10; }, roll);
+        await action.click();
+        await page.waitForFunction(async ({ id, prior }) => {
+          const { load } = await import('./src/storage.js');
+          return (await load('runs', id)).bookCombat?.round > prior;
+        }, { id: book.id, prior: before.bookCombat?.round ?? 0 });
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+      async function win(destination) {
+        const decisive = await page.evaluate(async id => {
+          const { load } = await import('./src/storage.js');
+          const { combatTable } = await import('./src/combat-table.js');
+          const table = await combatTable(await load('books', id));
+          return table.findIndex(row => row.at(-1)[0] === null && row.at(-1)[1] === 0);
+        }, book.id);
+        assert.ok(decisive >= 0);
+        assert.equal((await playRound(decisive)).bookCombat.enemyEndurance, 0);
+        return go(choices.first(), destination);
+      }
+
+      const silver = ['Sommerswerd', flask];
+      await restore(323, { inventory: silver, disciplines: spirit });
+      await go(choices.first(), 27);
+      await go(choices.first(), 40);
+      await checkTorgarRecordedDialogue(book, 40, [['Señor del Caos', 40], ['Señor del Caos', 40]]);
+      await scene(40).locator('img.reference-art').first().evaluate(img => img.decode());
+      const heard = await getRun(book.id);
+      await reopenSavedSection(book, 40);
+      assert.deepEqual(await getRun(book.id), heard);
+      assert.equal(await dialogue.count(), 0);
+      assert.equal(await choices.count(), 1);
+      assert.deepEqual((await go(button('Atacar con la Sommerswerd'), 341)).inventory, silver);
+      assert.equal((await playRound(2)).bookCombat.last.difference, 13);
+      assert.equal((await playRound(2, button('Usar Acometida Psíquica · −2 de resistencia'))).bookCombat.last.difference, 17);
+      assert.deepEqual((await win(47)).inventory, silver);
+
+      const both = ['Sommerswerd', heirloom, flask];
+      await restore(40, { inventory: both, disciplines: ['Ataque Psíquico'] });
+      await readDialogue();
+      assert.equal(await choices.count(), 2);
+      await go(button('Atacar con el Espadón de Corazón de Hierro'), 204);
+      assert.equal((await playRound(2)).bookCombat.last.difference, 18);
+      const victory = await win(302);
+      assert.deepEqual(victory.inventory, both);
+      await reopenSavedSection(book, 302);
+      assert.deepEqual(await getRun(book.id), victory);
+
+      await restore(40, { inventory: [heirloom, flask], disciplines: ['Maestría en el Manejo de Armas'],
+        magnakaiMasteries: ['Espadón', 'Arco', 'Daga'] });
+      await readDialogue();
+      assert.equal(await choices.count(), 1);
+      await go(button('Atacar con el Espadón de Corazón de Hierro'), 204);
+      assert.equal((await playRound(2)).bookCombat.last.difference, 21);
+
+      await restore(40);
+      await readDialogue();
+      assert.equal(await choices.count(), 1);
+      const fatal = await go(button('Buscar refugio tras el parapeto'), 111);
+      assert.equal(fatal.endurance, 0);
+      assert.deepEqual(fatal.inventory, start.inventory);
+      await reopenSavedSection(book, 111);
+      assert.deepEqual(await getRun(book.id), fatal);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     async function checkTorgarRavine(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
@@ -3624,7 +3711,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
-      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly) {
+      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly) {
         await reopenOffline(book, 1);
         if (tiempoBaylonOnly) {
           await checkTiempoBaylon(book, run);
@@ -3641,9 +3728,12 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         } else if (tiempoBaylonTombOnly) {
           await checkTiempoBaylonTomb(book, run);
           console.log(`${engine.name()} · Criptas de Tolakos y tumba de Baylon sin conexión`);
-        } else {
+        } else if (tiempoBaylonWineOnly) {
           await checkTiempoBaylonWine(book, run);
           console.log(`${engine.name()} · Desenlaces de Baylon y Frasco de Plata sin conexión`);
+        } else {
+          await checkTiempoChaos(book, run);
+          console.log(`${engine.name()} · Terraza de Tolakos sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

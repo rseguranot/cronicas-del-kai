@@ -8,7 +8,7 @@ import { catalog } from './catalog.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
-import { amoryPass, arrowsInQuiver, backpackSlots, bowReady, kazonaraTicket, petardCount, scarletSaber, specialObjects, spendPetard } from './magnakai-inventory.js';
+import { amoryPass, arrowsInQuiver, backpackSlots, baylonSword, bowReady, kazonaraTicket, petardCount, scarletSaber, specialObjects, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { quarlenHorseChoices } from './quarlen-horse.js';
 import { denkaChoices } from './denka-rules.js';
@@ -444,6 +444,13 @@ export function sceneForRun(book, run) {
       const remedy = run.inventory.find(item => tiempoJetuRemedy.test(item.trim()));
       return { ...scene, choices: [remedy ?
         { to: '277', label: 'Pedir a Odel que te dé el remedio' } : { to: '11', label: 'Afrontar los efectos del veneno' }] };
+    }
+    if (run.scene === '40' && targets === '341,204,111' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
+      const attacks = [
+        ...(run.inventory.some(item => sunSword.test(item.trim())) ? [{ to: '341', label: 'Atacar con la Sommerswerd' }] : []),
+        ...(run.inventory.some(item => baylonSword.test(item.trim())) ? [{ to: '204', label: 'Atacar con el Espadón de Corazón de Hierro' }] : [])
+      ];
+      return { ...scene, choices: attacks.length ? attacks : [{ to: '111', label: 'Buscar refugio tras el parapeto' }] };
     }
     if (run.scene === '200' && targets === '32,274,136' && /posees un arco/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [
@@ -2146,6 +2153,9 @@ export function applySceneEntry(book, run) {
         inventory.splice(index, 1, ...(remaining ? [remaining] : []));
         return { ...run, inventory, tiempoJetuRemedyTurn: run.turn };
       }
+    }
+    if (run.scene === '111' && run.endurance && sectionContains(book, '111', /descomunal garrote sobre la terraza/iu)) {
+      return { ...run, endurance: 0 };
     }
     if (run.scene === '99' && run.endurance && sectionContains(book, '99', /coma provocado por el veneno/iu)) {
       return { ...run, endurance: 0 };
