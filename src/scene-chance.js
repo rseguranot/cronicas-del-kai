@@ -415,7 +415,7 @@ export function scriptedChance(book, run) {
     return { kind: 'senores-deck-helm', buttons: [{ bonus, label: 'Maniobrar con el timón' + (bonus ? ' · +' + bonus : '') }],
       check: { threshold: 10, outcomes: ['El acorazado embiste el casco', 'El acorazado pasa rozando la nave'] } };
   }
-  if (book.id === 'ls-12' && ['290', '334'].includes(run.scene) && choices.map(choice => choice.to).join(',') === '122,53,321' &&
+  if (book.id === 'ls-12' && ['253', '290', '334'].includes(run.scene) && choices.map(choice => choice.to).join(',') === '122,53,321' &&
       /arte de cazar, (?:suma|a[ñn]ade) 2.*c[ií]rculo de la ciencia del esp[ií]ritu, (?:suma|a[ñn]ade) 3/iu.test(scene.text.join(' '))) {
     const bonus = (knows(run, /^arte de cazar$/iu) ? 2 : 0) + (hasMagnakaiCircle(run.disciplines, 'espiritu') ? 3 : 0);
     return { kind: 'senores-deck-arrow', buttons: [{ bonus, label: 'Reaccionar a la flecha' + (bonus ? ' · +' + bonus : '') }],

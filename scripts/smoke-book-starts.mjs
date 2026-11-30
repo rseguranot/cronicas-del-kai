@@ -2394,6 +2394,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await assertOriginalSceneMedia(book.id, exit);
             await readDialogue();
             await button('Tirar para el próximo asalto').waitFor();
+            if (exit === 32) {
+              await winBoardingCombat(await getRun(book.id), 253);
+              await readDialogue();
+              await page.evaluate(() => { Math.random = () => .75; });
+              await page.getByRole('button', { name: /^Reaccionar a la flecha/u }).click();
+              await assertOriginalSceneMedia(book.id, 321);
+            }
           }
           await restoreBranchPoint({ ...defenders, disciplines: ['Adivinación'] });
           assert.equal(await choices.count(), 1);
@@ -2451,7 +2458,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await restoreBranchPoint({ ...burningSail, disciplines: [] });
             await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, raw);
             await button('Apartar la vela en llamas').click();
-            await scene(target).waitFor();
+            await assertOriginalSceneMedia(book.id, target);
             const wounded = await getRun(book.id);
             assert.equal(wounded.endurance, burningSail.endurance - loss);
             await reopenSavedSection(book, target);
@@ -2460,14 +2467,19 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await restoreBranchPoint({ ...burningSail, disciplines: fallVeteran.slice(0, 6) });
           assert.equal(await button('Apartar la vela en llamas').count(), 0);
           await choices.first().click();
-          await scene(177).waitFor();
+          await assertOriginalSceneMedia(book.id, 177);
           const deckWeapons = ['Espada', 'Arco', 'Carcaj', '2 Flechas', 'Sommerswerd'];
           for (const [index, target] of [77, 128, 213].entries()) {
             await restoreBranchPoint({ ...rammed, inventory: deckWeapons });
             assert.equal(await choices.count(), 3);
             await followWithSheet(choices.nth(index), target);
             await readDialogue();
-            if (target === 213) await button('Tirar para el próximo asalto').waitFor();
+            if (target === 128) await followWithSheet(choices.first(), 274);
+            if (target === 213) {
+              await winBoardingCombat(await getRun(book.id), 232);
+              await readDialogue();
+              await followWithSheet(choices.first(), 274);
+            }
           }
           await restoreBranchPoint(safePassage);
           await readDialogue();
