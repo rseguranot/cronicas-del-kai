@@ -223,6 +223,7 @@ const senoresEncounters = {
     victoryDeadline: 3, deadlineGoal: 'para evitar que den la alarma' },
   292: { names: ['Artilleros Drakkarim'], victories: ['272'], freeRounds: 2,
     freeRoundsLabel: 'La sorpresa evita que pierdas Resistencia en los dos primeros asaltos.' },
+  337: { names: ['Carroñero del Mar'], victories: ['14'], mindBlastImmune: true },
   347: { names: ['Infantes de Marina Drakkarim'], victories: ['28'] }
 };
 

@@ -106,5 +106,13 @@ export const senoresScenes = {
   339: { description: 'La luz gris de una portilla cae sobre las tablas de un camarote vacío', ambientOnly: true },
   341: { description: 'Los últimos reflejos de la cubierta se pierden en la bruma oscura', musicOnce: true },
   344: { description: 'Cabos y vigas en diagonal bajo un cielo de tormenta' },
-  347: { description: 'La jarcia cruza un paso estrecho abierto hacia el mar verde' }
+  347: { description: 'La jarcia cruza un paso estrecho abierto hacia el mar verde' },
+  14: { description: 'La espuma clara se retira de los guijarros de una cala bajo la luna' },
+  49: { description: 'Ráfagas de viento levantan espuma bajo un cielo de tormenta' },
+  125: { description: 'Olas bajas rodean maderos varados en una bahía al anochecer' },
+  174: { description: 'La luna velada ilumina las grandes rocas lisas de una cala' },
+  207: { description: 'El agua oscura se extiende bajo un cielo de tonos violetas' },
+  296: { description: 'Pequeños puntos de luz asoman entre la niebla de un promontorio' },
+  327: { description: 'La espuma golpea la pared de roca frente al mar agitado' },
+  337: { description: 'Una columna de agua salta junto a una roca oscura en el oleaje' }
 };

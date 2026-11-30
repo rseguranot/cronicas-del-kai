@@ -194,6 +194,35 @@ export function sceneForRun(book, run) {
   if (isCaldero(book)) return calderoScene(run, scene);
   if (book.id === 'ls-12' && book.mode === 'manual') {
     const targets = scene.choices?.map(choice => choice.to).join(',');
+    const rank = run.disciplines?.length ?? 0;
+    const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (run.scene === '125' && targets === '296,327' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
+      const spotPatrol = rank >= 6 && knows(/^arte de cazar$/iu);
+      return { ...scene, choices: [spotPatrol ? { to: '296', label: 'Examinar la costa con Arte de Cazar' } :
+        { to: '327', label: 'Acercarte a los acantilados' }] };
+    }
+    if (run.scene === '327' && targets === '207,49,337' && /control animal.*rango de primado/iu.test(scene.choices[0].label)) {
+      if (rank >= 4 && knows(/^control animal$/iu)) {
+        return { ...scene, choices: [{ to: '207', label: 'Alejar a las aves con Control Animal' }] };
+      }
+      const defend = { to: '337', label: 'Defenderte cuerpo a cuerpo' };
+      return { ...scene, choices: bowReady(run) ?
+        [{ to: '49', label: 'Disparar una flecha', spendArrow: true }, defend] : [defend] };
+    }
+    if (run.scene === '49' && targets === '107,268' && /tienes al menos una flecha/iu.test(scene.choices[0].label)) {
+      const defend = { to: '268', label: 'Defenderte cuerpo a cuerpo' };
+      return { ...scene, choices: bowReady(run) ?
+        [{ to: '107', label: 'Preparar una segunda flecha' }, defend] : [defend] };
+    }
+    if (run.scene === '107' && targets === '245,211' && !bowReady(run) && run.tableRoll == null && book.scenes['268'] &&
+        sectionContains(book, '107', /bonificaciones pertinentes por tu habilidad con el arco/iu)) {
+      return { ...scene, skipTableRoll: true, choices: [{ to: '268', label: 'Defenderte cuerpo a cuerpo' }] };
+    }
+    if (run.scene === '14' && targets === '215,111' && /invisibilidad.*rango de tutor/iu.test(scene.choices[0].label)) {
+      const invisible = rank >= 5 && knows(/^invisibilidad$/iu);
+      return { ...scene, choices: [invisible ? { to: '215', label: 'Ocultarte con Invisibilidad' } :
+        { to: '111', label: 'Buscar dónde esconderte' }] };
+    }
     if ((run.scene === '60' && targets === '270,192,344' || run.scene === '309' && targets === '77,128,213') && !bowReady(run)) {
       return { ...scene, choices: scene.choices.slice(1) };
     }

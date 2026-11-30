@@ -47,6 +47,35 @@ test('Los Señores resuelve la espada arrojada con los dos umbrales y conserva u
   assert.equal(safe.last.roll, 9);
 });
 
+test('La costa exige rango para las disciplinas y descuenta cada disparo una sola vez', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    125: { text: [], choices: [{ to: '296', label: 'Arte de Cazar y rango de Principal' }, { to: '327', label: 'Seguir' }] },
+    327: { text: [], choices: [{ to: '207', label: 'Control Animal y rango de Primado' }, { to: '49' }, { to: '337' }] },
+    49: { text: [], choices: [{ to: '107', label: 'Si tienes al menos una Flecha' }, { to: '268' }] },
+    107: { text: ['Añade las bonificaciones pertinentes por tu habilidad con el Arco.'], choices: [{ to: '245' }, { to: '211' }] },
+    14: { text: [], choices: [{ to: '215', label: 'Invisibilidad y rango de Tutor' }, { to: '111' }] },
+    211: { text: [], choices: [] }
+  } };
+  const run = { ...newRun(book), scene: '125', turn: 4, endurance: 18, disciplines: ['Arte de Cazar'],
+    inventory: ['Arco', 'Carcaj', '2 Flechas'] };
+  const veteran = ['Arte de Cazar', 'Invisibilidad', 'Control Animal', 'Medicina', 'Adivinación', 'Sentido de Orientación'];
+  const destinations = state => sceneForRun(book, state).choices.map(choice => choice.to);
+  assert.deepEqual(destinations(run), ['327']);
+  assert.deepEqual(destinations({ ...run, disciplines: veteran }), ['296']);
+  const birds = advance(book, run, 0);
+  assert.deepEqual(destinations({ ...birds, disciplines: veteran.slice(0, 3) }), ['49', '337']);
+  assert.deepEqual(destinations({ ...birds, disciplines: veteran.slice(0, 4) }), ['207']);
+  assert.deepEqual(destinations({ ...birds, inventory: ['Arco', 'Carcaj', '0 Flechas'] }), ['337']);
+  const first = advance(book, birds, 0);
+  assert.deepEqual(first.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+  assert.deepEqual(destinations({ ...first, inventory: ['Arco', 'Carcaj', '0 Flechas'] }), ['268']);
+  const second = resolveScriptedRoll(book, advance(book, first, 0), 0, () => .75).run;
+  assert.equal(second.scene, '211');
+  assert.deepEqual(second.inventory, ['Arco', 'Carcaj', '0 Flechas']);
+  assert.deepEqual(destinations({ ...run, scene: '14', disciplines: veteran.slice(0, 4) }), ['111']);
+  assert.deepEqual(destinations({ ...run, scene: '14', disciplines: veteran.slice(0, 5) }), ['215']);
+});
+
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     159: { text: ['Borra el Látigo de tu lista de Objetos Especiales.'] },

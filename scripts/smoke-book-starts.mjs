@@ -2638,6 +2638,49 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
               await followWithSheet(choices.first(), 285);
             }
           }
+          await followWithSheet(choices.first(), 125);
+          const onWater = await getRun(book.id);
+          await restoreBranchPoint({ ...onWater, disciplines: fallVeteran });
+          await followWithSheet(choices.first(), 296);
+          await readDialogue();
+          await followWithSheet(choices.first(), 174);
+
+          await restoreBranchPoint({ ...onWater, disciplines: [...solaris, 'Control Animal'] });
+          await followWithSheet(choices.first(), 327);
+          await followWithSheet(choices.first(), 207);
+          await followWithSheet(choices.first(), 14);
+          await readDialogue();
+          assert.equal(await button('Buscar dónde esconderte').count(), 1);
+          await restoreBranchPoint({ ...(await getRun(book.id)), disciplines: [...solaris, 'Control Animal', 'Medicina'] });
+          await readDialogue();
+          assert.equal(await button('Ocultarte con Invisibilidad').count(), 1);
+
+          await restoreBranchPoint({ ...onWater, disciplines: [], inventory: ['Espada'], combatSkill: 40 });
+          await followWithSheet(choices.first(), 327);
+          assert.equal(await button('Disparar una flecha').count(), 0);
+          await followWithSheet(button('Defenderte cuerpo a cuerpo'), 337);
+          await page.evaluate(() => { Math.random = () => .95; });
+          await button('Tirar para el próximo asalto').click();
+          await followWithSheet(choices.first(), 14);
+
+          await restoreBranchPoint({ ...onWater, disciplines: [], inventory: ['Espada', 'Arco', 'Carcaj', '2 Flechas'] });
+          await followWithSheet(choices.first(), 327);
+          await button('Disparar una flecha').click();
+          await assertOriginalSceneMedia(book.id, 49);
+          assert.ok((await getRun(book.id)).inventory.includes('1 Flecha'));
+          await button('Preparar una segunda flecha').click();
+          await scene(107).waitFor();
+          const secondArrow = await getRun(book.id);
+          for (const [roll, destination] of [[6, 245], [7, 211]]) {
+            await restoreBranchPoint(secondArrow);
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, roll);
+            await button('Disparar la segunda flecha').click();
+            await scene(destination).waitFor();
+            const result = await getRun(book.id);
+            assert.ok(result.inventory.includes('0 Flechas'));
+            await reopenSavedSection(book, destination);
+            assert.deepEqual(await getRun(book.id), result);
+          }
           for (const arrows of ['1 Flecha', '3 Flechas']) {
             await restoreBranchPoint({ ...atCaptain, inventory: ['Espada', 'Arco', 'Carcaj', arrows] });
             await button('Disparar al capitán').click();
