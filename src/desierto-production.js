@@ -249,5 +249,13 @@ export const desiertoScenes = {
   326: { description: 'La luz cálida del pasillo se funde con el azul de la calle', effectAfterDialogue: true },
   340: { description: 'Una franja de sol ilumina el polvo en el recodo de la calleja' },
   351: { description: 'Faroles y telas bordadas enmarcan el espacio de baile de la taberna' },
-  376: { description: 'Las sombras de la tarde cruzan la calle entre el edificio encalado y los amarres' }
+  376: { description: 'Las sombras de la tarde cruzan la calle entre el edificio encalado y los amarres' },
+  383: { description: 'Una pendiente de grava sube hasta los escarpes ocres' },
+  235: { description: 'La luz del exterior alcanza los estratos claros de la gruta' },
+  208: { description: 'La grava oscura se acumula junto a las paredes de pizarra' },
+  344: { description: 'La luz cálida recorre los pliegues de la roca caliza' },
+  321: { description: 'Un rayo de luz cae entre las repisas de un cauce subterráneo' },
+  356: { description: 'Las paredes acanaladas se alzan sobre un suelo de grava' },
+  281: { description: 'Un haz de luz ilumina las vetas de cuarzo de la cámara' },
+  270: { description: 'El polvo difumina los estratos rojizos del barranco' }
 };
