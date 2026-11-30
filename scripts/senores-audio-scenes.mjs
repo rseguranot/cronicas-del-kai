@@ -77,5 +77,11 @@ export const senoresAudioScenes = [
   { id: 290, air: .653, ripple: .418, ticks: .036, base: 98.59, motifGap: .561, notes: [0, 2, 7, 13, 8],
     effect: 'bolt-miss', times: [.21, .56, .89, 1.60] },
   { id: 294, air: .812, ripple: .889, ticks: .072, base: 133.16, motifGap: .855, notes: [0, 4, 9, 11, 2],
-    effect: 'rough-shout', times: [.33, .68, 1.12, 1.52] }
+    effect: 'rough-shout', times: [.33, .68, 1.12, 1.52] },
+  { id: 53, air: .504, ripple: .627, ticks: .060, base: 94.87, motifGap: .577, notes: [0, 1, 8, 3, 12],
+    effect: 'bolt-hit', times: [.25, .63, 1.11, 1.56] },
+  { id: 122, air: .107, ripple: .163, ticks: .002, base: 62.36, motifGap: 1.098, notes: [0, 5, 3, 1, 0],
+    effect: 'hum', times: [.15, .52, .94, 1.21] },
+  { id: 321, air: .394, ripple: .562, ticks: .047, base: 141.22, motifGap: .856, notes: [0, 7, 12, 16, 19],
+    effect: 'bolt-miss', times: [.12, .63, 1.00, 1.44] }
 ];
