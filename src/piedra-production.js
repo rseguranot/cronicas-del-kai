@@ -1,4 +1,12 @@
 export const piedraScenes = {
+  325: { description: 'La primera luz cruza el camino de la feria junto al cercado' },
+  45: { description: 'El arco de plata reposa sobre una tela doblada junto al campo' },
+  132: { description: 'Una silla de montar y una balanza descansan bajo el toldo' },
+  148: { description: 'Unas monedas y dos fardos descansan en el puesto junto a la cuadra' },
+  212: { description: 'Las riendas cuelgan del travesaño junto al portón abierto' },
+  176: { description: 'Una manta y una silla cuelgan de la cancela detrás de la herrería' },
+  271: { description: 'El camino baja junto al seto que bordea el campo de tiro' },
+  81: { description: 'Una flecha yace entre la hierba al otro lado de la loma' },
   23: { description: 'Una flecha queda clavada en la madera mojada junto a la borda' },
   265: { description: 'Un cabo flojo cruza la cubierta despejada bajo el palo mayor' },
   133: { description: 'Un tronco partido queda junto al banco de trabajo, frente a la reja de la otra orilla' },

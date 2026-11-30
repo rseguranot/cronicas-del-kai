@@ -8,7 +8,7 @@ import { characterGuide, magnakaiWeapons } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
 import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
 import { desiertoHealingAfterPassage } from './desierto-wound.js';
-import { isBow, loseBackpackPositions, spendArrow } from './magnakai-inventory.js';
+import { isBow, loseBackpackPositions, removeSpecialObject, spendArrow } from './magnakai-inventory.js';
 import { consumePackedMeal } from './scene-meals.js';
 import { validPortholes } from './scene-portholes.js';
 import { brokenWeaponOptions, collectSceneRewards, desiertoLossOptions, desiertoTollOptions, junglaRemedyOptions, maakenLossOptions, quarlenLossOptions } from './scene-finds.js';
@@ -65,6 +65,7 @@ export function validRun(book, run) {
     (run.phase == null || (['intro', 'setup', 'story'].includes(run.phase) && (run.phase === 'story' || (run.scene === book.start && run.turn === 0)))) &&
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
+    (run.quarlenWonTournament == null || (book.id === 'ls-6' && run.quarlenWonTournament === true)) &&
     (run.kazonaraPaidPassage == null || (book.id === 'ls-6' && typeof run.kazonaraPaidPassage === 'boolean')) &&
     (run.varettaRestTurn == null || (book.id === 'ls-6' && nonnegative(run.varettaRestTurn) && run.varettaRestTurn <= run.turn)) &&
     (run.varettaWager == null || (book.id === 'ls-6' && nonnegative(run.varettaWager.turn) && run.varettaWager.turn <= run.turn &&
@@ -195,7 +196,18 @@ export function advance(book, run, index, random = Math.random, { tollPositions 
   const paid = backpackPayment.length ? { ...run, inventory: loseBackpackPositions(run.inventory, backpackPayment) } :
     outcome.handOverWeapon == null ? run :
       { ...run, inventory: run.inventory.filter((_, position) => position !== outcome.handOverWeapon) };
-  const fed = outcome.packedMeal ? consumePackedMeal(book, paid, outcome.packedMeal) : paid;
+  const specialPayment = outcome.horseSpecialPayment;
+  let settled = paid;
+  if (specialPayment) {
+    const quiver = /^carcaj$/iu;
+    const otherObjects = specialPayment.filter(position => !quiver.test(paid.inventory[position].trim())).sort((a, b) => b - a);
+    let inventory = otherObjects.reduce(removeSpecialObject, paid.inventory);
+    for (let count = otherObjects.length; count < specialPayment.length; count++) {
+      inventory = removeSpecialObject(inventory, inventory.findIndex(item => quiver.test(item.trim())));
+    }
+    settled = { ...paid, inventory };
+  }
+  const fed = outcome.packedMeal ? consumePackedMeal(book, settled, outcome.packedMeal) : settled;
   const recovered = desiertoHealingAfterPassage(book, fed);
   const departing = loseDesiertoCube(book, recovered);
   const armed = outcome.spendArrow ? spendArrow(departing, book.id === 'ls-6' ? isBow : undefined,

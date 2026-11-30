@@ -10,6 +10,7 @@ import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMea
 import { portholesOffer } from './scene-portholes.js';
 import { amoryPass, arrowsInQuiver, backpackSlots, bowReady, kazonaraTicket, petardCount, specialObjects, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
+import { quarlenHorseChoices } from './quarlen-horse.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
 import { rhemChoices, rhemColdInjury } from './rhem-rules.js';
@@ -45,6 +46,7 @@ const desiertoArmSymptoms = {
 const desiertoCube = /^cubo de cristal negro$/iu;
 const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
 const piedraFatal = {
+  52: /caes de la silla y mueres en el camino de varetta/iu,
   128: /los monstruos te vencen y te despedazan/iu,
   129: /tu vida y tu b[uú]squeda acaban aqu[ií]/iu,
   192: /tu b[uú]squeda y tu vida acaban as[ií] en los calabozos/iu,
@@ -985,6 +987,8 @@ export function sceneForRun(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
+    const horse = quarlenHorseChoices(scene, run);
+    if (horse !== scene) return horse;
     const approach = taunorApproach(scene, run);
     if (approach !== scene) return approach;
     const destinations = scene.choices?.map(choice => choice.to).join(',');
@@ -2068,9 +2072,9 @@ export function applySceneEntry(book, run) {
     return { ...run, inventory: [...run.inventory, 'Bastón de Roble'] };
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '252' &&
-      sectionContains(book, '252', /has ganado el torneo.*arco hecho de madera de roble y plata/iu) &&
-      !run.inventory.some(item => /^arco (?:de plata de duadon|de roble y plata)$/iu.test(item.trim()))) {
-    return { ...run, inventory: [...run.inventory, 'Arco de Plata de Duadon'] };
+      sectionContains(book, '252', /has ganado el torneo.*arco hecho de madera de roble y plata/iu) && !run.quarlenWonTournament) {
+    const hasPrize = run.inventory.some(item => /^arco (?:de plata de duadon|de roble y plata)$/iu.test(item.trim()));
+    return { ...run, quarlenWonTournament: true, inventory: hasPrize ? run.inventory : [...run.inventory, 'Arco de Plata de Duadon'] };
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '335' &&
       sectionContains(book, '335', /al partirse el jakan en dos/iu)) {
