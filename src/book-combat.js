@@ -136,6 +136,14 @@ const torgarEncounters = {
 };
 
 const desiertoEncounters = {
+  231: { names: ['Drakkarim'], victories: ['290'], unarmedPenalty: 4 },
+  355: { names: ['Vordak'], victories: ['249', '304'], victoryDeadline: 4,
+    deadlineGoal: 'antes de que lleguen los refuerzos', psychicImmune: true, psychicPenalty: 2, psychicPenaltyStart: 0, unarmedPenalty: 4 },
+  357: { names: ['Centinela de la plataforma'], victories: ['207', '224'], unarmedPenalty: 6,
+    skillPenalty: 2, penaltyLabel: 'Pasarela inestable', fallOnRoll: { value: 1, to: '293' } },
+  389: { names: ['Centinela'], victories: ['207', '224'], unarmedPenalty: 4 },
+  393: { names: ['Drakkar'], victories: ['255'], escape: '228', escapeFrom: 3,
+    openingPenalty: 2, openingPenaltyRounds: 1, openingPenaltyLabel: 'Ataque por sorpresa', unarmedPenalty: 4 },
   375: { names: ['Guardia de la torre'], victories: ['396'], psychicImmune: true, unarmedPenalty: 4 },
   387: { names: ['Drakkarim'], victories: ['341'], escape: '205', unarmedPenalty: 4 },
   334: { names: ['Guardias de la torre'], victories: ['310'], escape: '209', unarmedPenalty: 4 },
@@ -191,6 +199,8 @@ export function combatEncounter(book, run) {
   } : enemy);
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
       !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||
+      (encounter.fallOnRoll && !scene.choices.some(choice => choice.to === encounter.fallOnRoll.to &&
+        /obtienes un 1.*pierdes el equilibrio/iu.test(choice.label))) ||
       (encounter.stopAtEndurance != null && !scene.choices.some(choice => choice.to === encounter.victories[0] &&
         /resistencia de roark a 11 o menos/iu.test(choice.label))) ||
       (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination &&
@@ -295,6 +305,7 @@ export function finishCombatAdgana(run, random = Math.random) {
 
 export function combatDestination(round, encounter, escaping = false) {
   const state = combatStatus(round, encounter);
+  if (encounter.fallOnRoll && state.last?.value === encounter.fallOnRoll.value) return encounter.fallOnRoll.to;
   if (encounter.defeatDestination && !state.kaiEndurance) return encounter.defeatDestination;
   if (encounter.contestLoss && state.kaiEndurance === 0) return encounter.contestLoss;
   if (encounter.damageDestination && state.last?.received) return encounter.damageDestination;
@@ -351,19 +362,20 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const remainingAfterCost = status.kaiEndurance - initialLoss;
   if (!remainingAfterCost) return { ...run, endurance: 0 };
   const value = Math.floor(random() * 10);
-  const result = table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
+  const fell = encounter.fallOnRoll?.value === value;
+  const result = fell ? [0, 0] : table[value]?.[columns.findLastIndex(minimum => difference >= minimum)];
   if (!result) return run;
   const [enemyLoss, kaiLoss] = result;
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
   const drowning = encounter.breath != null && status.round >= encounter.breath ? 2 : 0;
   const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + drowning + (empowered ? 2 : 0);
   const tableLoss = encounter.allySharesDamage && kaiLoss != null ? Math.ceil(kaiLoss / 2) : kaiLoss;
-  const hit = status.round < (encounter.freeRounds ?? 0) ? 0 :
+  const hit = fell || status.round < (encounter.freeRounds ?? 0) ? 0 :
     Math.min(remainingAfterCost, (tableLoss ?? remainingAfterCost) * (encounter.receivedMultiplier ?? 1) + extraLoss);
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
   const received = initialLoss + (venomRoll === null ? hit : venomRoll === 9 ? remainingAfterCost : 0);
   const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) || (encounter.psychicVulnerable && (mind || empowered)) ? 2 : 1;
-  const dealt = escape || status.round < (encounter.enemyFreeRounds ?? 0) ? 0 : Math.min(status.enemyEndurance,
+  const dealt = fell || escape || status.round < (encounter.enemyFreeRounds ?? 0) ? 0 : Math.min(status.enemyEndurance,
     (enemyLoss ?? status.enemyEndurance) * multiplier + (encounter.allyDamage ?? 0));
   const remaining = status.enemyEndurance - dealt;
   const collapsed = encounter.collapseAfter === status.round + 1;

@@ -152,7 +152,7 @@ export function sceneForRun(book, run) {
         { to: '375', label: 'Volver al puente y atacar a los guardias' }
       ] };
     }
-    if (['246', '363'].includes(run.scene) && destinations === '220,352,391') {
+    if (['234', '246', '363'].includes(run.scene) && destinations === '220,352,391') {
       const tracks = run.disciplines?.some(name => /^rastreo$/iu.test(name.trim()));
       return { ...scene, choices: tracks ? [{ to: '220', label: 'Examinar los caminos con Rastreo' }] :
         [{ to: '352', label: 'Subir por la escalera' }, { to: '391', label: 'Seguir el sendero del jardín' }] };
@@ -937,9 +937,19 @@ export function applySceneEntry(book, run) {
         inventory: run.inventory.map((item, at) => at === index ? removeMealUnits(item, 1) : item).filter(Boolean) };
     }
   }
-  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '187' && run.quarlenInjuryTurn !== run.turn &&
-      sectionContains(book, '187', /pierdes 3 puntos de resistencia/iu)) {
+  if (book.id === 'ls-6' && book.mode === 'manual' && ['187', '278'].includes(run.scene) && run.quarlenInjuryTurn !== run.turn &&
+      sectionContains(book, run.scene, /pierdes 3 puntos de resistencia/iu)) {
     return { ...run, endurance: Math.max(0, run.endurance - 3), quarlenInjuryTurn: run.turn };
+  }
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '252' &&
+      sectionContains(book, '252', /has ganado el torneo.*arco hecho de madera de roble y plata/iu) &&
+      !run.inventory.some(item => /^arco (?:de plata de duadon|de roble y plata)$/iu.test(item.trim()))) {
+    return { ...run, inventory: [...run.inventory, 'Arco de Plata de Duadon'] };
+  }
+  if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '335' &&
+      sectionContains(book, '335', /al partirse el jakan en dos/iu)) {
+    const inventory = run.inventory.filter(item => !/^jakan$/iu.test(item.trim()));
+    if (inventory.length !== run.inventory.length) return { ...run, inventory };
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '166' && run.quarlenPackTurn !== run.turn &&
       sectionContains(book, '166', /tacha dos objetos de la mochila/iu)) {
@@ -953,6 +963,10 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.desiertoInjuryTurn !== run.turn) {
+    if (run.scene === '393' && sectionContains(book, '393', /defensa ps[ií]quica, pierdes 2 puntos/iu) &&
+        !run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()))) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2), desiertoInjuryTurn: run.turn };
+    }
     const injury = {
       8: [2, /te cuesta 2 puntos de resistencia/iu],
       22: [8, /pierdes 8 puntos de resistencia/iu],

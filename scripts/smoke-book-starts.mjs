@@ -541,7 +541,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             3, 21, 46, 89, 101, 118, 148, 168, 171, 200, 201, 238, 252, 273, 285, 317, 338, 345, 368, 372, 381,
             205, 209, 215, 220, 222, 226, 242, 246, 259, 266, 269, 277, 279, 282, 297, 301, 305, 310, 313,
             322, 325, 329, 334, 341, 352, 360, 363, 366, 375, 387, 391, 396,
-            231, 234, 236, 262, 293, 295, 357, 378, 384, 389, 398].flatMap(id => {
+            231, 234, 236, 262, 293, 295, 357, 378, 384, 389, 398,
+            207, 212, 224, 228, 255, 290, 308, 319, 332, 349, 355, 393].flatMap(id => {
             const { image, ambient, music, effect, dialogue } = sceneProduction('ls-5', String(id));
             return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
           }))];
@@ -551,7 +552,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             recordings: assets.filter(path => /-voz-\d+[.]mp3$/u.test(path)).length
           };
         });
-        assert.equal(checked.count, 635 + checked.recordings);
+        assert.equal(checked.count, 683 + checked.recordings);
         assert.ok([0,1,8,9].includes(checked.recordings));
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');
@@ -838,6 +839,20 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Disparar el Dardo Somnífero').click();
         await assertOriginalSceneMedia(book.id, 384);
         assert.deepEqual((await getRun(book.id)).inventory, ['Cerbatana','Espada']);
+        await resumeDesierto('357', [], { inventory: ['Espada'] });
+        await page.evaluate(() => { Math.random = () => .12; });
+        await button('Tirar para el próximo asalto').click();
+        await assertOriginalSceneMedia(book.id, 293);
+        await resumeDesierto('224', ['Afinidad Animal'], { inventory: ['Espada'] });
+        await scene(224).locator('.choice').click();
+        await assertOriginalSceneMedia(book.id, 308);
+        await resumeDesierto('224', [], { inventory: ['Espada', 'Medallón de ónice'] });
+        await scene(224).locator('.choice').click();
+        await assertOriginalSceneMedia(book.id, 319);
+        await resumeDesierto('224', [], { inventory: ['Espada'] });
+        await page.evaluate(() => { Math.random = () => .41; });
+        await button('Acercarte al ave').click();
+        await scene(240).waitFor();
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();

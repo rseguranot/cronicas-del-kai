@@ -19,6 +19,61 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('La Piedra de la Ciencia conserva el premio, el Jakan roto y las heridas al reabrir', () => {
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    252: { text: ['Has ganado el torneo. Recibes un arco hecho de madera de roble y plata.'] },
+    278: { text: ['Pierdes 3 puntos de RESISTENCIA.'] },
+    335: { text: ['Suena un chasquido al partirse el jakan en dos.'] }
+  } };
+  const run = { turn: 6, scene: '252', endurance: 20, inventory: ['Jakan', 'Espada'] };
+  const awarded = applySceneEntry(book, run);
+  assert.deepEqual(awarded.inventory, ['Jakan', 'Espada', 'Arco de Plata de Duadon']);
+  assert.equal(applySceneEntry(book, awarded), awarded);
+  const failed = applySceneEntry(book, { ...run, scene: '335' });
+  assert.deepEqual(failed.inventory, ['Espada']);
+  assert.equal(failed.endurance, 20);
+  const injured = applySceneEntry(book, { ...run, scene: '278' });
+  assert.equal(injured.endurance, 17);
+  assert.equal(applySceneEntry(book, injured), injured);
+});
+
+test('La jaula de Barrakeesh permite las dos vías directas o resuelve la tabla por rango', () => {
+  const targets = ['308', '319', '287', '240', '370', '257'];
+  const book = { id: 'ls-5', mode: 'manual', scenes: {
+    ...Object.fromEntries(targets.map(id => [id, { text: [], choices: [] }])),
+    224: { text: ['Si has alcanzado el rango del Kai de Aspirante, suma 2 al número.'],
+      choices: targets.map(to => ({ to, label: 'Continuar' })) }
+  } };
+  const run = { scene: '224', turn: 2, endurance: 20, inventory: [], disciplines: [] };
+  for (const [value, expected] of [[0, '257'], [1, '370'], [3, '370'], [4, '240'], [7, '240'], [8, '287']]) {
+    assert.equal(resolveScriptedRoll(book, run, 0, () => (value + .5) / 10).run.scene, expected);
+  }
+  const trained = { ...run, disciplines: ['Caza', 'Rastreo', 'Camuflaje', 'Curación', 'Sentido de Orientación', 'Sexto sentido'] };
+  assert.equal(resolveScriptedRoll(book, trained, 2, () => .65).run.scene, '287');
+  assert.deepEqual(scriptedChance(book, { ...trained, disciplines: ['Afinidad Animal'],
+    inventory: ['Medallón de ónice'] }).directChoices, ['308', '319']);
+});
+
+test('En la pasarela de Barrakeesh un uno interrumpe el asalto antes de aplicar pérdidas', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: {
+    357: { text: ['Centinela de la plataforma: DESTREZA EN EL COMBATE 15 RESISTENCIA 23'], choices: [
+      { to: '293', label: 'Si obtienes un 1 en la Tabla de la Suerte, pierdes el equilibrio y caes.' },
+      { to: '207', label: 'Registrar' }, { to: '224', label: 'Continuar' }
+    ] }
+  } };
+  const run = { scene: '357', turn: 2, combatSkill: 17, endurance: 18, inventory: ['Espada'], disciplines: [] };
+  const encounter = combatEncounter(book, run);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [7, 2]));
+  const ordinary = resolveBookCombat(run, encounter, table, { random: () => .2 });
+  assert.equal(ordinary.endurance, 16);
+  assert.equal(ordinary.bookCombat.last.difference, 0);
+  assert.equal(combatDestination(ordinary, encounter), null);
+  const fallen = resolveBookCombat(run, encounter, table, { random: () => .1 });
+  assert.equal(fallen.endurance, run.endurance);
+  assert.equal(combatStatus(fallen, encounter).enemyEndurance, 23);
+  assert.equal(combatDestination(fallen, encounter), '293');
+});
+
 test('La vagoneta de Maaken repone la mochila antes de guardar la comida', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     167: { text: ['Te agrada descubrir una Mochila de minero y una Pala en el fondo.'] }

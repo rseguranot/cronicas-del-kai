@@ -865,6 +865,16 @@ const desiertoTowerFinds = {
 };
 
 const desiertoFinds = {
+  207: { matches: /8 coronas de oro y un silbato de lat[oó]n/iu, items: [
+    { id: 'desierto:207:coronas', gold: 8, goldLimit: 50 },
+    { id: 'desierto:207:silbato', label: 'Guardar el Silbato de latón', item: 'Silbato de latón', slots: 1, unique: true }
+  ] },
+  255: { matches: /un cubo de cristal negro cae de su bolsillo/iu, items: [
+    { id: 'desierto:255:cubo', label: 'Guardar el Cubo de cristal negro', item: 'Cubo de cristal negro', special: true, unique: true }
+  ] },
+  290: { matches: /descubres en su bolsillo un cubo de cristal negro/iu, items: [
+    { id: 'desierto:290:cubo', label: 'Guardar el Cubo de cristal negro', item: 'Cubo de cristal negro', special: true, unique: true }
+  ] },
   310: desiertoTowerFinds,
   341: desiertoTowerFinds,
   3: desiertoVestibuleLoot,

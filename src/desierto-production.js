@@ -156,5 +156,17 @@ export const desiertoScenes = {
   378: { description: 'Las hojas bajas cubren el escondite junto al sendero' },
   384: { description: 'El borde de la plataforma domina el jardín iluminado' },
   389: { description: 'La plataforma se estrecha entre la pasarela y la reja' },
-  398: { description: 'Un farol ilumina la reja junto a la escalera del tejado' }
+  398: { description: 'Un farol ilumina la reja junto a la escalera del tejado' },
+  207: { description: 'El silbato y las coronas quedan al borde del rellano' },
+  212: { description: 'Una claridad roja tiñe la niebla bajo los árboles' },
+  224: { description: 'La silla y las riendas esperan detrás de la puerta de la jaula' },
+  228: { description: 'Las parras enlazan el cenador con la pasarela de hierro' },
+  255: { description: 'Un cubo oscuro sobresale entre las hojas junto al camino' },
+  290: { description: 'Un cubo negro brilla bajo la puerta de la torre' },
+  308: { description: 'La cuerda queda floja junto a las riendas de la montura' },
+  319: { description: 'El medallón refleja el atardecer junto a las riendas' },
+  332: { description: 'Una escalera sube entre parapetos hasta la puerta de piedra' },
+  349: { description: 'Un resplandor dorado cruza las ramas del arboreto' },
+  355: { description: 'La luna ilumina el sendero entre las raíces' },
+  393: { description: 'El camino se estrecha entre árboles y hojas pisoteadas' }
 };

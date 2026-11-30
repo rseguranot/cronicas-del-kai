@@ -184,6 +184,18 @@ export function scriptedChance(book, run) {
     const bonus = tower.bonus(run);
     return { kind: 'desierto-tower', buttons: [{ bonus, label: tower.label + (bonus ? ' · +' + bonus : '') }], check: tower };
   }
+  if (book.id === 'ls-5' && run.scene === '224' && choices.map(choice => choice.to).join(',') === '308,319,287,240,370,257' &&
+      scene.text.some(text => /rango del kai de aspirante.*suma 2/iu.test(text))) {
+    const directChoices = [
+      ...(knows(run, /^afinidad animal$/iu) ? ['308'] : []),
+      ...(run.inventory.some(item => /^medall[oó]n de [óo]nice$/iu.test(item.trim())) ? ['319'] : [])
+    ];
+    if (directChoices.length) return { kind: 'desierto-aviary', buttons: [], directChoices };
+    const bonus = (run.disciplines?.length ?? 0) >= 6 ? 2 : 0;
+    return { kind: 'desierto-aviary', buttons: [{ bonus, label: 'Acercarte al ave' + (bonus ? ' · +2' : '') }],
+      check: { thresholds: [1, 4, 8], outcomeChoices: ['257', '370', '240', '287'],
+        outcomes: ['El ave te derriba', 'El ave te cierra el paso', 'Debes defenderte', 'Alcanzas la silla'] } };
+  }
   if (book.id === 'ls-5' && run.scene === '301' && choices.map(choice => choice.to).join(',') === '363,259' &&
       scene.text.some(text => /rango del kai de guardi[aá]n.*resta 2/iu.test(text))) {
     const bonus = -((run.disciplines?.length ?? 0) >= 7 ? 2 : 0) - (knows(run, /^caza$/iu) ? 1 : 0);
@@ -478,11 +490,13 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (rule.kind === 'castillo-corridor') {
+  if (rule.kind === 'castillo-corridor' || rule.kind === 'desierto-aviary') {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;
-    const next = advance(book, run, outcome);
+    const target = rule.check.outcomeChoices?.[outcome];
+    const index = target ? sceneForRun(book, run).choices.findIndex(choice => choice.to === target) : outcome;
+    const next = advance(book, run, index);
     if (next === run) return null;
     const shot = rule.check.arrow ? spendArrow(next) : next;
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),

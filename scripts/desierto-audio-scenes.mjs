@@ -156,5 +156,17 @@ export const desiertoAudioScenes = [
   { id: 378, air: .32, ripple: .12, ticks: .064, base: 72.56, motifGap: .82, notes: [0, 2, 6, 11], effect: 'branch', times: [.38, .84, 1.49] },
   { id: 384, air: .50, ripple: .008, ticks: .032, base: 99.35, motifGap: .89, notes: [0, 4, 5, 9], effect: 'bolt-miss', times: [.29, .77, 1.27] },
   { id: 389, air: .64, ripple: .02, ticks: .098, base: 75.83, motifGap: .38, notes: [0, 2, 6, 10], effect: 'blade-draw', times: [.28, .63, 1.18] },
-  { id: 398, air: .59, ripple: .014, ticks: .058, base: 83.18, motifGap: .63, notes: [0, 1, 5, 9], effect: 'hall-steps', times: [.27, .63, .94, 1.22, 1.55] }
+  { id: 398, air: .59, ripple: .014, ticks: .058, base: 83.18, motifGap: .63, notes: [0, 1, 5, 9], effect: 'hall-steps', times: [.27, .63, .94, 1.22, 1.55] },
+  { id: 207, air: .52, ripple: .015, ticks: .078, base: 101.54, motifGap: .71, notes: [0, 2, 5, 10], effect: 'coins', times: [.34, .57, .83, 1.15] },
+  { id: 212, air: .33, ripple: .071, ticks: .114, base: 58.43, motifGap: .48, notes: [0, 2, 6, 9], effect: 'branch', times: [.22, .57, .86, 1.32] },
+  { id: 224, air: .46, ripple: .009, ticks: .071, base: 71.34, motifGap: .61, notes: [0, 3, 6, 10], effect: 'shout-and-growl', times: [.29, .61, 1.08, 1.38] },
+  { id: 228, air: .46, ripple: .091, ticks: .058, base: 93.88, motifGap: .87, notes: [0, 2, 5, 9], effect: 'branch', times: [.32, .72, 1.36] },
+  { id: 255, air: .46, ripple: .023, ticks: .073, base: 104.48, motifGap: .56, notes: [0, 1, 6, 9], effect: 'stone-miss', times: [.34, .82, 1.21] },
+  { id: 290, air: .34, ripple: .028, ticks: .058, base: 83.23, motifGap: .69, notes: [0, 3, 5, 8], effect: 'hall-steps', times: [.33, .60, .97, 1.41] },
+  { id: 308, air: .67, ripple: .008, ticks: .042, base: 98.49, motifGap: .83, notes: [0, 4, 7, 9], effect: 'cloth', times: [.38, .81, 1.44] },
+  { id: 319, air: .51, ripple: .011, ticks: .039, base: 108.27, motifGap: .90, notes: [0, 2, 7, 11], effect: 'hum', times: [.28, .68, 1.39] },
+  { id: 332, air: .45, ripple: .018, ticks: .101, base: 80.02, motifGap: .47, notes: [0, 2, 6, 10], effect: 'bolt-miss', times: [.34, .61, .99, 1.33] },
+  { id: 349, air: .38, ripple: .08, ticks: .054, base: 118.84, motifGap: .61, notes: [0, 4, 7, 12], effect: 'curved-blade', times: [.24, .52, .90, 1.44] },
+  { id: 355, air: .39, ripple: .056, ticks: .087, base: 54.63, motifGap: .53, notes: [0, 1, 6, 9], effect: 'hum', times: [.32, .69, 1.38] },
+  { id: 393, air: .49, ripple: .061, ticks: .113, base: 61.29, motifGap: .39, notes: [0, 2, 5, 8], effect: 'branch', times: [.18, .47, .86, 1.24] }
 ];
