@@ -178,5 +178,12 @@ export const desiertoAudioScenes = [
   { id: 287, air: .63, ripple: .008, ticks: .081, base: 84.41, motifGap: .62, notes: [0, 2, 5, 10], effect: 'wings', times: [.22, .59, .95, 1.37] },
   { id: 304, air: .49, ripple: .065, ticks: .031, base: 50.84, motifGap: .90, notes: [0, 1, 6, 9], effect: 'bolt-miss', times: [.35, .51, .78, 1.17] },
   { id: 343, air: .92, ripple: .028, ticks: .034, base: 122.30, motifGap: .58, notes: [0, 4, 7, 12], effect: 'wings', times: [.28, .61, .95, 1.51] },
-  { id: 370, air: .53, ripple: .013, ticks: .098, base: 58.27, motifGap: .51, notes: [0, 1, 5, 10], effect: 'wing-impact', times: [.25, .61, 1.04, 1.39] }
+  { id: 370, air: .53, ripple: .013, ticks: .098, base: 58.27, motifGap: .51, notes: [0, 1, 5, 10], effect: 'wing-impact', times: [.25, .61, 1.04, 1.39] },
+  { id: 203, air: .81, ripple: .03, ticks: .039, base: 76.13, motifGap: .79, notes: [0, 2, 5, 9], effect: 'wings', times: [.34, .66, 1.15, 1.46] },
+  { id: 221, air: .84, ripple: .025, ticks: .019, base: 113.57, motifGap: .81, notes: [0, 4, 7, 11], effect: 'hum', times: [.3, .74, 1.49] },
+  { id: 271, air: .85, ripple: .017, ticks: .046, base: 93.44, motifGap: .68, notes: [0, 2, 7, 9], effect: 'wings', times: [.21, .58, .88, 1.32] },
+  { id: 299, air: .90, ripple: .014, ticks: .093, base: 61.57, motifGap: .41, notes: [0, 1, 6, 9], effect: 'wing-impact', times: [.23, .66, 1.02, 1.43] },
+  { id: 315, air: .76, ripple: .026, ticks: .060, base: 123.51, motifGap: .57, notes: [0, 4, 7, 12], effect: 'blade-draw', times: [.29, .73, 1.31] },
+  { id: 327, air: .81, ripple: .033, ticks: .051, base: 96.83, motifGap: .61, notes: [0, 3, 5, 10], effect: 'wings', times: [.31, .65, 1.04, 1.32] },
+  { id: 347, air: .93, ripple: .016, ticks: .051, base: 77.26, motifGap: .57, notes: [0, 2, 6, 10], effect: 'wing-impact', times: [.32, .68, 1.01, 1.38] }
 ];

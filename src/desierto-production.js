@@ -178,5 +178,12 @@ export const desiertoScenes = {
   287: { description: 'La silla y la cuerda se perfilan contra el cielo' },
   304: { description: 'Los dardos quedan esparcidos en el claro del arboreto', musicOnce: true },
   343: { description: 'Las cúpulas de Barrakeesh quedan atrás sobre el lago' },
-  370: { description: 'Las tablas marcadas de la jaula quedan junto a la pasarela' }
+  370: { description: 'Las tablas marcadas de la jaula quedan junto a la pasarela' },
+  203: { description: 'Las riendas se agitan sobre las aguas del lago' },
+  221: { description: 'Una embarcación de dos velas sale del banco de nubes' },
+  271: { description: 'Al sur queda un paso entre dos bancos de nubes' },
+  299: { description: 'Las nubes cubren parte del lago bajo la montura' },
+  315: { description: 'Una franja dorada abre un paso entre las nubes' },
+  327: { description: 'El horizonte se aclara al otro lado del lago' },
+  347: { description: 'El lago se pierde bajo varias capas de niebla' }
 };
