@@ -69,6 +69,7 @@ const senoresStops = {
   137: /debes tomar una comida ahora o perder[aá]s 3 puntos de resistencia/iu,
   157: /debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu,
   174: /debes tomar una comida o perder 3 puntos de resistencia/iu,
+  271: /debes tomar una comida o perder 3 puntos de resistencia/iu,
   284: /mientras aguardas, debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu
 };
 const torgarStops = {

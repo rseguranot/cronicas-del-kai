@@ -1253,7 +1253,19 @@ const tiempoFinds = {
   }
 };
 
+function argazadSupplies(section, weapons, arrows, kikas, matches) {
+  const prefix = 'senores:' + section + ':';
+  return { matches, arrows, items: [
+    ...weapons.map(item => ({ id: prefix + item.toLowerCase(), label: 'Guardar ' + item, item,
+      weapon: true, replaceWeapon: true, exclusive: prefix + item.toLowerCase() })),
+    { id: prefix + 'carcaj', label: 'Guardar el Carcaj', item: 'Carcaj', emptyQuiver: true, special: true, unique: true },
+    { id: prefix + 'kikas', label: 'Recoger ' + kikas + ' Kikas', kikas, enduranceRequired: true }
+  ] };
+}
+
 const senoresFinds = {
+  79: argazadSupplies(79, ['Espada', 'Daga', 'Arco'], 4, 30, /descubres varios objetos que pueden serte [uú]tiles/iu),
+  271: argazadSupplies(271, ['Espada', 'Hacha', 'Espadón', 'Arco', 'Daga', 'Maza'], 6, 400, /examinas otra vez las cajas del carro/iu),
   93: {
     matches: /suficiente para 10 comidas.*comida de gnallia te restablecer[aá] 2 puntos/iu,
     items: Array.from({ length: 10 }, (_, index) => {
@@ -1326,6 +1338,10 @@ function eligibleFinds(book, run) {
     Math.max(0, Math.min(scene.arrows, 6 * quivers - arrowsInQuiver(run.inventory))) : 0;
   const vaultArrows = calderoArrows ? [{ id: 'caldero:' + run.scene + ':flechas', quiverArrows: calderoArrows,
     label: calderoArrows === 1 ? 'Guardar una Flecha' : 'Guardar ' + calderoArrows + ' Flechas' }] : [];
+  const argazadArrows = volume === senoresFinds && scene.arrows && quivers > 0 ?
+    Math.max(0, Math.min(scene.arrows, 6 - arrowsInQuiver(run.inventory))) : 0;
+  const roadArrows = argazadArrows ? [{ id: 'senores:' + run.scene + ':flechas', quiverArrows: argazadArrows,
+    label: argazadArrows === 1 ? 'Guardar una Flecha' : 'Guardar ' + argazadArrows + ' Flechas' }] : [];
   const scroll = volume === junglaFinds && run.scene === '312' && specialCount === 12 ? scene.items[0] : null;
   const scrollTrades = scroll ? special.map(({ item, index, count }) => ({
     ...scroll, id: scroll.id + ':' + index, tradeSpecial: index,
@@ -1341,7 +1357,7 @@ function eligibleFinds(book, run) {
     ...backpackReward, id: backpackReward.id + ':cambio:' + position, exclusive: backpackReward.id,
     slots: 0, tradeBackpack: position, automatic: false, label: 'Dejar ' + label + ' y guardar ' + backpackReward.item
   })) : [];
-  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
@@ -1356,7 +1372,7 @@ function eligibleFinds(book, run) {
     (!find.aletherFruit || aletherFruitCount(run.inventory) + find.aletherFruit <= 3) &&
     (!find.unique || !run.inventory.some(item => item.trim().toLocaleLowerCase('es') === find.item.toLocaleLowerCase('es'))) &&
     (!find.backpack || run.backpackLost) &&
-    (!run.backpackLost || (!find.item && !find.meals && !find.boza && !find.aletherFruit && find.gold) || find.heal || find.weapon || find.special || find.backpack) &&
+    (!run.backpackLost || (!find.item && !find.meals && !find.boza && !find.aletherFruit && (find.gold || find.kikas)) || find.heal || find.weapon || find.special || find.backpack) &&
     (!find.weapon || ((find.trade || weapons.length < 2) && (find.duplicate || !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase())))));
 }
 
@@ -1424,6 +1440,7 @@ export function collectFind(book, run, id) {
     find.aletherFruit ? changeAletherFruit(carried, find.aletherFruit) :
     find.item && (!hasItem || find.duplicate) ? [...carried, find.item] : carried;
   return { ...run, gold, inventory,
+    ...(find.kikas ? { senoresKikas: Math.min(Number.MAX_SAFE_INTEGER, (run.senoresKikas ?? 0) + find.kikas) } : {}),
     ...(find.calderoMoons ? { calderoMoons: (run.calderoMoons ?? 0) + find.calderoMoons } : {}),
     ...(remainingMoons != null ? { junglaMoons: remainingMoons % 4 } :
       run.junglaMoons && gold === 50 ? { junglaMoons: 0 } : {}),

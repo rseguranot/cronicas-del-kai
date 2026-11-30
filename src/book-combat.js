@@ -255,6 +255,7 @@ const senoresEncounters = {
   100: { names: ['Infante de Marina Drakkar'], victories: ['248'], escape: '7' },
   148: { names: ['Infantes de Marina Drakkarim'], victories: ['28'] },
   161: { names: ['Arqueros Giaks'], victories: ['349'] },
+  175: { names: ['Drakkar'], victories: ['79'] },
   182: { names: ['Guardia Giak del Carro'], victories: ['335'] },
   192: { names: ['Xargath'], victories: ['299'], mindBlastImmune: true },
   194: { names: ['Marinero Drakkar'], victories: ['243'], openingPenalty: 2, openingPenaltyRounds: 1, openingPenaltyLabel: 'Ataque sorpresa' },

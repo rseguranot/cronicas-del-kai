@@ -96,6 +96,7 @@ export function validRun(book, run) {
       (run.adgana.roll == null || (nonnegative(run.adgana.roll) && run.adgana.roll <= 9 && nonnegative(run.adgana.loss) && run.adgana.loss <= 4)))) &&
     (run.adganaKnown == null || typeof run.adganaKnown === 'boolean') &&
     (run.combatLoss == null || nonnegative(run.combatLoss)) &&
+    (run.senoresKikas == null || (book.id === 'ls-12' && nonnegative(run.senoresKikas))) &&
     (run.aletherBonus == null || [2, 4].includes(run.aletherBonus)) &&
     (run.aletherTurn == null || (nonnegative(run.aletherTurn) && run.aletherTurn <= run.turn)) &&
     validPortholes(run.portholes, run.turn) &&

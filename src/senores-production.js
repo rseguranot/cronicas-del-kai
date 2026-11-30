@@ -176,5 +176,17 @@ export const senoresScenes = {
   146: { description: 'Las primeras luces alcanzan un sendero entre colinas costeras' },
   182: { description: 'Piedras grandes y madera vieja bordean un hueco junto al camino' },
   231: { description: 'Charcos dispersos salpican un estrecho paso pedregoso' },
-  284: { description: 'Tres grandes peñascos rodean un claro del sendero antes del amanecer' }
+  284: { description: 'Tres grandes peñascos rodean un claro del sendero antes del amanecer' },
+  17: { description: 'Un pasaje vacío de piedra se abre hacia las arcadas del puerto', effectAfterDialogue: 1 },
+  79: { description: 'El camino de la costa serpentea entre piedras cubiertas de matorral' },
+  149: { description: 'El sendero desciende entre rocas redondas al amanecer' },
+  167: { description: 'Una calle empedrada y húmeda desaparece entre la niebla', effectAfterDialogue: 1 },
+  175: { description: 'Una franja de sol cruza el fondo de una hondonada rocosa' },
+  200: { description: 'El portón oscuro se recorta contra la luz del agua al amanecer', effectAfterDialogue: 1 },
+  212: { description: 'Una senda aislada cruza la ladera bajo una luz tenue' },
+  237: { description: 'La luz de la mañana roza la grava del borde del camino' },
+  271: { description: 'Un farol ilumina unas tablas bajo un saliente de la roca' },
+  314: { description: 'Un arco de piedra deja ver la silueta difusa de la costa' },
+  335: { description: 'Dos cajas y un barril descansan a la sombra de las rocas' },
+  336: { description: 'Una curva del camino se abre paso entre paredes de arenisca' }
 };

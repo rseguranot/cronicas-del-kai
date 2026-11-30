@@ -1414,6 +1414,7 @@ function showSheet() {
     book.id === 'ls-5' && run.desiertoConfiscation ? element('p', {},
       ['Equipo confiscado', ...run.desiertoConfiscation.inventory, run.desiertoConfiscation.gold === 1 ? '1 corona' : `${run.desiertoConfiscation.gold} coronas`].join(' · ')) : null,
     book.id === 'ls-8' && run.junglaMoons ? element('p', {}, 'Cambio suelto · ' + run.junglaMoons + (run.junglaMoons === 1 ? ' luna' : ' lunas')) : null,
+    book.id === 'ls-12' ? element('p', {}, `Kikas · ${run.senoresKikas ?? 0}`) : null,
     book.id === 'ls-8' && run.junglaInfected ? element('p', {}, 'Herida infectada por korovax') : null,
     run.junglaBurnLoss != null ? element('p', {}, `Quemaduras · −${run.junglaBurnLoss} de destreza en combate`) : null,
     book.id === 'ls-5' && run.desiertoBronzeCode ? element('p', {}, 'Puerta de Bronce · ' + run.desiertoBronzeCode) : null,

@@ -339,6 +339,41 @@ test('El Ictakko agrava las heridas de combate salvo con Concentración de Archi
   assert.equal(resolveBookCombat(master, combatEncounter(book, master), table(2)).bookCombat.last.received, 2);
 });
 
+test('El portón de Argazad abre rutas por disciplina o por un soborno disponible', () => {
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    79: { text: ['Descubres varios objetos que pueden serte útiles.'], choices: [{ to: '200' }] },
+    200: { text: [], choices: [{ to: '17', label: 'Acometida Psíquica y rango de Principal' }, { to: '167' }, { to: '314' }] },
+    314: { text: [], choices: [{ to: '202', label: 'Si posees algunas Kikas' }, { to: '126' }, { to: '269' }] },
+    202: { text: ['Borra todas las Kikas de tu Carta de Acción.'], choices: [] },
+    126: { text: ['El sargento te despoja de las armas y del equipo.'], choices: [{ to: '250' }] },
+    250: { text: ['Tu vida y tu misión acaban en un abrupto final.'], choices: [] },
+    269: { text: ['El sargento te arrebata la Medalla.'], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', scene: '79', turn: 4, endurance: 20, gold: 3, disciplines: [],
+    inventory: ['Espada', 'Daga', 'Carcaj', '4 Flechas', 'Medalla'] };
+  const withArrows = collectFind(book, run, 'senores:79:flechas');
+  assert.ok(withArrows.inventory.includes('6 Flechas'));
+  const paid = collectFind(book, withArrows, 'senores:79:kikas');
+  assert.equal(paid.senoresKikas, 30);
+  assert.equal(collectFind(book, paid, 'senores:79:kikas'), paid);
+  assert.equal(paid.gold, 3);
+  assert.equal(validRun(book, paid), true);
+  const atGate = advance(book, paid, 0);
+  const destinations = state => sceneForRun(book, state).choices.map(choice => choice.to);
+  const principal = ['Acometida Psíquica', 'Invisibilidad', 'Medicina', 'Control Animal', 'Arte de Cazar', 'Adivinación'];
+  assert.deepEqual(destinations({ ...atGate, disciplines: principal }), ['17']);
+  assert.deepEqual(destinations({ ...atGate, disciplines: [...principal, 'Concentración', 'Sentido de Orientación'] }), ['17', '167']);
+  const guard = advance(book, atGate, 0);
+  assert.deepEqual(destinations(guard), ['202', '126', '269']);
+  assert.equal(advance(book, guard, 0).senoresKikas, 0);
+  const bribedWithMedal = advance(book, guard, 2);
+  assert.equal(bribedWithMedal.inventory.includes('Medalla'), false);
+  const captured = advance(book, guard, 1);
+  assert.deepEqual(captured.inventory, []);
+  assert.equal(captured.backpackLost, true);
+  assert.equal(advance(book, captured, 0).endurance, 0);
+});
+
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     159: { text: ['Borra el Látigo de tu lista de Objetos Especiales.'] },

@@ -273,6 +273,21 @@ export function sceneForRun(book, run) {
         sectionContains(book, '99', /bonificaci[oó]n que tengas por el uso de un arco/iu)) {
       return { ...scene, skipTableRoll: true, choices: [{ to: '64', label: 'Saltar sobre el jinete' }] };
     }
+    if (run.scene === '200' && targets === '17,167,314' && /acometida ps[ií]quica.*rango de principal/iu.test(scene.choices[0].label)) {
+      const passes = [
+        ...(rank >= 6 && knows(/^acometida ps[ií]quica$/iu) ? [{ to: '17', label: 'Usar Acometida Psíquica' }] : []),
+        ...(rank >= 8 && knows(/^invisibilidad$/iu) ? [{ to: '167', label: 'Disimular tus rasgos con Invisibilidad' }] : [])
+      ];
+      return { ...scene, choices: passes.length ? passes : [{ to: '314', label: 'Responder al guardia' }] };
+    }
+    if (run.scene === '314' && targets === '202,126,269' && /posees algunas kikas/iu.test(scene.choices[0].label)) {
+      const offers = [
+        ...(run.senoresKikas > 0 ? [{ to: '202', label: 'Ofrecer las Kikas' }] : []),
+        ...(run.gold > 0 ? [{ to: '126', label: 'Ofrecer coronas de oro' }] : []),
+        ...(run.inventory.some(item => /^medalla$/iu.test(item.trim())) ? [{ to: '269', label: 'Entregar la Medalla' }] : [])
+      ];
+      return { ...scene, choices: offers.length ? offers : [{ to: '126', label: 'Entregarte a los guardias' }] };
+    }
     if (run.scene === '125' && targets === '296,327' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
       const spotPatrol = rank >= 6 && knows(/^arte de cazar$/iu);
       return { ...scene, choices: [spotPatrol ? { to: '296', label: 'Examinar la costa con Arte de Cazar' } :
@@ -1482,6 +1497,25 @@ export function applySceneEntry(book, run) {
     run = { ...run, visitedInvasionRoadCabin: true };
   }
   if (book.id === 'ls-12' && book.mode === 'manual') {
+    if (run.scene === '237' && run.senoresFallWoundTurn !== run.turn &&
+        sectionContains(book, '237', /pierdes 1 punto de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 1), senoresFallWoundTurn: run.turn };
+    }
+    if (run.scene === '202' && run.senoresKikas > 0 && sectionContains(book, '202', /borra todas las kikas/iu)) {
+      return { ...run, senoresKikas: 0 };
+    }
+    if (run.scene === '269' && run.senoresMedalTurn !== run.turn &&
+        sectionContains(book, '269', /el sargento te arrebata la medalla/iu)) {
+      const medal = run.inventory.findIndex(item => /^medalla$/iu.test(item.trim()));
+      if (medal >= 0) return { ...run, inventory: run.inventory.filter((_, index) => index !== medal), senoresMedalTurn: run.turn };
+    }
+    if (run.scene === '126' && sectionContains(book, '126', /el sargento te despoja de las armas y del equipo/iu) &&
+        (!run.backpackLost || run.inventory.length)) {
+      return { ...run, inventory: [], backpackLost: true };
+    }
+    if (run.scene === '250' && run.endurance && sectionContains(book, '250', /tu vida y tu misi[oó]n acaban en un abrupto final/iu)) {
+      return { ...run, endurance: 0 };
+    }
     if (run.scene === '44' && run.senoresCaveWoundTurn !== run.turn &&
         sectionContains(book, '44', /pierdes 6 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 6), senoresCaveWoundTurn: run.turn };

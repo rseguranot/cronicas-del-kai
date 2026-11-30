@@ -29,6 +29,8 @@ export function inventoryChanges(before, after) {
   if (before.backpackLost === true && after.backpackLost !== true) changes.push({ name: 'Mochila', delta: 1 });
   const gold = after.gold - before.gold;
   if (gold) changes.push({ name: Math.abs(gold) === 1 ? 'Corona' : 'Coronas', delta: gold });
+  const kikas = (after.senoresKikas ?? 0) - (before.senoresKikas ?? 0);
+  if (kikas) changes.push({ name: Math.abs(kikas) === 1 ? 'Kika' : 'Kikas', delta: kikas });
   return changes;
 }
 
@@ -39,7 +41,7 @@ export function itemIllustration(name) {
   if (/\b(?:escudo|casco|yelmo|cota)\b/iu.test(name)) return 'shield';
   if (/\bmochila\b/iu.test(name)) return 'pack';
   if (/\b(?:poci[oó]n|frasco|taunor|elixir|ant[ií]doto)\b/iu.test(name)) return 'potion';
-  if (/\bcoronas?\b/iu.test(name)) return 'coins';
+  if (/\b(?:coronas?|kikas?)\b/iu.test(name)) return 'coins';
   if (mealCount(name) || aletherFruitUnits(name)) return 'food';
   return 'object';
 }
