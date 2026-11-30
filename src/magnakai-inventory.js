@@ -96,7 +96,8 @@ export function spendArrow(run, acceptsBow, count = 1) {
 }
 
 function isSpecialObject(name) {
-  return special.test(name) || isHelshezag(name) || isZejarArrow(name) || /^anillo de rub[ií]es$/iu.test(name);
+  return special.test(name) || isHelshezag(name) || isZejarArrow(name) ||
+    /^(?:anillo de rub[ií]es|amuleto dorado|cubo negro)$/iu.test(name);
 }
 
 export function specialObjects(inventory) {

@@ -329,6 +329,8 @@ const senoresEncounters = {
   102: mindReaper,
   114: mindReaper,
   230: { ...helgedadRelicDuel, names: ['Señor de la Oscuridad Taktaal (herido)'], victories: ['78'] },
+  291: { ...helgedadCombat, names: ['Guardias del Sector Imperial'], victories: ['95', '199'],
+    mindBlastImmune: true, victoryDeadline: 5, deadlineGoal: 'para abrir paso antes de la alarma' },
   67: { ...helgedadCombat, names: ['Servidores de Taktaal'], victories: ['228', '121'], victoryDeadline: 4,
     deadlineGoal: 'para escapar antes de que lleguen refuerzos' },
   83: { ...helgedadCombat, names: ['Servidores de Taktaal'], victories: ['228'], freeRounds: 2,

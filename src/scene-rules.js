@@ -85,6 +85,7 @@ const fireOrb = /^esfera de fuego(?: de kalte)?$/iu;
 const crystalStar = /^(?:(?:el|la)\s+)?(?:colgante|medall[oó]n) de la estrella de cristal$/iu;
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const senoresCrystal = /^cristal explosivo$/iu;
+const senoresBlackCube = /^cubo (?:de cristal )?negro$/iu;
 const senoresRelicBlade = /^(?:daga de vashna|(?:espada )?helshezag)$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
 const tiempoJetuRemedy = /^(?:(?:(?:\d+|una|dos|tres|cuatro)\s+)?(?:comidas?|raciones?) de |(?:poci[oó]n(?: roja)?|dosis|hierba)(?: de)? )?(?:laumspur|laumwort|oede)(?:\s*\(.*\))?$/iu;
@@ -244,6 +245,11 @@ export function sceneForRun(book, run) {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     const rank = run.disciplines?.length ?? 0;
     const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (['95', '141'].includes(run.scene) && targets === '40,320' && /cubo negro/iu.test(scene.choices[0].label)) {
+      const hasCube = run.inventory.some(item => senoresBlackCube.test(item.trim()));
+      return { ...scene, choices: [hasCube ? { ...scene.choices[0], label: 'Entrar con el Cubo Negro' } :
+        { ...scene.choices[1], label: 'Atravesar la armería' }] };
+    }
     if (run.scene === '176' && targets === '208,230,238,340' && /zejar-dulaga/iu.test(scene.choices[2].label)) {
       const [sun, relic, arrow, hand] = scene.choices;
       const blade = run.inventory.some(item => senoresRelicBlade.test(item.trim()));
@@ -278,8 +284,16 @@ export function sceneForRun(book, run) {
       return { ...scene, skipTableRoll: true, choices: [{ to: '156', label: 'Acercarte sin disparar' }] };
     }
     const helgedadCheck = {
+      29: { targets: '141,291', discipline: /^pantalla ps[ií]quica$/iu, rank: 3, text: /pantalla ps[ií]quica.*v[aá]stago/iu,
+        labels: ['Sortear la sonda con Pantalla Psíquica', 'Enfrentarte a los guardias'] },
       50: { targets: '203,102', discipline: /^adivinaci[oó]n$/iu, rank: 0, text: /adivinaci[oó]n/iu,
         labels: ['Examinar la aparición con Adivinación', 'Enfrentarte a la criatura'] },
+      120: { targets: '13,38', discipline: /^medicina$/iu, rank: 7, text: /medicina.*mentor/iu,
+        labels: ['Resistir el veneno con Medicina', 'Sucumbir al veneno'] },
+      121: { targets: '220,331', discipline: /^concentraci[oó]n$/iu, rank: 9, text: /concentraci[oó]n.*archimaestro/iu,
+        labels: ['Protegerte con Concentración', 'Intentar seguir sin el amuleto'] },
+      168: { targets: '329,258', discipline: /^pantalla ps[ií]quica$/iu, rank: 3, text: /pantalla ps[ií]quica.*v[aá]stago/iu,
+        labels: ['Desviar el ataque con Pantalla Psíquica', 'Resistir la oleada psíquica'] },
       233: { targets: '136,73', discipline: /^medicina$/iu, rank: 7, text: /medicina.*mentor/iu,
         labels: ['Neutralizar el veneno con Medicina', 'Resistir al veneno'] },
       80: { targets: '33,249', discipline: /^arte de cazar$/iu, rank: 9, text: /arte de cazar.*archimaestro/iu,
@@ -2324,9 +2338,16 @@ export function applySceneEntry(book, run) {
         sectionContains(book, '136', /veneno letal.*a costa de 4 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 4), senoresPlaakWoundTurn: run.turn };
     }
-    if (run.scene === '67' && run.senoresAmbushWoundTurn !== run.turn &&
-        sectionContains(book, '67', /pierdes 3 puntos de resistencia/iu)) {
-      return { ...run, endurance: Math.max(0, run.endurance - 3), senoresAmbushWoundTurn: run.turn };
+    const streetWound = {
+      13: { loss: 5, text: /p[eé]rdida de 5 puntos de resistencia/iu },
+      67: { loss: 3, text: /pierdes 3 puntos de resistencia/iu }
+    }[run.scene];
+    if (streetWound && run.senoresAmbushWoundTurn !== run.turn && sectionContains(book, run.scene, streetWound.text)) {
+      return { ...run, endurance: Math.max(0, run.endurance - streetWound.loss), senoresAmbushWoundTurn: run.turn };
+    }
+    if (run.scene === '121' && run.inventory.some(item => /^amuleto dorado$/iu.test(item.trim())) &&
+        sectionContains(book, '121', /arranca el amuleto dorado/iu)) {
+      return { ...run, inventory: run.inventory.filter(item => !/^amuleto dorado$/iu.test(item.trim())) };
     }
     const final = {
       3: /tu vida y tu misi[oó]n terminan aqu[ií]/iu,
@@ -2341,7 +2362,8 @@ export function applySceneEntry(book, run) {
       340: /tu vida y tu misi[oó]n acaban aqu[ií], en la torre de los condenados/iu
     }[run.scene];
     if (run.endurance && final && sectionContains(book, run.scene, final)) {
-      return { ...run, endurance: 0 };
+      return { ...run, endurance: 0, ...(run.scene === '40' && sectionContains(book, '40', /acciona el cristal explosivo/iu) ?
+        { inventory: run.inventory.filter(item => !senoresBlackCube.test(item.trim()) && !senoresCrystal.test(item.trim())) } : {}) };
     }
     const psychicWound = { 244: 4, 267: 8 }[run.scene];
     if (psychicWound && run.senoresPsychicWoundTurn !== run.turn &&

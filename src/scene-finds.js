@@ -1525,6 +1525,17 @@ function rooftopSentinelFinds(matches) {
 }
 
 const senoresFinds = {
+  228: {
+    matches: /registras sus bolsillos y mochilas/iu,
+    items: [
+      ...['Espada', 'Hacha', 'Espada corta'].map(item => ({
+        id: 'senores:228:' + item.toLowerCase(), label: 'Guardar ' + item, item, weapon: true, replaceWeapon: true
+      })),
+      { id: 'senores:228:kikas', label: 'Recoger 40 Kikas', kikas: 40 },
+      { id: 'senores:228:manta', item: 'Manta', slots: 1, unique: true },
+      { id: 'senores:228:llave', item: 'Llave Negra', special: true, unique: true }
+    ]
+  },
   187: {
     matches: /zejar-dulaga, una flecha venenosa/iu,
     zejarArrow: true,
