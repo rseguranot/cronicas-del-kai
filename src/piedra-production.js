@@ -61,5 +61,13 @@ export const piedraScenes = {
   236: { description: 'La luz alcanza una losa inclinada junto al arco' },
   264: { description: 'Un hilo de agua baja por un escalón hacia la capilla' },
   292: { description: 'Los pilares enmarcan un escalón mojado al borde de la sala' },
-  338: { description: 'La senda de la colina baja hacia el camino del valle' }
+  338: { description: 'La senda de la colina baja hacia el camino del valle' },
+  39: { description: 'Un sendero pedregoso se separa del camino junto al pueblo del risco' },
+  101: { description: 'Una cuerda enrollada descansa junto a la abertura del suelo' },
+  117: { description: 'Los dos caminos se separan junto al lindero del bosque' },
+  143: { description: 'Las últimas losas del camino se pierden en la tierra' },
+  207: { description: 'La luz entra por el umbral y cae sobre un banco de piedra' },
+  241: { description: 'Un cuenco de fruta queda junto a la puerta de una cabaña' },
+  276: { description: 'La luz alcanza el borde de la abertura entre las losas' },
+  348: { description: 'Unas ondas se abren paso entre las piedras sumergidas' }
 };
