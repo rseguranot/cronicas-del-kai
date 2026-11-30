@@ -244,5 +244,10 @@ export const desiertoScenes = {
   309: { description: 'Unas acacias distantes asoman bajo un escarpe de arenisca' },
   328: { description: 'Un rayo de sol cruza las repisas de caliza y grava clara' },
   346: { description: 'Un cauce sinuoso alterna curvas soleadas y en sombra' },
-  386: { description: 'Dos cauces secos confluyen entre lomas de arenisca' }
+  386: { description: 'Dos cauces secos confluyen entre lomas de arenisca' },
+  276: { description: 'La luz de un farol cae sobre el mostrador y los cuencos de barro', effectAfterDialogue: true },
+  326: { description: 'La luz cálida del pasillo se funde con el azul de la calle', effectAfterDialogue: true },
+  340: { description: 'Una franja de sol ilumina el polvo en el recodo de la calleja' },
+  351: { description: 'Faroles y telas bordadas enmarcan el espacio de baile de la taberna' },
+  376: { description: 'Las sombras de la tarde cruzan la calle entre el edificio encalado y los amarres' }
 };
