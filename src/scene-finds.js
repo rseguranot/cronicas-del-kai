@@ -1060,6 +1060,10 @@ const desiertoFinds = {
 };
 
 const torgarFinds = {
+  79: {
+    matches: /pone una medalla en tu mano/iu,
+    items: [{ id: 'torgar:79:medalla', label: 'Guardar la Medalla de Luomi', item: 'Medalla', special: true, unique: true }]
+  },
   177: {
     matches: /llave negra.*objeto especial/iu,
     items: [

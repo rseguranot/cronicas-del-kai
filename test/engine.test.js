@@ -358,6 +358,9 @@ test('El portón de Argazad abre rutas por disciplina o por un soborno disponibl
   assert.equal(collectFind(book, paid, 'senores:79:kikas'), paid);
   assert.equal(paid.gold, 3);
   assert.equal(validRun(book, paid), true);
+  assert.ok(magnakaiCarryItems(paid).some(({ item }) => item === 'Medalla'));
+  const torgar = { id: 'ls-10', mode: 'manual', scenes: { 79: { text: ['Pone una Medalla en tu mano.'] } } };
+  assert.ok(collectFind(torgar, { ...run, inventory: [] }, 'torgar:79:medalla').inventory.includes('Medalla'));
   const atGate = advance(book, paid, 0);
   const destinations = state => sceneForRun(book, state).choices.map(choice => choice.to);
   const principal = ['Acometida Psíquica', 'Invisibilidad', 'Medicina', 'Control Animal', 'Arte de Cazar', 'Adivinación'];
