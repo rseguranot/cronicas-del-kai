@@ -206,5 +206,8 @@ export const desiertoScenes = {
   232: { description: "Las luces de cubierta se difuminan en los últimos jirones de niebla", musicOnce: true },
   377: { description: "La lámpara de cubierta ilumina una pieza de lino junto a la baranda", speakers: [["Voz de la tripulación"]], deviceVoice: true },
   339: { description: "Un frasco y una venda quedan sobre una mesa bajo la lámpara", speakers: [["Banedon"], ["Banedon"]], deviceVoice: true },
-  302: { description: "Una lámpara ilumina la mesa del camarote mientras la niebla pasa al otro lado de la ventana", speakers: [["Nolrim"]], deviceVoice: true }
+  302: { description: "Una lámpara ilumina la mesa del camarote mientras la niebla pasa al otro lado de la ventana", speakers: [["Nolrim"]], deviceVoice: true },
+  233: { description: 'Una franja de luz fría atraviesa un desfiladero de arenisca clara' },
+  245: { description: 'La pizarra azulada se quiebra bajo un saliente de basalto al anochecer' },
+  289: { description: 'El polvo flota sobre un anfiteatro natural de piedra ocre al amanecer' }
 };
