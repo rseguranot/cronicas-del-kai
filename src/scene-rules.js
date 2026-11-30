@@ -1088,6 +1088,16 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: tracks ?
         [{ ...scene.choices[0], label: trackingLabel }] : scene.choices.slice(1) };
     }
+    if (run.scene === '17' && destinations === '47,73,112,128' && /disciplina de sexto sentido/iu.test(scene.choices[0].label)) {
+      const senses = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
+      return { ...scene, choices: senses ?
+        [{ ...scene.choices[0], label: 'Examinar el cruce con Sexto sentido' }] : scene.choices.slice(1) };
+    }
+    if (run.scene === '112' && destinations === '133,64,116' && /disciplina de afinidad animal/iu.test(scene.choices[0].label)) {
+      const affinity = run.disciplines?.some(name => /^afinidad animal$/iu.test(name.trim()));
+      return { ...scene, choices: affinity ?
+        [{ ...scene.choices[0], label: 'Reconocer el peligro con Afinidad animal' }] : scene.choices.slice(1) };
+    }
     if (['241', '337'].includes(run.scene) && destinations === '365,225,272' && /sexto sentido/iu.test(scene.choices[0].label)) {
       const sensesIntent = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
       return { ...scene, choices: sensesIntent ?

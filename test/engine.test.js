@@ -5540,6 +5540,21 @@ test('las chimeneas del Desierto aplican una tirada guardada una sola vez', () =
   assert.deepEqual([right.raw, right.run.scene, right.run.last.roll], [null, '114', 7]);
 });
 
+test('Sexto sentido y Afinidad animal conducen al reconocimiento de los túneles', () => {
+  const checks = [
+    ['17', 'Sexto sentido', ['47', '73', '112', '128']],
+    ['112', 'Afinidad Animal', ['133', '64', '116']]
+  ];
+  for (const [scene, discipline, targets] of checks) {
+    const choices = targets.map((to, index) =>
+      ({ to, label: index ? 'Continuar' : 'Si posees la disciplina de ' + discipline }));
+    const book = { id: 'ls-5', mode: 'manual', start: scene, scenes: { [scene]: { text: [], choices } } };
+    const run = { ...newRun(book), phase: 'story', scene };
+    assert.deepEqual(sceneForRun(book, run).choices.map(choice => choice.to), targets.slice(1));
+    assert.deepEqual(sceneForRun(book, { ...run, disciplines: [discipline] }).choices.map(choice => choice.to), targets.slice(0, 1));
+  }
+});
+
 test('Rastreo en el cruce del Desierto conduce al reconocimiento antes de elegir canal', () => {
   const choices = [
     { to: '173', label: 'Si posees la disciplina de Rastreo' },
