@@ -1,4 +1,12 @@
 export const piedraScenes = {
+  342: { description: 'La luz del mediodía alcanza los arbustos de bayas junto a la capilla' },
+  250: { description: 'Entre las hojas húmedas se distinguen racimos de frutos anaranjados' },
+  123: { description: 'Un cuenco de bayas y tres envoltorios descansan sobre el puesto' },
+  100: { description: 'Las murallas de ladrillo se alzan sobre la meseta al final del camino' },
+  79: { description: 'Una farola ilumina unos dados junto al muro de ladrillo' },
+  135: { description: 'Los soportes de piedra sostienen las antorchas de la avenida' },
+  147: { description: 'Los cristales del escaparate reflejan la luz de las antorchas en la calle estrecha' },
+  238: { description: 'Una placa de bronce destaca junto a la puerta bajo el arco' },
   199: { description: 'Un ramo y un paño descansan sobre el tablado de la venta' },
   245: { description: 'Dos capuchas de tela quedan cerca de una mesa con monedas' },
   50: { description: 'Una vela ilumina el platillo vacío en un extremo de la mesa' },
