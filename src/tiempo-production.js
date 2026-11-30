@@ -295,5 +295,21 @@ export const tiempoScenes = {
   292: { description: 'La tierra se abre bajo las raíces retorcidas del calvero' },
   295: { description: 'Las huellas se pierden por una hendidura entre los peñascos' },
   318: { description: 'El polvo flota al pie de unas peñas altas y agrietadas' },
-  349: { description: 'Una cortina de arena borra las formas del escondite' }
+  349: { description: 'Una cortina de arena borra las formas del escondite' },
+  30: { description: 'Las luces azules cierran el paso entre jirones de niebla' },
+  41: { description: 'Ráfagas de fuego azul cruzan el suelo de nubes' },
+  51: { description: 'Las murallas coronan el acantilado perforado por el viento' },
+  79: { description: 'La luz plateada recompone la defensa entre las nubes' },
+  81: { description: 'La escarcha suspensa corta el banco de niebla' },
+  100: { description: 'Una luz dorada cubre la visión hasta los bordes', ambientOnly: true },
+  106: { description: 'Formas fosforescentes nadan al otro lado de la cámara transparente', ambientOnly: true },
+  149: { description: 'Un haz dorado se abre paso por el remolino' },
+  160: { description: 'Una esfera dorada flota sobre la torre blanca', ambientOnly: true },
+  175: { description: 'La luz de verano reaparece sobre un pueblo a orillas del río', ambientOnly: true },
+  190: { description: 'Una defensa luminosa curva las descargas sobre las nubes' },
+  209: { description: 'La niebla se levanta del suelo curvo en jirones pálidos' },
+  270: { description: 'Ondas cobrizas y violetas se cruzan bajo la niebla' },
+  290: { description: 'Un arco claro aparta las luces azules de la bruma' },
+  312: { description: 'Ondas cálidas descienden desde la esfera hasta el tejado' },
+  336: { description: 'El vendaval revuelve las nubes oscuras de la Nada' }
 };

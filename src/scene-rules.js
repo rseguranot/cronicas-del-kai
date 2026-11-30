@@ -528,6 +528,24 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [knows(/^pantalla ps[ií]quica$/iu) ?
         { to: '190', label: 'Protegerte con Pantalla Psíquica' } : { to: '81', label: 'Afrontar a los jinetes' }] };
     }
+    if (run.scene === '190' && targets === '79,336' && /rango de v[aá]stago del kai/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [rank >= 8 ?
+        { to: '79', label: 'Recomponer el escudo mental' } : { to: '336', label: 'Resistir la presión de los jinetes' }] };
+    }
+    if (['81', '79', '336'].includes(run.scene) && targets === '270,41' && /acometida ps[ií]quica/iu.test(scene.choices[0].label)) {
+      const attack = { to: '270', label: 'Contraatacar con Acometida Psíquica' };
+      const defend = { to: '41', label: 'Defenderte de la carga' };
+      return { ...scene, choices: !knows(/^acometida ps[ií]quica$/iu) ? [defend] :
+        run.scene === '79' ? [attack] : [attack, defend] };
+    }
+    if (run.scene === '160' && targets === '312,106' && /c[ií]rculo de la ciencia del esp[ií]ritu/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [hasMagnakaiCircle(run.disciplines, 'espiritu') ?
+        { to: '312', label: 'Absorber la energía de la esfera' } : { to: '106', label: 'Entrar en el túnel' }] };
+    }
+    if (run.scene === '209' && targets === '290,30' && /pantalla ps[ií]quica/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^pantalla ps[ií]quica$/iu) ?
+        { to: '290', label: 'Protegerte de las visiones' } : { to: '30', label: 'Afrontar las visiones' }] };
+    }
     if (run.scene === '281' && targets === '193,62' && /tienes un arco/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [
         ...(bowReady(run) ? [{ to: '193', label: 'Preparar el arco contra el Zhengha' }] : []),
@@ -2278,7 +2296,7 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.tiempoIntrusionTurn !== run.turn) {
-    const wound = { 102: 3, 146: 4, 169: 10, 174: 1, 216: 10, 234: 6, 293: 2, 344: 10 }[run.scene];
+    const wound = { 30: 5, 81: 5, 102: 3, 146: 4, 169: 10, 174: 1, 216: 10, 234: 6, 293: 2, 344: 10 }[run.scene];
     if (wound && sectionContains(book, run.scene, new RegExp('pierdes ' + wound + ' puntos? de resistencia', 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - wound), tiempoIntrusionTurn: run.turn };
     }

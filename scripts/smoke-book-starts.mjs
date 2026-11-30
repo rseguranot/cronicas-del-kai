@@ -18,6 +18,7 @@ const tiempoBaylonWineOnly = args.includes('--desenlaces-baylon-tiempo');
 const tiempoChaosOnly = args.includes('--caos-tolakos-tiempo');
 const tiempoLeavingTolakosOnly = args.includes('--salida-tolakos-tiempo');
 const tiempoGuakorOnly = args.includes('--rutas-guakor-tiempo');
+const tiempoNadaOnly = args.includes('--nada-haagadar-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -62,7 +63,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
   '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
   '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo', '--tumba-baylon-tiempo',
-  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo', '--salida-tolakos-tiempo', '--rutas-guakor-tiempo'].includes(arg)).map(Number);
+  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo', '--salida-tolakos-tiempo', '--rutas-guakor-tiempo', '--nada-haagadar-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -70,7 +71,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
-if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -106,6 +107,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       return route.fulfill({ status: 200, headers, body: archives.get(new URL(request.url()).pathname) ?? 'OK' });
     });
 
+    if (tiempoNadaOnly) await context.addInitScript(() => {
+      window.playedSceneAudio = new Set();
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function (...args) {
+        this.addEventListener('timeupdate', () => {
+          if (this.currentTime > 0 && !this.paused) window.playedSceneAudio.add(this.src);
+        }, { once: true });
+        return play.apply(this, args);
+      };
+    });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -3610,6 +3621,104 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTiempoNada(book, run) {
+      const choices = page.locator('.choice');
+      const quiet = new Set([100, 106, 160, 175]);
+      const inventory = ['Espada', 'Mapa de Serocca', 'Comida'];
+      const spirit = ['Acometida Psíquica', 'Pantalla Psíquica', 'Concentración', 'Adivinación'];
+      const veteran = [...spirit, 'Control Animal', 'Arte de Cazar', 'Medicina', 'Invisibilidad'];
+      const initial = { ...run, dialogueStep: 0, heard: [], inventory, combatSkill: 44,
+        endurance: 35, initialEndurance: 40, disciplines: [], magnakaiMasteries: null };
+      const restore = (section, changes = {}) => restoreOfflineRun(book, { ...initial, scene: String(section), ...changes });
+      const roll = value => page.evaluate(number => { Math.random = () => (number + .5) / 10; }, value);
+      async function go(destination, action = choices.first()) {
+        await action.click();
+        await scene(destination).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        await assertOriginalSceneMedia(book.id, destination, { effect: !quiet.has(destination) });
+        const saved = await getRun(book.id);
+        assert.deepEqual(saved.inventory, inventory);
+        return saved;
+      }
+      async function assertReloaded(saved) {
+        await reopenSavedSection(book, saved.scene);
+        assert.deepEqual(await getRun(book.id), saved);
+        assert.equal(await page.evaluate(() => navigator.onLine), false);
+      }
+
+      await restore(265);
+      assert.equal((await go(81, button('Afrontar a los jinetes'))).endurance, 30);
+      assert.equal(await button('Contraatacar con Acometida Psíquica').count(), 0);
+      await assertReloaded(await getRun(book.id));
+      await go(41, button('Defenderte de la carga'));
+      const round = button('Tirar para el próximo asalto');
+      for (let index = 1; index <= 6 && await round.count(); index++) {
+        await roll(9);
+        await round.click();
+        await page.waitForFunction(async ({ id, index }) =>
+          (await (await import('./src/storage.js')).load('runs', id))?.bookCombat?.round === index,
+        { id: book.id, index });
+        await page.locator('main:not([inert])').waitFor();
+        if ((await getRun(book.id)).bookCombat.current > 0) break;
+      }
+      await go(149);
+      await go(160);
+      await go(106, button('Entrar en el túnel'));
+      await go(209);
+      const beforeWound = (await getRun(book.id)).endurance;
+      assert.equal((await go(30, button('Afrontar las visiones'))).endurance, beforeWound - 5);
+      await assertReloaded(await getRun(book.id));
+      await go(175);
+      await go(100);
+      const atCity = await go(51);
+      await assertReloaded(atCity);
+      assert.equal(await choices.count(), 2);
+
+      await page.getByRole('button', { name: 'Opciones de lectura', exact: true }).click();
+      await button('Audio').click();
+      const enable = button('Activar sonido');
+      if (!(await enable.count())) {
+        await button('Silenciar').click();
+        await button('Opciones de lectura').click();
+        await button('Audio').click();
+      }
+      await enable.click();
+      await page.waitForFunction(() => ['ambient', 'music'].every(track =>
+        [...window.playedSceneAudio].some(source => source.endsWith('/ls-11/51-' + track + '.mp3'))));
+      if (process.env.KAI_SCREENSHOT_DIR) await page.screenshot({
+        path: process.env.KAI_SCREENSHOT_DIR + '/haagadar-' + engine.name() + '.png'
+      });
+      await button('Opciones de lectura').click();
+      await button('Audio').click();
+      await button('Silenciar').click();
+
+      await restore(265, { disciplines: ['Pantalla Psíquica'] });
+      await go(190, button('Protegerte con Pantalla Psíquica'));
+      await go(336, button('Resistir la presión de los jinetes'));
+      assert.equal(await button('Contraatacar con Acometida Psíquica').count(), 0);
+      await restore(265, { disciplines: veteran });
+      await go(190, button('Protegerte con Pantalla Psíquica'));
+      await go(79, button('Recomponer el escudo mental'));
+      assert.equal(await button('Defenderte de la carga').count(), 0);
+      await go(270, button('Contraatacar con Acometida Psíquica'));
+      await assertReloaded(await getRun(book.id));
+
+      for (const [number, start, expected] of [[0, 24, 34], [7, 36, 40]]) {
+        await restore(160, { disciplines: spirit, endurance: start });
+        await go(312, button('Absorber la energía de la esfera'));
+        await assertReloaded(await getRun(book.id));
+        await roll(number);
+        const recovered = await go(106, button('Recobrar resistencia de la esfera'));
+        assert.equal(recovered.endurance, expected);
+        assert.equal(recovered.last.roll, number || 10);
+        await assertReloaded(recovered);
+      }
+      await go(209);
+      const guarded = await go(290, button('Protegerte de las visiones'));
+      assert.equal(guarded.endurance, 40);
+      await go(175);
+    }
+
     async function checkTiempoGuakor(book, run) {
       const choices = page.locator('.choice');
       const sections = new Set([109, 118, 130, 138, 141, 157, 202, 227, 230, 235, 265, 276, 281, 292, 295, 318, 349]);
@@ -3900,7 +4009,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
-      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly) {
+      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly) {
         await reopenOffline(book, 1);
         if (tiempoBaylonOnly) {
           await checkTiempoBaylon(book, run);
@@ -3926,6 +4035,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         } else if (tiempoLeavingTolakosOnly) {
           await checkTiempoLeavingTolakos(book, run);
           console.log(`${engine.name()} · Salida de Tolakos y viaje a Guakor sin conexión`);
+        } else if (tiempoNadaOnly) {
+          await checkTiempoNada(book, run);
+          console.log(`${engine.name()} · La Nada y el acceso a Haagadar con guardado y audio sin conexión`);
         } else {
           await checkTiempoGuakor(book, run);
           console.log(`${engine.name()} · Ramas de Nahgoth y Guakor sin conexión`);

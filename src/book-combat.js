@@ -272,6 +272,7 @@ const tiempoOctagtahs = {
 };
 
 const tiempoEncounters = {
+  41: { names: ['Sombras Sigilosas (corpóreas)'], victories: ['149'] },
   10: { names: ['Banda de Agtahs'], victories: ['114'], mindBlastImmune: true, disarmedRounds: 2 },
   22: tiempoScarletWarrior,
   34: tiempoOctagtahs,

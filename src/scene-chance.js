@@ -295,6 +295,10 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /0 equivale a 10.*(?:aguantar|soportar) bajo el agua/iu.test(text))) {
     return { kind: 'maaken-breath', buttons: [{ bonus: 0, label: 'Tirar para saber cuánto aguantas bajo el agua' }] };
   }
+  if (book.id === 'ls-11' && run.scene === '312' && choices.length === 1 && choices[0].to === '106' &&
+      scene.text.some(text => /0\s*=\s*10.*recobrar/iu.test(text))) {
+    return { kind: 'tiempo-sphere-recovery', buttons: [{ bonus: 0, label: 'Recobrar resistencia de la esfera' }] };
+  }
   const guakor = book.id === 'ls-11' && tiempoGuakorChecks[run.scene];
   if (guakor && choices.map(choice => choice.to).join(',') === guakor.targets) {
     const bonus = run.scene === '349' && knows(run, /^(?:concentraci[oó]n|arte de cazar)$/iu) ? 4 : 0;
@@ -962,6 +966,12 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
         rule.kind === 'senores-deck-fall' ? `La caída te cuesta ${loss} de resistencia` :
           rule.kind === 'torgar-surge' ? `La Acometida Psíquica te cuesta ${loss} de resistencia` : `La metralla te cuesta ${loss} de resistencia` } },
       raw: savedRoll == null ? raw : null };
+  }
+  if (rule.kind === 'tiempo-sphere-recovery') {
+    const restored = Math.max(0, Math.min(raw || 10, (run.initialEndurance ?? run.endurance) - run.endurance));
+    const next = advance(book, { ...run, endurance: run.endurance + restored }, 0);
+    return { run: { ...next, last: { ...next.last, automatic: true, roll: raw || 10,
+      label: 'La esfera te permite recobrar ' + restored + ' de resistencia' } }, raw };
   }
   if (rule.kind === 'table-money') {
     const earnings = (raw || 10) * 3 - 1;
