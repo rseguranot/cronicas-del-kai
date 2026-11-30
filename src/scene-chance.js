@@ -254,6 +254,15 @@ export function scriptedChance(book, run) {
     return { kind: 'abismo-field-roll', buttons: [{ bonus, label: 'Reaccionar a tiempo' + (bonus ? ` · +${bonus}` : '') }],
       check: { threshold: 7, outcomes: ['El jinete se adelanta', 'Te adelantas al jinete'] } };
   }
+  if (book.id === 'ls-4' && ['207', '249'].includes(run.scene) &&
+      choices.map(choice => choice.to).join(',') === (run.scene === '207' ? '336,218' : '153,323,39') &&
+      scene.text.some(text => /maestr[ií]a con las armas.*a[ñn]ade 2/iu.test(text))) {
+    const mastery = knows(run, /^(?:dominio (?:de|sobre) las armas|maestr[ií]a (?:con las armas|en el manejo de (?:las )?armas))$/iu);
+    const bonus = mastery ? 2 : 0;
+    const check = run.scene === '207' ? { thresholds: [5], outcomes: ['La flecha falla', 'La flecha alcanza su objetivo'] } :
+      { thresholds: [4, 8], outcomes: ['La flecha falla', 'El tiro cambia el combate', 'La flecha alcanza su objetivo'] };
+    return { kind: 'abismo-field-arrow', buttons: [{ bonus, label: bonus ? 'Disparar con Maestría · +2' : 'Disparar' }], check };
+  }
   if (book.id === 'ls-4' && run.scene === '309' && choices.map(choice => choice.to).join(',') === '138,244' &&
       scene.text.some(text => /disciplina de camuflaje, a[ñn]ade 4/iu.test(text))) {
     const bonus = knows(run, /^camuflaje$/iu) ? 4 : 0;
@@ -797,7 +806,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const savedChimneyRoll = rule.kind === 'desierto-spiders' || rule.kind === 'desierto-tower' && run.scene === '23';
-  const savedRoll = savedChimneyRoll || ['maaken-prop', 'maaken-bridge-charge', 'abismo-field-roll', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
+  const savedRoll = savedChimneyRoll || ['maaken-prop', 'maaken-bridge-charge', 'abismo-field-roll', 'abismo-field-arrow', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
     'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-jarel', 'torgar-serpent', 'torgar-surge',
@@ -893,7 +902,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
+  if (['abismo-field-arrow', 'castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'quarlen-horse-check', 'denka-check', 'varetta-street-dice', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
     'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide',
     'senores-climb-wall', 'senores-wall-fall', 'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap',
     'senores-mental-shield', 'tiempo-hide'].includes(rule.kind)) {

@@ -2026,6 +2026,10 @@ export function reconcileDesiertoSunSword(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-4' && book.mode === 'manual' && run.scene === '262' && run.endurance &&
+      sectionContains(book, '262', /tu vida y tu misi[oó]n terminan aqu[ií]/iu)) {
+    return { ...run, endurance: 0 };
+  }
   if (book.id === 'ls-4' && book.mode === 'manual' && run.scene === '84' && !run.visitedInvasionRoadCabin &&
       sectionContains(book, '84', /guardas el pergamino en tu mochila/iu)) {
     run = { ...run, visitedInvasionRoadCabin: true };

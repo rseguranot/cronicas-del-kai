@@ -27,6 +27,12 @@ const captions = {
   193: 'Una puerta de madera entreabierta da paso al valle',
   260: 'Desde la casa sin techo se ve la ladera entre dos aberturas',
   24: 'Dos troneras dejan entrar luz azul en la escalera de piedra',
+  262: 'La hierba se inclina sobre la pizarra mojada en el páramo',
+  249: 'La luz del atardecer ilumina la esquina de un torreón de caliza',
+  311: 'Los charcos reflejan el cielo entre la cerca y los muros',
+  238: 'La luz tenue cae sobre un descansillo de piedra húmeda',
+  223: 'Desde la terraza de piedra se distinguen las colinas del valle',
+  207: 'La tronera se abre sobre una pradera bajo el cielo gris',
   35: 'La pasarela apenas se distingue entre las sombras del pozo',
   147: 'Los tablones irregulares cruzan el pozo hacia un farol distante',
   172: 'Una luz lejana se refleja en la curva del pasadizo oscuro',
@@ -325,10 +331,10 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '4', '5', '11', '48', '54', '57', '60', '95', '107', '120', '157', '162', '173', '190', '199', '210', '239', '250', '266', '279', '315', '318', '327'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '4', '5', '11', '48', '54', '57', '60', '95', '107', '120', '157', '162', '173', '190', '199', '210', '223', '239', '250', '266', '279', '315', '318', '327'].includes(section) ? null : `${base}-effect.mp3`,
     ...(['50', '71', '121'].includes(section) ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
-    ...(['17', '99', '144', '181', '192', '242', '267', '329', '334'].includes(section) ? { musicOnce: true } : {}),
+    ...(['17', '99', '144', '181', '192', '242', '262', '267', '329', '334'].includes(section) ? { musicOnce: true } : {}),
     dialogue: (speakers[section] ?? []).map(speaker => ({
       speaker,
       portrait: portraits[speaker] ? `media/scenes/ls-4/${portraits[speaker]}-portrait.jpg` : null

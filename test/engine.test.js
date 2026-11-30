@@ -1391,6 +1391,32 @@ test('La defensa del recinto resuelve los límites de asaltos y admite victoria 
   }
 });
 
+test('Los disparos del torreón y el patio aplican Maestría a la tirada guardada', () => {
+  const shot = destinations => ({
+    text: ['Si posees la disciplina de Maestría con las Armas, añade 2 al número obtenido.'],
+    choices: destinations.map(to => ({ to, label: 'Continuar' }))
+  });
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    207: shot(['336', '218']), 249: shot(['153', '323', '39']),
+    262: { text: ['Tu vida y tu misión terminan aquí.'], choices: [] }
+  } };
+  const base = { turn: 2, endurance: 20, gold: 0, inventory: ['Espada'], disciplines: [] };
+  for (const [scene, raw, mastered, target] of [
+    ['207', 4, false, '336'], ['207', 3, true, '218'], ['249', 3, false, '153'],
+    ['249', 2, true, '323'], ['249', 6, true, '39']
+  ]) {
+    const run = { ...base, scene, tableRoll: raw, disciplines: mastered ? ['Maestría en el Manejo de Armas'] : [] };
+    const [{ bonus }] = scriptedChance(book, run).buttons;
+    assert.equal(bonus, mastered ? 2 : 0);
+    const result = resolveScriptedRoll(book, run, bonus, () => assert.fail('No debe volver a tirar'));
+    assert.equal(result.raw, null);
+    assert.equal(result.run.scene, target);
+    assert.equal(result.run.tableRoll, null);
+    assert.deepEqual(result.run.inventory, base.inventory);
+  }
+  assert.equal(applySceneEntry(book, { ...base, scene: '262' }).endurance, 0);
+});
+
 test('Las provisiones de las dos entradas de Maaken se agotan de forma independiente', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     79: { text: ['El embalaje contiene cinco Antorchas y una caja de Yesca.'], choices: [{ to: '117' }] },
