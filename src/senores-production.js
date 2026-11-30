@@ -3,6 +3,7 @@ export const senoresScenes = {
   20: { description: 'Una franja de espuma se alza sobre el agua oscura' },
   24: { description: 'Bruma gris sobre una barandilla mojada y una cuerda tendida', ambientOnly: true },
   47: { description: 'Bruma y líneas oscuras bajo un horizonte plateado sobre el mar', ambientOnly: true },
+  60: { description: 'Olas verde oscuro rompen junto a una barandilla inclinada' },
   71: { description: 'Ondas pequeñas reflejan la luz de las estrellas junto a una cubierta vacía' },
   94: { description: 'Tres cirios iluminan una columna de granito junto a un nicho de piedra', ambientOnly: true },
   115: { description: 'Un farol bajo ilumina una cuerda enrollada junto al mar nocturno', ambientOnly: true },
@@ -15,6 +16,7 @@ export const senoresScenes = {
   241: { description: 'La niebla borra el horizonte sobre la cubierta húmeda' },
   256: { description: 'Agua pulverizada sobre una barandilla mojada y una cuerda floja' },
   282: { description: 'Una tira de bronce y un paño oscuro reposan sobre una tabla de madera' },
+  305: { description: 'Peces plateados bajo el agua azul verdosa junto a un borde de madera' },
   325: { description: 'Velas tensadas por el viento sobre una barandilla de madera frente al mar oscuro' },
   339: { description: 'La luz gris de una portilla cae sobre las tablas de un camarote vacío', ambientOnly: true }
 };

@@ -1056,6 +1056,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           assert.deepEqual((await getRun(book.id)).inventory, supplies);
           assert.equal((await getRun(book.id)).endurance, hungry.endurance);
           await followWithSheet(choices.first(), 112);
+          await readDialogue();
+          await followWithSheet(choices.first(), 26);
           await restoreBranchPoint(storm);
           await followWithSheet(choices.last(), 89);
           await followWithSheet(choices.first(), 126);
@@ -1063,6 +1065,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await restoreBranchPoint({ ...fissure, inventory: [...withoutLight(fissure), 'Linterna'] });
           await followWithSheet(button('Usar una fuente de luz'), 61);
           await followWithSheet(choices.first(), 161);
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 271, { effect: false });
           const inDarkness = {
             ...fissure, inventory: withoutLight(fissure),
             disciplines: [...new Set([...fissure.disciplines, 'Invisibilidad'])]
@@ -1071,6 +1075,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           assert.equal(await choices.count(), 2);
           await followWithSheet(choices.first(), 313);
           await followWithSheet(choices.first(), 161);
+          const cavern = await getRun(book.id);
+          await restoreBranchPoint({ ...cavern, disciplines: [...cavern.disciplines, 'Control Animal'] });
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 13, { effect: false });
+          const control = await getRun(book.id);
+          assert.equal(control.disciplines.length, 7);
+          await page.evaluate(() => { Math.random = () => .15; });
+          await button('Tirar en la tabla de azar').click();
+          assert.equal((await getRun(book.id)).tableRoll, 1);
+          await followWithSheet(choices.first(), 271, { effect: false });
           await restoreBranchPoint(inDarkness);
           await followWithSheet(choices.last(), 236);
           await button('Reiniciar partida').waitFor();
@@ -1106,6 +1120,16 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await followWithSheet(choices.first(), 339, { effect: false });
           await readDialogue();
           await followWithSheet(choices.first(), 241);
+          const fog = await getRun(book.id);
+          await readDialogue();
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 60);
+          await restoreBranchPoint({ ...fog, disciplines: [...fog.disciplines, 'Control Animal'] });
+          await readDialogue();
+          assert.equal(await choices.count(), 1);
+          await followWithSheet(choices.first(), 305);
+          await readDialogue();
+          await followWithSheet(choices.first(), 60);
           await restoreBranchPoint(safePassage);
           await readDialogue();
           await followWithSheet(choices.last(), 142, { effect: false });
