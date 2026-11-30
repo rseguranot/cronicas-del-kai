@@ -578,7 +578,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await assertOriginalSceneMedia('ls-4', 50);
         await dialogue.waitFor();
         await readDialogue();
-        await scene(50).locator('.choice').last().click();
+        await page.evaluate(() => { Math.random = () => .95; });
+        await button('Tirar y continuar').click();
         await assertOriginalSceneMedia('ls-4', 267);
         await button('Reiniciar partida').waitFor();
         await context.setOffline(false);

@@ -222,6 +222,6 @@ export const abismoAudioScenes = [
   { id: 127, air: .35, ripple: .061, ticks: .041, base: 75.32, motifGap: .94, notes: [0, 4, 7, 11], effect: 'hall-steps', times: [.37, .75, 1.15, 1.68] },
   { id: 257, air: .29, ripple: .029, ticks: .059, base: 73.46, motifGap: .83, notes: [0, 2, 6, 10], effect: 'grille', times: [.31, .74, 1.49] },
   { id: 267, air: .48, ripple: .009, ticks: .035, base: 54.23, motifGap: 1.04, notes: [0, 1, 5, 6], effect: 'bolt-hit', times: [.37, .74, 1.28] },
-  { id: 285, air: .46, ripple: .029, ticks: .064, base: 61.57, motifGap: .41, notes: [0, 1, 6, 11], effect: 'bolt-miss', times: [.18, .41, .69, .92] },
+  { id: 285, air: .46, ripple: .029, ticks: .064, base: 63.47, motifGap: .445, notes: [0, 2, 7, 11, 4], effect: 'bolt-miss', times: [.18, .41, .69, .92] },
   { id: 342, air: .57, ripple: .73, ticks: .042, base: 96.72, motifGap: .74, notes: [0, 2, 7, 9], effect: 'bank-splash', times: [.26, .77, 1.18, 1.57] }
 ];
