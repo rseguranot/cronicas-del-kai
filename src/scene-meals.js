@@ -1,6 +1,7 @@
 const quantities = { una: 1, dos: 2, tres: 3, cuatro: 4 };
-const foodName = /^(?:(\d+|una|dos|tres|cuatro)\s+)?(comidas?|raci[oó]n(?:es)?)( especial(?:es)?)?(?: de (laumspur|laumwort|yanis|gnallia))?$/iu;
-const mealSources = { laumspur: 'Laumspur', laumwort: 'Laumwort', yanis: 'Yanis', gnallia: 'Gnallia' };
+const foodName = /^(?:(\d+|una|dos|tres|cuatro)\s+)?(comidas?|raci[oó]n(?:es)?)( especial(?:es)?)?(?: de (laumspur|laumwort|yanis|gnallia|senaras))?$/iu;
+const mealSources = { laumspur: 'Laumspur', laumwort: 'Laumwort', yanis: 'Yanis', gnallia: 'Gnallia', senaras: 'Senaras' };
+const restorativeMeals = { laumwort: 2, gnallia: 2, senaras: 3 };
 export const yanisMeal = 'Comida de Yanis';
 const stops = {
   130: /\btienes que tomar ahora una comida\b/iu,
@@ -153,8 +154,8 @@ export function consumePackedMeal(book, run, id) {
   const meal = run.inventory.map(foodItem).find(item => item?.type === id);
   if (!meal) return run;
   const inventory = run.inventory.map((item, index) => index === meal.index ? removeMealUnits(item, 1) : item).filter(Boolean);
-  if (id === 'laumwort' || id === 'gnallia') {
-    const restored = Math.min(2, Math.max(0, (run.initialEndurance ?? run.endurance) - run.endurance));
+  if (Object.hasOwn(restorativeMeals, id)) {
+    const restored = Math.min(restorativeMeals[id], Math.max(0, (run.initialEndurance ?? run.endurance) - run.endurance));
     return { ...run, inventory, endurance: run.endurance + restored,
       ...(restored ? { combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored) } : {}) };
   }

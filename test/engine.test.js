@@ -44,6 +44,29 @@ test('La espada desplazada en la cripta solo vuelve por recuperación o victoria
   assert.equal(reconcileDesiertoSunSword(book, defeated), defeated);
 });
 
+test('Las Senaras ocupan espacio y recuperan hasta tres puntos al consumirlas', () => {
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    129: { text: ['Cada Comida de Senaras te devolverá 3 puntos de Resistencia.'], choices: [] },
+    334: { text: ['Debes consumir una comida o perder 3 puntos de resistencia.'], choices: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story', scene: '129', endurance: 16, initialEndurance: 20,
+    inventory: ['6 Comidas'] };
+  const id = 'tiempo:129:senaras';
+  assert.ok(availableFinds(book, run).some(find => find.id === id));
+  const first = collectFind(book, run, id);
+  const packed = collectFind(book, first, id);
+  assert.deepEqual(packed.inventory, ['6 Comidas', '2 Comidas de Senaras']);
+  assert.equal(backpackSlots(packed.inventory), 8);
+  assert.equal(collectFind(book, packed, id), packed);
+  const fed = consumeRestorativeMeal(book, packed, 'senaras');
+  assert.equal(fed.endurance, 19);
+  assert.deepEqual(fed.inventory, ['6 Comidas', 'Comida de Senaras']);
+  const afterMeal = takeMeal(book, { ...fed, scene: '334' }, 'senaras');
+  assert.equal(afterMeal.endurance, 20);
+  assert.deepEqual(afterMeal.inventory, ['6 Comidas']);
+  assert.equal(afterMeal.mealTurn, afterMeal.turn);
+});
+
 test('El arroyo comprueba el rango, las flechas y la tirada conservada', () => {
   const choice = (to, label = 'Continuar') => ({ to, label });
   const book = { id: 'ls-11', mode: 'manual', scenes: {

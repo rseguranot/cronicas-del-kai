@@ -1442,7 +1442,7 @@ function showBackpack() {
   const nourished = mealOptions(book, run).length ? run : eatYanisMeal(book, run);
   const encounter = combatEncounter(book, run);
   const canEat = !(encounter && !combatStatus(run, encounter).won) && !torgarFallOptions(book, run).length;
-  const meals = canEat ? [['laumwort', 'Laumwort'], ['gnallia', 'Gnallia']] : [];
+  const meals = canEat ? [['laumwort', 'Laumwort'], ['gnallia', 'Gnallia'], ['senaras', 'Senaras']] : [];
   const gear = run.inventory.filter(Boolean);
   showDialog('Mochila',
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,

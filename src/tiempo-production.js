@@ -74,5 +74,13 @@ export const tiempoScenes = {
   248: { description: 'Una laja erguida corta el curso del agua bajo los árboles cobrizos' },
   275: { description: 'Gotas de agua y flores claras rodean la pizarra agrietada' },
   283: { description: 'Los helechos cubren el paso estrecho que desciende hacia el agua' },
-  343: { description: 'Un haz de sol ilumina el suelo de un claro entre las ramas' }
+  343: { description: 'Un haz de sol ilumina el suelo de un claro entre las ramas' },
+  75: { description: 'Entre hojas anchas y pétalos violetas se alcanza a ver el sendero' },
+  108: { description: 'Ramas y ramitas se agitan bajo las nubes sobre un claro de tierra' },
+  129: { description: 'La luz de la mañana recorta los frutos húmedos en un campo abierto' },
+  180: { description: 'Un camino solitario atraviesa matorrales de color ocre' },
+  215: { description: 'Una empalizada cerrada se alza sobre una senda de piedra' },
+  256: { description: 'La luz fría del atardecer atraviesa los troncos de la ladera' },
+  301: { description: 'La bruma se reúne junto a las rocas y los árboles de la ribera' },
+  309: { description: 'La luz cálida se filtra sobre el musgo en un claro del bosque' }
 };

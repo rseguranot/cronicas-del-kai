@@ -1288,6 +1288,11 @@ const tiempoFinds = {
     items: [{ id: 'tiempo:119:comida', label: 'Guardar la comida de Yanis · +3 resistencia al comer',
       item: yanisMeal, slots: 1, unique: true }]
   },
+  129: {
+    matches: /cada comida de senaras te devolver[aá] 3 puntos de resistencia/iu,
+    items: [{ id: 'tiempo:129:senaras', label: 'Guardar una comida de Senaras', meals: 1,
+      mealLabel: 'Comida de Senaras', slots: 1, enduranceRequired: true, repeatable: true }]
+  },
   231: {
     matches: /encuentras bajo los almohadones una daga yoacor/iu,
     items: [{ id: 'tiempo:231:espada', label: 'Guardar la daga como Espada', item: 'Espada',
