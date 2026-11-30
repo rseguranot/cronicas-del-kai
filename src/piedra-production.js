@@ -1,4 +1,11 @@
 export const piedraScenes = {
+  244: { description: 'El parapeto mojado corre junto a la calzada que se pierde en el polvo' },
+  29: { description: 'Una luz tenue asoma entre las almenas sobre la puerta cerrada', musicOnce: true },
+  150: { description: 'El agua ruge junto a un pilar, vista por encima del parapeto inclinado' },
+  38: { description: 'La espuma del Quarl se arremolina entre los pilares del puente' },
+  218: { description: 'El polvo borra el camino más allá de los adoquines mojados', musicOnce: true },
+  329: { description: 'La puerta alta de Tekaro se pierde entre la bruma y las torres', musicOnce: true },
+  306: { description: 'Entre las rocas de la orilla se distingue una reja baja al pie de la muralla' },
   11: { description: 'Las tiendas y los carros del campamento de Eula se extienden hacia el río' },
   204: { description: 'Dos faroles iluminan una mesa con un plano bajo la lona del campamento' },
   280: { description: 'Desde un sendero embarrado se ven las tiendas y el puente de piedra que lleva a Tekaro' },
