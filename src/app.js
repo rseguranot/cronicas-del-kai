@@ -390,18 +390,24 @@ async function openBook(id, restart = false) {
       visitedInvasionRoadCabin(progress.get('ls-4'));
     if (rememberStar) run.desiertoReceivedCrystalStar = true;
     if (rememberCabin) run.visitedInvasionRoadCabin = true;
-    const earlierStornlands = id === 'ls-10' && run.torgarStornlands == null ? progress.get('ls-6') : null;
-    const earlierEdition = earlierStornlands ? findBook('ls-6')?.book : null;
-    const rememberStornlands = earlierStornlands?.scene === '350' && earlierStornlands.endurance > 0 &&
-      (!earlierEdition || completedVolume(earlierEdition, earlierStornlands.scene) === 'ls-7');
+    const previousAdventureCompleted = (previous, sequel) => {
+      const earlier = progress.get(previous);
+      const earlierEdition = findBook(previous)?.book;
+      return earlier?.scene === '350' && earlier.endurance > 0 &&
+        (!earlierEdition || completedVolume(earlierEdition, earlier.scene) === sequel);
+    };
+    const rememberStornlands = id === 'ls-10' && run.torgarStornlands == null && previousAdventureCompleted('ls-6', 'ls-7');
+    const rememberTalestria = id === 'ls-10' && run.torgarTalestria == null && previousAdventureCompleted('ls-8', 'ls-9');
     if (rememberStornlands) run.torgarStornlands = true;
+    if (rememberTalestria) run.torgarTalestria = true;
     const recoverLegacyEquipment = run.desiertoConfiscation && isDesiertoEquipmentRecovery(active.book, run);
     if (recoverLegacyEquipment) run = applySceneEntry(active.book, run);
     updateMode('reader');
     if (catalog.some(item => item.id === id)) {
       lastBook = id;
       save('settings', 'last-book', id).catch(report);
-      if (!saved || restart || (compatible && (rememberStar || rememberCabin || rememberStornlands || needsInitialSheet || recoverLegacyEquipment))) await commit(run);
+      if (!saved || restart || (compatible && (rememberStar || rememberCabin || rememberStornlands ||
+          rememberTalestria || needsInitialSheet || recoverLegacyEquipment))) await commit(run);
       if (revision !== viewRevision) return;
     }
     if (dialog.open) dialog.close();

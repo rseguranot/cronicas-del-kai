@@ -23,6 +23,29 @@ import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('El asedio de Torgar distingue caída, herida y regreso ileso', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    330: { text: ['Si dominas el Círculo de la Ciencia de Solaris, añade 2 más.'],
+      choices: ['243', '99', '184'].map(to => ({ to, label: 'Continuar' })) },
+    243: { text: ['Tu vida y tu búsqueda concluyen aquí.'], choices: [] },
+    99: { text: ['Pierdes 4 puntos de RESISTENCIA.'], choices: [] },
+    184: { text: ['Regresas ileso.'], choices: [] }
+  } };
+  const run = { ...newRun(book), scene: '330', endurance: 20, disciplines: [] };
+  const route = (run, roll, bonus = 0) => resolveScriptedRoll(book, run, bonus, () => roll).run;
+  assert.equal(route(run, .15).endurance, 0);
+  const wounded = route(run, .25);
+  assert.equal(wounded.scene, '99');
+  assert.equal(wounded.endurance, 16);
+  assert.equal(applySceneEntry(book, wounded).endurance, 16);
+  const prepared = { ...run, disciplines: ['Arte de Cazar', 'Invisibilidad', 'Sentido de Orientación'], tableRoll: 4 };
+  assert.equal(scriptedChance(book, prepared).buttons[0].bonus, 4);
+  const safe = route(prepared, .05, 4);
+  assert.equal(safe.scene, '184');
+  assert.equal(safe.endurance, 20);
+  assert.equal(safe.last.roll, 8);
+});
+
 test('Los Señores resuelve la espada arrojada con los dos umbrales y conserva una tirada anterior', () => {
   const destinations = ['341', '9', '319'];
   const book = { id: 'ls-12', mode: 'manual', scenes: {

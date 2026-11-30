@@ -171,6 +171,7 @@ const excavapiedras = { names: ['Excavapiedras'], skillPenalty: 3, penaltyLabel:
 const chasmSpecialWeapons = /^(?:sommerswerd|espada de sommer|espada del sol|maza enjoyada)$/iu;
 
 const torgarEncounters = {
+  2: { names: ['Drakkarim Garrison'], victories: ['332'] },
   23: { names: ['Guerrillero montado'], victories: ['239'] },
   33: { names: ['Halgar'], victories: ['145'] },
   41: { names: ['Roark'], victories: ['326'], limitDestination: '10', roundLimit: 3,
@@ -194,7 +195,9 @@ const torgarEncounters = {
     allowedWeapons: /^(?:espada|maza|hacha|daga|espad[ií]n|martillo de guerra)\b|^sommerswerd$/iu },
   312: { names: ['Lobo de Taintor (herido)'], victories: ['178'] },
   315: { names: ['Krorn'], victories: ['84'] },
+  318: { names: ['Guarnición Drakkarim'], victories: ['332'] },
   336: { ...torgarWolf, disarmedRounds: 1 },
+  348: { names: ['Capitán Drakkar'], victories: ['177'] },
   349: torgarWolf
 };
 

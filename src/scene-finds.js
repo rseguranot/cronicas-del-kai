@@ -1054,6 +1054,14 @@ const desiertoFinds = {
 };
 
 const torgarFinds = {
+  146: {
+    matches: /truchas moteadas para 5 comidas/iu,
+    items: [5, 4, 3, 2, 1].map(quantity => ({
+      id: 'torgar:146:truchas:' + quantity, exclusive: 'torgar:146:truchas',
+      label: quantity === 1 ? 'Guardar trucha para una Comida' : `Guardar truchas para ${quantity} Comidas`,
+      meals: quantity, slots: quantity
+    }))
+  },
   145: {
     matches: /\b9 coronas de oro\b/iu,
     items: [

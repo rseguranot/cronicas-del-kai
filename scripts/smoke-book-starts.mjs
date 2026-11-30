@@ -9,11 +9,13 @@ const args = process.argv.slice(3);
 const campaign = args.includes('--campaign');
 const preparationOnly = args.includes('--preparacion');
 const readerToolsOnly = args.includes('--reader-tools');
-const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools'].includes(arg)).map(Number);
+const torgarAssaultOnly = args.includes('--asedio-torgar');
+const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools', '--asedio-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
 if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
+if (torgarAssaultOnly) assert.deepEqual(books.map(book => book.number), [10]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -211,6 +213,169 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.ok(mediaAvailable, `Faltan recursos base sin conexión en ${book.title}.`);
     }
 
+    async function checkTorgarAssault(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const skills = ['Arte de Cazar', 'Invisibilidad', 'Sentido de Orientación', 'Adivinación', 'Concentración', 'Maestría en el Manejo de Armas', 'Medicina'];
+      const fixture = { ...run, combatSkill: 40, initialEndurance: 35, endurance: 35 };
+      async function go(choice, destination) {
+        const prior = await getRun(book.id);
+        await choice.click();
+        await scene(destination).waitFor();
+        const arrival = await getRun(book.id);
+        assert.equal(arrival.turn, prior.turn + 1);
+        return arrival;
+      }
+      async function roll(snapshot, label, value, destination, total, loss = 0) {
+        await restoreOfflineRun(book, snapshot);
+        await readDialogue();
+        assert.equal(await choices.count(), 0);
+        await page.evaluate(number => { Math.random = () => number; }, value);
+        const arrival = await go(button(label), destination);
+        assert.equal(arrival.last.roll, total);
+        assert.equal(arrival.endurance, snapshot.endurance - loss);
+        await reopenSavedSection(book, destination);
+        assert.deepEqual(await getRun(book.id), arrival);
+        return arrival;
+      }
+      async function win(destination) {
+        await round.waitFor();
+        await page.evaluate(() => { Math.random = () => .99; });
+        for (let count = 0; count < 8 && await round.count(); count++) {
+          await round.click();
+          await page.locator('main:not([inert])').waitFor();
+        }
+        assert.equal((await getRun(book.id)).bookCombat.enemyEndurance, 0);
+        return go(choices.first(), destination);
+      }
+
+      await restoreOfflineRun(book, { ...fixture, scene: '84', inventory: ['Espada', '7 Comidas'], disciplines: [] });
+      await go(choices.first(), 146);
+      assert.equal(await button('Guardar truchas para 2 Comidas').count(), 0);
+      await button('Guardar trucha para una Comida').click();
+      await page.locator('.item-gain').filter({ hasText: 'Comida' }).waitFor();
+      assert.deepEqual((await getRun(book.id)).inventory, ['Espada', '8 Comidas']);
+      await reopenSavedSection(book, 146);
+      assert.equal(await button('Guardar trucha para una Comida').count(), 0);
+      await go(choices.first(), 335);
+      await button('Comer una ración').click();
+      await choices.first().waitFor();
+      await go(choices.first(), 125);
+      const bridge = await go(choices.first(), 140);
+      assert.deepEqual(bridge.inventory, ['Espada', '7 Comidas']);
+      await button('Comer una ración').click();
+      await choices.first().waitFor();
+      const fedBridge = await getRun(book.id);
+      await go(button('Ocultarte bajo el puente'), 322);
+      const unattended = await go(choices.first(), 179);
+      await restoreOfflineRun(book, fedBridge);
+      await go(button('Esperar a los jinetes'), 122);
+      await readDialogue();
+      assert.equal(await choices.count(), 3);
+      await go(choices.first(), 82);
+      await go(choices.first(), 6);
+
+      for (const [disciplines, destination, count] of [[skills.slice(0, 5), 122, 2], [skills.slice(0, 6), 12, 1]]) {
+        await restoreOfflineRun(book, { ...bridge, disciplines });
+        await button('Cazar para comer').click();
+        await choices.first().waitFor();
+        assert.equal(await choices.count(), count);
+        await go(choices.first(), destination);
+      }
+      await go(choices.first(), 61);
+      const escorted = await go(choices.first(), 6);
+      const priorTalestria = await getRun('ls-8');
+      if (priorTalestria) await page.evaluate(async () => (await import('./src/storage.js')).remove('runs', 'ls-8'));
+      await restoreOfflineRun(book, { ...escorted, torgarTalestria: null });
+      const friend = await go(button('Ya visitaste Talestria'), 45);
+      assert.equal(friend.torgarTalestria, true);
+      await restoreOfflineRun(book, { ...unattended, torgarTalestria: friend.torgarTalestria });
+      assert.equal(await choices.count(), 1);
+      await go(button('Reconocer a Adamas'), 45);
+      await restoreOfflineRun(book, { ...unattended, torgarTalestria: null });
+      const meeting = await go(button('Nunca estuviste en Talestria'), 346);
+      assert.equal(meeting.torgarTalestria, false);
+      for (const [disciplines, destination] of [[[], 64], [['Pantalla Psíquica'], 262]]) {
+        await restoreOfflineRun(book, { ...meeting, disciplines });
+        await readDialogue();
+        await go(button('Decir que viajas en misión secreta'), 158);
+        await readDialogue();
+        const reply = await go(choices.first(), destination);
+        assert.equal(reply.endurance, meeting.endurance - (destination === 64 ? 5 : 0));
+        await go(choices.first(), 290);
+      }
+      await restoreOfflineRun(book, { ...meeting, disciplines: skills });
+      await readDialogue();
+      assert.equal(await choices.count(), 1);
+      await go(button('Examinar las intenciones de Adamas'), 86);
+      await go(choices.first(), 290);
+      await readDialogue();
+      await go(choices.first(), 127);
+      await readDialogue();
+      await go(choices.first(), 120);
+      await go(choices.first(), 78);
+      await readDialogue();
+      const divined = await go(choices.first(), 14);
+      const charging = await go(choices.first(), 330);
+      await roll({ ...charging, disciplines: [] }, 'Correr hacia la puerta', .15, 243, 1, charging.endurance);
+      await roll(charging, 'Correr hacia la puerta · +4', .35, 99, 7, 4);
+      await roll({ ...charging, tableRoll: 4 }, 'Resolver la tirada guardada · +4', .05, 184, 8);
+      const gate = await go(choices.first(), 301);
+      await restoreOfflineRun(book, divined);
+      const adamas = await go(choices.last(), 212);
+      const down = await roll(adamas, 'Resolver la carrera de Adamas', .45, 221, 4);
+      await go(choices.last(), 207);
+      assert.equal((await getRun(book.id)).endurance, 0);
+      await restoreOfflineRun(book, down);
+      await go(choices.first(), 138);
+      await go(choices.first(), 301);
+      await roll(adamas, 'Resolver la carrera de Adamas', .55, 32, 5);
+      await go(choices.first(), 301);
+
+      await restoreOfflineRun(book, { ...gate, disciplines: [], inventory: ['Espada'] });
+      await go(choices.first(), 273);
+      await go(choices.first(), 57);
+      await go(choices.first(), 106);
+      const burned = await go(choices.first(), 253);
+      assert.equal(burned.endurance, gate.endurance - 5);
+      await go(choices.first(), 318);
+      await win(332);
+      await restoreOfflineRun(book, { ...gate, inventory: ['Espada', 'Arco', 'Carcaj', '2 Flechas'] });
+      await go(choices.first(), 273);
+      const spheres = await go(choices.first(), 22);
+      const aiming = await go(button('Apuntar con el arco a una esfera'), 293);
+      const miss = await roll(aiming, 'Disparar a la esfera · +5', .25, 149, 7);
+      assert.deepEqual(miss.inventory, ['Espada', 'Arco', 'Carcaj', '1 Flecha']);
+      await go(choices.first(), 106);
+      await go(choices.first(), 2);
+      await win(332);
+      const hit = await roll(aiming, 'Disparar a la esfera · +5', .35, 164, 8);
+      assert.deepEqual(hit.inventory, miss.inventory);
+      const stairs = await go(choices.first(), 332);
+      await roll(stairs, 'Bajar por la escalera · +3', .35, 348, 6);
+      await win(177);
+      await roll(stairs, 'Bajar por la escalera · +3', .45, 47, 7);
+      await go(choices.first(), 285);
+      await restoreOfflineRun(book, { ...spheres, inventory: ['Espada', 'Arco', 'Carcaj', '0 Flechas'] });
+      assert.equal(await choices.count(), 1);
+      await go(choices.first(), 199);
+
+      await page.evaluate(async () => {
+        const { save } = await import('./src/storage.js');
+        await save('runs', 'ls-8', { scene: '350', phase: 'story', endurance: 10, turn: 100 });
+      });
+      await restoreOfflineRun(book, { ...escorted, torgarTalestria: null });
+      assert.equal((await getRun(book.id)).torgarTalestria, true);
+      assert.equal(await choices.count(), 1);
+      await go(button('Reconocer a Adamas'), 45);
+      await page.evaluate(async previous => {
+        const { remove, save } = await import('./src/storage.js');
+        if (previous) await save('runs', 'ls-8', previous);
+        else await remove('runs', 'ls-8');
+      }, priorTalestria);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -238,6 +403,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
+      if (torgarAssaultOnly) {
+        await reopenOffline(book, 1);
+        await checkTorgarAssault(book, run);
+        assert.deepEqual(errors, []);
+        console.log(`${engine.name()} · Asedio de Torgar sin conexión`);
+        continue;
+      }
       if (readerToolsOnly) {
         const tools = page.getByRole('navigation', { name: 'Herramientas de lectura' });
         const dialog = page.getByRole('dialog');

@@ -66,13 +66,22 @@ const fireOrb = /^esfera de fuego(?: de kalte)?$/iu;
 const crystalStar = /^(?:(?:el|la)\s+)?(?:colgante|medall[oó]n) de la estrella de cristal$/iu;
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
-const torgarStornlandsRoutes = { 200: '104,263', 306: '65,222' };
+const torgarTalestria = { targets: '45,346', field: 'torgarTalestria', prompt: /visitaste el pa[ií]s de talestria/iu,
+  answers: ['Ya visitaste Talestria', 'Nunca estuviste en Talestria'], actions: ['Reconocer a Adamas', 'Presentarte al condestable'] };
+const torgarMemories = {
+  6: torgarTalestria, 179: torgarTalestria,
+  200: { targets: '104,263', field: 'torgarStornlands', prompt: /recorriste las stornlands/iu,
+    answers: ['Ya recorriste las Stornlands', 'Nunca estuviste en las Stornlands'], actions: ['Reconocer a Roark', 'Seguir observando'] },
+  306: { targets: '65,222', field: 'torgarStornlands', prompt: /recorriste las stornlands/iu,
+    answers: ['Ya recorriste las Stornlands', 'Nunca estuviste en las Stornlands'], actions: ['Reconocer el emblema', 'Seguir observando'] }
+};
 
-function stornlandsChoices(book, sceneId) {
-  if (!Object.hasOwn(torgarStornlandsRoutes, sceneId)) return null;
+function torgarRecollection(book, sceneId) {
+  if (!Object.hasOwn(torgarMemories, sceneId)) return null;
+  const memory = torgarMemories[sceneId];
   const choices = book.scenes[sceneId]?.choices;
-  return choices?.map(choice => choice.to).join(',') === torgarStornlandsRoutes[sceneId] &&
-    /recorriste las stornlands/iu.test(choices[0].label) ? choices : null;
+  return choices?.map(choice => choice.to).join(',') === memory.targets && memory.prompt.test(choices[0].label) ?
+    { ...memory, choices } : null;
 }
 const portBaxPassword = /responder[aá] con la palabra [«“‘]ocaso[»”’]/iu;
 const voyageRecovery = /s[oó]lo recuperas la mitad de los puntos perdidos en combate/iu;
@@ -349,13 +358,35 @@ export function sceneForRun(book, run) {
     if (run.scene === '128' && targets === '95,233' && !meleeWeapons(run, {}).length) {
       return { ...scene, skipTableRoll: true, choices: [{ to: '41', label: 'Arrebatarle el amuleto a Roark' }] };
     }
-    const recollections = stornlandsChoices(book, run.scene);
-    if (recollections) {
-      const [known, unfamiliar] = recollections;
-      return { ...scene, choices: run.torgarStornlands == null ?
-        [{ ...known, label: 'Ya recorriste las Stornlands' }, { ...unfamiliar, label: 'Nunca estuviste en las Stornlands' }] :
-        [run.torgarStornlands ? { ...known, label: 'Reconocer ' + (run.scene === '306' ? 'el emblema' : 'a Roark') } :
-          { ...unfamiliar, label: 'Seguir observando' }] };
+    const memory = torgarRecollection(book, run.scene);
+    if (memory) {
+      const visited = run[memory.field];
+      const index = visited ? 0 : 1;
+      return { ...scene, choices: visited == null ?
+        memory.choices.map((choice, at) => ({ ...choice, label: memory.answers[at] })) :
+        [{ ...memory.choices[index], label: memory.actions[index] }] };
+    }
+    if (run.scene === '140' && targets === '12,122,322' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
+      const recognizes = (run.disciplines?.length ?? 0) >= 6 && run.disciplines.some(name => /^arte de cazar$/iu.test(name.trim()));
+      const [vision, wait, hide] = scene.choices;
+      return { ...scene, choices: recognizes ? [{ ...vision, label: 'Reconocer a los jinetes con Arte de Cazar' }] :
+        [{ ...wait, label: 'Esperar a los jinetes' }, { ...hide, label: 'Ocultarte bajo el puente' }] };
+    }
+    if (run.scene === '346' && targets === '86,158,290' && /disciplina del magnakai de adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+      const [divine, secret, reveal] = scene.choices;
+      return { ...scene, choices: run.disciplines?.some(name => /^adivinaci[oó]n$/iu.test(name.trim())) ?
+        [{ ...divine, label: 'Examinar las intenciones de Adamas' }] :
+        [{ ...secret, label: 'Decir que viajas en misión secreta' }, { ...reveal, label: 'Revelar tu identidad' }] };
+    }
+    if (run.scene === '22' && targets === '293,199' && /posees un arco y deseas lanzar una flecha/iu.test(scene.choices[0].label)) {
+      const [aim, warn] = scene.choices;
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ ...aim, label: 'Apuntar con el arco a una esfera' }] : []),
+        { ...warn, label: 'Advertir a los soldados' }
+      ] };
+    }
+    if (run.scene === '293' && targets === '149,164' && !bowReady(run)) {
+      return { ...scene, skipTableRoll: true, choices: [{ to: '199', label: 'Advertir a los soldados' }] };
     }
     if (run.scene === '182' && scene.choices?.map(choice => choice.to).join(',') === '192,246,343' &&
         /medicina.*grado de mentor/iu.test(scene.choices[0].label)) {
@@ -1396,20 +1427,20 @@ export function applySceneEntry(book, run) {
   }
   if (book.id === 'ls-10' && book.mode === 'manual' && run.torgarInjuryTurn !== run.turn) {
     const concentration = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
-    const injury = { 15: 1, 26: 1, 77: 5, 134: 3, 135: 3, 192: 3, 208: 2, 210: 2, 213: 5,
-      215: 2, 228: 2, 233: concentration ? 0 : 3, 254: 6, 257: 6 }[run.scene];
+    const injury = { 15: 1, 26: 1, 64: 5, 77: 5, 99: 4, 134: 3, 135: 3, 192: 3, 208: 2, 210: 2, 213: 5,
+      215: 2, 228: 2, 233: concentration ? 0 : 3, 253: 5, 254: 6, 257: 6 }[run.scene];
     if (injury && sectionContains(book, run.scene, new RegExp(`(?:pierdes|has perdido|a costa de) ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };
     }
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
-    if (['10', '24', '55', '74', '95', '343'].includes(run.scene) && run.endurance &&
+    if (['10', '24', '55', '74', '95', '207', '243', '343'].includes(run.scene) && run.endurance &&
         sectionContains(book, run.scene, /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
       return { ...run, endurance: 0 };
     }
-    const recollections = run.torgarStornlands == null ? stornlandsChoices(book, run.last?.from) : null;
-    if (recollections?.some(choice => choice.to === run.scene)) {
-      return { ...run, torgarStornlands: recollections[0].to === run.scene };
+    const memory = torgarRecollection(book, run.last?.from);
+    if (memory && run[memory.field] == null && memory.choices.some(choice => choice.to === run.scene)) {
+      return { ...run, [memory.field]: memory.choices[0].to === run.scene };
     }
   }
   if (book.id === 'ls-10' && book.mode === 'manual' && run.scene === '159' &&
