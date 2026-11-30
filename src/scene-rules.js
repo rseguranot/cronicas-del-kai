@@ -471,6 +471,26 @@ export function sceneForRun(book, run) {
     if (run.scene === '173' && targets === '5,183' && /aceptar la oferta de lorkon/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [{ to: '5', label: 'Aceptar la ayuda del batidor' }, { to: '183', label: 'Atravesar el bosque por tu cuenta' }] };
     }
+    if (run.scene === '318' && targets === '109,227' && /control animal/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^control animal$/iu) ?
+        { to: '109', label: 'Calmar al lagarto con Control Animal' } : { to: '227', label: 'Defenderte del lagarto' }] };
+    }
+    if (run.scene === '265' && targets === '190,81' && /pantalla ps[ií]quica/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^pantalla ps[ií]quica$/iu) ?
+        { to: '190', label: 'Protegerte con Pantalla Psíquica' } : { to: '81', label: 'Afrontar a los jinetes' }] };
+    }
+    if (run.scene === '281' && targets === '193,62' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ to: '193', label: 'Preparar el arco contra el Zhengha' }] : []),
+        { to: '62', label: 'Prepararte para defenderte' }
+      ] };
+    }
+    if (run.scene === '141' && targets === '284,257,60' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ to: '284', label: 'Preparar el arco' }] : []),
+        { to: '257', label: 'Enfrentarte a la criatura' }, { to: '60', label: 'Huir por el sendero' }
+      ] };
+    }
     if (run.scene === '183' && targets === '235,292' && /adivinaci[oó]n/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [knows(/^adivinaci[oó]n$/iu) ?
         { to: '235', label: 'Examinar el bosque con Adivinación' } : { to: '292', label: 'Avanzar entre los árboles' }] };
@@ -2210,6 +2230,13 @@ export function applySceneEntry(book, run) {
     }
     if (run.scene === '111' && run.endurance && sectionContains(book, '111', /descomunal garrote sobre la terraza/iu)) {
       return { ...run, endurance: 0 };
+    }
+    if (run.scene === '118' && run.endurance > 0 && run.tiempoBogGasTurn !== run.turn &&
+        sectionContains(book, '118', /pierdes 5 puntos de resistencia.*gas/iu)) {
+      const rank = run.disciplines?.length ?? 0;
+      const protectedFromGas = run.disciplines?.some(name => rank >= 7 && /^medicina$/iu.test(name.trim()) ||
+        rank >= 4 && /^concentraci[oó]n$/iu.test(name.trim()));
+      if (!protectedFromGas) return { ...run, endurance: Math.max(0, run.endurance - 5), tiempoBogGasTurn: run.turn };
     }
     if (run.scene === '99' && run.endurance && sectionContains(book, '99', /coma provocado por el veneno/iu)) {
       return { ...run, endurance: 0 };

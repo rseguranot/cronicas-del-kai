@@ -202,6 +202,12 @@ const kalteChecks = {
   }
 };
 
+const tiempoGuakorChecks = {
+  109: { targets: '130,295', threshold: 7, action: 'Intentar disuadir al lagarto', outcomes: ['El lagarto insiste en atacarte', 'El lagarto se retira'] },
+  157: { targets: '349,230', threshold: 9, action: 'Ocultarte entre los peñascos', outcomes: ['El Zhengha descubre tu escondite', 'El Zhengha se aleja'] },
+  349: { targets: '310,49', threshold: 6, action: 'Esquivar el aliento del Zhengha', outcomes: ['El aliento te alcanza', 'Evitas el aliento'] }
+};
+
 export function scriptedChance(book, run) {
   if (book.mode !== 'manual') return null;
   const scene = book.scenes[run.scene];
@@ -284,6 +290,12 @@ export function scriptedChance(book, run) {
   if (book.id === 'ls-4' && ['194', '234'].includes(run.scene) && run.tableRoll == null && choices[0]?.to === '32' &&
       scene.text.some(text => /0 equivale a 10.*(?:aguantar|soportar) bajo el agua/iu.test(text))) {
     return { kind: 'maaken-breath', buttons: [{ bonus: 0, label: 'Tirar para saber cuánto aguantas bajo el agua' }] };
+  }
+  const guakor = book.id === 'ls-11' && tiempoGuakorChecks[run.scene];
+  if (guakor && choices.map(choice => choice.to).join(',') === guakor.targets) {
+    const bonus = run.scene === '349' && knows(run, /^(?:concentraci[oó]n|arte de cazar)$/iu) ? 4 : 0;
+    return { kind: 'tiempo-guakor-crossing', buttons: [{ bonus, label: guakor.action + (bonus ? ' · +4' : '') }],
+      check: { threshold: guakor.threshold, outcomes: guakor.outcomes } };
   }
   if (book.id === 'ls-11' && run.scene === '5' && choices.map(choice => choice.to).join(',') === '202,318' &&
       scene.text.some(text => /compartes una comida con arke/iu.test(text)) &&

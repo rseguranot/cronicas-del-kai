@@ -17,6 +17,7 @@ const tiempoBaylonTombOnly = args.includes('--tumba-baylon-tiempo');
 const tiempoBaylonWineOnly = args.includes('--desenlaces-baylon-tiempo');
 const tiempoChaosOnly = args.includes('--caos-tolakos-tiempo');
 const tiempoLeavingTolakosOnly = args.includes('--salida-tolakos-tiempo');
+const tiempoGuakorOnly = args.includes('--rutas-guakor-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -61,7 +62,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
   '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
   '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo', '--tumba-baylon-tiempo',
-  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo', '--salida-tolakos-tiempo'].includes(arg)).map(Number);
+  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo', '--salida-tolakos-tiempo', '--rutas-guakor-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -69,7 +70,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
-if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -3609,6 +3610,122 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTiempoGuakor(book, run) {
+      const choices = page.locator('.choice');
+      const sections = new Set([109, 118, 130, 138, 141, 157, 202, 227, 230, 235, 265, 276, 281, 292, 295, 318, 349]);
+      const quiet = new Set([138, 235, 276]);
+      const gear = ['Espada', 'Arco', 'Carcaj', '1 Flecha', 'Mapa de Serocca', 'Comida'];
+      const first = { ...run, dialogueStep: 0, heard: [], inventory: gear, combatSkill: 32,
+        endurance: 35, initialEndurance: 35, disciplines: [], magnakaiMasteries: null };
+      const restore = (section, changes = {}) => restoreOfflineRun(book, { ...first, scene: String(section), ...changes });
+      async function go(choice, destination) {
+        await choice.click();
+        await scene(destination).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        if (sections.has(destination)) await assertOriginalSceneMedia(book.id, destination, { effect: !quiet.has(destination) });
+        return getRun(book.id);
+      }
+      async function chooseRoll(label, raw, destination, total = raw) {
+        await page.evaluate(n => { Math.random = () => (n + .5) / 10; }, raw);
+        const saved = await go(button(label), destination);
+        assert.equal(saved.last.roll, total);
+        return saved;
+      }
+      async function fight(action, raw) {
+        await page.evaluate(n => { Math.random = () => (n + .5) / 10; }, raw);
+        await action.click();
+        await page.waitForFunction(async id =>
+          (await (await import('./src/storage.js')).load('runs', id))?.bookCombat?.round === 1, book.id);
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+
+      await restore(5);
+      await chooseRoll('Cruzar la planicie de Guakor', 6, 202);
+      await scene(202).locator('img.reference-art').first().evaluate(img => img.decode());
+      await go(choices.first(), 157);
+      await chooseRoll('Ocultarte entre los peñascos', 8, 349);
+      await chooseRoll('Esquivar el aliento del Zhengha', 5, 310);
+      await restore(157, { disciplines: ['Arte de Cazar', 'Concentración'] });
+      await chooseRoll('Ocultarte entre los peñascos', 8, 349);
+      await chooseRoll('Esquivar el aliento del Zhengha · +4', 2, 49, 6);
+      await restore(157, { disciplines: ['Pantalla Psíquica'] });
+      await chooseRoll('Ocultarte entre los peñascos', 9, 230);
+      await go(choices.first(), 265);
+      assert.deepEqual((await go(button('Protegerte con Pantalla Psíquica'), 190)).inventory, gear);
+
+      await restore(202);
+      await go(choices.last(), 281);
+      const aiming = await go(button('Preparar el arco contra el Zhengha'), 193);
+      assert.deepEqual(aiming.inventory, gear);
+      await restore(281, { inventory: [...gear.filter(item => item !== '1 Flecha'), '0 Flechas'] });
+      assert.equal(await button('Preparar el arco contra el Zhengha').count(), 0);
+      await go(button('Prepararte para defenderte'), 62);
+
+      await restore(5, { disciplines: ['Control Animal', 'Ataque Psíquico'] });
+      await chooseRoll('Cruzar la planicie de Guakor', 7, 318);
+      await go(button('Calmar al lagarto con Control Animal'), 109);
+      await chooseRoll('Intentar disuadir al lagarto', 6, 130);
+      await go(choices.first(), 227);
+      const decisive = await page.evaluate(async id => {
+        const { load } = await import('./src/storage.js');
+        const { combatTable } = await import('./src/combat-table.js');
+        const table = await combatTable(await load('books', id));
+        return table.findIndex(row => row.at(-1)[0] === null && row.at(-1)[1] === 0);
+      }, book.id);
+      assert.ok(decisive >= 0);
+      const result = await fight(button('Tirar para el próximo asalto'), decisive);
+      assert.equal(result.bookCombat.last.difference, 13);
+      assert.equal(result.bookCombat.enemyEndurance, 0);
+      await go(choices.first(), 265);
+      await go(button('Afrontar a los jinetes'), 81);
+      await restore(318, { disciplines: ['Acometida Psíquica'] });
+      await go(button('Defenderte del lagarto'), 227);
+      assert.equal((await fight(button('Usar Acometida Psíquica · −2 de resistencia'), 2)).bookCombat.last.difference, 17);
+      await restore(109);
+      await chooseRoll('Intentar disuadir al lagarto', 7, 295);
+      await go(choices.first(), 265);
+
+      const mentor = ['Medicina', 'Adivinación', 'Arte de Cazar', 'Control Animal', 'Invisibilidad', 'Sentido de Orientación', 'Pantalla Psíquica'];
+      for (const [disciplines, loss] of [[mentor.slice(0, 6), 5], [mentor, 0], [['Adivinación', 'Concentración', 'Medicina'], 5],
+        [['Adivinación', 'Concentración', 'Medicina', 'Arte de Cazar'], 0]]) {
+        await restore(183, { disciplines });
+        await go(button('Examinar el bosque con Adivinación'), 235);
+        const exposed = await go(choices.last(), 118);
+        assert.equal(exposed.endurance, first.endurance - loss);
+        await reopenSavedSection(book, 118);
+        assert.deepEqual(await getRun(book.id), exposed);
+      }
+      await go(choices.first(), 276);
+      await button('Comer una ración').click();
+      await button('Tirar y continuar').waitFor();
+      const fed = await getRun(book.id);
+      assert.deepEqual(fed.inventory, gear.slice(0, -1));
+      await reopenSavedSection(book, 276);
+      assert.deepEqual(await getRun(book.id), fed);
+      await chooseRoll('Tirar y continuar', 2, 318);
+
+      await restore(183, { inventory: gear.slice(0, -1) });
+      await go(button('Avanzar entre los árboles'), 292);
+      await go(choices.last(), 138);
+      await button('Seguir sin comer (−3 resistencia)').click();
+      await button('Tirar y continuar').waitFor();
+      assert.equal((await getRun(book.id)).endurance, first.endurance - 3);
+      await chooseRoll('Tirar y continuar', 3, 202);
+
+      await restore(235);
+      await go(choices.first(), 292);
+      await go(choices.first(), 141);
+      await scene(141).locator('img.reference-art').first().evaluate(img => img.decode());
+      assert.deepEqual((await go(button('Preparar el arco'), 284)).inventory, gear);
+      await restore(141, { inventory: ['Espada'] });
+      assert.equal(await button('Preparar el arco').count(), 0);
+      await go(button('Enfrentarte a la criatura'), 257);
+      await restore(141);
+      await go(button('Huir por el sendero'), 60);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     async function checkTorgarRavine(book, run) {
       const choices = page.locator('.choice');
       const round = button('Tirar para el próximo asalto');
@@ -3783,7 +3900,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
-      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly) {
+      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly) {
         await reopenOffline(book, 1);
         if (tiempoBaylonOnly) {
           await checkTiempoBaylon(book, run);
@@ -3806,9 +3923,12 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         } else if (tiempoChaosOnly) {
           await checkTiempoChaos(book, run);
           console.log(`${engine.name()} · Terraza de Tolakos sin conexión`);
-        } else {
+        } else if (tiempoLeavingTolakosOnly) {
           await checkTiempoLeavingTolakos(book, run);
           console.log(`${engine.name()} · Salida de Tolakos y viaje a Guakor sin conexión`);
+        } else {
+          await checkTiempoGuakor(book, run);
+          console.log(`${engine.name()} · Ramas de Nahgoth y Guakor sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

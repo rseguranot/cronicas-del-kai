@@ -69,7 +69,9 @@ const tiempoMealRequired = /debes consumir una comida o perder 3 puntos de resis
 const tiempoStops = {
   35: tiempoMealRequired,
   74: /has de consumir una comida o perder 3 puntos de resistencia/iu,
+  138: /has de consumir una comida o perder 3 puntos de resistencia/iu,
   143: /tienes que consumir una comida o perder 3 puntos de resistencia/iu,
+  276: /has de consumir una comida o perder 3 puntos de resistencia/iu,
   334: tiempoMealRequired
 };
 const senoresStops = {

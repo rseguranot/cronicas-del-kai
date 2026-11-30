@@ -278,5 +278,22 @@ export const tiempoScenes = {
   183: { description: 'Las raíces retorcidas tienden un paso sobre el hondonal', ambientOnly: true },
   232: { description: 'Las antorchas iluminan la entrada y los escudos apoyados junto al camino',
     speakers: [['Lorkon', 144]] },
-  302: { description: 'Un último destello verde se extingue entre las grietas de la piedra' }
+  302: { description: 'Un último destello verde se extingue entre las grietas de la piedra' },
+  109: { description: 'La luz se estrecha en el paso entre dos peñascos' },
+  118: { description: 'Una neblina baja se desprende del barro entre las zarzas' },
+  130: { description: 'Un reguero de grava cae desde la base de las rocas' },
+  138: { description: 'La llanura aparece al amanecer más allá de las últimas raíces', ambientOnly: true },
+  141: { description: 'Un remolino plateado levanta hojas del borde del agujero' },
+  157: { description: 'Un resquicio entre los peñascos deja ver una franja de cielo gris' },
+  202: { description: 'La llanura polvorienta se pierde bajo una mota lejana en el cielo' },
+  227: { description: 'Una sombra cruza la arena entre dos hileras de roca' },
+  230: { description: 'La claridad vuelve al refugio cuando se disipa el polvo' },
+  235: { description: 'El sendero pasa bajo troncos torcidos e inmóviles', ambientOnly: true },
+  265: { description: 'Tres esferas oscuras aparecen en una extensión de niebla sin horizonte' },
+  276: { description: 'Las ramas húmedas enmarcan la salida a la planicie seca', ambientOnly: true },
+  281: { description: 'Un arco de polvo se extiende junto a la meseta de roca' },
+  292: { description: 'La tierra se abre bajo las raíces retorcidas del calvero' },
+  295: { description: 'Las huellas se pierden por una hendidura entre los peñascos' },
+  318: { description: 'El polvo flota al pie de unas peñas altas y agrietadas' },
+  349: { description: 'Una cortina de arena borra las formas del escondite' }
 };
