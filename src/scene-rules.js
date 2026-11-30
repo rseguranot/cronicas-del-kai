@@ -462,6 +462,26 @@ export function sceneForRun(book, run) {
         memory.choices.map((choice, at) => ({ ...choice, label: memory.answers[at] })) :
         [{ ...memory.choices[index], label: memory.actions[index] }] };
     }
+    if (run.scene === '150' && targets === '323,258,42' && /adivinaci[oó]n.*rango de tutor/iu.test(scene.choices[0].label)) {
+      const disciplines = run.disciplines ?? [];
+      const tutor = disciplines.length >= 5 && disciplines.some(name => /^adivinaci[oó]n$/iu.test(name.trim()));
+      const principal = disciplines.length >= 6 && disciplines.some(name => /^arte de cazar$/iu.test(name.trim()));
+      const [divine, hunt, watch] = scene.choices;
+      return { ...scene, choices: tutor ? [{ ...divine, label: 'Examinar el rayo con Adivinación' }] :
+        principal ? [{ ...hunt, label: 'Examinar el rayo con Arte de Cazar' }] : [{ ...watch, label: 'Continuar' }] };
+    }
+    if (['121', '319'].includes(run.scene) && ['36,277,155', '36,155'].includes(targets) &&
+        /posees un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '36' ? [choice] :
+        bowReady(run) ? [{ ...choice, label: 'Disparar al francotirador', spendArrow: true }] : []) };
+    }
+    if (run.scene === '155' && targets === '96,73' && /posees un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
+      const [aim, wait] = scene.choices;
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ ...aim, label: 'Apuntar a Shinzar' }] : []),
+        { ...wait, label: 'Observar a Shinzar sin disparar' }
+      ] };
+    }
     if (run.scene === '140' && targets === '12,122,322' && /arte de cazar.*rango de principal/iu.test(scene.choices[0].label)) {
       const recognizes = (run.disciplines?.length ?? 0) >= 6 && run.disciplines.some(name => /^arte de cazar$/iu.test(name.trim()));
       const [vision, wait, hide] = scene.choices;
@@ -1651,7 +1671,7 @@ export function applySceneEntry(book, run) {
   }
   if (book.id === 'ls-10' && book.mode === 'manual' && run.torgarInjuryTurn !== run.turn) {
     const concentration = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
-    const injury = { 15: 1, 26: 1, 34: 2, 64: 5, 77: 5, 99: 4, 134: 3, 135: 3, 192: 3, 208: 2, 210: 2, 213: 5,
+    const injury = { 15: 1, 26: 1, 34: 2, 64: 5, 77: 5, 99: 4, 121: 2, 134: 3, 135: 3, 192: 3, 208: 2, 210: 2, 213: 5,
       215: 2, 228: 2, 233: concentration ? 0 : 3, 253: 5, 254: 6, 257: 6, 283: 3, 309: 2, 310: 8, 316: 4 }[run.scene];
     if (injury && sectionContains(book, run.scene, new RegExp(`(?:pierdes|has perdido|a costa de) ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };

@@ -15,12 +15,16 @@ import { desiertoArmPenalty, desiertoArmUnavailable, isDesiertoSpiderPassage } f
 const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hacer un último esfuerzo'];
 const hasSixthSense = run => run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
 const knows = (run, discipline) => run.disciplines?.some(name => discipline.test(name.trim()));
-const torgarBowBonus = run => bowMasteryBonus(run) +
-  ((run.disciplines?.length ?? 0) >= 7 && knows(run, /^maestr[ií]a en el manejo de armas$/iu) ? 2 : 0);
+const torgarProjectileBonus = run =>
+  (run.disciplines?.length ?? 0) >= 7 && knows(run, /^maestr[ií]a en el manejo de armas$/iu) ? 2 : 0;
+const torgarBowBonus = run => bowMasteryBonus(run) + torgarProjectileBonus(run);
 
 const torgarAssault = {
   11: { targets: '310,229', text: /arte de cazar, suma 2/iu, threshold: 4, hunting: 2,
     label: 'Esquivar el hacha de Shinzar', outcomes: ['El hacha te hiere en el costado', 'El hacha desgarra tu uniforme'] },
+  66: { targets: '264,121,319', text: /arte de cazar, a[ñn]ade 3/iu, threshold: 3, upperThreshold: 6, hunting: 3,
+    label: 'Esquivar la flecha del francotirador',
+    outcomes: ['La flecha te alcanza de lleno', 'La flecha te roza el hombro', 'Esquivas la flecha'] },
   212: { targets: '221,32', text: /entre 0 y 4/iu, threshold: 5, label: 'Resolver la carrera de Adamas',
     outcomes: ['Un pedrusco alcanza a Adamas', 'Adamas vuelve a cubierto'] },
   330: { targets: '243,99,184', text: /solaris, a[ñn]ade 2 m[aá]s/iu, threshold: 2, upperThreshold: 8, hunting: 2, solaris: 2,
@@ -371,6 +375,14 @@ export function scriptedChance(book, run) {
     return { kind: 'torgar-bow', buttons: [{ bonus, label: 'Disparar al lobo' + (bonus ? ' · +' + bonus : '') }],
       check: { arrow: true, threshold: 3, upperThreshold: 8, outcomes: ['La flecha roza al lobo', 'La flecha hiere al lobo en la boca', 'La flecha derriba al lobo'] } };
   }
+  if (book.id === 'ls-10' && run.scene === '96' && (bowReady(run) || run.tableRoll != null) &&
+      choices.map(choice => choice.to).join(',') === '9,272' &&
+      scene.text.some(text => /a[ñn]ade las bonificaciones que puedas tener/iu.test(text))) {
+    const bonus = magnakaiArrowBonus(run) + torgarProjectileBonus(run);
+    const action = run.tableRoll == null ? 'Disparar a Shinzar' : 'Resolver la tirada guardada';
+    return { kind: 'torgar-bow', buttons: [{ bonus, label: action + (bonus ? ' · +' + bonus : '') }],
+      check: { arrow: true, threshold: 8, outcomes: ['La flecha falla', 'La flecha alcanza a Shinzar'] } };
+  }
   if (book.id === 'ls-10' && run.scene === '293' && bowReady(run) && choices.map(choice => choice.to).join(',') === '149,164' &&
       scene.text.some(text => /maestr[ií]a en el manejo de armas.*suma.*bonificaciones/iu.test(text))) {
     const bonus = torgarBowBonus(run);
@@ -673,7 +685,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
     'torgar-amulet', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge'].includes(rule.kind) ||
-    (rule.kind === 'torgar-bow' && run.scene === '293') ? run.tableRoll : null;
+    (rule.kind === 'torgar-bow' && ['96', '293'].includes(run.scene)) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {
