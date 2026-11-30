@@ -1,4 +1,8 @@
 export const piedraAudioScenes = [
+  { id: 23, air: .318, ripple: .53, ticks: .036, base: 73.9, motifGap: .38, notes: [0, 1, 6, 9], musicLevel: .70,
+    effect: 'bolt-miss', foleyLayers: [['wood', .29, .11, [.71, 1.13]], ['snap', .16, .22, [.55, .74]]] },
+  { id: 265, air: .312, ripple: .61, ticks: .028, base: 95.1, motifGap: .54, notes: [0, 3, 7, 9], musicLevel: .69,
+    effect: 'hall-steps', foleyLayers: [['cloth', .28, .12, [.20, .49, .73, 1.34]], ['bank-splash', .19, .21]] },
   { id: 133, air: .354, ripple: .527, ticks: .042, base: 84.8, motifGap: .57, notes: [0, 2, 7, 10], musicLevel: .70,
     effect: 'wood', times: [.25, .42, .87, 1.18, 1.52], foleyLayers: [['snap', .21, .14, [.48, .91]], ['bank-splash', .16, .22]] },
   { id: 179, air: .301, ripple: .523, ticks: .035, base: 91.7, motifGap: .58, notes: [0, 3, 5, 8], musicLevel: .66,

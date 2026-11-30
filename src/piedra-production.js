@@ -1,4 +1,6 @@
 export const piedraScenes = {
+  23: { description: 'Una flecha queda clavada en la madera mojada junto a la borda' },
+  265: { description: 'Un cabo flojo cruza la cubierta despejada bajo el palo mayor' },
   133: { description: 'Un tronco partido queda junto al banco de trabajo, frente a la reja de la otra orilla' },
   179: { description: 'Unas cuerdas tensas cierran el paso a los pontones amarrados' },
   163: { description: 'Un remo descansa sobre el pontón frente a la corriente del Quarl' },
