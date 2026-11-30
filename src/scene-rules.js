@@ -446,6 +446,16 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [remedy ?
         { to: '277', label: 'Pedir a Odel que te dé el remedio' } : { to: '11', label: 'Afrontar los efectos del veneno' }] };
     }
+    if (run.scene === '144' && targets === '173' && sectionContains(book, '144', tiempoBaylonSwordReturn)) {
+      return { ...scene, choices: [{ ...scene.choices[0], drop: run.inventory.filter(item => baylonSword.test(item.trim())) }] };
+    }
+    if (run.scene === '173' && targets === '5,183' && /aceptar la oferta de lorkon/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [{ to: '5', label: 'Aceptar la ayuda del batidor' }, { to: '183', label: 'Atravesar el bosque por tu cuenta' }] };
+    }
+    if (run.scene === '183' && targets === '235,292' && /adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^adivinaci[oó]n$/iu) ?
+        { to: '235', label: 'Examinar el bosque con Adivinación' } : { to: '292', label: 'Avanzar entre los árboles' }] };
+    }
     if (run.scene === '40' && targets === '341,204,111' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
       const attacks = [
         ...(run.inventory.some(item => sunSword.test(item.trim())) ? [{ to: '341', label: 'Atacar con la Sommerswerd' }] : []),
@@ -1978,6 +1988,7 @@ const gearLoss = {
 
 const tiempoObsidianSeal = /^sello de obsidiana$/iu;
 const tiempoSealHandOver = /se guarda el sello de obsidiana/iu;
+const tiempoBaylonSwordReturn = /devuelves el espad[oó]n de coraz[oó]n de hierro/iu;
 
 function withoutEquipment(run) {
   return { ...run, backpackLost: true, inventory: [], gold: 0 };
@@ -1986,6 +1997,10 @@ function withoutEquipment(run) {
 export function advanceDialogue(book, run) {
   const dialogueStep = (run.dialogueStep ?? 0) + 1;
   const next = { ...run, dialogueStep };
+  if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '144' && dialogueStep === 2 &&
+      sectionContains(book, '144', tiempoBaylonSwordReturn)) {
+    return { ...next, inventory: run.inventory.filter(item => !baylonSword.test(item.trim())) };
+  }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '87' && dialogueStep === 1 &&
       sectionContains(book, '87', tiempoSealHandOver)) {
     return { ...next, inventory: run.inventory.filter(item => !tiempoObsidianSeal.test(item.trim())) };

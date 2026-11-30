@@ -302,6 +302,9 @@ if ($Volume -eq 'ls-11') {
   $Lines = @(
     @{ File = '40-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '78%'; Body = '¿De veras te atreves a quedarte? <break time="240ms"/> Hasta las piedras tiemblan cuando me oyen llegar.' }
     @{ File = '40-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '83%'; Body = 'Ya has tenido tu ocasión de huir. <break time="260ms"/> Acércate, Lorkon. Oigamos cuánto tarda el bosque en callar.' }
+    @{ File = '144-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '91%'; Body = 'Mira a tu alrededor. <break time="240ms"/> Esta noche volvemos a casa gracias a ti. Deja que mi gente te dé las gracias.' }
+    @{ File = '144-voz-2'; Voice = 'Pedro'; Language = 'es-US'; Rate = '88%'; Body = 'Reconozco esa empuñadura. <break time="280ms"/> La forjó mi familia. Me alegra que la hayas encontrado, pero me toca llevarla de vuelta a la cámara. Es la promesa que hacemos al recibir el mando.' }
+    @{ File = '232-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '93%'; Body = 'Ven, baja a nuestro lado. <break time="230ms"/> Ya podemos caminar por Tolakos sin miedo. Cuando mi gente cuente lo ocurrido, recordará quién nos abrió el camino.' }
   )
 }
 

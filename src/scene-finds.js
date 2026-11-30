@@ -1384,6 +1384,12 @@ const tiempoJetuFind = {
 };
 
 const tiempoFinds = {
+  5: {
+    matches: /excedente alimenticio equivalente a 3 comidas/iu,
+    items: [1, 2, 3].map(meals => ({ id: 'tiempo:5:comidas:' + meals,
+      label: meals === 1 ? 'Guardar una comida' : 'Guardar ' + meals + ' comidas',
+      meals, slots: meals, enduranceRequired: true, exclusive: 'tiempo:5:comidas' }))
+  },
   7: {
     matches: /espad[oó]n de coraz[oó]n de hierro.*objeto especial/iu,
     specialReward: true,

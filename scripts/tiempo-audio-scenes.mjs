@@ -489,5 +489,17 @@ export const tiempoAudioScenes = [
   { id: 204, air: 0.481, ripple: 0.042, ticks: 0.041, base: 63.27, motifGap: 1.094, notes: [0, 3, 11, 14, 7],
     effect: 'growl', times: [0.538, 0.718, 1.232], foleyLayers: [['curved-blade', 0.36, 0, [0.341, 0.664]]] },
   { id: 341, air: 0.541, ripple: 0.030, ticks: 0.025, base: 77.49, motifGap: 1.170, notes: [0, 2, 9, 14, 5],
-    effect: 'growl', times: [0.435, 0.836, 1.321], foleyLayers: [['curved-blade', 0.44, 0.09, [0.273, 0.504]]] }
+    effect: 'growl', times: [0.435, 0.836, 1.321], foleyLayers: [['curved-blade', 0.44, 0.09, [0.273, 0.504]]] },
+  { id: 5, air: 0.283, ripple: 0.093, ticks: 0.063, base: 112.71, motifGap: 1.176, notes: [0, 4, 9, 17, 12],
+    effect: 'hall-steps', times: [0.355, 0.639, 0.916, 1.268] },
+  { id: 47, air: 0.454, ripple: 0.025, ticks: 0.019, base: 58.27, motifGap: 1.479, notes: [0, 1, 8, 12, 16],
+    effect: 'growl', times: [0.363, 0.681, 1.121] },
+  { id: 144, air: 0.234, ripple: 0.034, ticks: 0.033, base: 88.36, motifGap: 1.384, notes: [0, 5, 10, 16, 13],
+    effect: 'curved-blade', times: [0.505, 0.798, 1.272] },
+  { id: 173, air: 0.308, ripple: 0.046, ticks: 0.028, base: 96.27, motifGap: 1.393, notes: [0, 4, 11, 14, 17] },
+  { id: 183, air: 0.424, ripple: 0.076, ticks: 0.039, base: 72.83, motifGap: 1.207, notes: [0, 2, 9, 13, 4] },
+  { id: 232, air: 0.244, ripple: 0.024, ticks: 0.047, base: 107.52, motifGap: 1.052, notes: [0, 4, 12, 16, 7],
+    effect: 'distant-clamor', times: [0.244, 0.653, 1.129, 1.508] },
+  { id: 302, air: 0.479, ripple: 0.043, ticks: 0.018, base: 61.71, motifGap: 1.404, notes: [0, 1, 10, 7, 13],
+    effect: 'growl', times: [0.298, 0.562, 1.375], foleyLayers: [['hum', 0.29, 0.21, [0.945, 1.402]]] }
 ];

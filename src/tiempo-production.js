@@ -269,5 +269,14 @@ export const tiempoScenes = {
     effectAfterDialogue: true, speakers: [['Señor del Caos', 40], ['Señor del Caos', 40]] },
   111: { description: 'Un tronco enorme hunde parte de la terraza', musicOnce: true },
   204: { description: 'Un destello verdoso cruza el polvo junto al parapeto agrietado' },
-  341: { description: 'Una franja dorada ilumina el polvo que se alza más allá del parapeto' }
+  341: { description: 'Una franja dorada ilumina el polvo que se alza más allá del parapeto' },
+  5: { description: 'El sendero de musgo se adentra entre taludes y ramas bajas' },
+  47: { description: 'El polvo dorado se disipa sobre la terraza de Tolakos' },
+  144: { description: 'La luz de las antorchas cae sobre el paño junto a la puerta',
+    speakers: [['Lorkon', 144], ['Lorkon', 144]], effectAfterDialogue: true },
+  173: { description: 'Dos senderos salen de Tolakos hacia el bosque envuelto en niebla', ambientOnly: true },
+  183: { description: 'Las raíces retorcidas tienden un paso sobre el hondonal', ambientOnly: true },
+  232: { description: 'Las antorchas iluminan la entrada y los escudos apoyados junto al camino',
+    speakers: [['Lorkon', 144]] },
+  302: { description: 'Un último destello verde se extingue entre las grietas de la piedra' }
 };
