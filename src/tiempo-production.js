@@ -121,5 +121,16 @@ export const tiempoScenes = {
   143: { description: 'Unos pétalos rojos quedan esparcidos en el borde pedregoso del camino' },
   172: { description: 'Una pluma oscura y una hoja seca descansan sobre madera vieja', ambientOnly: true },
   224: { description: 'Los reflejos ámbar iluminan piedras negras sobre una losa', ambientOnly: true },
-  307: { description: 'Una lámpara apagada y un paño de lana ocupan un estante en penumbra', ambientOnly: true }
+  307: { description: 'Una lámpara apagada y un paño de lana ocupan un estante en penumbra', ambientOnly: true },
+  33: { description: 'Unas huellas curvas atraviesan el camino empapado junto a la hierba' },
+  48: { description: 'Las barandillas mojadas del puente se reflejan de forma irregular en el río' },
+  69: { description: 'Las raíces de una arboleda oscura enmarcan un resplandor sobre el agua', ambientOnly: true },
+  85: { description: 'La corriente se aquieta junto a una franja de grava clara' },
+  137: { description: 'Una cerca torcida bordea la curva que baja hacia el río' },
+  196: { description: 'El camino de grava y la ribera se abren a un lado del puente', ambientOnly: true },
+  243: { description: 'El río rápido ha abierto un surco junto a la hierba húmeda' },
+  266: { description: 'Las huellas cruzan el barro hacia los juncos de la orilla' },
+  299: { description: 'Piedras oscuras sobresalen del barro mientras el agua corre al fondo' },
+  321: { description: 'El camino mojado baja en línea recta hacia un puente bajo la lluvia' },
+  332: { description: 'Unas piedras claras asoman en la tierra blanda de la pendiente' }
 };

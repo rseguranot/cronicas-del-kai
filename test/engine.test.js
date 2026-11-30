@@ -122,6 +122,46 @@ test('El puente distingue el rango de Principal para Cazar y de Tutor para Orien
   assert.deepEqual(destinations('48', [...core, 'Arte de Cazar']), ['196']);
 });
 
+test('La carrera del puente aplica Control Animal, Solaris y las dos caídas de la edición', () => {
+  const passage = (targets = [], text = []) => ({ text, choices: targets.map((to, index) => ({
+    to, label: index === 0 && to === '85' ? 'Si posees Control Animal' : 'Continuar'
+  })) });
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    33: passage(['85', '299', '243']), 137: passage(['85', '332', '243']), 266: passage(['85', '243', '332']),
+    243: passage(['57', '110'], ['Si has completado el Círculo de la Ciencia de Solaris, suma 3.']),
+    299: passage(['165'], ['Si posees Arte de Cazar, resta 2.']),
+    332: passage(['165'], ['Si posees Arte de Cazar, resta 2.']),
+    57: passage([], ['Tu vida y tu búsqueda acaban de un modo trágico aquí, en Vhozada.']),
+    85: passage(), 110: passage(), 165: passage()
+  } };
+  const base = { ...newRun(book), phase: 'story', turn: 3, endurance: 10, disciplines: [] };
+  for (const [scene, jump] of [['33', '299'], ['137', '332']]) {
+    assert.deepEqual(sceneForRun(book, { ...base, scene }).choices.map(choice => choice.to), [jump, '243']);
+    assert.deepEqual(sceneForRun(book, { ...base, scene, disciplines: ['Control Animal'] }).choices.map(choice => choice.to), ['85']);
+  }
+  assert.deepEqual(sceneForRun(book, { ...base, scene: '266', disciplines: ['Control Animal'] }).choices.map(choice => choice.to),
+    ['85', '243', '332']);
+  const cart = { ...base, scene: '243', tableRoll: 1 };
+  const solaris = ['Invisibilidad', 'Arte de Cazar', 'Sentido de Orientación'];
+  const cartCrash = resolveScriptedRoll(book, cart, 0, () => .99).run;
+  assert.equal(cartCrash.scene, '57');
+  assert.equal(cartCrash.endurance, 0);
+  assert.equal(resolveScriptedRoll(book, { ...cart, disciplines: solaris }, 3, () => 0).run.scene, '110');
+  for (const [scene, worstLoss] of [['299', 4], ['332', 3]]) {
+    const falling = { ...base, scene, tableRoll: 7 };
+    const injured = resolveScriptedRoll(book, falling, 0, () => 0).run;
+    assert.equal(injured.endurance, 10 - worstLoss);
+    assert.equal(injured.scene, '165');
+    const hunter = resolveScriptedRoll(book, { ...falling, disciplines: ['Arte de Cazar'] }, -2, () => .99).run;
+    assert.equal(hunter.endurance, 11 - worstLoss);
+    const fatal = resolveScriptedRoll(book, { ...falling, endurance: worstLoss }, 0, () => 0).run;
+    assert.equal(fatal.scene, scene);
+    assert.equal(fatal.endurance, 0);
+    assert.equal(fatal.tableRoll, null);
+    assert.equal(resolveScriptedRoll(book, fatal), null);
+  }
+});
+
 test('La llegada a Thas resuelve la comida, la herida y la entrada a la cámara', () => {
   const choice = (to, label = 'Continuar') => ({ to, label });
   const book = { id: 'ls-11', mode: 'manual', scenes: {

@@ -466,9 +466,18 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [rank >= 6 && knows(/^arte de cazar$/iu) ?
         { to: '48', label: 'Examinar el puente con Arte de Cazar' } : { to: '321', label: 'Advertir al capitán' }] };
     }
-    if (run.scene === '48' && targets === '69,196' && /sentido de orientaci[oó]n.*tutor/iu.test(scene.choices[0].label)) {
+    if (['48', '165', '348'].includes(run.scene) && targets === '69,196' &&
+        /sentido de orientaci[oó]n.*tutor/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [rank >= 5 && knows(/^sentido de orientaci[oó]n$/iu) ?
         { to: '69', label: 'Buscar el origen de la trampa' } : { to: '196', label: 'Examinar los daños' }] };
+    }
+    if (['33', '137', '266'].includes(run.scene) && targets === ({
+      33: '85,299,243', 137: '85,332,243', 266: '85,243,332'
+    })[run.scene] && /control animal/iu.test(scene.choices[0].label)) {
+      const [calm, ...alternatives] = scene.choices;
+      const stop = { ...calm, label: 'Detener a los animales con Control Animal' };
+      return { ...scene, choices: knows(/^control animal$/iu) ?
+        (run.scene === '266' ? [stop, ...alternatives] : [stop]) : alternatives };
     }
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
@@ -1816,6 +1825,10 @@ export function applySceneEntry(book, run) {
     if (run.scene === '86' && run.tiempoThasInjuryTurn !== run.turn &&
         sectionContains(book, '86', /magullamientos y ara[ñn]azos.*pierdes 2 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2), tiempoThasInjuryTurn: run.turn };
+    }
+    if (run.scene === '57' && run.endurance &&
+        sectionContains(book, '57', /tu vida y tu b[uú]squeda acaban de un modo tr[aá]gico/iu)) {
+      return { ...run, endurance: 0 };
     }
     if (run.scene === '46' && run.endurance &&
         sectionContains(book, '46', /tu vida y tu b[uú]squeda concluyen tr[aá]gicamente aqu[ií]/iu)) {
