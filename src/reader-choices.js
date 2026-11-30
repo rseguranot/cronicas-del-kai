@@ -105,7 +105,7 @@ function condition(label, disciplines, previous) {
   if (/^si (?:no )?(?:tienes|posees|llevas) otr[ao]\s+arma(?: de mano)?\b/u.test(text)) {
     return inventoryRule(/\barma de mano\b/u.test(text) ? 'Arma de mano' : 'Arma', negated);
   }
-  const rankText = text.match(/\b(?:rango|nivel (?:de (?:entrenamiento|adiestramiento) )?)\b[^.!?]{0,95}/u)?.[0];
+  const rankText = text.match(/\b(?:rango|grado de|nivel (?:de (?:entrenamiento|adiestramiento) )?)\b[^.!?]{0,95}/u)?.[0];
   const rankName = rankText && Object.keys(ranks).find(name => new RegExp(`\\b${name}\\b`, 'u').test(rankText));
   const rankCount = rankText?.match(/\b(\d+|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+disciplinas\b/u)?.[1];
   const minimum = rankCount ? Number(rankCount) || counts[rankCount] : ranks[rankName];

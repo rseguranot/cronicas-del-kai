@@ -1464,6 +1464,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const tutor = [...withoutControl.slice(0, 4), 'Control Animal'];
         const principal = [...tutor, 'Medicina'];
         const mentor = [...principal, 'Sentido de Orientación'];
+        let afterPack, afterBear;
         for (const [disciplines, destination] of [[withoutControl, 254], [tutor, 254], [principal, 77], [mentor, 77]]) {
           await restoreOfflineRun(book, { ...clearing, disciplines });
           assert.equal(await choices.count(), 1);
@@ -1479,7 +1480,100 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await winTorgarFight();
             await choices.first().click();
             await scene(220).waitFor();
+            afterPack = await getRun(book.id);
+          } else if (disciplines === principal) {
+            afterBear = await getRun(book.id);
           }
+        }
+        async function followTorgarRules(choice, destination) {
+          const before = await getRun(book.id);
+          await choice.click();
+          await scene(destination).waitFor();
+          const after = await getRun(book.id);
+          assert.equal(after.last.from, before.scene);
+          assert.equal(after.turn, before.turn + 1);
+          return after;
+        }
+        const withoutOrientation = [...principal, 'Pantalla Psíquica'];
+        const beforeMentor = [...tutor, 'Sentido de Orientación'];
+        let river;
+        for (const [disciplines, destination] of [[beforeMentor, 3], [withoutOrientation, 3], [mentor, 161]]) {
+          await restoreOfflineRun(book, { ...afterPack, disciplines });
+          assert.equal(await choices.count(), 1);
+          await followTorgarRules(choices.first(), destination);
+          if (destination === 161) river = await followTorgarRules(choices.first(), 268);
+        }
+        await restoreOfflineRun(book, { ...afterPack, disciplines: tutor });
+        await followTorgarRules(choices.first(), 3);
+        await followTorgarRules(choices.first(), 31);
+        await followTorgarRules(choices.first(), 81);
+        await nextTorgarRound.waitFor();
+        const pack = await getRun(book.id);
+        await page.evaluate(() => { Math.random = () => .99; });
+        const leapt = await followTorgarRules(choices.first(), 340);
+        assert.equal(leapt.bookCombat.last.dealt, 0);
+        await restoreOfflineRun(book, pack);
+        await winTorgarFight();
+        await followTorgarRules(choices.first(), 268);
+        await restoreOfflineRun(book, afterBear);
+        await followTorgarRules(choices.first(), 117);
+        const followingBear = await followTorgarRules(choices.first(), 58);
+        for (const shore of [river, followingBear]) {
+          for (const [disciplines, destination] of [[tutor, 325], [principal, 276]]) {
+            await restoreOfflineRun(book, { ...shore, disciplines });
+            assert.equal(await choices.count(), 1);
+            await followTorgarRules(choices.first(), destination);
+          }
+        }
+        const wolf = { ...afterPack, scene: '329', dialogueStep: 0, inventory: ['Espada', 'Arco', 'Carcaj', '0 Flechas'] };
+        await restoreOfflineRun(book, wolf);
+        await readDialogue();
+        assert.equal(await choices.count(), 1);
+        const melee = await followTorgarRules(choices.first(), 187);
+        await winTorgarFight();
+        await followTorgarRules(choices.first(), 202);
+        await restoreOfflineRun(book, { ...melee, combatSkill: 27, disciplines: ['Medicina'] });
+        await page.evaluate(() => { Math.random = () => .55; });
+        for (let round = 1; round <= 4; round++) {
+          await nextTorgarRound.click();
+          await page.locator('main:not([inert])').waitFor();
+          assert.equal((await getRun(book.id)).bookCombat.round, round);
+        }
+        await scene(234).waitFor();
+        const jarel = await getRun(book.id);
+        for (const [disciplines, destination] of [[['Medicina'], 312], [principal, 178]]) {
+          await restoreOfflineRun(book, { ...jarel, disciplines });
+          assert.equal(await choices.count(), 0);
+          await page.evaluate(() => { Math.random = () => .25; });
+          await button(destination === 178 ? 'Proteger a Jarel · +5' : 'Proteger a Jarel').click();
+          await scene(destination).waitFor();
+          assert.equal((await getRun(book.id)).last.roll, destination === 178 ? 7 : 2);
+          if (destination === 312) {
+            const woundedWolf = await getRun(book.id);
+            await restoreOfflineRun(book, { ...woundedWolf, combatSkill: 38 });
+            await winTorgarFight();
+            await followTorgarRules(choices.first(), 178);
+          }
+        }
+        const armed = { ...wolf, inventory: [...wolf.inventory.slice(0, -1), '2 Flechas'],
+          magnakaiMasteries: ['Arco', 'Espada', 'Daga'] };
+        for (const [disciplines, value, total, destination] of [[[], .25, 2, 336], [principal, .25, 5, 349], [mentor, .35, 8, 195]]) {
+          await restoreOfflineRun(book, { ...armed, disciplines });
+          await readDialogue();
+          assert.equal(await choices.count(), 2);
+          await followTorgarRules(choices.first(), 70);
+          assert.equal(await choices.count(), 0);
+          await page.evaluate(roll => { Math.random = () => roll; }, value);
+          const bonus = total - Math.floor(value * 10);
+          await button('Disparar al lobo' + (bonus ? ' · +' + bonus : '')).click();
+          await scene(destination).waitFor();
+          const shot = await getRun(book.id);
+          assert.equal(shot.last.roll, total);
+          assert.deepEqual(shot.inventory, ['Espada', 'Arco', 'Carcaj', '1 Flecha']);
+          await reopenSavedSection(book, destination);
+          assert.deepEqual(await getRun(book.id), shot);
+          if (destination !== 195) await winTorgarFight();
+          await followTorgarRules(choices.first(), 202);
         }
         await restoreOfflineRun(book, greeting);
         await choices.last().click();

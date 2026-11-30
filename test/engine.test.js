@@ -414,6 +414,82 @@ test('El disparo de la estepa exige munición y consume una sola flecha', () => 
   assert.equal(advance(book, empty, 0).scene, '225');
 });
 
+test('Torgar exige una flecha, aplica las bonificaciones del arco y resuelve el disparo una vez', () => {
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const destination = { text: [], choices: [] };
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    329: { text: [], choices: [choice('70', 'Si posees un Arco y deseas emplearlo'), choice('187', 'En caso contrario')] },
+    70: { text: ['Añade las bonificaciones referentes al lanzamiento de proyectiles.'],
+      choices: ['336', '349', '195'].map(to => choice(to)) },
+    187: destination, 336: destination, 349: destination, 195: destination
+  } };
+  const hunter = { scene: '329', turn: 5, endurance: 30, inventory: ['Arco', 'Carcaj', '2 Flechas'], disciplines: [] };
+  assert.deepEqual(sceneForRun(book, hunter).choices.map(({ to }) => to), ['70', '187']);
+  const empty = { ...hunter, inventory: ['Arco', 'Carcaj', '0 Flechas'] };
+  assert.deepEqual(sceneForRun(book, empty).choices.map(({ to }) => to), ['187']);
+  assert.deepEqual(sceneForRun(book, { ...empty, scene: '70' }).choices.map(({ to }) => to), ['187']);
+  assert.equal(resolveScriptedRoll(book, { ...empty, scene: '70' }, 0, () => .95), null);
+
+  const ready = advance(book, hunter, 0);
+  assert.deepEqual(ready.inventory, hunter.inventory);
+  for (const [roll, target] of [[0, '336'], [2, '336'], [3, '349'], [7, '349'], [8, '195'], [9, '195']]) {
+    const { run } = resolveScriptedRoll(book, ready, 0, () => (roll + .5) / 10);
+    assert.equal(run.scene, target);
+    assert.equal(run.last.roll, roll);
+    assert.deepEqual(run.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+  }
+  const mastery = 'Maestría en el Manejo de Armas';
+  const mentor = [mastery, 'Arte de Cazar', 'Medicina', 'Invisibilidad', 'Control Animal', 'Concentración', 'Adivinación'];
+  for (const [disciplines, masteries, bonus] of [
+    [[mastery], ['Arco'], 3], [mentor, ['Espada'], 2], [mentor, ['Arco'], 5],
+    [mentor.slice(1), ['Arco'], 0]
+  ]) {
+    const run = { ...ready, disciplines, magnakaiMasteries: masteries };
+    assert.equal(scriptedChance(book, run).buttons[0].bonus, bonus);
+  }
+});
+
+test('Torgar distingue los tres combates contra el lobo y protege a Jarel con Ciencia de Fuego', () => {
+  const wolf = (skill, endurance, label) => ({
+    text: [`Lobo de Taintor: DESTREZA EN EL COMBATE ${skill} RESISTENCIA ${endurance}`],
+    choices: [{ to: '202', label: 'Victoria' }, { to: '234', label }]
+  });
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    187: wolf(27, 49, 'Si la lucha dura más de cuatro asaltos'),
+    336: wolf(26, 46, 'Si el combate dura más de cuatro asaltos'),
+    349: wolf(25, 42, 'Si la lucha se prolonga más de cuatro asaltos'),
+    234: { text: ['Si has completado el Círculo de la Ciencia de Fuego, suma 5 al número.'],
+      choices: [{ to: '312', label: 'Fallo' }, { to: '178', label: 'Éxito' }] },
+    312: { text: ['Lobo de Taintor (herido): DESTREZA EN EL COMBATE 21 RESISTENCIA 36'],
+      choices: [{ to: '178', label: 'Victoria' }] },
+    178: { text: [] }
+  } };
+  const run = { turn: 4, endurance: 30, combatSkill: 30, inventory: ['Espada'], disciplines: [] };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [10, 1]));
+  for (const scene of ['187', '336', '349']) {
+    const fight = { ...run, scene };
+    const encounter = combatEncounter(book, fight);
+    const first = resolveBookCombat(fight, encounter, table);
+    assert.equal(first.bookCombat.last.difference, run.combatSkill - encounter.enemies[0].skill - (scene === '336' ? 4 : 0));
+    const second = resolveBookCombat(first, encounter, table);
+    assert.equal(second.bookCombat.last.difference, run.combatSkill - encounter.enemies[0].skill);
+    const third = resolveBookCombat(second, encounter, table);
+    assert.equal(combatDestination(third, encounter), null);
+    const fourth = resolveBookCombat(third, encounter, table);
+    assert.equal(combatDestination(fourth, encounter), '234');
+    const won = resolveBookCombat({ ...third, bookCombat: { ...third.bookCombat, enemyEndurance: 10 } }, encounter, table);
+    assert.equal(combatStatus(won, encounter).won, true);
+    assert.equal(combatDestination(won, encounter), null);
+    assert.deepEqual(encounter.victories, ['202']);
+  }
+  const jarel = { ...run, scene: '234' };
+  const fire = { ...jarel, disciplines: ['Arte de Cazar', 'Maestría en el Manejo de Armas'] };
+  const wounded = resolveScriptedRoll(book, jarel, 0, () => .25).run;
+  assert.equal(wounded.scene, '312');
+  assert.deepEqual(combatEncounter(book, wounded).victories, ['178']);
+  assert.equal(resolveScriptedRoll(book, fire, 5, () => .25).run.scene, '178');
+});
+
 test('El botín de Torgar permite elegir cada objeto una vez y respeta el espacio y el oro', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     145: { text: ['Bolsa de cuero con 36 lunas (9 coronas de oro).'] }

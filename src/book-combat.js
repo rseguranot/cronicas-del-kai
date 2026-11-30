@@ -144,15 +144,27 @@ const piedraEncounters = {
     coldWithoutConcentration: 2 }
 };
 
+const torgarWolf = {
+  names: ['Lobo de Taintor'], victories: ['202'], limitDestination: '234', roundLimit: 4,
+  limitText: /(?:la lucha|el combate) (?:dura|se prolonga) m[aá]s de cuatro asaltos/iu,
+  limitNotice: 'Resuelve como máximo cuatro asaltos.'
+};
+
 const torgarEncounters = {
   23: { names: ['Guerrillero montado'], victories: ['239'] },
   33: { names: ['Halgar'], victories: ['145'] },
+  81: { names: ['Jauría de akataces'], victories: ['268'], escape: '340',
+    psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 },
   118: { names: ['Guerrilleros Montados'], victories: ['239'], escape: '39', escapeAfter: 2, animalSkillBonus: 2 },
   132: { names: ['Guerrilleros'], victories: ['170'], escape: '23' },
   170: { names: ['Guerrillero Montado'], victories: ['239'] },
+  187: torgarWolf,
   208: { names: ['Halgar'], victories: ['145'] },
   216: { names: ['Guerrilleros'], victories: ['170'], escape: '23' },
-  254: { names: ['Akataces'], victories: ['220'], psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 }
+  254: { names: ['Akataces'], victories: ['220'], psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 },
+  312: { names: ['Lobo de Taintor (herido)'], victories: ['178'] },
+  336: { ...torgarWolf, disarmedRounds: 1 },
+  349: torgarWolf
 };
 
 const tiempoEncounters = {

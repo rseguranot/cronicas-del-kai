@@ -173,6 +173,19 @@ export function sceneForRun(book, run) {
     return { ...scene, choices: bowReady(run) ?
       [{ to: '72', label: 'Disparar una flecha', spendArrow: true }, melee] : [melee] };
   }
+  if (book.id === 'ls-10' && book.mode === 'manual') {
+    if (run.scene === '329' && scene.choices[0]?.to === '70' && scene.choices[1]?.to === '187' &&
+        /posees un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
+      const [bow, melee] = scene.choices;
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ ...bow, label: 'Preparar el arco contra el lobo' }] : []),
+        { ...melee, label: 'Enfrentar al lobo cuerpo a cuerpo' }
+      ] };
+    }
+    if (run.scene === '70' && !bowReady(run) && sectionContains(book, '70', /bonificaciones.+lanzamiento de proyectiles/iu)) {
+      return { ...scene, skipTableRoll: true, choices: [{ to: '187', label: 'Enfrentar al lobo cuerpo a cuerpo' }] };
+    }
+  }
   if (book.id === 'ls-5' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
     const starRoutes = (run.scene === '221' && destinations === '336,275') ||

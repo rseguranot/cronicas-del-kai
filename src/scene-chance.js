@@ -296,6 +296,19 @@ export function scriptedChance(book, run) {
     return { kind: 'torgar-dagger', buttons: [{ bonus, label: bonus ? 'Esquivar la daga con Arte de Cazar · +3' : 'Esquivar la daga' }],
       check: { threshold: 5, outcomes: ['La daga te roza', 'Esquivas la daga'] } };
   }
+  if (book.id === 'ls-10' && run.scene === '70' && bowReady(run) && choices.map(choice => choice.to).join(',') === '336,349,195' &&
+      scene.text.some(text => /bonificaciones.+lanzamiento de proyectiles/iu.test(text))) {
+    const mentorBonus = (run.disciplines?.length ?? 0) >= 7 && knows(run, /^maestr[ií]a en el manejo de armas$/iu) ? 2 : 0;
+    const bonus = bowMasteryBonus(run) + mentorBonus;
+    return { kind: 'torgar-bow', buttons: [{ bonus, label: 'Disparar al lobo' + (bonus ? ' · +' + bonus : '') }],
+      check: { arrow: true, threshold: 3, upperThreshold: 8, outcomes: ['La flecha roza al lobo', 'La flecha hiere al lobo en la boca', 'La flecha derriba al lobo'] } };
+  }
+  if (book.id === 'ls-10' && run.scene === '234' && choices.map(choice => choice.to).join(',') === '312,178' &&
+      scene.text.some(text => /c[ií]rculo de la ciencia de fuego, suma 5/iu.test(text))) {
+    const bonus = hasMagnakaiCircle(run.disciplines, 'fuego') ? 5 : 0;
+    return { kind: 'torgar-jarel', buttons: [{ bonus, label: 'Proteger a Jarel' + (bonus ? ' · +5' : '') }],
+      check: { threshold: 7, outcomes: ['Hieres al lobo y se vuelve contra ti', 'Derribas al lobo antes de que alcance a Jarel'] } };
+  }
   const shadowGate = { 'ls-11': '20', 'ls-12': '94' }[book.id];
   if (shadowGate && run.scene === book.start && choices.length === 1 && choices[0].to === shadowGate &&
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
@@ -519,7 +532,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
-    'torgar-dagger', 'tiempo-reptile'].includes(rule.kind)) {
+    'torgar-bow', 'torgar-dagger', 'torgar-jarel', 'tiempo-reptile'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;
@@ -527,9 +540,10 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const index = target ? sceneForRun(book, run).choices.findIndex(choice => choice.to === target) : outcome;
     const next = terminal ? { ...run, endurance: 0 } : advance(book, run, index);
     if (next === run) return null;
+    const resolved = rule.check.arrow ? spendArrow(next) : next;
     const success = rule.check.reverse || (rule.kind === 'kalte-check' && ['94', '96', '142'].includes(run.scene)) ?
       outcome === 0 : outcome === rule.check.outcomes.length - 1;
-    return { run: { ...next, last: { ...next.last, automatic: true, roll: result, success,
+    return { run: { ...resolved, last: { ...resolved.last, automatic: true, roll: result, success,
       label: rule.check.outcomes[outcome] } }, raw };
   }
   if (rule.kind === 'castillo-tree') {

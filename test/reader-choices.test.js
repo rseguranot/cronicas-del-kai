@@ -122,6 +122,18 @@ test('revisa rango junto con la disciplina y distingue las rutas complementarias
     .filter(choice => choice.available).map(choice => choice.index);
   assert.deepEqual(options(['Adivinación', 'Concentración', 'Control Animal']), [1]);
   assert.deepEqual(options(['Adivinación', 'Concentración', 'Control Animal', 'Medicina', 'Invisibilidad'], ['4 Comidas']), [0, 2]);
+
+  const orientation = 'Sentido de Orientación';
+  const mentorChoices = [
+    { label: 'Si posees la Disciplina del Magnakai de Sentido de Orientación y has alcanzado el grado de Mentor, pasa al 161.' },
+    { label: 'Si no tienes esa destreza o aún no has llegado a ese nivel de adiestramiento del Magnakai, pasa al 3.' }
+  ];
+  const otherSkills = ['Adivinación', 'Concentración', 'Control Animal', 'Medicina', 'Invisibilidad', 'Arte de Cazar', 'Pantalla Psíquica'];
+  const mentorOptions = disciplines => readerChoices(mentorChoices, { disciplines, inventory: [] }, [orientation])
+    .filter(choice => choice.available).map(choice => choice.index);
+  assert.deepEqual(mentorOptions([...otherSkills.slice(0, 5), orientation]), [1]);
+  assert.deepEqual(mentorOptions(otherSkills), [1]);
+  assert.deepEqual(mentorOptions([...otherSkills.slice(0, 6), orientation]), [0]);
 });
 
 test('las variantes de equipo de los libros se resuelven con lo que llevas', () => {
