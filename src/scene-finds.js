@@ -1323,7 +1323,27 @@ const ookorWeapons = [['Lanza', 6], ['Espada', 2], ['Hacha', 1]].flatMap(([item,
       ...(index ? { afterFind: key + (index - 1) + ':recogida' } : {}) };
   }));
 
+const tiempoJetuFind = {
+  matches: /si deseas recoger un pu[ñn]ado de (?:esas|estas) esporas/iu,
+  items: [{ id: 'tiempo:jetu', label: 'Guardar Esporas Jetu', item: 'Esporas Jetu', slots: 1, unique: true }]
+};
+
 const tiempoFinds = {
+  36: tiempoJetuFind,
+  121: tiempoJetuFind,
+  277: tiempoJetuFind,
+  267: {
+    matches: /la tienda rebosa de armas y provisiones/iu,
+    arrows: 6,
+    items: [
+      ...['Espada', 'Lanza', 'Maza', 'Daga', 'Arco', 'Estaca', 'Espadín'].map(item => {
+        const id = 'tiempo:267:' + item.toLowerCase();
+        return { id, exclusive: id, label: 'Guardar ' + item, item, weapon: true, replaceWeapon: true };
+      }),
+      { id: 'tiempo:267:carcaj', label: 'Guardar el Carcaj', item: 'Carcaj', emptyQuiver: true, special: true, unique: true },
+      { id: 'tiempo:267:mochila', label: 'Recoger la Mochila', backpack: true }
+    ]
+  },
   18: {
     matches: /si deseas conservar este talism[aá]n ookor/iu,
     items: [{ id: 'tiempo:18:talisman', label: 'Guardar el Talismán Ookor', item: 'Talismán Ookor',
@@ -1441,14 +1461,14 @@ function eligibleFinds(book, run) {
       id: 'luyen:98:vender-flechas', label: 'Vender cuatro flechas · +1 corona', gold: 1, quiverArrows: -4, repeatable: true
     });
   }
-  const torgarArrowOffers = [];
-  if (volume === torgarFinds && scene.arrows && quivers > 0) {
-    const key = 'torgar:' + run.scene + ':flechas:';
+  const supplyArrowOffers = [];
+  if ((volume === torgarFinds || volume === tiempoFinds) && scene.arrows && quivers > 0) {
+    const key = (volume === torgarFinds ? 'torgar:' : 'tiempo:') + run.scene + ':flechas:';
     const gathered = (run.collectedFinds ?? []).reduce((total, id) =>
       id.startsWith(key) ? Math.max(total, Number(id.slice(key.length)) || 0) : total, 0);
     const space = Math.min(scene.arrows - gathered, 6 * quivers - arrowsInQuiver(run.inventory));
     for (const quantity of space > 1 ? [1, space] : space === 1 ? [1] : []) {
-      torgarArrowOffers.push({ id: key + (gathered + quantity), quiverArrows: quantity,
+      supplyArrowOffers.push({ id: key + (gathered + quantity), quiverArrows: quantity,
         label: quantity === 1 ? 'Guardar una Flecha' : `Guardar ${quantity} Flechas` });
     }
   }
@@ -1493,7 +1513,7 @@ function eligibleFinds(book, run) {
     ...backpackReward, id: backpackReward.id + ':cambio:' + position, exclusive: backpackReward.id,
     slots: 0, tradeBackpack: position, automatic: false, label: 'Dejar ' + label + ' y guardar ' + backpackReward.item
   })) : [];
-  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...torgarArrowOffers, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades, ...specialTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...supplyArrowOffers, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades, ...specialTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&

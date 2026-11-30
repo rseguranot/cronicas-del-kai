@@ -175,5 +175,19 @@ export const tiempoScenes = {
   289: { description: 'El viento agita el agua y oscurece las orillas más allá del puente' },
   296: { description: 'La luz se rompe en el agua que corre bajo las vigas' },
   330: { description: 'El camino y la charca se abren entre hojas espesas', ambientOnly: true },
-  342: { description: 'Un tronco claro destaca sobre la neblina junto al camino' }
+  342: { description: 'Un tronco claro destaca sobre la neblina junto al camino' },
+  36: { description: 'El liquen naranja cubre un tronco cubierto de musgo' },
+  80: { description: 'Un pergamino descansa en la mesa bajo la luz de las velas', ambientOnly: true },
+  121: { description: 'Entre los helechos aparece un tronco cubierto de liquen naranja' },
+  131: { description: 'Un umbral de piedra caliza se abre entre la niebla' },
+  159: { description: 'Una franja de luz templada atraviesa el interior de madera' },
+  163: { description: 'Los helechos enmarcan el liquen entre las sombras del bosque' },
+  185: { description: 'La niebla rodea las tumbas de piedra del antiguo cementerio' },
+  234: { description: 'El follaje oscuro deja entrever un rastro de liquen naranja' },
+  247: { description: 'Un árbol caído atraviesa el suelo cubierto de musgo', ambientOnly: true },
+  267: { description: 'La luz entra en la tienda y alcanza las cajas de provisiones' },
+  285: { description: 'Un sendero sale del campamento entre troncos cubiertos de musgo' },
+  293: { description: 'La bruma gris apaga la luz de la cabaña' },
+  300: { description: 'Un mausoleo de piedra clara se alza junto al bosque' },
+  314: { description: 'Una botella y dos tazas recogen la luz de la vela', ambientOnly: true }
 };

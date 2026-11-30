@@ -69,6 +69,7 @@ const crystalStar = /^(?:(?:el|la)\s+)?(?:colgante|medall[oó]n) de la estrella 
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const senoresCrystal = /^cristal explosivo$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
+const tiempoJetuRemedy = /^(?:(?:\d+\s+)?(?:comidas?|raciones?) de |(?:poci[oó]n(?: roja)?|dosis|hierba)(?: de)? )?(?:laumspur|laumwort|oede)(?:\s*\(.*\))?$/iu;
 const torgarTalestria = { targets: '45,346', field: 'torgarTalestria', prompt: /visitaste el pa[ií]s de talestria/iu,
   answers: ['Ya visitaste Talestria', 'Nunca estuviste en Talestria'], actions: ['Reconocer a Adamas', 'Presentarte al condestable'] };
 const torgarDanarg = { targets: '260,114', field: 'torgarDanarg', prompt: /visitaste el danarg/iu,
@@ -425,6 +426,19 @@ export function sceneForRun(book, run) {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     const rank = run.disciplines?.length ?? 0;
     const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (run.scene === '285' && targets === '36,163' && /medicina/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^medicina$/iu) ?
+        { to: '36', label: 'Identificar el liquen con Medicina' } : { to: '163', label: 'Examinar el liquen' }] };
+    }
+    if (run.scene === '247' && targets === '59,192' && /sentido de orientaci[oó]n.*tutor/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [rank >= 5 && knows(/^sentido de orientaci[oó]n$/iu) ?
+        { to: '59', label: 'Orientarte desde el árbol caído' } : { to: '192', label: 'Seguir a Odel' }] };
+    }
+    if (run.scene === '234' && targets === '277,11' && /laumspur.*laumwort.*oede/iu.test(scene.choices[0].label)) {
+      const remedy = run.inventory.find(item => tiempoJetuRemedy.test(item.trim()));
+      return { ...scene, choices: [remedy ?
+        { to: '277', label: 'Pedir a Odel que te dé el remedio' } : { to: '11', label: 'Afrontar los efectos del veneno' }] };
+    }
     if (run.scene === '275' && targets === '283,6' && /sentido de orientaci[oó]n.*tutor/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [rank >= 5 && knows(/^sentido de orientaci[oó]n$/iu) ?
         { to: '283', label: 'Localizar el origen del zumbido' } : { to: '6', label: 'Rodear el monolito' }] };
@@ -1938,12 +1952,26 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.tiempoIntrusionTurn !== run.turn) {
-    const wound = { 102: 3, 174: 1 }[run.scene];
+    const wound = { 102: 3, 174: 1, 234: 6, 293: 2 }[run.scene];
     if (wound && sectionContains(book, run.scene, new RegExp('pierdes ' + wound + ' puntos? de resistencia', 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - wound), tiempoIntrusionTurn: run.turn };
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual') {
+    if (run.scene === '11' && run.endurance > 0 && sectionContains(book, '11', /veneno mortal de las esporas jetu/iu)) {
+      return { ...run, endurance: 0 };
+    }
+    if (run.scene === '277' && run.tiempoJetuRemedyTurn !== run.turn &&
+        sectionContains(book, '277', /poci[oó]n neutraliza las toxinas mortales/iu)) {
+      const index = run.inventory.findIndex(item => tiempoJetuRemedy.test(item.trim()));
+      if (index !== -1) {
+        const inventory = [...run.inventory];
+        const item = inventory[index];
+        const remaining = mealCount(item) ? removeMealUnits(item, 1) : null;
+        inventory.splice(index, 1, ...(remaining ? [remaining] : []));
+        return { ...run, inventory, tiempoJetuRemedyTurn: run.turn };
+      }
+    }
     const resumingAfterRest = /recobras el nivel de resistencia que tuviste al empezar/iu;
     if (run.scene === '238' && run.endurance > 0 && run.endurance < run.initialEndurance &&
         (sectionContains(book, '238', resumingAfterRest) ||
