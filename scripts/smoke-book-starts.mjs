@@ -1614,7 +1614,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const island = await getRun(book.id);
         const packedCrossing = { ...island, inventory: ['Cuerda', 'Lanza', 'Espada', 'Comida'],
           disciplines: ['Arte de Cazar'], combatSkill: 38 };
-        let byRope, byJump;
+        let byRope, byJump, bottom;
         for (const [index, approach] of [123, 62].entries()) {
           await restoreOfflineRun(book, packedCrossing);
           const edge = await followTorgarRules(choices.nth(index), approach);
@@ -1676,10 +1676,122 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             assert.equal(injured.endurance, inAir.endurance - 6);
             await reopenSavedSection(book, 257);
             assert.deepEqual(await getRun(book.id), injured);
+            bottom = injured;
             await rollChasm(inAir, label, .45, 215, 2);
             await followTorgarRules(choices.first(), 50);
           }
         }
+        const clearingOfTheTemple = await getRun(book.id);
+        await restoreOfflineRun(book, bottom);
+        const climb = await followTorgarRules(choices.last(), 135);
+        assert.equal(climb.endurance, bottom.endurance - 3);
+        await reopenSavedSection(book, 135);
+        assert.deepEqual(await getRun(book.id), climb);
+        await followTorgarRules(choices.first(), 50);
+
+        await restoreOfflineRun(book, { ...bottom, disciplines: ['Control Animal'] });
+        await followTorgarRules(choices.first(), 141);
+        assert.equal(await choices.count(), 3);
+        await followTorgarRules(choices.first(), 35);
+        const appetite = await followTorgarRules(choices.first(), 205);
+        for (const [disciplines, inventory, label, cost] of [
+          [[], ['Comida'], 'Comer una ración', 0],
+          [[], [], 'Seguir sin comer (−3 resistencia)', 3],
+          [['Arte de Cazar'], [], 'Cazar para comer', 0]
+        ]) {
+          await restoreOfflineRun(book, { ...appetite, disciplines, inventory });
+          assert.equal(await choices.count(), 0);
+          await button(label).click();
+          await choices.first().waitFor();
+          const fed = await getRun(book.id);
+          assert.equal(fed.endurance, appetite.endurance - cost);
+          assert.deepEqual(fed.inventory, []);
+          assert.equal(fed.mealTurn, fed.turn);
+          await reopenSavedSection(book, 205);
+          assert.deepEqual(await getRun(book.id), fed);
+        }
+        await restoreOfflineRun(book, { ...bottom, disciplines: [] });
+        await followTorgarRules(choices.first(), 141);
+        assert.equal(await choices.count(), 2);
+        const serpent = await followTorgarRules(choices.first(), 235);
+        const solaris = ['Invisibilidad', 'Arte de Cazar', 'Sentido de Orientación'];
+        const bitten = await rollChasm({ ...serpent, tableRoll: 2, disciplines: solaris }, 'Resolver la tirada guardada · +3', .95, 182);
+        assert.equal(bitten.last.roll, 5);
+        const dodged = await rollChasm({ ...serpent, disciplines: solaris }, 'Esquivar a la serpiente · +3', .35, 279);
+        assert.equal(dodged.last.roll, 6);
+        await followTorgarRules(choices.first(), 205);
+        const primateMedicine = [...solaris, 'Medicina'];
+        const mentorMedicine = [...primateMedicine, 'Control Animal', 'Adivinación', 'Concentración'];
+        for (const [disciplines, destination] of [[mentorMedicine, 192], [primateMedicine, 246], [[], 343]]) {
+          await restoreOfflineRun(book, { ...bitten, disciplines });
+          assert.equal(await choices.count(), 1);
+          const outcome = await followTorgarRules(choices.first(), destination);
+          if (destination === 192) {
+            assert.equal(outcome.endurance, bitten.endurance - 3);
+            await reopenSavedSection(book, 192);
+            assert.deepEqual(await getRun(book.id), outcome);
+            await followTorgarRules(choices.first(), 205);
+          } else if (destination === 246) {
+            await followTorgarRules(choices.first(), 343);
+            assert.equal((await getRun(book.id)).endurance, 0);
+            await restoreOfflineRun(book, { ...outcome, inventory: ['Espada', 'Hierba de Oede', 'Hierba de Oede'] });
+            await button('Tomar la Hierba de Oede').waitFor();
+            const cured = await followTorgarRules(choices.first(), 205);
+            assert.deepEqual(cured.inventory, ['Espada', 'Hierba de Oede']);
+            await reopenSavedSection(book, 205);
+            assert.deepEqual(await getRun(book.id), cured);
+          } else {
+            await button('Reiniciar partida').waitFor();
+            assert.equal(outcome.endurance, 0);
+          }
+        }
+
+        const priorStornlands = await getRun('ls-6');
+        if (priorStornlands) {
+          await page.evaluate(async () => (await import('./src/storage.js')).remove('runs', 'ls-6'));
+        }
+        const firstTempleVisit = { ...clearingOfTheTemple, torgarStornlands: null };
+        await restoreOfflineRun(book, { ...firstTempleVisit, disciplines: [] });
+        await followTorgarRules(choices.first(), 89);
+        const sanctuary = await followTorgarRules(choices.first(), 200);
+        assert.equal(await choices.count(), 2);
+        await restoreOfflineRun(book, { ...firstTempleVisit, disciplines: ['Adivinación'] });
+        await followTorgarRules(choices.first(), 314);
+        const scouts = await followTorgarRules(choices.first(), 306);
+        assert.equal(await choices.count(), 2);
+        for (const [label, destination, visited] of [['Ya recorriste las Stornlands', 65, true], ['Nunca estuviste en las Stornlands', 222, false]]) {
+          await restoreOfflineRun(book, scouts);
+          const memory = await followTorgarRules(button(label), destination);
+          assert.equal(memory.torgarStornlands, visited);
+          await followTorgarRules(choices.first(), 89);
+          await followTorgarRules(choices.first(), 200);
+          await reopenSavedSection(book, 200);
+          assert.equal(await choices.count(), 1);
+          await followTorgarRules(choices.first(), visited ? 104 : 263);
+        }
+        await restoreOfflineRun(book, sanctuary);
+        const roark = await followTorgarRules(button('Ya recorriste las Stornlands'), 104);
+        assert.equal(roark.torgarStornlands, true);
+        const invocation = await followTorgarRules(choices.first(), 263);
+        for (const [disciplines, destination] of [[['Adivinación'], 116], [mentorMedicine, 298]]) {
+          await restoreOfflineRun(book, { ...invocation, disciplines });
+          await readDialogue();
+          assert.equal(await choices.count(), 1);
+          await followTorgarRules(choices.first(), destination);
+        }
+        await page.evaluate(async () => {
+          const { save } = await import('./src/storage.js');
+          await save('runs', 'ls-6', { scene: '350', phase: 'story', endurance: 10, turn: 100 });
+        });
+        await restoreOfflineRun(book, scouts);
+        assert.equal((await getRun(book.id)).torgarStornlands, true);
+        assert.equal(await choices.count(), 1);
+        await followTorgarRules(button('Reconocer el emblema'), 65);
+        await page.evaluate(async previous => {
+          const { remove, save } = await import('./src/storage.js');
+          if (previous) await save('runs', 'ls-6', previous);
+          else await remove('runs', 'ls-6');
+        }, priorStornlands);
         const wolf = { ...afterPack, scene: '329', dialogueStep: 0, inventory: ['Espada', 'Arco', 'Carcaj', '0 Flechas'] };
         await restoreOfflineRun(book, wolf);
         await readDialogue();

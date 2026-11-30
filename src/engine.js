@@ -75,6 +75,7 @@ export function validRun(book, run) {
       run.desiertoGearLoss.remaining.length <= 2 && run.desiertoGearLoss.remaining.every(kind => ['pack', 'weapon', 'special'].includes(kind)))) &&
     (run.torgarFall == null || (book.id === 'ls-10' && nonnegative(run.torgarFall.turn) &&
       run.torgarFall.turn <= run.turn && typeof run.torgarFall.specialPending === 'boolean')) &&
+    (run.torgarStornlands == null || (book.id === 'ls-10' && typeof run.torgarStornlands === 'boolean')) &&
     (run.desiertoLostSunSword == null || (book.id === 'ls-5' && typeof run.desiertoLostSunSword === 'string' &&
       /^(?:sommerswerd|espada de sommer|espada del sol)$/iu.test(run.desiertoLostSunSword.trim()))) &&
     (run.desiertoBronzeCode == null || (book.id === 'ls-5' && run.desiertoBronzeCode === 67)) &&
@@ -184,7 +185,8 @@ export function advance(book, run, index, random = Math.random, { tollPositions 
   const rewarded = collectSceneRewards(book, calderoDepthLoss(book, armed, outcome.calderoDepthPayment));
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
-  const preserveDuplicates = ['ls-4', 'ls-5'].includes(book.id) || isCastillo(book) || isJungla(book) || isCaldero(book);
+  const preserveDuplicates = ['ls-4', 'ls-5'].includes(book.id) || isCastillo(book) || isJungla(book) || isCaldero(book) ||
+    (book.id === 'ls-10' && run.scene === '246');
   const drops = outcome.drop ?? [];
   const inventory = preserveDuplicates ? [...existing, ...additions.filter(item => !existing.includes(item))] :
     [...new Set([...existing, ...additions])].filter(item => !drops.includes(item));

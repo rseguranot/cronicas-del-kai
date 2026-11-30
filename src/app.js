@@ -386,11 +386,16 @@ async function openBook(id, restart = false) {
     const rememberStar = id === 'ls-5' && !run.desiertoReceivedCrystalStar &&
       (receivedCrystalStar(run) || receivedCrystalStar(progress.get('ls-1')));
     if (rememberStar) run.desiertoReceivedCrystalStar = true;
+    const earlierStornlands = id === 'ls-10' && run.torgarStornlands == null ? progress.get('ls-6') : null;
+    const earlierEdition = earlierStornlands ? findBook('ls-6')?.book : null;
+    const rememberStornlands = earlierStornlands?.scene === '350' && earlierStornlands.endurance > 0 &&
+      (!earlierEdition || completedVolume(earlierEdition, earlierStornlands.scene) === 'ls-7');
+    if (rememberStornlands) run.torgarStornlands = true;
     updateMode('reader');
     if (catalog.some(item => item.id === id)) {
       lastBook = id;
       save('settings', 'last-book', id).catch(report);
-      if (!saved || restart || (compatible && (rememberStar || needsInitialSheet))) await commit(run);
+      if (!saved || restart || (compatible && (rememberStar || rememberStornlands || needsInitialSheet))) await commit(run);
       if (revision !== viewRevision) return;
     }
     if (dialog.open) dialog.close();

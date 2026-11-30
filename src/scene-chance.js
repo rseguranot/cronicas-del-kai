@@ -356,6 +356,13 @@ export function scriptedChance(book, run) {
     return { kind: 'torgar-jarel', buttons: [{ bonus, label: 'Proteger a Jarel' + (bonus ? ' · +5' : '') }],
       check: { threshold: 7, outcomes: ['Hieres al lobo y se vuelve contra ti', 'Derribas al lobo antes de que alcance a Jarel'] } };
   }
+  if (book.id === 'ls-10' && run.scene === '235' && choices.map(choice => choice.to).join(',') === '182,279' &&
+      scene.text.some(text => /arte de cazar, suma 1.*c[ií]rculo de la ciencia de solaris, suma 2/iu.test(text))) {
+    const bonus = Number(Boolean(knows(run, /^arte de cazar$/iu))) + (hasMagnakaiCircle(run.disciplines, 'solaris') ? 2 : 0);
+    const action = run.tableRoll == null ? 'Esquivar a la serpiente' : 'Resolver la tirada guardada';
+    return { kind: 'torgar-serpent', buttons: [{ bonus, label: action + (bonus ? ' · +' + bonus : '') }],
+      check: { threshold: 6, outcomes: ['La serpiente te muerde', 'Esquivas la mordedura'] } };
+  }
   const shadowGate = { 'ls-11': '20', 'ls-12': '94' }[book.id];
   if (shadowGate && run.scene === book.start && choices.length === 1 && choices[0].to === shadowGate &&
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
@@ -510,7 +517,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
-  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'torgar-chasm'].includes(rule.kind) ? run.tableRoll : null;
+  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'torgar-chasm', 'torgar-serpent'].includes(rule.kind) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {
@@ -601,7 +608,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
-    'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-jarel', 'tiempo-reptile'].includes(rule.kind)) {
+    'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

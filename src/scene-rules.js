@@ -59,6 +59,14 @@ const fireOrb = /^esfera de fuego(?: de kalte)?$/iu;
 const crystalStar = /^(?:(?:el|la)\s+)?(?:colgante|medall[oó]n) de la estrella de cristal$/iu;
 const sunSword = /^(?:sommerswerd|espada de sommer|espada del sol)$/iu;
 const sectionContains = (book, id, pattern) => Boolean(book.scenes[id]?.text.some(text => pattern.test(text)));
+const torgarStornlandsRoutes = { 200: '104,263', 306: '65,222' };
+
+function stornlandsChoices(book, sceneId) {
+  if (!Object.hasOwn(torgarStornlandsRoutes, sceneId)) return null;
+  const choices = book.scenes[sceneId]?.choices;
+  return choices?.map(choice => choice.to).join(',') === torgarStornlandsRoutes[sceneId] &&
+    /recorriste las stornlands/iu.test(choices[0].label) ? choices : null;
+}
 const portBaxPassword = /responder[aá] con la palabra [«“‘]ocaso[»”’]/iu;
 const voyageRecovery = /s[oó]lo recuperas la mitad de los puntos perdidos en combate/iu;
 const altarDischarge = /unos rayos azules surgen de los pilares negros/iu;
@@ -214,6 +222,27 @@ export function sceneForRun(book, run) {
       [{ to: '72', label: 'Disparar una flecha', spendArrow: true }, melee] : [melee] };
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
+    const recollections = stornlandsChoices(book, run.scene);
+    if (recollections) {
+      const [known, unfamiliar] = recollections;
+      return { ...scene, choices: run.torgarStornlands == null ?
+        [{ ...known, label: 'Ya recorriste las Stornlands' }, { ...unfamiliar, label: 'Nunca estuviste en las Stornlands' }] :
+        [run.torgarStornlands ? { ...known, label: 'Reconocer ' + (run.scene === '306' ? 'el emblema' : 'a Roark') } :
+          { ...unfamiliar, label: 'Seguir observando' }] };
+    }
+    if (run.scene === '182' && scene.choices?.map(choice => choice.to).join(',') === '192,246,343' &&
+        /medicina.*grado de mentor/iu.test(scene.choices[0].label)) {
+      const rank = run.disciplines?.some(name => /^medicina$/iu.test(name.trim())) ? run.disciplines.length : 0;
+      return { ...scene, choices: [rank >= 7 ? { ...scene.choices[0], label: 'Neutralizar el veneno con Medicina' } :
+        rank >= 4 ? { ...scene.choices[1], label: 'Retrasar el veneno con Medicina' } :
+          { ...scene.choices[2], label: 'Continuar' }] };
+    }
+    if (run.scene === '246' && scene.choices?.map(choice => choice.to).join(',') === '205,343' &&
+        /hierba oede/iu.test(scene.choices[0].label)) {
+      const dose = run.inventory.find(item => desiertoOede.test(item.trim()));
+      return { ...scene, choices: [dose ? { ...scene.choices[0], label: 'Tomar la Hierba de Oede', drop: [dose] } :
+        { ...scene.choices[1], label: 'Continuar' }] };
+    }
     if (['62', '123'].includes(run.scene) && scene.choices?.map(choice => choice.to).join(',') === '48,317' &&
         /tienes una cuerda y deseas (?:utilizarla|emplearla)/iu.test(scene.choices[0].label)) {
       const [rope, jump] = scene.choices;
@@ -1148,9 +1177,18 @@ export function applySceneEntry(book, run) {
     run = { ...run, desiertoReceivedCrystalStar: true };
   }
   if (book.id === 'ls-10' && book.mode === 'manual' && run.torgarInjuryTurn !== run.turn) {
-    const injury = { 15: 1, 77: 5, 134: 3, 208: 2, 215: 2, 254: 6, 257: 6 }[run.scene];
-    if (injury && sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos? de resistencia`, 'iu'))) {
+    const injury = { 15: 1, 77: 5, 134: 3, 135: 3, 192: 3, 208: 2, 215: 2, 254: 6, 257: 6 }[run.scene];
+    if (injury && sectionContains(book, run.scene, new RegExp(`(?:pierdes|has perdido|a costa de) ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };
+    }
+  }
+  if (book.id === 'ls-10' && book.mode === 'manual') {
+    if (run.scene === '343' && run.endurance && sectionContains(book, '343', /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
+      return { ...run, endurance: 0 };
+    }
+    const recollections = run.torgarStornlands == null ? stornlandsChoices(book, run.last?.from) : null;
+    if (recollections?.some(choice => choice.to === run.scene)) {
+      return { ...run, torgarStornlands: recollections[0].to === run.scene };
     }
   }
   if (book.id === 'ls-10' && book.mode === 'manual' && run.scene === '159' &&

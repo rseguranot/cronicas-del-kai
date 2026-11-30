@@ -758,6 +758,76 @@ test('El Excavapiedras limita las armas accesibles y conserva la bonificación d
   }
 });
 
+test('Torgar resuelve la mordedura por rango, consume una dosis de Oede y exige comer al llegar a 205', () => {
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-10', start: '235', mode: 'manual', scenes: {
+    135: { text: ['Has perdido 3 puntos de RESISTENCIA.'] },
+    235: { text: ['Si posees Arte de Cazar, suma 1. Si has completado el Círculo de la Ciencia de Solaris, suma 2.'],
+      choices: [choice('182'), choice('279')] },
+    182: { text: [], choices: [choice('192', 'Si posees Medicina y has alcanzado el grado de Mentor'),
+      choice('246', 'Si posees Medicina y has alcanzado el grado de Primado'), choice('343')] },
+    192: { text: ['El veneno queda neutralizado a costa de 3 puntos de RESISTENCIA.'], choices: [choice('205')] },
+    246: { text: [], choices: [choice('205', 'Si posees algo de hierba Oede'), choice('343')] },
+    343: { text: ['Tu vida y tu búsqueda concluyen aquí.'], choices: [] },
+    279: { text: [], choices: [choice('205')] },
+    205: { text: ['Ahora has de consumir una Comida o perder 3 puntos de RESISTENCIA.'], choices: [choice('50')] }
+  } };
+  const run = { ...newRun(book), phase: 'story', inventory: ['Comida'] };
+  const solaris = ['Arte de Cazar', 'Invisibilidad', 'Sentido de Orientación'];
+  for (const [disciplines, raw, bonus, destination] of [
+    [[], 5, 0, '182'], [[], 6, 0, '279'], [['Arte de Cazar'], 5, 1, '279'],
+    [solaris, 2, 3, '182'], [solaris, 3, 3, '279']
+  ]) {
+    const result = resolveScriptedRoll(book, { ...run, disciplines, tableRoll: raw }, bonus,
+      () => assert.fail('La partida ya conserva la tirada de la serpiente.'));
+    assert.equal(result.run.last.roll, raw + bonus);
+    assert.equal(result.run.scene, destination);
+    assert.equal(result.raw, null);
+  }
+  const medicine = [...solaris, 'Medicina', 'Adivinación', 'Control Animal', 'Concentración'];
+  for (const [disciplines, destination] of [[[], '343'], [['Medicina'], '343'], [medicine.slice(0, 4), '246'],
+    [medicine.slice(0, 5), '246'], [medicine.slice(0, 6), '246'], [medicine, '192']]) {
+    const bitten = { ...run, scene: '182', disciplines };
+    assert.deepEqual(sceneForRun(book, bitten).choices.map(route => route.to), [destination]);
+  }
+  const wounded = advance(book, { ...run, scene: '182', disciplines: medicine }, 0);
+  assert.equal(wounded.endurance, run.endurance - 3);
+  assert.equal(applySceneEntry(book, wounded), wounded);
+  assert.equal(applySceneEntry(book, { ...run, scene: '135' }).endurance, run.endurance - 3);
+  const noOede = { ...run, scene: '246' };
+  assert.equal(advance(book, noOede, 0).endurance, 0);
+  const treated = advance(book, { ...noOede, inventory: ['Comida', 'Hierba de Oede', 'Hierba de Oede'] }, 0);
+  assert.equal(treated.scene, '205');
+  assert.deepEqual(treated.inventory, ['Comida', 'Hierba de Oede']);
+  assert.equal(applySceneEntry(book, treated), treated);
+  assert.deepEqual(takeMeal(book, treated, 'ration').inventory, ['Hierba de Oede']);
+  const noFood = { ...treated, inventory: [] };
+  assert.equal(takeMeal(book, noFood, 'skip').endurance, noFood.endurance - 3);
+  assert.deepEqual(mealOptions(book, { ...noFood, disciplines: solaris }).map(option => option.id), ['hunt']);
+});
+
+test('Torgar conserva la respuesta de las Stornlands entre los dos encuentros del zigurat', () => {
+  const encounter = (yes, no) => ({ text: [], choices: [
+    { to: yes, label: 'Si en una aventura anterior recorriste las Stornlands' },
+    { to: no, label: 'Si nunca estuviste en las Stornlands' }
+  ] });
+  const book = { id: 'ls-10', start: '306', mode: 'manual', scenes: {
+    306: encounter('65', '222'), 200: encounter('104', '263'),
+    65: { text: [] }, 222: { text: [] }, 104: { text: [] }, 263: { text: [] }
+  } };
+  const run = { ...newRun(book), phase: 'story' };
+  assert.deepEqual(sceneForRun(book, run).choices.map(route => route.to), ['65', '222']);
+  for (const [index, didTravel, target] of [[0, true, '104'], [1, false, '263']]) {
+    const remembered = advance(book, run, index);
+    assert.equal(remembered.torgarStornlands, didTravel);
+    assert.ok(validRun(book, remembered));
+    const sanctuary = { ...remembered, scene: '200' };
+    assert.deepEqual(sceneForRun(book, sanctuary).choices.map(route => route.to), [target]);
+    assert.equal(advance(book, sanctuary, 0).torgarStornlands, didTravel);
+  }
+  assert.equal(advance(book, { ...run, scene: '200' }, 0).torgarStornlands, true);
+});
+
 test('El botín de Torgar permite elegir cada objeto una vez y respeta el espacio y el oro', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     145: { text: ['Bolsa de cuero con 36 lunas (9 coronas de oro).'] }
