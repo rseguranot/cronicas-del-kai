@@ -879,6 +879,19 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await assertOriginalSceneMedia(book.id, 180);
         await reopenSavedSection(book, 180);
         assert.deepEqual((await getRun(book.id)).inventory, quarlen.inventory);
+        await resumeQuarlen('5', 1);
+        await readDialogue();
+        assert.equal(await button('Entrar en el torneo · 2 coronas').count(), 0);
+        await button('Seguir hacia Taunor').click();
+        await assertOriginalSceneMedia(book.id, 210);
+        assert.equal((await getRun(book.id)).gold, 1);
+        await resumeQuarlen('5', 4);
+        await readDialogue();
+        await button('Entrar en el torneo · 2 coronas').click();
+        await assertOriginalSceneMedia(book.id, 141);
+        assert.equal((await getRun(book.id)).gold, 2);
+        await reopenSavedSection(book, 141);
+        assert.equal((await getRun(book.id)).gold, 2);
         await context.setOffline(false);
       } else if (book.number === 8) {
         assert.ok(run.inventory.includes('Pase'));
@@ -1082,9 +1095,14 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           const control = await getRun(book.id);
           assert.equal(control.disciplines.length, 7);
           await page.evaluate(() => { Math.random = () => .15; });
-          await button('Tirar en la tabla de azar').click();
-          assert.equal((await getRun(book.id)).tableRoll, 1);
-          await followWithSheet(choices.first(), 271, { effect: false });
+          await button('Calmar al reptil · +7').click();
+          await assertOriginalSceneMedia(book.id, 271, { effect: false });
+          assert.equal((await getRun(book.id)).last.roll, 8);
+          await restoreBranchPoint(control);
+          await page.evaluate(() => { Math.random = () => .25; });
+          await button('Calmar al reptil · +7').click();
+          await scene(199).waitFor();
+          assert.equal((await getRun(book.id)).last.roll, 9);
           await restoreBranchPoint(inDarkness);
           await followWithSheet(choices.last(), 236);
           await button('Reiniciar partida').waitFor();

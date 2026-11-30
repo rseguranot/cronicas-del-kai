@@ -169,6 +169,12 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /0 equivale a 10.*(?:aguantar|soportar) bajo el agua/iu.test(text))) {
     return { kind: 'maaken-breath', buttons: [{ bonus: 0, label: 'Tirar para saber cuánto aguantas bajo el agua' }] };
   }
+  if (book.id === 'ls-11' && run.scene === '13' && choices.map(choice => choice.to).join(',') === '271,199' &&
+      scene.text.some(text => /a[ñn]ade 1 punto por cada disciplina del magnakai/iu.test(text))) {
+    const bonus = run.disciplines?.length ?? 0;
+    return { kind: 'tiempo-reptile', buttons: [{ bonus, label: 'Calmar al reptil' + (bonus ? ` · +${bonus}` : '') }],
+      check: { threshold: 9, outcomes: ['El reptil se dispone a atacar', 'Consigues calmar al reptil'] } };
+  }
   const tower = book.id === 'ls-5' ? desiertoTowerChecks[run.scene] : null;
   if (tower && choices.map(choice => choice.to).join(',') === tower.targets &&
       (scene.text.some(line => tower.edition.test(line)) || choices.some(choice => tower.edition.test(choice.label)))) {
@@ -484,7 +490,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
-    'torgar-dagger'].includes(rule.kind)) {
+    'torgar-dagger', 'tiempo-reptile'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

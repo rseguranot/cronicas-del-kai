@@ -19,6 +19,21 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('El intento de calmar al reptil suma un punto por disciplina de Magnakai', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    13: { text: ['Añade 1 punto por cada Disciplina del Magnakai que poseas.'], choices: ['271', '199'].map(choice) },
+    271: { text: [], choices: [] },
+    199: { text: [], choices: [] }
+  } };
+  const run = { scene: '13', turn: 1, inventory: [], endurance: 20, disciplines: [
+    'Control Animal', 'Medicina', 'Adivinación', 'Arte de Cazar', 'Sentido de Orientación', 'Concentración', 'Invisibilidad'
+  ] };
+  assert.equal(scriptedChance(book, run).buttons[0].bonus, 7);
+  assert.equal(resolveScriptedRoll(book, run, 7, () => .1).run.scene, '271');
+  assert.equal(resolveScriptedRoll(book, run, 7, () => .2).run.scene, '199');
+});
+
 test('El torneo de Quarlen exige dos coronas y cobra la entrada una sola vez', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {
