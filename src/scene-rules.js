@@ -1,4 +1,4 @@
-import { abismoBackpackSlots, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss } from './scene-finds.js';
+import { abismoBackpackSlots, applyTorgarFall, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss, torgarFallOptions } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { castilloLabyrinthRecovery } from './castillo-labyrinth.js';
 import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.js';
@@ -202,6 +202,9 @@ export function sceneForRun(book, run) {
       [{ to: '72', label: 'Disparar una flecha', spendArrow: true }, melee] : [melee] };
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
+    if (run.scene === '340' && run.torgarFall?.turn === run.turn && (!run.endurance || torgarFallOptions(book, run).length)) {
+      return { ...scene, choices: [] };
+    }
     if (run.scene === '329' && scene.choices[0]?.to === '70' && scene.choices[1]?.to === '187' &&
         /posees un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
       const [bow, melee] = scene.choices;
@@ -1048,6 +1051,7 @@ export function applySceneEntry(book, run) {
       run.tiempoTranceTurn !== run.turn && sectionContains(book, '83', /pierdes 2 puntos de resistencia/iu)) {
     return { ...run, endurance: Math.max(0, run.endurance - 2), tiempoTranceTurn: run.turn };
   }
+  run = applyTorgarFall(book, run);
   if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '119' && run.endurance > 0 &&
       run.tiempoMealTurn !== run.turn && sectionContains(book, '119', /recobras 3 puntos de resistencia/iu)) {
     const endurance = Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Number.MAX_SAFE_INTEGER));

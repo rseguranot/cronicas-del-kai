@@ -22,8 +22,8 @@ import { addAttachment } from './personal-media.js';
 import { answerPuzzle, readerPuzzle, routeStatus } from './navigation.js';
 import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './private-library.js';
 import { sceneProduction } from './scene-production.js';
-import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, useJunglaRemedy } from './scene-finds.js';
-import { eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
+import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, torgarFallOptions, useJunglaRemedy } from './scene-finds.js';
+import { consumeLaumwort, eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
@@ -1076,6 +1076,7 @@ function renderReader(focus = false) {
   const maakenItems = maakenLossOptions(book, run);
   const quarlenItems = quarlenLossOptions(book, run);
   const desiertoItems = desiertoLossOptions(book, run);
+  const torgarItems = torgarFallOptions(book, run);
   const junglaObject = junglaReward(book, run);
   const specialReward = junglaObject ?? calderoInvitation(book, run);
   const rewardName = junglaObject ? junglaRewardName(book, run) : 'Invitación';
@@ -1179,6 +1180,11 @@ function renderReader(focus = false) {
       element('p', {}, 'Elige qué objeto de la mochila pierdes al cruzar la puerta.'),
       crushedPack.map(({ item, index }) => button(`Perder ${item}`, () => {
         if (!changing) applyTurn(discardCrushedKalteObject(book, run, index));
+      }, 'secondary'))) :
+    torgarItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Pérdida en el río' },
+      element('p', {}, 'Elige el objeto especial que pierdes en el río.'),
+      torgarItems.map(({ item, index, count }) => button('Perder ' + (count > 1 ? 'un Petardo' : item), () => {
+        if (!changing) applyTurn(discardTorgarFallObject(book, run, index));
       }, 'secondary'))) :
     desiertoItems.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': run.scene === '270' ? 'Pérdida de equipo en la cueva' : 'Pérdida de equipo' },
       element('p', {}, desiertoItems[0].kind === 'pack' ? 'Elige qué objeto pierdes de la mochila.' :
@@ -1368,6 +1374,8 @@ function showBackpack() {
   const { book } = active;
   const healed = drinkHealingPotion(book, run);
   const nourished = mealOptions(book, run).length ? run : eatYanisMeal(book, run);
+  const encounter = combatEncounter(book, run);
+  const laumwort = (encounter && !combatStatus(run, encounter).won) || torgarFallOptions(book, run).length ? run : consumeLaumwort(book, run);
   const gear = run.inventory.filter(Boolean);
   showDialog('Mochila',
     run.backpackLost ? element('p', {}, 'Has perdido la mochila.') : null,
@@ -1388,6 +1396,13 @@ function showBackpack() {
       await applyTurn(next);
       if (run === next) dialog.close();
     }, 'secondary')) : []),
+    laumwort !== run ? button('Comer Laumwort · +' + (laumwort.endurance - run.endurance) + ' resistencia', async () => {
+      if (changing) return;
+      const next = consumeLaumwort(book, run);
+      if (next === run) return;
+      await applyTurn(next);
+      if (run === next) dialog.close();
+    }, 'secondary') : null,
     book.id !== 'ls-8' && healed !== run ? button(`Beber ${book.id === 'ls-6' ? 'el Agua de Taunor' :
       ['ls-5', 'ls-7'].includes(book.id) ? 'la Poción de Laumspur' : 'la poción curativa'} · ${
       run.desiertoInfectionTurn != null ? 'Trata la infección' : `+${healed.endurance - run.endurance} resistencia`}`, async () => {

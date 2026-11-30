@@ -294,6 +294,17 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         continue;
       }
       if (preparationOnly) {
+        if (book.number === 10) {
+          await button('Ficha', page.getByRole('navigation', { name: 'Herramientas de lectura' })).click();
+          const sheet = page.getByRole('dialog', { name: 'Ficha de aventura' });
+          await sheet.getByText(run.endurance + ' / ' + run.initialEndurance, { exact: true }).waitFor();
+          for (const discipline of run.disciplines) await sheet.getByText(discipline, { exact: true }).waitFor();
+          assert.equal(await button('Guardar ficha', sheet).count(), 0);
+          await button('Cerrar', sheet).click();
+          console.log(JSON.stringify({ navegador: engine.name(), escena: run.scene, resistencia: run.endurance,
+            resistenciaInicial: run.initialEndurance, destreza: run.combatSkill, oro: run.gold,
+            disciplinas: run.disciplines, maestrías: run.magnakaiMasteries, inventario: run.inventory }));
+        }
         await button('Inicio', page.getByRole('main')).click();
         console.log(`${engine.name()} · Preparación de ${book.title}`);
         continue;
@@ -1505,13 +1516,49 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         }
         await restoreOfflineRun(book, { ...afterPack, disciplines: tutor });
         await followTorgarRules(choices.first(), 3);
-        await followTorgarRules(choices.first(), 31);
+        const cliff = await followTorgarRules(choices.first(), 31);
         await followTorgarRules(choices.first(), 81);
         await nextTorgarRound.waitFor();
         const pack = await getRun(book.id);
+        const equippedPack = { ...pack, gold: 9, inventory: [
+          'Cuerda', '3 Comidas', 'Espada', 'Carcaj', '2 Flechas', 'Antorcha', 'Yesca', 'Chisquero', 'Botella de Agua', 'Látigo'
+        ] };
+        await restoreOfflineRun(book, equippedPack);
         await page.evaluate(() => { Math.random = () => .99; });
         const leapt = await followTorgarRules(choices.first(), 340);
         assert.equal(leapt.bookCombat.last.dealt, 0);
+        assert.equal(leapt.endurance, equippedPack.endurance - leapt.bookCombat.last.received - 4);
+        assert.equal(leapt.gold, 5);
+        assert.deepEqual(leapt.inventory, ['Cuerda', 'Comida', 'Espada', 'Carcaj', '2 Flechas', 'Yesca', 'Botella de Agua', 'Látigo']);
+        await reopenSavedSection(book, 340);
+        assert.deepEqual(await getRun(book.id), leapt);
+        assert.equal(await choices.count(), 0);
+        for (const [object, losses] of [['Látigo', ['Látigo']], ['Carcaj', ['Carcaj', '2 Flechas']]]) {
+          await restoreOfflineRun(book, leapt);
+          await button('Perder ' + object).click();
+          await choices.first().waitFor();
+          const afterLoss = await getRun(book.id);
+          assert.equal(afterLoss.torgarFall.specialPending, false);
+          assert.equal(afterLoss.endurance, leapt.endurance);
+          assert.equal(afterLoss.gold, leapt.gold);
+          assert.deepEqual(afterLoss.inventory, leapt.inventory.filter(item => !losses.includes(item)));
+          await followTorgarRules(choices.first(), 294);
+          await reopenSavedSection(book, 294);
+          assert.deepEqual((await getRun(book.id)).inventory, afterLoss.inventory);
+        }
+        const sparseCliff = { ...cliff, inventory: ['Espada', 'Cuerda', 'Comida'], gold: 4, endurance: 8 };
+        await restoreOfflineRun(book, sparseCliff);
+        const shortFall = await followTorgarRules(choices.last(), 340);
+        assert.deepEqual(shortFall.inventory, ['Espada', 'Cuerda']);
+        assert.equal(shortFall.gold, 2);
+        assert.equal(shortFall.endurance, 4);
+        assert.equal(shortFall.torgarFall.specialPending, false);
+        await followTorgarRules(choices.first(), 294);
+        await restoreOfflineRun(book, { ...sparseCliff, endurance: 4 });
+        await followTorgarRules(choices.last(), 340);
+        await button('Reiniciar partida').waitFor();
+        assert.equal((await getRun(book.id)).endurance, 0);
+
         await restoreOfflineRun(book, pack);
         await winTorgarFight();
         await followTorgarRules(choices.first(), 268);
@@ -1524,6 +1571,45 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             assert.equal(await choices.count(), 1);
             await followTorgarRules(choices.first(), destination);
           }
+        }
+        const laumwort = await getRun(book.id);
+        const eatHere = button('Comer Laumwort');
+        const storeLaumwort = button('Guardar una Comida de Laumwort');
+        const laumwortCount = run => run.inventory.filter(item => /de laumwort$/iu.test(item))
+          .reduce((count, item) => count + mealCount(item), 0);
+        await restoreOfflineRun(book, { ...laumwort, initialEndurance: 20, endurance: 18, inventory: ['Espada', '8 Comidas'] });
+        assert.equal(await storeLaumwort.count(), 0);
+        await eatHere.click();
+        await page.locator('main:not([inert])').waitFor();
+        assert.equal((await getRun(book.id)).endurance, 20);
+        assert.equal(await eatHere.count(), 0);
+
+        await restoreOfflineRun(book, { ...laumwort, initialEndurance: 20, endurance: 15, inventory: ['Espada', 'Comida'] });
+        for (let servings = 1; servings <= 2; servings++) {
+          await storeLaumwort.click();
+          await page.locator('main:not([inert])').waitFor();
+          assert.equal(laumwortCount(await getRun(book.id)), servings);
+        }
+        await eatHere.click();
+        await page.locator('main:not([inert])').waitFor();
+        const harvest = await getRun(book.id);
+        assert.equal(harvest.endurance, 17);
+        assert.equal(laumwortCount(harvest), 2);
+        await reopenSavedSection(book, 276);
+        assert.deepEqual(await getRun(book.id), harvest);
+        assert.equal(await storeLaumwort.count(), 0);
+        assert.equal(await eatHere.count(), 0);
+        assert.equal(laumwortCount(await followTorgarRules(choices.first(), 325)), 2);
+        const backpack = page.getByRole('dialog', { name: 'Mochila' });
+        for (const [healing, remaining, expected] of [[2, 1, 19], [1, 0, 20]]) {
+          await button('Mochila', page.getByRole('navigation', { name: 'Herramientas de lectura' })).click();
+          await button('Comer Laumwort · +' + healing + ' resistencia', backpack).click();
+          await backpack.waitFor({ state: 'hidden' });
+          const healed = await getRun(book.id);
+          assert.equal(healed.endurance, expected);
+          assert.equal(laumwortCount(healed), remaining);
+          await reopenSavedSection(book, 325);
+          assert.deepEqual(await getRun(book.id), healed);
         }
         const wolf = { ...afterPack, scene: '329', dialogueStep: 0, inventory: ['Espada', 'Arco', 'Carcaj', '0 Flechas'] };
         await restoreOfflineRun(book, wolf);

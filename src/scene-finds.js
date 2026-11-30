@@ -989,8 +989,43 @@ const torgarFinds = {
       { id: 'torgar:145:chisquero', label: 'Guardar el Chisquero', item: 'Chisquero', slots: 1, unique: true },
       { id: 'torgar:145:agua', label: 'Guardar la Botella de Agua', item: 'Botella de Agua', slots: 1, unique: true }
     ]
+  },
+  276: {
+    matches: /cada comida de laumwort te devuelve 2 puntos de resistencia.*suficiente para 3 comidas/iu,
+    items: [1, 2, 3].flatMap(number => {
+      const exclusive = 'torgar:276:laumwort:' + number;
+      const afterFind = number > 1 ? 'torgar:276:laumwort:' + (number - 1) : null;
+      return [
+        { id: exclusive + ':guardar', label: 'Guardar una Comida de Laumwort', meals: 1, mealLabel: 'Comida de Laumwort',
+          slots: 1, enduranceRequired: true, exclusive, afterFind },
+        { id: exclusive + ':comer', label: 'Comer Laumwort', heal: 2, exclusive, afterFind }
+      ];
+    })
   }
 };
+
+export function applyTorgarFall(book, run) {
+  if (book.id !== 'ls-10' || book.mode !== 'manual' || run.scene !== '340' || run.torgarFall?.turn === run.turn) return run;
+  const text = book.scenes[run.scene]?.text ?? [];
+  if (!text.some(line => /pierdes 4 puntos de resistencia/iu.test(line)) ||
+      !text.some(line => /segunda, tercera, quinta y s[eé]ptima.*mochila/iu.test(line)) ||
+      !text.some(line => /la mitad de lo que contuviera tu bolsa y el objeto especial/iu.test(line))) return run;
+  const endurance = Math.max(0, run.endurance - 4);
+  const inventory = endurance && !run.backpackLost ? loseBackpackPositions(run.inventory, [2, 3, 5, 7]) : run.inventory;
+  const gold = endurance ? run.gold - Math.floor(run.gold / 2) : run.gold;
+  return { ...run, endurance, inventory, gold,
+    torgarFall: { turn: run.turn, specialPending: Boolean(endurance && specialObjects(inventory).length) } };
+}
+
+export function torgarFallOptions(book, run) {
+  return book.id === 'ls-10' && book.mode === 'manual' && run.scene === '340' && run.endurance > 0 &&
+    run.torgarFall?.turn === run.turn && run.torgarFall.specialPending ? specialObjects(run.inventory) : [];
+}
+
+export function discardTorgarFallObject(book, run, index) {
+  if (!torgarFallOptions(book, run).some(option => option.index === index)) return run;
+  return { ...run, inventory: removeSpecialObject(run.inventory, index), torgarFall: { turn: run.turn, specialPending: false } };
+}
 
 const broninFind = { id: 'taunor:martillo-bronin', label: 'Guardar el ' + broninHammer, item: broninHammer,
   weapon: true, replaceWeapon: true, exclusive: 'taunor:hallazgo-bronin' };
@@ -1089,7 +1124,7 @@ function eligibleFinds(book, run) {
       label: 'Dejar ' + label + ' y elegir ' + find.item
     }))) : [];
   return [...scene.items, ...replacements, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
-    (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!find.endurance || run.endurance > 0) &&
+    (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
     (find.automatic || find.reducedPrice || (find.gold ?? 0) >= -run.gold) &&
@@ -1166,7 +1201,7 @@ export function collectFind(book, run, id) {
     [...carried.filter(item => !/^(?:\d+\s+)?flechas?$/iu.test(item.trim())), 'Carcaj',
       originalArrows === 1 ? '1 Flecha' : originalArrows + ' Flechas'] :
     find.quiverArrows ? addQuiverArrows(carried, find.quiverArrows) :
-    find.meals ? addMeals(carried, find.meals) : find.boza ? addBoza(carried) :
+    find.meals ? addMeals(carried, find.meals, find.mealLabel) : find.boza ? addBoza(carried) :
     find.item && (!hasItem || find.duplicate) ? [...carried, find.item] : carried;
   return { ...run, gold, inventory,
     ...(find.calderoMoons ? { calderoMoons: (run.calderoMoons ?? 0) + find.calderoMoons } : {}),

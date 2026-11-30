@@ -1,5 +1,6 @@
 const quantities = { una: 1, dos: 2, tres: 3, cuatro: 4 };
-const foodName = /^(?:(\d+|una|dos|tres|cuatro)\s+)?(comidas?|raci[oó]n(?:es)?)( especial(?:es)?)?( de laumspur| de yanis)?$/iu;
+const foodName = /^(?:(\d+|una|dos|tres|cuatro)\s+)?(comidas?|raci[oó]n(?:es)?)( especial(?:es)?)?(?: de (laumspur|laumwort|yanis))?$/iu;
+const mealSources = { laumspur: 'Laumspur', laumwort: 'Laumwort', yanis: 'Yanis' };
 export const yanisMeal = 'Comida de Yanis';
 const stops = {
   130: /\btienes que tomar ahora una comida\b/iu,
@@ -70,11 +71,9 @@ function foodItem(item, index) {
   const count = quantity ? quantities[quantity.toLowerCase()] ?? Number(quantity) : 1;
   if (!Number.isSafeInteger(count) || count < 1) return null;
   const ration = /^raci/iu.test(name);
-  const type = origin?.toLowerCase() === ' de yanis' ? 'yanis' : origin ? 'laumspur' : 'ration';
-  const label = type === 'yanis' ? yanisMeal : type === 'laumspur' ? 'Comida de Laumspur' :
-    ration ? special ? 'Ración especial' : 'Ración' : 'Comida';
-  const plural = type === 'yanis' ? 'Comidas de Yanis' : type === 'laumspur' ? 'Comidas de Laumspur' :
-    ration ? special ? 'Raciones especiales' : 'Raciones' : 'Comidas';
+  const type = origin?.toLowerCase() ?? 'ration';
+  const label = origin ? 'Comida de ' + mealSources[type] : ration ? special ? 'Ración especial' : 'Ración' : 'Comida';
+  const plural = origin ? 'Comidas de ' + mealSources[type] : ration ? special ? 'Raciones especiales' : 'Raciones' : 'Comidas';
   return { index, count, type, label, plural };
 }
 
@@ -92,12 +91,18 @@ export function removeMealUnits(item, count) {
   return left === 1 ? meal.label : left > 1 ? left + ' ' + meal.plural : null;
 }
 
-export function addMeals(inventory, quantity) {
-  const existing = inventory.map(foodItem).filter(item => item?.label === 'Comida');
+export function consumeLaumwort(book, run) {
+  if (book.mode !== 'manual' || !run.endurance || run.endurance >= (run.initialEndurance ?? run.endurance)) return run;
+  if (mealOptions(book, run).some(option => option.id === 'laumwort')) return takeMeal(book, run, 'laumwort');
+  return consumePackedMeal(book, run, 'laumwort');
+}
+
+export function addMeals(inventory, quantity, label = 'Comida') {
+  const existing = inventory.map(foodItem).filter(item => item?.label === label);
   const total = existing.reduce((count, item) => count + item.count, quantity);
   if (!Number.isSafeInteger(total)) return inventory;
   const replaced = new Set(existing.map(item => item.index));
-  return [...inventory.filter((_, index) => !replaced.has(index)), total === 1 ? 'Comida' : `${total} Comidas`];
+  return [...inventory.filter((_, index) => !replaced.has(index)), total === 1 ? label : `${total} ${foodItem(label).plural}`];
 }
 
 export function eatYanisMeal(book, run, required = false) {
@@ -112,7 +117,7 @@ export function eatYanisMeal(book, run, required = false) {
 export function packedMealOptions(run) {
   const types = [...new Set(run.inventory.map(foodItem).filter(Boolean).map(item => item.type))];
   return types.map(id => ({ id, label: id === 'yanis' ? 'Comer la ración de Yanis' :
-    id === 'laumspur' ? 'Comer Laumspur' : 'Comer una ración' }));
+    mealSources[id] ? 'Comer ' + mealSources[id] : 'Comer una ración' }));
 }
 
 export function consumePackedMeal(book, run, id) {
@@ -120,6 +125,11 @@ export function consumePackedMeal(book, run, id) {
   const meal = run.inventory.map(foodItem).find(item => item?.type === id);
   if (!meal) return run;
   const inventory = run.inventory.map((item, index) => index === meal.index ? removeMealUnits(item, 1) : item).filter(Boolean);
+  if (id === 'laumwort') {
+    const restored = Math.min(2, Math.max(0, (run.initialEndurance ?? run.endurance) - run.endurance));
+    return { ...run, inventory, endurance: run.endurance + restored,
+      ...(restored ? { combatLoss: Math.max(0, (run.combatLoss ?? 0) - restored) } : {}) };
+  }
   const endurance = book.id === 'ls-2' && id === 'laumspur' ?
     Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Number.MAX_SAFE_INTEGER)) : run.endurance;
   return { ...run, inventory, endurance };

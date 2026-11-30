@@ -9,8 +9,8 @@ import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-setup.js';
-import { availableFinds, collectFind, desiertoLossOptions, discardBrokenWeapon, discardDesiertoItem, discardQuarlenItem, drinkHealingPotion, quarlenLossOptions, useJunglaRemedy } from '../src/scene-finds.js';
-import { eatYanisMeal, mealOptions, takeMeal } from '../src/scene-meals.js';
+import { availableFinds, collectFind, desiertoLossOptions, discardBrokenWeapon, discardDesiertoItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, quarlenLossOptions, torgarFallOptions, useJunglaRemedy } from '../src/scene-finds.js';
+import { consumeLaumwort, eatYanisMeal, mealOptions, takeMeal } from '../src/scene-meals.js';
 import { advanceDialogue, applySceneEntry, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from '../src/book-combat.js';
 import { acceptJunglaLodestone } from '../src/jungla-rules.js';
@@ -550,6 +550,74 @@ test('Las decisiones del comedor distinguen medicina, ración y ayuno', () => {
   assert.equal(advance(book, run, 2).endurance, 14);
   assert.equal(advance(book, { ...run, inventory: ['Comida de Yanis'] }, 1).endurance, 20);
   assert.deepEqual(sceneForRun(book, { ...run, scene: '78', inventory: [] }).choices.map(choice => choice.to), ['119']);
+});
+
+test('Las tres raciones de Laumwort se pueden repartir entre la curación y la mochila', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    276: { text: ['Cada Comida de Laumwort te devuelve 2 puntos de RESISTENCIA y hay aquí suficiente para 3 Comidas.'],
+      choices: [{ to: '325', label: 'Continuar' }] },
+    325: { text: [] },
+    250: { text: ['Tienes ahora que consumir una Comida o perder 3 puntos de RESISTENCIA.'] }
+  } };
+  const arrival = { scene: '276', turn: 4, gold: 0, initialEndurance: 20, endurance: 14, inventory: ['7 Comidas'] };
+  const find = (run, action) => availableFinds(book, run).find(item => item.id.endsWith(':' + action));
+  const room = { ...arrival, inventory: ['Comida'] };
+  const first = collectFind(book, room, find(room, 'guardar').id);
+  const second = collectFind(book, first, find(first, 'guardar').id);
+  assert.deepEqual(advance(book, second, 0).inventory, ['Comida', '2 Comidas de Laumwort']);
+  const stored = collectFind(book, arrival, find(arrival, 'guardar').id);
+  assert.deepEqual(stored.inventory, ['7 Comidas', 'Comida de Laumwort']);
+  assert.equal(find(stored, 'guardar'), undefined);
+  const eaten = collectFind(book, stored, find(stored, 'comer').id);
+  assert.equal(eaten.endurance, 16);
+  const finished = collectFind(book, eaten, find(eaten, 'comer').id);
+  assert.equal(finished.endurance, 18);
+  assert.deepEqual(availableFinds(book, { ...finished, turn: 5, inventory: [] }), []);
+  assert.deepEqual(availableFinds(book, { ...arrival, inventory: [], backpackLost: true }).map(find => find.label),
+    ['Comer Laumwort']);
+  assert.deepEqual(availableFinds(book, { ...arrival, endurance: 0 }), []);
+  const capped = { ...stored, endurance: 19, inventory: ['2 Comidas de Laumwort'] };
+  assert.deepEqual(consumeLaumwort(book, capped).inventory, ['Comida de Laumwort']);
+  assert.equal(consumeLaumwort(book, capped).endurance, 20);
+  assert.equal(consumeLaumwort(book, { ...capped, endurance: 20 }).inventory, capped.inventory);
+  const stop = consumeLaumwort(book, { ...capped, scene: '250' });
+  assert.equal(stop.mealTurn, stop.turn);
+  assert.deepEqual(mealOptions(book, stop), []);
+});
+
+test('La caída de Torgar aplica las posiciones originales y exige un solo objeto especial', () => {
+  const choice = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-10', start: '31', mode: 'manual', scenes: {
+    31: { text: [], choices: [choice('340')] },
+    340: { text: ['Pierdes 4 puntos de RESISTENCIA.',
+      'Borra las que figuraban como segunda, tercera, quinta y séptima en la sección de la Mochila.',
+      'Borra la mitad de lo que contuviera tu Bolsa y el Objeto Especial que prefieras.'], choices: [choice('294')] },
+    294: { text: [], choices: [] }
+  } };
+  const arrival = { ...newRun(book), phase: 'story', gold: 9, inventory: [
+    'Cuerda', '3 Comidas de Laumwort', 'Espada', 'Carcaj', '2 Flechas', 'Antorcha', 'Yesca', 'Chisquero', 'Látigo'
+  ] };
+  const caught = advance(book, arrival, 0);
+  assert.equal(caught.endurance, 16);
+  assert.equal(caught.gold, 5);
+  assert.deepEqual(caught.inventory, ['Cuerda', 'Comida de Laumwort', 'Espada', 'Carcaj', '2 Flechas', 'Yesca', 'Látigo']);
+  const restored = JSON.parse(JSON.stringify(caught));
+  assert.equal(validRun(book, restored), true);
+  assert.equal(applySceneEntry(book, restored), restored);
+  assert.equal(advance(book, restored, 0), restored);
+  assert.deepEqual(torgarFallOptions(book, restored).map(item => item.item), ['Carcaj', 'Látigo']);
+  assert.equal(discardTorgarFallObject(book, restored, 0), restored);
+  const noQuiver = discardTorgarFallObject(book, restored, 3);
+  assert.deepEqual(noQuiver.inventory, ['Cuerda', 'Comida de Laumwort', 'Espada', 'Yesca', 'Látigo']);
+  assert.equal(discardTorgarFallObject(book, noQuiver, 4), noQuiver);
+  assert.equal(advance(book, noQuiver, 0).scene, '294');
+  assert.equal(applySceneEntry(book, { ...noQuiver, turn: noQuiver.turn + 1 }).endurance, 12);
+  const short = advance(book, { ...arrival, gold: 0, inventory: ['Cuerda'] }, 0);
+  assert.deepEqual(short.inventory, ['Cuerda']);
+  assert.equal(advance(book, short, 0).scene, '294');
+  const fatal = advance(book, { ...arrival, endurance: 4 }, 0);
+  assert.equal(fatal.endurance, 0);
+  assert.equal(advance(book, fatal, 0), fatal);
 });
 
 test('El botín de Torgar permite elegir cada objeto una vez y respeta el espacio y el oro', () => {
