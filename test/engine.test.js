@@ -339,6 +339,70 @@ test('Taunor distingue beber el agua de guardarla y recupera el bastón una sola
   assert.equal(applySceneEntry(book, recovered), recovered);
 });
 
+test('Taunor permite recoger o cambiar el martillo sin superar el límite ni duplicar el hallazgo', () => {
+  const hammer = 'Martillo de guerra de bronin';
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    3: { text: ['Si quieres, puedes quedarte con la Antorcha.'] },
+    139: { text: ['Examinas el Broche de plata y decides quedarte con él.'], choices: [{ to: '39', label: 'Seguir' }] },
+    207: { text: ['Si deseas conservar el Martillo de guerra de bronin, anótalo como arma.'] },
+    276: { text: ['Si quieres guardar este Martillo de guerra de bronin, anótalo como arma.'] },
+    39: { text: [], choices: [] }
+  } };
+  const state = { scene: '207', turn: 17, gold: 0, endurance: 22, combatSkill: 18,
+    inventory: ['Daga', 'Cuerda', 'Espada', 'Arco de Plata de Duadon'] };
+  const options = availableFinds(book, state);
+  assert.equal(options.length, 2);
+  const swapped = collectFind(book, state, options.find(find => find.trade === 'Daga').id);
+  assert.deepEqual(swapped.inventory, ['Cuerda', 'Espada', 'Arco de Plata de Duadon', hammer]);
+  assert.equal(swapped.combatSkill, state.combatSkill);
+  assert.deepEqual(availableFinds(book, swapped), []);
+  const otherRoute = { ...swapped, scene: '276', inventory: ['Cuerda'] };
+  assert.deepEqual(availableFinds(book, otherRoute), []);
+  const emptySlot = { ...state, scene: '276', inventory: ['Daga', 'Arco de Plata de Duadon'] };
+  const [take] = availableFinds(book, emptySlot);
+  assert.equal(take.item, hammer);
+  assert.deepEqual(collectFind(book, emptySlot, take.id).inventory, [...emptySlot.inventory, hammer]);
+
+  const summit = { ...state, scene: '3', inventory: ['8 Comidas'] };
+  assert.deepEqual(availableFinds(book, summit), []);
+  assert.deepEqual(availableFinds(book, { ...summit, inventory: [], backpackLost: true }), []);
+  const ready = { ...summit, inventory: ['7 Comidas'] };
+  assert.deepEqual(collectFind(book, ready, 'taunor:3:antorcha').inventory, ['7 Comidas', 'Antorcha']);
+  const searched = advance(book, { ...state, scene: '139' }, 0);
+  assert.equal(searched.inventory.at(-1), 'Broche de Plata');
+});
+
+test('el martillo de bronin solo suma destreza en los asaltos en que se empuña', () => {
+  const hammer = 'Martillo de guerra de bronin';
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    270: { text: ['Seres de ultratumba: DESTREZA EN EL COMBATE 18 RESISTENCIA 35'],
+      choices: [{ to: '326', label: 'Si vences en el combate, continúa.' }] }
+  } };
+  const run = { scene: '270', turn: 21, endurance: 25, combatSkill: 18, inventory: ['Espada', hammer], disciplines: [] };
+  const fight = (state, damage = 3) => resolveBookCombat(state, combatEncounter(book, state),
+    Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [damage, 1])), { random: () => .5 });
+  const firstWithSword = fight(run);
+  assert.equal(firstWithSword.bookCombat.last.difference, -2);
+  assert.equal(firstWithSword.endurance, 22);
+  const active = collectFind(book, run, availableFinds(book, run)[0].id);
+  assert.equal(active.meleeWeapon.item, hammer);
+  assert.equal(fight(active).bookCombat.last.difference, -1);
+  assert.equal(fight(active).combatSkill, 18);
+  const disciplined = { ...active, disciplines: ['Concentración', 'Arte de Cazar', 'Acometida Psíquica',
+    'Maestría en el Manejo de Armas'], magnakaiMasteries: ['Martillo de guerra'] };
+  assert.equal(fight(disciplined).bookCombat.last.difference, 4);
+  assert.equal(fight(disciplined).endurance, 24);
+  const onlyHammer = { ...run, inventory: [hammer, 'Jakan'] };
+  assert.deepEqual(availableFinds(book, onlyHammer), []);
+  assert.equal(fight(onlyHammer).bookCombat.last.difference, -1);
+  const withSunSword = { ...run, inventory: ['Sommerswerd', hammer] };
+  assert.equal(fight(withSunSword).bookCombat.last.dealt, 6);
+  assert.equal(fight(collectFind(book, withSunSword, 'combate:usar:' + hammer)).bookCombat.last.dealt, 3);
+  assert.equal(fight({ ...active, turn: 22 }).bookCombat.last.difference, -2);
+  assert.equal(fight({ ...active, inventory: ['Espada'] }).bookCombat.last.difference, -2);
+  assert.equal(combatStatus(fight(active, 35), combatEncounter(book, active)).won, true);
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

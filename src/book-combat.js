@@ -1,8 +1,8 @@
 import { hasMagnakaiCircle, weaponMasteryReady } from './character-setup.js';
-import { castilloCombatSkill, castilloEncounters } from './castillo-rules.js';
+import { castilloCombatSkill, castilloEncounters, meleeWeapons } from './castillo-rules.js';
 import { calderoEncounters } from './caldero-rules.js';
 import { junglaEncounters } from './jungla-rules.js';
-import { isWeapon } from './scene-finds.js';
+import { isBroninHammer, isWeapon } from './magnakai-inventory.js';
 import { archeryContest } from './archery-contest.js';
 
 const encounters = {
@@ -131,8 +131,13 @@ const abismoEncounters = {
   308: { names: ['Elix'], victories: ['127'], unarmedPenalty: 4 }
 };
 
+const sunSwordName = /^(?:sommerswerd|espada del sol|espada de sommer)$/iu;
+
 const piedraEncounters = {
-  78: { names: ['Roark'], victories: ['180'], stopAtEndurance: 11 }
+  78: { names: ['Roark'], victories: ['180'], stopAtEndurance: 11 },
+  270: { names: ['Seres de ultratumba'], victories: ['326'], combatFootnote: 6, undead: true, psychicImmune: true,
+    openingPenalty: 2, openingPenaltyRounds: 2, openingPenaltyLabel: 'Ataque por sorpresa',
+    coldWithoutConcentration: 2 }
 };
 
 const torgarEncounters = {
@@ -265,7 +270,14 @@ export function combatEncounter(book, run) {
     (run.disciplines?.some(name => /^poder mental sobre la materia$/iu.test(name.trim())) ? 2 : 0) : null;
   const silverHelm = volume === kalteEncounters && run.inventory.some(item => /^yelmo de plata$/iu.test(item.trim()));
   const magnakai = [piedraEncounters, castilloEncounters, junglaEncounters, calderoEncounters, torgarEncounters].includes(volume);
-  const context = magnakai ? castilloCombatSkill(run, encounter) : {};
+  const selectableWeapons = magnakai && !encounter.contestLoss && encounter.fixedSkill == null &&
+    !encounter.liftDoor && !encounter.borrowPaidoSword && !encounter.forcedLance && run.inventory.some(isBroninHammer) ?
+    [...new Set(meleeWeapons(run, encounter))] : [];
+  const weapons = selectableWeapons.some(isBroninHammer) ? selectableWeapons : [];
+  const selected = run.meleeWeapon?.scene === run.scene && run.meleeWeapon.turn === run.turn ? run.meleeWeapon.item : null;
+  const activeWeapon = weapons.includes(selected) ? selected :
+    weapons.find(item => sunSwordName.test(item.trim())) ?? weapons.find(item => !isBroninHammer(item)) ?? weapons[0];
+  const context = magnakai ? castilloCombatSkill(run, encounter, activeWeapon) : {};
   if (!context) return null;
   const shielded = run.disciplines?.some(name => /^pantalla ps[ií]quica$/iu.test(name.trim()));
   const animalSkill = run.disciplines?.some(name => /^control animal$/iu.test(name.trim())) ? encounter.animalSkillBonus ?? 0 : 0;
@@ -283,6 +295,8 @@ export function combatEncounter(book, run) {
   const basePenalty = unarmed ? encounter.unarmedPenalty : context.skillPenalty ?? encounter.skillPenalty ?? 0;
   const spiritSkill = encounter.spiritCircleBonus && hasMagnakaiCircle(run.disciplines, 'espiritu') ? encounter.spiritCircleBonus : 0;
   return { ...encounter, enemies, magnakai, ...context,
+    ...(weapons.length ? { weapons, activeWeapon } : {}),
+    ...(encounter.coldWithoutConcentration && !concentration ? { coldPerRound: encounter.coldWithoutConcentration } : {}),
     ...(breath == null ? {} : { breath }),
     ...(encounter.animalSkillBonus || encounter.spiritCircleBonus ? { skillBonus: (context.skillBonus ?? 0) + animalSkill + spiritSkill } : {}),
     ...(vulnerableToVenom ? { receivedMultiplier: 2, poisonLabel: encounter.lowRankVenom } : {}),
@@ -391,8 +405,11 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const openingPenalty = status.round < (encounter.openingPenaltyRounds ?? 0) ? encounter.openingPenalty ?? 0 : 0;
   const penalty = (encounter.skillPenalty ?? 0) + (encounter.dark && !lit ? 3 : 0) + influence +
     openingPenalty + (status.round + 1) * (encounter.cumulativeRoundPenalty ?? 0) + (disarmed && !encounter.unarmed ? 4 : 0);
+  const equipmentBlocked = status.round < (encounter.blockedEquipmentRounds ?? 0);
   const sunSword = encounter.sunSword && !encounter.unarmed && !disarmed && !encounter.forcedLance &&
-    run.inventory.some(item => /^(?:sommerswerd|espada del sol|espada de sommer)$/iu.test(item.trim()));
+    (encounter.activeWeapon ? [encounter.activeWeapon] : run.inventory)
+      .some(item => sunSwordName.test(item.trim()));
+  const broninBonus = !encounter.unarmed && !disarmed && !equipmentBlocked && encounter.activeWeapon && isBroninHammer(encounter.activeWeapon) ? 1 : 0;
   const masteredSword = /^(?:espada(?: corta)?|espad[oó]n)$/iu.test(run.weaponMastery ?? '') &&
     run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
   const lanceMastery = /^lanza$/iu.test(run.weaponMastery ?? '') && run.disciplines?.some(discipline => /^dominio en el manejo de armas$/iu.test(discipline.trim()));
@@ -403,10 +420,9 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const adgana = !encounter.archery && run.adgana?.turn === run.turn && run.adgana.roll == null ? (run.adgana.doses === 1 ? 6 : 3) : 0;
   const psychicSkill = (empowered ? 4 : mind ? encounter.psychicBonus ?? 2 : 0) * (encounter.psychicSkillMultiplier ?? 1);
   const reinforcement = status.current > 0 ? encounter.bonusAfterFirstEnemy ?? 0 : 0;
-  const equipmentBlocked = status.round < (encounter.blockedEquipmentRounds ?? 0);
   const shieldPenalty = equipmentBlocked && run.inventory.some(item => /^escudo$/iu.test(item.trim())) ? 2 : 0;
   const skill = (encounter.fixedSkill ?? run.combatSkill) + (encounter.skillBonus ?? 0) + mastery + psychicSkill +
-    surprise + alether + adgana + reinforcement - penalty - shieldPenalty;
+    broninBonus + surprise + alether + adgana + reinforcement - penalty - shieldPenalty;
   const difference = (encounter.archery ? run.combatSkill + encounter.mastery : skill) - status.enemy.skill;
   const initialLoss = Math.min(status.kaiEndurance, encounter.initialRoundCost ?? 0);
   const remainingAfterCost = status.kaiEndurance - initialLoss;
@@ -418,7 +434,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const [enemyLoss, kaiLoss] = result;
   const psychicDamage = defense ? 0 : encounter.psychicDamage ?? 0;
   const drowning = encounter.breath != null && status.round >= encounter.breath ? 2 : 0;
-  const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + drowning + (empowered ? 2 : 0);
+  const extraLoss = psychicDamage + (encounter.endurancePerRound ?? 0) + (encounter.coldPerRound ?? 0) + drowning + (empowered ? 2 : 0);
   const tableLoss = encounter.allySharesDamage && kaiLoss != null ? Math.ceil(kaiLoss / 2) : kaiLoss;
   const hit = interrupted || status.round < (encounter.freeRounds ?? 0) ? 0 :
     Math.min(remainingAfterCost, (tableLoss ?? remainingAfterCost) * (encounter.receivedMultiplier ?? 1) + extraLoss);

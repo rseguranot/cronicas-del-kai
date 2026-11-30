@@ -135,6 +135,8 @@ export function validRun(book, run) {
     (run.combat == null || (Object.hasOwn(book.scenes, run.combat.scene) &&
       [run.combat.enemy, run.combat.received, run.combat.dealt].every(nonnegative) &&
       (run.combat.turn == null || (nonnegative(run.combat.turn) && run.combat.turn <= run.turn)))) &&
+    (run.meleeWeapon == null || (Object.hasOwn(book.scenes, run.meleeWeapon.scene) && typeof run.meleeWeapon.item === 'string' &&
+      nonnegative(run.meleeWeapon.turn) && run.meleeWeapon.turn <= run.turn)) &&
     (run.archeryBow == null || (Object.hasOwn(book.scenes, run.archeryBow.scene) && typeof run.archeryBow.item === 'string' &&
       nonnegative(run.archeryBow.turn) && run.archeryBow.turn <= run.turn)) &&
     (run.bookCombat == null || (Object.hasOwn(book.scenes, run.bookCombat.scene) &&

@@ -1,5 +1,6 @@
 import { addMeals, mealCount, removeMealUnits } from './scene-meals.js';
-import { addBoza, addQuiverArrows, arrowsInQuiver, backpackPositions, backpackSlots, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
+import { combatEncounter, combatStatus } from './book-combat.js';
+import { addBoza, addQuiverArrows, arrowsInQuiver, backpackPositions, backpackSlots, broninHammer, isBroninHammer, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 export { isWeapon };
 
@@ -936,17 +937,33 @@ const torgarFinds = {
   }
 };
 
-const taunorFinds = Object.fromEntries([65, 106, 112, 190, 246].map(section => {
-  const draw = `taunor:${section}:agua`;
-  return [section, {
-    matches: /agua de taunor.*(?:resistencia|guardarla)/iu,
-    items: [
-      { id: draw + ':beber', label: 'Beber el Agua de Taunor', heal: 6, exclusive: draw },
-      { id: draw + ':guardar', label: 'Guardar el Agua de Taunor', item: 'Agua de Taunor',
-        slots: 1, unique: true, exclusive: draw }
-    ]
-  }];
-}));
+const broninFind = { id: 'taunor:martillo-bronin', label: 'Guardar el ' + broninHammer, item: broninHammer,
+  weapon: true, replaceWeapon: true, exclusive: 'taunor:hallazgo-bronin' };
+const broninChamber = { matches: /(?:conservar|guardar) (?:este |el )?martillo de guerra de bronin/iu, items: [broninFind] };
+const taunorFinds = {
+  ...Object.fromEntries([65, 106, 112, 190, 246].map(section => {
+    const draw = `taunor:${section}:agua`;
+    return [section, {
+      matches: /agua de taunor.*(?:resistencia|guardarla)/iu,
+      items: [
+        { id: draw + ':beber', label: 'Beber el Agua de Taunor', heal: 6, exclusive: draw },
+        { id: draw + ':guardar', label: 'Guardar el Agua de Taunor', item: 'Agua de Taunor',
+          slots: 1, unique: true, exclusive: draw }
+      ]
+    }];
+  })),
+  3: {
+    matches: /quedarte con la antorcha/iu,
+    items: [{ id: 'taunor:3:antorcha', label: 'Guardar la Antorcha', item: 'Antorcha', slots: 1, unique: true }]
+  },
+  139: {
+    matches: /examinas el broche de plata y decides quedarte con [eé]l/iu,
+    items: [{ id: 'taunor:139:broche', label: 'Guardar el Broche de Plata', item: 'Broche de Plata',
+      special: true, automatic: true }]
+  },
+  207: broninChamber,
+  276: broninChamber
+};
 
 function eligibleFinds(book, run) {
   const volume = book.id === 'ls-1' ? finds : book.id === 'ls-2' ? fuegoFinds :
@@ -959,7 +976,11 @@ function eligibleFinds(book, run) {
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
   if (scene.maxItems && scene.items.filter(item => run.collectedFinds?.includes(item.id)).length >= scene.maxItems) return [];
   const weapons = run.inventory.filter(item => isWeapon(item) &&
-    (volume !== castilloFinds || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())));
+    (volume !== castilloFinds && volume !== taunorFinds || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())) &&
+    (volume !== taunorFinds || !/^arco de (?:plata de duadon|roble y plata)$/iu.test(item.trim())));
+  const replacements = weapons.length === 2 ? scene.items.filter(find => find.replaceWeapon).flatMap(find =>
+    [...new Set(weapons)].map(item => ({ ...find, id: find.id + ':cambio:' + item,
+      label: 'Dejar ' + item + ' y guardar el ' + find.item, trade: item }))) : [];
   const slots = volume === kalteFinds ? kalteBackpackSlots(run.inventory) : volume === abismoFinds ? abismoBackpackSlots(run.inventory) :
     volume === desiertoFinds || volume === castilloFinds || volume === junglaFinds || volume === calderoFinds ||
     volume === torgarFinds || volume === taunorFinds ? backpackSlots(run.inventory) : 0;
@@ -998,7 +1019,7 @@ function eligibleFinds(book, run) {
       ...find, id: find.id + ':cambio:' + position, exclusive: find.id, slots: 0, tradeBackpack: position,
       label: 'Dejar ' + label + ' y elegir ' + find.item
     }))) : [];
-  return [...scene.items, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  return [...scene.items, ...replacements, ...trades, ...shopFinds(scene.shop, run), ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!find.endurance || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
@@ -1016,6 +1037,16 @@ function eligibleFinds(book, run) {
     (!find.weapon || ((find.trade || weapons.length < 2) && (find.duplicate || !weapons.some(item => item.trim().toLowerCase() === find.item.toLowerCase())))));
 }
 
+function meleeWeaponActions(book, run) {
+  if (!run.endurance || !run.inventory.some(isBroninHammer)) return [];
+  const encounter = combatEncounter(book, run);
+  if (!(encounter?.weapons?.length > 1)) return [];
+  const { won, round } = combatStatus(run, encounter);
+  if (won || round < Math.max(encounter.disarmedRounds ?? 0, encounter.blockedEquipmentRounds ?? 0)) return [];
+  return encounter.weapons.filter(item => item !== encounter.activeWeapon).map(item =>
+    ({ id: 'combate:usar:' + item, item, label: 'Usar ' + item + (isBroninHammer(item) ? ' · +1 de destreza' : '') }));
+}
+
 export function availableFinds(book, run) {
   const available = eligibleFinds(book, run).filter(find => !find.automatic);
   if (book.id === 'ls-9' && run.scene === '5' && available.some(find => find.tradeBackpack != null)) {
@@ -1028,7 +1059,7 @@ export function availableFinds(book, run) {
     }
     return [...prizes.values()];
   }
-  return available.map(find => {
+  return [...available, ...meleeWeaponActions(book, run)].map(find => {
     if (find.tradeSpecial != null) return find.goldLimit == null ? find :
       { ...find, label: find.label.replace(/8 coronas$/u, Math.min(8, 50 - run.gold) + ' coronas') };
     if (find.goldLimit != null) {
@@ -1042,6 +1073,10 @@ export function availableFinds(book, run) {
 }
 
 export function collectFind(book, run, id) {
+  if (typeof id === 'string' && id.startsWith('combate:usar:')) {
+    const action = meleeWeaponActions(book, run).find(option => option.id === id);
+    return action ? { ...run, meleeWeapon: { scene: run.scene, turn: run.turn, item: action.item } } : run;
+  }
   const find = eligibleFinds(book, run).find(candidate => candidate.id === id);
   if (!find) return run;
   const remainingMoons = find.moons == null ? null : run.gold * 4 + (run.junglaMoons ?? 0) - find.moons;
