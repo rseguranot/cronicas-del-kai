@@ -19,6 +19,7 @@ const tiempoChaosOnly = args.includes('--caos-tolakos-tiempo');
 const tiempoLeavingTolakosOnly = args.includes('--salida-tolakos-tiempo');
 const tiempoGuakorOnly = args.includes('--rutas-guakor-tiempo');
 const tiempoNadaOnly = args.includes('--nada-haagadar-tiempo');
+const tiempoHaagadarOnly = args.includes('--accesos-haagadar-tiempo');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
@@ -63,7 +64,7 @@ const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--
   '--medios-callejas-cetza-torgar', '--medios-reservas-cetza-torgar', '--medios-taintor-torgar', '--medios-cienaga-torgar',
   '--medios-rio-torg', '--medios-garganta-torgar', '--medios-todos-torgar', '--baylon-sepulcro-tiempo',
   '--camara-tiempo', '--azotea-tiempo', '--necropolis-tiempo', '--tumba-baylon-tiempo',
-  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo', '--salida-tolakos-tiempo', '--rutas-guakor-tiempo', '--nada-haagadar-tiempo'].includes(arg)).map(Number);
+  '--desenlaces-baylon-tiempo', '--caos-tolakos-tiempo', '--salida-tolakos-tiempo', '--rutas-guakor-tiempo', '--nada-haagadar-tiempo', '--accesos-haagadar-tiempo'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -71,7 +72,7 @@ if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
 if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly || torgarMediaOnly) {
   assert.deepEqual(books.map(book => book.number), [10]);
 }
-if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly) assert.deepEqual(books.map(book => book.number), [11]);
+if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly || tiempoHaagadarOnly) assert.deepEqual(books.map(book => book.number), [11]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -107,7 +108,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       return route.fulfill({ status: 200, headers, body: archives.get(new URL(request.url()).pathname) ?? 'OK' });
     });
 
-    if (tiempoNadaOnly) await context.addInitScript(() => {
+    if (tiempoNadaOnly || tiempoHaagadarOnly) await context.addInitScript(() => {
       window.playedSceneAudio = new Set();
       const play = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function (...args) {
@@ -3621,6 +3622,120 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function verifyTiempoPlayback(section) {
+      await button('Opciones de lectura').click();
+      await button('Audio').click();
+      const enable = button('Activar sonido');
+      if (!(await enable.count())) {
+        await button('Silenciar').click();
+        await button('Opciones de lectura').click();
+        await button('Audio').click();
+      }
+      await enable.click();
+      await page.waitForFunction(id => ['ambient', 'music'].every(track =>
+        [...window.playedSceneAudio].some(source => source.endsWith('/ls-11/' + id + '-' + track + '.mp3'))), section);
+      if (process.env.KAI_SCREENSHOT_DIR) await scene(section).locator('.scene-art').screenshot({
+        path: process.env.KAI_SCREENSHOT_DIR + '/haagadar-' + section + '-' + engine.name() + '.png'
+      });
+      await button('Opciones de lectura').click();
+      await button('Audio').click();
+      await button('Silenciar').click();
+    }
+
+    async function checkTiempoHaagadar(book, run) {
+      const choices = page.locator('.choice');
+      const gear = ['Espada', 'Mapa de Serocca', 'Poción de Laumspur'];
+      const setup = { ...run, dialogueStep: 0, heard: [], inventory: gear, combatSkill: 44,
+        endurance: 35, initialEndurance: 40, disciplines: [], magnakaiMasteries: null };
+      const restore = (section, changes = {}) => restoreOfflineRun(book, { ...setup, scene: String(section), ...changes });
+      const roll = value => page.evaluate(number => { Math.random = () => (number + .5) / 10; }, value);
+      async function go(destination, action = choices.first()) {
+        await action.click();
+        await scene(destination).waitFor();
+        await page.locator('main:not([inert])').waitFor();
+        await assertOriginalSceneMedia(book.id, destination, { effect: destination !== 195 });
+        return getRun(book.id);
+      }
+      async function assertReloaded(saved) {
+        await reopenSavedSection(book, saved.scene);
+        assert.deepEqual(await getRun(book.id), saved);
+        assert.equal(await page.evaluate(() => navigator.onLine), false);
+      }
+      async function fight(expectedDifference, surgeDifference) {
+        const action = button('Tirar para el próximo asalto');
+        for (let index = 1; index <= 6; index++) {
+          await roll(9);
+          const surge = index === 1 && surgeDifference != null;
+          await (surge ? button('Usar Acometida Psíquica · −2 de resistencia') : action).click();
+          await page.waitForFunction(async ({ id, index }) =>
+            (await (await import('./src/storage.js')).load('runs', id))?.bookCombat?.round === index,
+          { id: book.id, index });
+          await page.locator('main:not([inert])').waitFor();
+          const saved = await getRun(book.id);
+          assert.equal(saved.bookCombat.last.difference, surge ? surgeDifference : expectedDifference);
+          if (saved.bookCombat.current > 0) return;
+        }
+        assert.fail('El combate no terminó en seis asaltos.');
+      }
+
+      await restore(51, { disciplines: ['Control Animal'] });
+      const inSewer = await go(140, choices.nth(0));
+      await assertReloaded(inSewer);
+      await verifyTiempoPlayback(140);
+      await go(3, button('Ahuyentar al reptil con Control Animal'));
+      await go(70);
+      const inChimney = await go(217, choices.nth(0));
+      assert.equal(inChimney.endurance, 32);
+      await assertReloaded(inChimney);
+      await go(195);
+
+      await restore(51, { inventory: [...gear, '3 Comidas', '2 Raciones especiales'], disciplines: ['Invisibilidad'] });
+      await go(140, choices.nth(0));
+      await go(168, button('Afrontar al reptil'));
+      const fed = await go(12, button('Distraer a la serpiente con las provisiones'));
+      assert.deepEqual(fed.inventory, gear);
+      await assertReloaded(fed);
+      await go(70);
+      await go(38, choices.nth(1));
+      await readDialogue();
+      await go(308, button('Pasar ante los guardias con Invisibilidad'));
+      await go(195);
+
+      await restore(51, { inventory: [...gear, '3 Comidas'], disciplines: ['Acometida Psíquica'] });
+      await go(140, choices.nth(0));
+      await go(168, button('Afrontar al reptil'));
+      const serpent = await go(327, button('Enfrentarte a la serpiente'));
+      await assertReloaded(serpent);
+      await fight(19, 23);
+      assert.deepEqual((await go(70)).inventory, [...gear, '3 Comidas']);
+      await go(38, choices.nth(1));
+      await readDialogue();
+      await go(259, button('Afrontar a los guardias'));
+      await fight(18);
+      await go(195);
+
+      for (const { rope, disciplines, raw, bonus, destination } of [
+        { rope: false, disciplines: ['Arte de Cazar'], raw: 4, bonus: 0, destination: 239 },
+        { rope: true, disciplines: ['Arte de Cazar'], raw: 4, bonus: 1, destination: 279 },
+        { rope: false, disciplines: ['Arte de Cazar', 'Control Animal', 'Medicina', 'Concentración'], raw: 2, bonus: 3, destination: 279 },
+        { rope: true, disciplines: ['Arte de Cazar', 'Control Animal', 'Medicina', 'Concentración'], raw: 1, bonus: 4, destination: 279 }
+      ]) {
+        const inventory = rope ? [...gear, 'Cuerda'] : gear;
+        await restore(51, { inventory, disciplines });
+        await go(244, choices.nth(1));
+        await roll(raw);
+        const outcome = await go(destination, button('Superar la cornisa' + (bonus ? ' · +' + bonus : '')));
+        assert.equal(outcome.last.roll, raw + bonus);
+        assert.equal(outcome.endurance, destination === 239 ? 0 : 35);
+        assert.deepEqual(outcome.inventory, inventory);
+        await assertReloaded(outcome);
+        if (destination === 279 && disciplines.includes('Concentración')) {
+          assert.equal((await go(217, choices.nth(0))).endurance, 35);
+          await go(195);
+        }
+      }
+    }
+
     async function checkTiempoNada(book, run) {
       const choices = page.locator('.choice');
       const quiet = new Set([100, 106, 160, 175]);
@@ -3674,23 +3789,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       await assertReloaded(atCity);
       assert.equal(await choices.count(), 2);
 
-      await page.getByRole('button', { name: 'Opciones de lectura', exact: true }).click();
-      await button('Audio').click();
-      const enable = button('Activar sonido');
-      if (!(await enable.count())) {
-        await button('Silenciar').click();
-        await button('Opciones de lectura').click();
-        await button('Audio').click();
-      }
-      await enable.click();
-      await page.waitForFunction(() => ['ambient', 'music'].every(track =>
-        [...window.playedSceneAudio].some(source => source.endsWith('/ls-11/51-' + track + '.mp3'))));
-      if (process.env.KAI_SCREENSHOT_DIR) await page.screenshot({
-        path: process.env.KAI_SCREENSHOT_DIR + '/haagadar-' + engine.name() + '.png'
-      });
-      await button('Opciones de lectura').click();
-      await button('Audio').click();
-      await button('Silenciar').click();
+      await verifyTiempoPlayback(51);
 
       await restore(265, { disciplines: ['Pantalla Psíquica'] });
       await go(190, button('Protegerte con Pantalla Psíquica'));
@@ -4009,7 +4108,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await button('Iniciar lectura', page.getByRole('dialog')).click();
       }
       const run = await enterStory(book);
-      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly) {
+      if (tiempoBaylonOnly || tiempoCryptOnly || tiempoRoofOnly || tiempoNecropolisOnly || tiempoBaylonTombOnly || tiempoBaylonWineOnly || tiempoChaosOnly || tiempoLeavingTolakosOnly || tiempoGuakorOnly || tiempoNadaOnly || tiempoHaagadarOnly) {
         await reopenOffline(book, 1);
         if (tiempoBaylonOnly) {
           await checkTiempoBaylon(book, run);
@@ -4035,6 +4134,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         } else if (tiempoLeavingTolakosOnly) {
           await checkTiempoLeavingTolakos(book, run);
           console.log(`${engine.name()} · Salida de Tolakos y viaje a Guakor sin conexión`);
+        } else if (tiempoHaagadarOnly) {
+          await checkTiempoHaagadar(book, run);
+          console.log(`${engine.name()} · Alcantarilla, cornisa y templo de Haagadar sin conexión`);
         } else if (tiempoNadaOnly) {
           await checkTiempoNada(book, run);
           console.log(`${engine.name()} · La Nada y el acceso a Haagadar con guardado y audio sin conexión`);

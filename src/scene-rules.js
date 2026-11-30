@@ -523,6 +523,21 @@ export function sceneForRun(book, run) {
     if (run.scene === '173' && targets === '5,183' && /aceptar la oferta de lorkon/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [{ to: '5', label: 'Aceptar la ayuda del batidor' }, { to: '183', label: 'Atravesar el bosque por tu cuenta' }] };
     }
+    if (run.scene === '140' && targets === '3,168' && /control animal/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^control animal$/iu) ?
+        { to: '3', label: 'Ahuyentar al reptil con Control Animal' } : { to: '168', label: 'Afrontar al reptil' }] };
+    }
+    if (run.scene === '168' && targets === '12,327' && /m[ií]nimo de 4 comidas/iu.test(scene.choices[0].label)) {
+      const meals = run.inventory.reduce((total, item) => total + mealCount(item), 0);
+      return { ...scene, choices: [meals >= 4 ?
+        { to: '12', label: 'Distraer a la serpiente con las provisiones' } :
+        { to: '327', label: 'Enfrentarte a la serpiente' }] };
+    }
+    if (run.scene === '38' && targets === '308,259' && /invisibilidad/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^invisibilidad$/iu) ?
+        { to: '308', label: 'Pasar ante los guardias con Invisibilidad' } :
+        { to: '259', label: 'Afrontar a los guardias' }] };
+    }
     if (run.scene === '318' && targets === '109,227' && /control animal/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: [knows(/^control animal$/iu) ?
         { to: '109', label: 'Calmar al lagarto con Control Animal' } : { to: '227', label: 'Defenderte del lagarto' }] };
@@ -2312,6 +2327,19 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual') {
+    if (run.scene === '12' && hasMeal(run.inventory) &&
+        sectionContains(book, '12', /dispersas tus provisiones.*devorar tus v[ií]veres/iu)) {
+      return { ...run, inventory: run.inventory.filter(item => !mealCount(item)) };
+    }
+    if (run.scene === '217' && run.tiempoIntrusionTurn !== run.turn &&
+        !run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim())) &&
+        sectionContains(book, '217', /concentraci[oó]n, pierdes 3 puntos de resistencia a causa de las emanaciones/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 3), tiempoIntrusionTurn: run.turn };
+    }
+    if (run.scene === '239' && run.endurance &&
+        sectionContains(book, '239', /tu vida y tu b[uú]squeda acaban tr[aá]gicamente aqu[ií]/iu)) {
+      return { ...run, endurance: 0 };
+    }
     if (run.scene === '11' && run.endurance > 0 && sectionContains(book, '11', /veneno mortal de las esporas jetu/iu)) {
       return { ...run, endurance: 0 };
     }

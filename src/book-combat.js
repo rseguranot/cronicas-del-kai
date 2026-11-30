@@ -295,6 +295,8 @@ const tiempoEncounters = {
   225: { names: ['Yoacor'], victories: ['56'], mindBlastImmune: true },
   226: { names: ['Agtah'], victories: ['201'], mindBlastImmune: true },
   227: { names: ['Lagarto Gigantesco de Guakor'], victories: ['265'], psychicSkillMultiplier: 2 },
+  259: { names: ['Guardias del Templo de los Sandais'], victories: ['195'] },
+  327: { names: ['Serpiente de las Alcantarillas de Haagadar'], victories: ['70'], mindBlastImmune: true },
   240: { names: ['Ookors'], victories: ['203'] },
   256: { names: ['Ookors'], victories: ['203'], openingPenalty: 2, openingPenaltyRounds: 1,
     openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' },

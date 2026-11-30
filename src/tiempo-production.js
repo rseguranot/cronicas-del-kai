@@ -311,5 +311,19 @@ export const tiempoScenes = {
   270: { description: 'Ondas cobrizas y violetas se cruzan bajo la niebla' },
   290: { description: 'Un arco claro aparta las luces azules de la bruma' },
   312: { description: 'Ondas cálidas descienden desde la esfera hasta el tejado' },
-  336: { description: 'El vendaval revuelve las nubes oscuras de la Nada' }
+  336: { description: 'El vendaval revuelve las nubes oscuras de la Nada' },
+  3: { description: 'La escalera toma luz mientras una estela se pierde en el túnel' },
+  12: { description: 'Las provisiones se esparcen sobre las losas mojadas' },
+  38: { description: 'Dos braseros tiñen de rojo el umbral del templo', effectAfterDialogue: true },
+  70: { description: 'Una trampilla abierta da a la calle que baja hacia el templo' },
+  140: { description: 'Los hongos iluminan la confluencia bajo la bóveda' },
+  168: { description: 'Una ondulación alcanza los peldaños del descansillo' },
+  195: { description: 'Un arco oscuro se distingue al otro lado de la sala circular', ambientOnly: true },
+  217: { description: 'Un reflejo de bronce revela un conducto en la chimenea' },
+  239: { description: 'Las ráfagas barren el vacío entre la cornisa y las rocas', musicOnce: true },
+  244: { description: 'Una cornisa corta sobresale de la pared de arenisca' },
+  259: { description: 'Un farol caído ilumina las chispas junto al umbral' },
+  279: { description: 'La puerta de hierro se abre hacia la plaza del monolito' },
+  308: { description: 'Una franja de luz marca el paso libre entre umbral y corredor' },
+  327: { description: 'Dos reflejos amarillos tiemblan en el agua del túnel' }
 };
