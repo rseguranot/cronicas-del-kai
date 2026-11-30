@@ -44,6 +44,34 @@ test('La espada desplazada en la cripta solo vuelve por recuperación o victoria
   assert.equal(reconcileDesiertoSunSword(book, defeated), defeated);
 });
 
+test('Serocca entrega el mapa y el sello respetando el cupo, y el descanso restaura la Resistencia', () => {
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    233: { text: ['Extrae un Mapa que pone en tu mano.'], choices: [{ to: '238', label: 'Seguir' }] },
+    238: { text: ['Recobras el nivel de Resistencia que tuviste al empezar.'], choices: [{ to: '210', label: 'Seguir' }] },
+    210: { text: ['Te entrega un Sello de Obsidiana.'], choices: [{ to: '211', label: 'Seguir' }] },
+    211: { text: [], choices: [] },
+    258: { text: [], choices: [{ to: '74', label: 'Si posees Medicina' }, { to: '143', label: 'Si no posees esa destreza' }] }
+  } };
+  const base = { ...newRun(book), phase: 'story', scene: '233', endurance: 12, initialEndurance: 20,
+    combatLoss: 5, inventory: ['Lanza', 'Lanza'] };
+  const rest = advance(book, base, 0);
+  assert.deepEqual(rest.inventory, ['Lanza', 'Lanza', 'Mapa de Serocca']);
+  assert.equal(rest.endurance, 20);
+  assert.equal(rest.combatLoss, 0);
+  const setOut = advance(book, advance(book, rest, 0), 0);
+  assert.deepEqual(setOut.inventory, [...rest.inventory, 'Sello de Obsidiana']);
+  assert.equal(specialObjects(setOut.inventory).length, 2);
+  const full = { ...base, scene: '210', inventory: ['10 Petardos', 'Escudo', 'Mapa de Serocca'] };
+  assert.equal(advance(book, full, 0), full);
+  const exchange = availableFinds(book, full).find(option => option.tradeSpecial === 1);
+  const equipped = collectFind(book, full, exchange.id);
+  assert.deepEqual(equipped.inventory, ['10 Petardos', 'Mapa de Serocca', 'Sello de Obsidiana']);
+  assert.deepEqual(advance(book, equipped, 0).inventory, equipped.inventory);
+  const village = { ...base, scene: '258' };
+  assert.equal(sceneForRun(book, village).choices[0].to, '143');
+  assert.equal(sceneForRun(book, { ...village, disciplines: ['Medicina'] }).choices[0].to, '74');
+});
+
 test('La llegada a Thas resuelve la comida, la herida y la entrada a la cámara', () => {
   const choice = (to, label = 'Continuar') => ({ to, label });
   const book = { id: 'ls-11', mode: 'manual', scenes: {

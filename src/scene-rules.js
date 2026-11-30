@@ -1,4 +1,4 @@
-import { abismoBackpackSlots, applyTorgarBrolLoss, applyTorgarFall, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isDesiertoEquipmentRecovery, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss, torgarFallOptions } from './scene-finds.js';
+import { abismoBackpackSlots, applyTorgarBrolLoss, applyTorgarFall, availableFinds, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isDesiertoEquipmentRecovery, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss, torgarFallOptions } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { castilloLabyrinthRecovery } from './castillo-labyrinth.js';
 import { applyCastilloEntry, castilloScene, isCastillo, meleeWeapons } from './castillo-rules.js';
@@ -454,6 +454,13 @@ export function sceneForRun(book, run) {
         { to: '278', label: 'Prepararte para defenderte' },
         { to: '94', label: 'Alzar las manos y rendirte' }
       ] };
+    }
+    if (['210', '233'].includes(run.scene) && availableFinds(book, run).some(option => option.tradeSpecial != null)) {
+      return { ...scene, choices: [] };
+    }
+    if (run.scene === '258' && targets === '74,143' && /medicina/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^medicina$/iu) ?
+        { to: '74', label: 'Identificar la flor con Medicina' } : { to: '143', label: 'Examinar la flor' }] };
     }
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
@@ -1773,6 +1780,10 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-11' && book.mode === 'manual') {
+    if (run.scene === '238' && run.endurance > 0 && run.endurance < run.initialEndurance &&
+        sectionContains(book, '238', /recobras el nivel de resistencia que tuviste al empezar/iu)) {
+      return { ...run, endurance: run.initialEndurance, combatLoss: 0 };
+    }
     if (run.scene === '86' && run.tiempoThasInjuryTurn !== run.turn &&
         sectionContains(book, '86', /magullamientos y ara[ñn]azos.*pierdes 2 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 2), tiempoThasInjuryTurn: run.turn };

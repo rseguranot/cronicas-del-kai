@@ -99,5 +99,18 @@ export const tiempoScenes = {
   222: { description: 'Terrazas de piedra clara se apiñan tras una muralla en el valle' },
   250: { description: 'Bandas de luz tenue se superponen sobre las paredes de una cámara' },
   294: { description: 'El sendero bordea una muralla de piedra antes de internarse en la arboleda' },
-  311: { description: 'Ondas violetas se reflejan en el suelo bajo un arco sin puerta' }
+  311: { description: 'Ondas violetas se reflejan en el suelo bajo un arco sin puerta' },
+  4: { description: 'Las losas ocres de una plaza descienden hacia el camino' },
+  46: { description: 'Una luz rojiza se apaga sobre el camino polvoriento', musicOnce: true },
+  94: { description: 'El empedrado recibe la luz de una lámpara junto a la puerta' },
+  124: { description: 'La luz del atardecer llega a la mesa bajo las vigas de la posada' },
+  210: { description: 'Una franja de luz dorada cruza el suelo de la estancia', effectAfterDialogue: true },
+  211: { description: 'La luz de una ventana alta acompaña la curva del pasillo' },
+  233: { description: 'Un resplandor del color del pergamino ilumina la mesa de lectura', effectAfterDialogue: true },
+  238: { description: 'Una alcoba de piedra permanece en penumbra tras las cortinas azules' },
+  258: { description: 'La callejuela baja entre muros de piedra y hierbas en flor' },
+  262: { description: 'Una ciudad amurallada se recorta sobre el acantilado' },
+  278: { description: 'El viento agita las hierbas junto al camino que bordea la ciudad' },
+  288: { description: 'La luz gris de la tormenta se refleja bajo los arcos rosados', effectAfterDialogue: true },
+  345: { description: 'Capas de bosque verde se pierden en la niebla clara del valle' }
 };

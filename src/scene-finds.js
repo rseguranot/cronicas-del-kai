@@ -1313,10 +1313,20 @@ const tiempoFinds = {
       { id: ookorLootPrefix + 'caracola', label: 'Guardar la Caracola', item: 'Caracola', slots: 1, enduranceRequired: true }
     ]
   },
+  210: {
+    matches: /te entrega un sello de obsidiana/iu,
+    specialReward: true,
+    items: [{ id: 'tiempo:210:sello', item: 'Sello de Obsidiana', special: true, unique: true, automatic: true }]
+  },
   231: {
     matches: /encuentras bajo los almohadones una daga yoacor/iu,
     items: [{ id: 'tiempo:231:espada', label: 'Guardar la daga como Espada', item: 'Espada',
       weapon: true, replaceWeapon: true, unique: true, exclusive: 'tiempo:231:espada' }]
+  },
+  233: {
+    matches: /extrae un mapa que pone en tu mano/iu,
+    specialReward: true,
+    items: [{ id: 'tiempo:233:mapa', item: 'Mapa de Serocca', special: true, unique: true, automatic: true }]
   }
 };
 
@@ -1378,7 +1388,8 @@ function eligibleFinds(book, run) {
   const trades = scene.barter && book.scenes[run.scene].text.some(text => scene.barter.matches.test(text))
     ? weapons.map((item, index) => ({ id: `${run.scene}:trueque:${index}`, exclusive: `${run.scene}:trueque`,
       label: `Cambiar ${item} por el martillo`, item: scene.barter.item, weapon: true, trade: item })) : [];
-  const limitedSpecialObjects = volume === junglaFinds || volume === calderoFinds || volume === torgarFinds || volume === senoresFinds;
+  const limitedSpecialObjects = volume === junglaFinds || volume === calderoFinds || volume === torgarFinds ||
+    volume === tiempoFinds || volume === senoresFinds;
   const special = limitedSpecialObjects ? specialObjects(run.inventory) : [];
   const specialCount = special.reduce((count, item) => count + item.count, 0);
   const lunas = 4 * run.gold + (run.junglaMoons ?? 0);
