@@ -1541,6 +1541,74 @@ test('Gwynian entrega la llave una vez y las provisiones respetan los ocho espac
   assert.equal(applySceneEntry(book, used), used);
 });
 
+test('Amory cobra y retira el Cess sin duplicarlo y conserva las dos entradas de la edición', () => {
+  const go = to => ({ to, label: 'Continuar' });
+  const buy = { to: '304', label: 'Si quieres pagar 3 Coronas de Oro' };
+  const paid = { text: ['Te guardas el Cess en el bolsillo.'], choices: [go('146')] };
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    27: { text: [], choices: [go('273'), buy, go('146')] },
+    273: { text: [], choices: [buy, go('146'), go('160')] },
+    160: paid, 304: paid, 146: { text: [] },
+    96: { text: [], choices: [{ to: '49', label: 'Si tienes un Cess' }, { to: '221', label: 'Si no tienes ese objeto especial' }] },
+    49: { text: ['El guardia te arrebata de la mano la tarjeta azul.'], choices: [go('129')] },
+    221: { text: [], choices: [go('129')] },
+    129: { text: ['Tu vida y tu búsqueda acaban aquí.'], choices: [] }
+  } };
+  const run = { scene: '27', turn: 12, gold: 3, endurance: 18, inventory: ['Cuerda'], disciplines: [] };
+  assert.equal(sceneForRun(book, { ...run, gold: 2 }).choices.some(option => option.to === '304'), false);
+  const bought = advance(book, run, 1);
+  assert.equal(bought.scene, '304');
+  assert.equal(bought.gold, 0);
+  assert.deepEqual(bought.inventory, ['Cuerda', 'Cess']);
+  assert.equal(backpackSlots(bought.inventory), 1);
+  assert.equal(applySceneEntry(book, bought), bought);
+  assert.deepEqual(advance(book, bought, 0).inventory, bought.inventory);
+  const asked = advance(book, run, 0);
+  const seized = advance(book, asked, 2);
+  assert.equal(seized.scene, '160');
+  assert.equal(seized.gold, 3);
+  assert.deepEqual(seized.inventory, ['Cuerda', 'Cess']);
+  assert.equal(advance(book, asked, 0).gold, 0);
+  const guard = { ...run, scene: '96', inventory: ['Cess para Amory', 'Cuerda'] };
+  const admitted = advance(book, guard, 0);
+  assert.equal(admitted.scene, '49');
+  assert.deepEqual(admitted.inventory, ['Cuerda']);
+  assert.equal(advance(book, admitted, 0).endurance, 0);
+  assert.equal(advance(book, { ...guard, inventory: [] }, 0).scene, '221');
+  assert.equal(advance(book, advance(book, { ...guard, inventory: [] }, 0), 0).endurance, 0);
+});
+
+test('la pausa de Amory resuelve ración, Arte de Cazar o hambre antes de tomar un camino', () => {
+  const go = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    146: { text: ['Tienes que comer ahora o perderás 3 puntos de RESISTENCIA.'], choices: ['96', '247'].map(go) },
+    96: { text: [] }, 247: { text: [] },
+    220: { text: ['Recuerda descontar de tu Carta de Acción las Coronas que eches.'], choices: [go('73')] },
+    73: { text: [] }
+  } };
+  const run = { scene: '146', turn: 12, gold: 4, endurance: 12, inventory: ['2 Comidas'], disciplines: [] };
+  assert.equal(advance(book, run, 0), run);
+  const fed = takeMeal(book, run, 'ration');
+  assert.deepEqual(fed.inventory, ['Comida']);
+  assert.equal(fed.endurance, 12);
+  assert.equal(takeMeal(book, fed, 'ration'), fed);
+  assert.equal(advance(book, fed, 0).scene, '96');
+  assert.equal(advance(book, fed, 1).scene, '247');
+  const hunter = { ...run, disciplines: ['Arte de Cazar'] };
+  const hunted = takeMeal(book, hunter, 'hunt');
+  assert.equal(hunted.endurance, 12);
+  assert.deepEqual(hunted.inventory, run.inventory);
+  assert.equal(advance(book, hunted, 1).scene, '247');
+  const empty = { ...run, backpackLost: true };
+  const hungry = takeMeal(book, empty, 'skip');
+  assert.equal(hungry.endurance, 9);
+  assert.equal(advance(book, hungry, 1).scene, '247');
+  const dead = takeMeal(book, { ...empty, endurance: 3 }, 'skip');
+  assert.equal(dead.endurance, 0);
+  assert.equal(advance(book, dead, 0), dead);
+  assert.equal(sceneForRun(book, { ...run, scene: '220' }).donation, true);
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

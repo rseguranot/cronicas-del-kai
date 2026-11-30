@@ -42,6 +42,7 @@ const desiertoStops = {
   137: /debes comer ahora o perder[aá]s 3 puntos de resistencia/iu,
   320: /debes tomar una comida o perder[aá]s 3 puntos de resistencia/iu
 };
+const piedraStops = { 146: /tienes que comer ahora o perder[aá]s 3 puntos de resistencia/iu };
 const castilloStops = { 5: /debes comer o perder[aá]s 3 puntos de resistencia/iu };
 const junglaStops = {
   129: /debes tomar ahora una comida o perder[aá]s 3 puntos de resistencia/iu,
@@ -67,7 +68,7 @@ const torgarStops = {
 };
 const mealStops = {
   'ls-1': stops, 'ls-2': fuegoStops, 'ls-3': kalteStops, 'ls-4': abismoStops,
-  'ls-5': desiertoStops, 'ls-7': castilloStops, 'ls-8': junglaStops, 'ls-9': calderoStops, 'ls-10': torgarStops, 'ls-11': tiempoStops
+  'ls-5': desiertoStops, 'ls-6': piedraStops, 'ls-7': castilloStops, 'ls-8': junglaStops, 'ls-9': calderoStops, 'ls-10': torgarStops, 'ls-11': tiempoStops
 };
 
 function foodItem(item, index) {
@@ -159,8 +160,8 @@ export function mealOptions(book, run) {
     volume === desiertoStops || (volume === calderoStops && ['175', '218'].includes(run.scene)) ||
     (volume === torgarStops && run.scene === '250') || volume === tiempoStops;
   if (book.id === 'ls-3' && run.scene === '132' && ['295', '309'].includes(run.last?.from)) return [];
-  if (!inn && !cannotHuntHere && run.disciplines?.some(name => name.trim().toLowerCase() === (['ls-7', 'ls-8', 'ls-9', 'ls-10'].includes(book.id) ? 'arte de cazar' : 'caza'))) return [{ id: 'hunt', label: 'Cazar para comer' }];
-  const options = packedMealOptions(run);
+  if (!inn && !cannotHuntHere && run.disciplines?.some(name => name.trim().toLowerCase() === (['ls-6', 'ls-7', 'ls-8', 'ls-9', 'ls-10'].includes(book.id) ? 'arte de cazar' : 'caza'))) return [{ id: 'hunt', label: 'Cazar para comer' }];
+  const options = volume === piedraStops && run.backpackLost ? [] : packedMealOptions(run);
   if (inn && run.gold >= 1) options.push({ id: 'buy', label: 'Comprar una comida · 1 corona' });
   return options.length ? options : [{ id: 'skip', label: 'Seguir sin comer (−3 resistencia)' }];
 }

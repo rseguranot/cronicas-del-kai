@@ -2,7 +2,7 @@ import { desiertoOede } from './desierto-wound.js';
 import { addMeals, mealCount, removeMealUnits, yanisMeal } from './scene-meals.js';
 import { combatEncounter, combatStatus } from './book-combat.js';
 import { meleeWeapons } from './castillo-rules.js';
-import { addBoza, addQuiverArrows, aletherFruitCount, aletherFruitName, arrowsInQuiver, backpackPositions, backpackSlots,
+import { addBoza, addQuiverArrows, aletherFruitCount, aletherFruitName, amoryPass, arrowsInQuiver, backpackPositions, backpackSlots,
   broninHammer, changeAletherFruit, isBroninHammer, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
 import { tekaroCryptKey, tekaroCryptKeyPattern } from './varetta-observatory.js';
@@ -1081,6 +1081,10 @@ export function discardTorgarFallObject(book, run, index) {
 const broninFind = { id: 'taunor:martillo-bronin', label: 'Guardar el ' + broninHammer, item: broninHammer,
   weapon: true, replaceWeapon: true, exclusive: 'taunor:hallazgo-bronin' };
 const broninChamber = { matches: /(?:conservar|guardar) (?:este |el )?martillo de guerra de bronin/iu, items: [broninFind] };
+const amoryPassFind = {
+  matches: /te guardas el cess en el bolsillo/iu,
+  items: [{ id: 'amory:cess', item: 'Cess', special: true, automatic: true, incompatible: amoryPass }]
+};
 const taunorFinds = {
   ...Object.fromEntries([65, 106, 112, 190, 246].map(section => {
     const draw = `taunor:${section}:agua`;
@@ -1120,6 +1124,8 @@ const taunorFinds = {
     items: [{ id: 'taunor:139:broche', label: 'Guardar el Broche de Plata', item: 'Broche de Plata',
       special: true, automatic: true }]
   },
+  160: amoryPassFind,
+  304: amoryPassFind,
   158: {
     matches: /guardas la peque[ñn]a llave de plata que gwynian te ha dado/iu,
     items: [

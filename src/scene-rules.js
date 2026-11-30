@@ -8,7 +8,7 @@ import { catalog } from './catalog.js';
 import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
-import { bowReady } from './magnakai-inventory.js';
+import { amoryPass, bowReady } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
 import { varettaLodging } from './varetta-lodging.js';
@@ -41,8 +41,9 @@ const desiertoArmSymptoms = {
 };
 const desiertoCube = /^cubo de cristal negro$/iu;
 const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
-const taunorFatal = {
+const piedraFatal = {
   128: /los monstruos te vencen y te despedazan/iu,
+  129: /tu vida y tu b[uú]squeda acaban aqu[ií]/iu,
   192: /tu b[uú]squeda y tu vida acaban as[ií] en los calabozos/iu,
   311: /tu b[uú]squeda y tu vida terminan aqu[ií]/iu
 };
@@ -440,6 +441,21 @@ export function sceneForRun(book, run) {
     if (riddle) return varettaRiddleChoices(scene, riddle, run.gold);
     const lodging = varettaLodging(scene, run);
     if (lodging !== scene) return lodging;
+    if ((run.scene === '27' && destinations === '273,304,146' || run.scene === '273' && destinations === '304,146,160') &&
+        scene.choices.some(choice => choice.to === '304' && /3 coronas de oro/iu.test(choice.label))) {
+      return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '304' ? [choice] :
+        run.gold >= 3 ? [{ ...choice, label: 'Comprar el Cess · 3 coronas', gold: -3 }] : []) };
+    }
+    if (run.scene === '96' && destinations === '49,221' && /si tienes un cess/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: run.inventory.some(item => amoryPass.test(item.trim())) ?
+        [{ ...scene.choices[0], label: 'Mostrar el Cess' }] : [{ ...scene.choices[1], label: 'Hablar con el guardia' }] };
+    }
+    if (run.scene === '146' && destinations === '96,247' && (!run.endurance || mealOptions(book, run).length)) {
+      return { ...scene, choices: [] };
+    }
+    if (run.scene === '220' && destinations === '73' && sectionContains(book, '220', /descontar de tu carta de acci[oó]n las coronas que eches/iu)) {
+      return { ...scene, donation: true };
+    }
     if (run.scene === '127' && destinations === '233,6' && /camino de los invasores/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: run.visitedInvasionRoadCabin ?
         [{ ...scene.choices[0], label: 'Reconocer al anciano de la cabaña' }] :
@@ -1298,6 +1314,11 @@ export function applySceneEntry(book, run) {
     }
     if (run.scene === '88') return collectFind(book, run, 'varetta:88:oro');
     if (run.scene === '16') return collectFind(book, run, 'varetta:16:mapa');
+    if (['160', '304'].includes(run.scene)) return collectFind(book, run, 'amory:cess');
+    if (run.scene === '49' && sectionContains(book, '49', /el guardia te arrebata.*tarjeta azul/iu)) {
+      const inventory = run.inventory.filter(item => !amoryPass.test(item.trim()));
+      if (inventory.length !== run.inventory.length) return { ...run, inventory };
+    }
     if (run.scene === '293' && sectionContains(book, '293', /borrar la peque[ñn]a llave de plata/iu)) {
       const inventory = run.inventory.filter(item => !tekaroCryptKeyPattern.test(item.trim()));
       if (inventory.length !== run.inventory.length) return { ...run, inventory };
@@ -1310,7 +1331,7 @@ export function applySceneEntry(book, run) {
     }
     if (run.scene === '161' && (run.gold || run.endurance) &&
         sectionContains(book, '161', /al entregar tu bolsa al ladr[oó]n/iu)) return { ...run, gold: 0, endurance: 0 };
-    const fatal = Object.hasOwn(taunorFatal, run.scene) ? taunorFatal[run.scene] : null;
+    const fatal = Object.hasOwn(piedraFatal, run.scene) ? piedraFatal[run.scene] : null;
     if (run.endurance && fatal && sectionContains(book, run.scene, fatal)) return { ...run, endurance: 0 };
     if (run.scene === '35' && sectionContains(book, '35', /las ratas han ro[ií]do un agujero.*todos los alimentos/iu)) {
       const inventory = run.inventory.filter(item => !mealCount(item));
