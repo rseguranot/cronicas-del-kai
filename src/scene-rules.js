@@ -775,6 +775,11 @@ export function sceneForRun(book, run) {
       const band = run.inventory.some(item => /^(?:banda negra|brazalete negro)$/iu.test(item.trim()));
       return { ...scene, choices: [band ? { ...welcome, label: 'Acercarte a la tabernera' } : { ...leave, label: 'Salir a la calle' }] };
     }
+    if (run.scene === '335' && destinations === '204,268,390' && /sexto sentido/iu.test(scene.choices[0].label)) {
+      const sensesDanger = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
+      return { ...scene, choices: sensesDanger ?
+        [{ ...scene.choices[0], label: 'Consultar el Sexto sentido' }] : scene.choices.slice(1) };
+    }
     if (run.scene === '395' && destinations === '233,245,298' && /tri[aá]ngulo de piedra azul/iu.test(scene.choices[1].label)) {
       const [prism, triangle, force] = scene.choices;
       const usable = [

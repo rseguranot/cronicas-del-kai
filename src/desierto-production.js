@@ -218,5 +218,9 @@ export const desiertoScenes = {
   278: { description: 'La luz ambarina se refleja sobre la pendiente de arenisca clara' },
   350: { description: 'Una nube de arena cubre parte de los escarpes al fondo' },
   230: { description: 'Los barrancos de pizarra se pierden en la niebla violeta al anochecer', musicOnce: true },
-  253: { description: 'Una bruma verdosa cubre las lomas de esquisto sobre el salar' }
+  253: { description: 'Una bruma verdosa cubre las lomas de esquisto sobre el salar' },
+  335: { description: 'Un pliegue de pizarra gris bordea una hondonada de grava' },
+  204: { description: 'Vetas de roca gris se superponen hacia un horizonte azulado' },
+  268: { description: 'La primera luz del día alcanza una llanura de sal' },
+  390: { description: 'Las crestas de basalto se desdibujan en la neblina del anochecer', musicOnce: true }
 };

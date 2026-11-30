@@ -23,6 +23,18 @@ import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('Sexto sentido conduce a la advertencia antes de decidir sobre la gema', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 335: { choices: [
+    { to: '204', label: 'Si posees Sexto sentido' },
+    { to: '268', label: 'Recoger la piedra' },
+    { to: '390', label: 'Atacar' }
+  ] } } };
+  const run = { scene: '335', disciplines: [] };
+  const targets = state => sceneForRun(book, state).choices.map(choice => choice.to);
+  assert.deepEqual(targets(run), ['268', '390']);
+  assert.deepEqual(targets({ ...run, disciplines: ['Sexto sentido'] }), ['204']);
+});
+
 test('La espada desplazada en la cripta solo vuelve por recuperación o victoria', () => {
   const book = { id: 'ls-5', mode: 'manual', scenes: {
     278: { text: ['Agarras su empuñadura.'] },
