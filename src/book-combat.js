@@ -175,6 +175,7 @@ const tiempoEncounters = {
 
 const senoresEncounters = {
   35: { names: ['Xargath'], victories: ['66'], escape: '277', mindBlastImmune: true },
+  100: { names: ['Infante de Marina Drakkar'], victories: ['248'], escape: '7' },
   192: { names: ['Xargath'], victories: ['299'], mindBlastImmune: true }
 };
 

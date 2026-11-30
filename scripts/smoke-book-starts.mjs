@@ -2074,6 +2074,35 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await readDialogue();
           await followWithSheet(choices.nth(1), 192);
           await finishXargathCombat(192, 299);
+          const aftermath = await getRun(book.id);
+          const noMedicine = aftermath.disciplines.filter(name => !/^medicina$/iu.test(name));
+          let boarding;
+          for (const hasMedicine of [false, true]) {
+            await restoreBranchPoint({ ...aftermath, disciplines: hasMedicine ? [...noMedicine, 'Medicina'] : noMedicine });
+            assert.equal(await choices.count(), 1);
+            await followWithSheet(choices.first(), hasMedicine ? 159 : 41, { effect: !hasMedicine });
+            await readDialogue();
+            if (hasMedicine) {
+              await followWithSheet(choices.first(), 262);
+              await readDialogue();
+            }
+            await followWithSheet(choices.first(), 330);
+            await readDialogue();
+            await followWithSheet(choices.first(), 100);
+            await readDialogue();
+            boarding = await getRun(book.id);
+            await button('Tirar para el próximo asalto').waitFor();
+          }
+          await choices.filter({ hasText: /evad|huir|retirar/iu }).click();
+          await scene(7).waitFor();
+          await restoreBranchPoint({ ...boarding, combatSkill: 40, combat: {
+            scene: '100', turn: boarding.turn, enemy: 1, received: 1, dealt: 3
+          } });
+          await page.evaluate(() => { Math.random = () => .95; });
+          await button('Tirar para el próximo asalto').click();
+          await page.waitForFunction(async id => (await (await import('./src/storage.js')).load('runs', id))?.bookCombat?.enemyEndurance === 0, book.id);
+          await choices.first().click();
+          await scene(248).waitFor();
           await restoreBranchPoint(safePassage);
           await readDialogue();
           await followWithSheet(choices.last(), 142, { effect: false });

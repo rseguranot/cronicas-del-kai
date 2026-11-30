@@ -64,7 +64,7 @@ export const senoresAudioScenes = [
   { id: 41, air: .404, ripple: .637, ticks: .083, base: 112.44, motifGap: .795, notes: [0, 4, 11, 7, 16],
     effect: 'wood', times: [.26, .54, .98, 1.57] },
   { id: 100, air: .565, ripple: .748, ticks: .025, base: 126.09, motifGap: .682, notes: [0, 6, 12, 3, 14],
-    effect: 'rough-shout', times: [.32, .76, 1.14, 1.65] },
+    effect: 'gate-bell', times: [.32, .76, 1.14, 1.65] },
   { id: 159, air: .163, ripple: .240, ticks: .012, base: 144.72, motifGap: 1.013, notes: [0, 7, 16, 11, 4] },
   { id: 262, air: .368, ripple: .682, ticks: .061, base: 128.27, motifGap: .874, notes: [0, 9, 14, 2, 7],
     effect: 'cloth', times: [.16, .57, 1.25, 1.58] },
