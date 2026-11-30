@@ -226,5 +226,11 @@ export const desiertoScenes = {
   379: { description: 'Una franja de polvo gris cubre las mesetas de pizarra azul' },
   223: { description: 'La bruma se levanta sobre un salar oscuro entre escarpes grises' },
   353: { description: 'La luz dorada alcanza la cresta de un valle de basalto' },
-  400: { description: 'Las primeras luces del día iluminan la arenisca más allá del salar', musicOnce: true }
+  400: { description: 'Las primeras luces del día iluminan la arenisca más allá del salar', musicOnce: true },
+  286: { description: 'Dos cauces secos cruzan una hondonada de roca ocre' },
+  239: { description: 'El polvo en suspensión difumina el borde de la cuenca' },
+  214: { description: 'La luz fría del amanecer alcanza una repisa de roca caliza' },
+  260: { description: 'Estratos rojizos y oliváceos quedan expuestos en una cuenca circular' },
+  303: { description: 'Los barrancos de arenisca clara convergen hacia una abertura' },
+  324: { description: 'Una franja de grava basáltica queda entre los escarpes' }
 };

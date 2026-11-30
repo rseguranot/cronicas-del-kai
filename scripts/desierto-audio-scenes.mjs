@@ -249,5 +249,17 @@ export const desiertoAudioScenes = [
   { id: 353, air: .42, ripple: .013, ticks: .041, base: 68.84, motifGap: .64, notes: [0, 2, 6, 11],
     effect: 'thunder', times: [.25, .59, 1.13], foleyLayers: [['stone', .26, .34, [.35, .91]]] },
   { id: 400, air: .32, ripple: .037, ticks: .015, base: 125.98, motifGap: .99, notes: [0, 4, 7, 12],
-    effect: 'hall-steps', times: [.29, .64, .98, 1.42] }
+    effect: 'hall-steps', times: [.29, .64, .98, 1.42] },
+  { id: 286, air: .42, ripple: .018, ticks: .025, base: 89.52, motifGap: .81, notes: [0, 2, 5, 10],
+    effect: 'scree', times: [.32, .61, .97, 1.52] },
+  { id: 239, air: .37, ripple: .013, ticks: .043, base: 67.58, motifGap: .54, notes: [0, 1, 5, 8],
+    effect: 'hall-steps', times: [.34, .67, 1.08, 1.42] },
+  { id: 214, air: .23, ripple: .019, ticks: .015, base: 112.60, motifGap: .94, notes: [0, 4, 7, 11],
+    effect: 'hum', times: [.25, .52, 1.38] },
+  { id: 260, air: .26, ripple: .071, ticks: .023, base: 103.11, motifGap: .72, notes: [0, 2, 6, 9],
+    effect: 'bank-splash', times: [.32, .66, 1.07], foleyLayers: [['stone', .13, .43, [.39, .95]]] },
+  { id: 303, air: .34, ripple: .016, ticks: .033, base: 118.46, motifGap: .76, notes: [0, 3, 7, 9],
+    effect: 'scree', times: [.24, .79, 1.26] },
+  { id: 324, air: .52, ripple: .010, ticks: .046, base: 70.78, motifGap: .61, notes: [0, 2, 6, 10],
+    effect: 'stone', times: [.28, .62, 1.16], foleyLayers: [['scree', .32, .27, [.35, .89]]] }
 ];
