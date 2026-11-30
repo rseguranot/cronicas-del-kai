@@ -1,4 +1,11 @@
 export const senoresAudioScenes = [
+  { id: 19, air: .43, ripple: .032, ticks: .043, base: 70.91, motifGap: 1.21, notes: [0, 3, 1, 8, 6],
+    effect: 'inn-bell', times: [.22, .77, 1.27] },
+  { id: 199, air: .31, ripple: .019, ticks: .081, base: 56.73, motifGap: 1.51, notes: [0, 2, 8, 4, 1],
+    effect: 'grille', times: [.24, .55, 1.34] },
+  { id: 318, air: .78, ripple: .062, ticks: .031, base: 81.57, motifGap: 1.56, notes: [0, 1, 5, 8, 2],
+    effect: 'wing-impact', times: [.38, .67, 1.24] },
+  { id: 350, air: .29, ripple: .067, ticks: .048, base: 75.36, motifGap: 1.08, notes: [0, 4, 7, 12, 9] },
   { id: 3, air: .24, ripple: .018, ticks: .029, base: 57.41, motifGap: 1.44, notes: [0, 1, 8, 5, 3],
     effect: 'blade-tip', times: [.24, .69, 1.29] },
   { id: 208, air: .77, ripple: .19, ticks: .035, base: 62.32, motifGap: 1.69, notes: [0, 6, 2, 7, 1],

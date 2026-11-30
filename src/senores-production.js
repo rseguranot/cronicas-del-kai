@@ -1,4 +1,9 @@
 export const senoresScenes = {
+  19: { description: 'Un arco con luz ámbar enmarca el patio al pie de la escalinata de basalto' },
+  90: { description: 'Un reflejo azul recorre la losa bajo una ventana cubierta de hielo', quiet: true },
+  199: { description: 'Dos puertas de piedra cortan el corredor iluminado por lámparas' },
+  318: { description: 'Los reflejos de los muelles se distinguen entre los tejados del puerto' },
+  350: { description: 'La claridad del amanecer alcanza el pozo en la sala subterránea', ambientOnly: true },
   3: { description: 'La luz violeta se apaga alrededor del estrado de basalto' },
   38: { description: 'Los faroles se desvanecen al fondo de una calle negra y mojada', quiet: true },
   40: { description: 'Una luz ámbar atraviesa el almacén abovedado entre estantes de madera' },

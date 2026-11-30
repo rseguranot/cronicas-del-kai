@@ -2254,9 +2254,13 @@ export function applySceneEntry(book, run) {
     }
     const final = {
       3: /tu vida y tu misi[oó]n terminan aqu[ií]/iu,
+      19: /tu vida natural y tu misi[oó]n acaban aqu[ií]/iu,
       38: /tu vida y tu misi[oó]n encuentran en las calles de helgedad un tr[aá]gico final/iu,
       40: /tu vida y tu misi[oó]n encuentran aqu[ií] un tr[aá]gico final/iu,
+      90: /tu misi[oó]n acaba aqu[ií]/iu,
+      199: /tu vida natural y tu misi[oó]n acaban aqu[ií]/iu,
       208: /tu vida natural y tu misi[oó]n acaban aqu[ií]/iu,
+      318: /tu vida y tu misi[oó]n acaban aqu[ií]/iu,
       331: /tu vida y tu misi[oó]n acaban aqu[ií], bajo las calles de helgedad/iu,
       340: /tu vida y tu misi[oó]n acaban aqu[ií], en la torre de los condenados/iu
     }[run.scene];
