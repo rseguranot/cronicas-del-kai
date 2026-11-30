@@ -158,6 +158,12 @@ export function sceneForRun(book, run) {
         { to: scene.choices[0].to, label: 'Reconocer al mago' } :
         { to: scene.choices[1].to, label: 'Observar al mago' }] };
     }
+    if (run.scene === '312' && destinations === '210,354,371,232' &&
+        sectionContains(book, '312', /si no posees ninguna de estas disciplinas, elige al azar/iu)) {
+      const canDodge = run.disciplines?.some(name => /^(?:caza|sexto sentido)$/iu.test(name.trim()));
+      return canDodge ? { ...scene, skipTableRoll: true, choices: [{ ...scene.choices[0], label: 'Esquivar el ataque' }] } :
+        { ...scene, choices: scene.choices.slice(1) };
+    }
     if (run.scene === '215' && destinations === '246,301,375') {
       const key = run.inventory.some(item => /^llave de cobre$/iu.test(item.trim()));
       return { ...scene, choices: [
@@ -1004,8 +1010,10 @@ export function applySceneEntry(book, run) {
       285: [2, /pierdes 2 puntos de resistencia/iu],
       287: [1, /pierdes 1 punto de resistencia/iu],
       297: [4, /pierdes 4 puntos de\s*resistencia/iu],
+      354: [2, /pierdes 2 puntos de resistencia/iu],
       368: [3, /pierdes 3 puntos de resistencia/iu],
       370: [3, /pierdes 3 puntos de resistencia/iu],
+      371: [4, /pierdes 4 puntos de resistencia/iu],
       372: [1, /pierdes 1 punto de resistencia/iu]
     }[run.scene];
     if (injury && sectionContains(book, run.scene, injury[1])) {
@@ -1015,6 +1023,7 @@ export function applySceneEntry(book, run) {
   if (book.id === 'ls-5' && book.mode === 'manual') {
     if (run.scene === '18' && sectionContains(book, '18', /tu vida y tu esperanza de salvar a tu pa[ií]s/iu) ||
         run.scene === '5' && sectionContains(book, '5', /tu fuga y tu vida acaban aqu[ií]/iu) ||
+        run.scene === '232' && sectionContains(book, '232', /tu vida y la [uú]ltima esperanza de sommerlund hallan as[ií] un tr[aá]gico final/iu) ||
         run.scene === '259' && sectionContains(book, '259', /al desangrarte hasta morir/iu) ||
         run.scene === '261' && sectionContains(book, '261', /estrellarte contra la dura y reseca superficie salada/iu) ||
         run.scene === '293' && sectionContains(book, '293', /se ha desangrado y est[aá] muerto/iu) ||

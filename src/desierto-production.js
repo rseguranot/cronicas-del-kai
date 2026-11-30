@@ -191,5 +191,11 @@ export const desiertoScenes = {
   374: { description: "Una red de rescate se tensa junto al casco suspendido sobre el lago" },
   254: { description: "Las cuerdas del rescate sacudidas por el viento encuadran el lago" },
   280: { description: "El botalón muestra tablones húmedos y una cuerda suelta junto a la borda" },
-  361: { description: "La luz del mástil cae sobre una plataforma de cubierta bajo la botavara" }
+  361: { description: "La luz del mástil cae sobre una plataforma de cubierta bajo la botavara" },
+  399: { description: "Una esfera luminosa se apoya sobre el timón junto a una lámpara de cubierta", speakers: [['Banedon'], ['Banedon']], deviceVoice: true, effectAfterDialogue: 2 },
+  294: { description: "El parapeto oculta parte de la cubierta y un farol ilumina el timón desde atrás", speakers: [['Banedon'], ['Banedon'], ['Banedon']], deviceVoice: true, effectAfterDialogue: 3 },
+  213: { description: "Una red recogida se apoya sobre el estrecho paso junto al casco" },
+  288: { description: "Un destello blanco se refleja en el borde exterior del parapeto" },
+  382: { description: "La sombra de una vela cruza la cubierta y deja visible la luz del mástil" },
+  323: { description: "Un resplandor breve recorta la arboladura contra un banco de nubes" }
 };

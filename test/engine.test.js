@@ -2498,3 +2498,25 @@ test('el límite impreso permite vencer en el último asalto y omite el siguient
   book.scenes[80].choices[1].label = 'Si la lucha continúa hasta un quinto asalto, no la resuelvas.';
   assert.equal(combatEncounter(book, run), null);
 });
+
+test('la elección de disciplina impide una tirada que solo corresponde a su ausencia', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 312: {
+    text: ['Si no posees ninguna de estas disciplinas, elige al azar un número.'],
+    choices: [
+      { to: '210', label: 'Si posees Caza o Sexto sentido, esquiva.' },
+      { to: '354', label: 'Si está entre 0 y 4, continúa.' },
+      { to: '371', label: 'Si está entre 5 y 8, continúa.' },
+      { to: '232', label: 'Si es el 9, continúa.' }
+    ]
+  } } };
+  const run = { scene: '312' };
+  for (const discipline of ['Caza', 'Sexto sentido']) {
+    const scene = sceneForRun(book, { ...run, disciplines: [discipline] });
+    assert.deepEqual(scene.choices.map(({ to }) => to), ['210']);
+    assert.equal(tableRule(scene), null);
+  }
+  const scene = sceneForRun(book, { ...run, disciplines: [] });
+  const rule = tableRule(scene);
+  assert.deepEqual(rule.routes.map(index => scene.choices[index].to),
+    ['354', '354', '354', '354', '354', '371', '371', '371', '371', '232']);
+});
