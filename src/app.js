@@ -955,7 +955,8 @@ function renderReader(focus = false) {
   const encounter = combatEncounter(book, run);
   const table = encounter ? encounterTable(active) : null;
   const battle = table ? combatStatus(run, encounter) : null;
-  const manualCombat = book.mode === 'manual' && table === null && run.endurance > 0 &&
+  const scripted = scriptedChance(book, run);
+  const manualCombat = book.mode === 'manual' && table === null && !scripted && run.endurance > 0 &&
     printedCombatants(scene).length > 0;
   const registerRound = manualCombat ? button('Registrar ronda manual', showCombatRound, 'secondary') : null;
   const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
@@ -990,7 +991,6 @@ function renderReader(focus = false) {
   const compared = run.tableRoll == null ? run.last?.comparedRolls : null;
   const rollText = compared ? `Tiradas ${compared.raw}${compared.bonus ? ' + ' + compared.bonus : ''} y ${compared.second}` : `Tirada ${result}`;
   const last = result == null ? null : element('p', { class: `result${qualifier ? success ? ' success' : ' failure' : ''}`, role: 'status' }, qualifier + rollText);
-  const scripted = scriptedChance(book, run);
   const wheel = wheelOffer(book, run);
   const portholes = portholesOffer(book, run);
   const puzzleSpec = readerPuzzle(book, run.scene, scene);
