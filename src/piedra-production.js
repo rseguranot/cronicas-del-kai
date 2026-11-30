@@ -12,6 +12,7 @@ export const piedraScenes = {
   9: { description: 'Un farol ilumina unas monedas sobre una repisa bajo el arco', effectAfterDialogue: 1 },
   36: { description: 'Un carro cubierto cierra el fondo de un callejón en penumbra' },
   55: { description: 'El portón abierto enmarca el camino vacío que baja de la muralla', effectAfterDialogue: 1 },
+  63: { description: 'Un hilo de agua cruza las losas de la capilla bajo la roca' },
   72: { description: 'La rueda de una carreta ocupa el paso hacia un callejón iluminado' },
   78: { description: 'Un taburete volcado queda junto al pasillo que lleva al hogar' },
   83: { description: 'Una vela ilumina el mantel junto a la ventana del mesón' },
@@ -35,5 +36,6 @@ export const piedraScenes = {
   319: { description: 'La primera luz alcanza el pozo y la puerta de la cuadra' },
   328: { description: 'Una fuente humea junto al pasillo central del mesón' },
   332: { description: 'Un mesón de entramado de madera se asoma al puente y a las barcazas' },
+  340: { description: 'Una hilera de dianas queda al otro lado del prado soleado' },
   346: { description: 'La lumbre ilumina tres tazas y los bancos junto al hogar' }
 };
