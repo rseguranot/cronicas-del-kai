@@ -1,3 +1,4 @@
+export const desiertoBattleLaumspur = 'Poción Curativa de Laumspur';
 export const desiertoOede = /^(?:hierbas?\s+(?:de\s+)?)?oede$/iu;
 
 const isDesierto = book => book.id === 'ls-5' && book.mode === 'manual';
@@ -8,7 +9,7 @@ export function desiertoArmPenalty(book, run) {
   return isDesierto(book) && run.desiertoGangrene === 2 ? 3 : 0;
 }
 
-function afterCombat(run) {
+export function desiertoAfterCombat(run) {
   for (const fight of [run.bookCombat, run.combat]) {
     if (!fight) continue;
     if (fight.scene === run.scene && (fight.turn ?? run.turn) === run.turn &&
@@ -25,7 +26,7 @@ export function desiertoOedeOptions(book, run) {
     options.push({ id: 'arm', label: 'Aplicar Oede al brazo' });
   }
   const recovered = Math.max(0, Math.min(10, (run.initialEndurance ?? Infinity) - run.endurance));
-  if (recovered && afterCombat(run)) {
+  if (recovered && desiertoAfterCombat(run)) {
     options.push({ id: 'endurance', label: 'Tomar Oede · +' + recovered + ' resistencia', recovered });
   }
   return options;

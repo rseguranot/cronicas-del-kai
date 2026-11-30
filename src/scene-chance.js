@@ -603,9 +603,9 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     const roll = raw + bonus;
     const success = roll <= run.combatSkill - desiertoArmPenalty(book, run);
     const prepared = success ? run : { ...run, endurance: Math.max(0, run.endurance - 1) };
-    const next = advance(book, prepared, success ? 0 : 1);
-    if (next === prepared) return null;
-    return { run: { ...next, last: { ...next.last, automatic: true, roll, success,
+    const next = prepared.endurance ? advance(book, prepared, success ? 0 : 1) : prepared;
+    if (next === prepared && prepared.endurance) return null;
+    return { run: { ...next, last: { ...next.last, from: run.scene, automatic: true, roll, success,
       label: success ? 'La puerta cede' : 'La puerta resiste y te magullas el hombro' } }, raw };
   }
   if (rule.kind === 'caldero-theft') {

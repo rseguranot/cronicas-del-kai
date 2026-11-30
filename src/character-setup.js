@@ -1,4 +1,5 @@
 import { isWeapon, specialObjects, startingArrows } from './magnakai-inventory.js';
+import { desiertoBattleLaumspur } from './desierto-wound.js';
 
 const amounts = { una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
 const kaiWeapons = ['Daga', 'Lanza', 'Maza', 'Espada corta', 'Martillo de guerra', 'Espada', 'Hacha', 'Espada', 'Estaca', 'Espadón'];
@@ -123,8 +124,10 @@ export function startingEquipment(book, guide) {
     const [, die, label, type] = entry;
     if (index === 0 && die == null) return [];
     const bonus = line.match(/(?:sumar?|a[ñn]ade)\s+(\d+|dos|cuatro)\s+puntos?\s+(?:de|a (?:tu )?)\s*resistencia/iu);
+    const afterBattle = index === 4 && /^poci[oó]n de laumspur$/iu.test(label) && /despu[eé]s de un combate/iu.test(line);
     return [{ label: capitalize(label), weapon: /^armas?$/iu.test(type), gold: /^bolsa$/iu.test(type) ? parseInt(label, 10) : 0,
-      endurance: bonus ? number(bonus[1]) : 0, die: die == null ? null : Number(die) }];
+      endurance: bonus ? number(bonus[1]) : 0, die: die == null ? null : Number(die),
+      ...(afterBattle ? { inventoryLabel: desiertoBattleLaumspur } : {}) }];
   });
   const options = index === 0 && new Set(parsed.map(item => item.die)).size !== 10 ? huidaEquipment : parsed;
   if (!options.length) return null;
@@ -163,7 +166,7 @@ export function startingSheet(equipment, selected, roll = () => Math.floor(Math.
   const baseGold = equipment.goldBase + roll() + (previous?.gold ?? 0);
   const die = equipment.randomItem ? startingItemRoll ?? roll() : null;
   const gear = die == null ? selected : [equipment.options.find(item => item.die === die)];
-  const inventory = [...equipment.included, ...gear.filter(item => !item.gold).map(item => item.label)];
+  const inventory = [...equipment.included, ...gear.filter(item => !item.gold).map(item => item.inventoryLabel ?? item.label)];
   const gold = baseGold + gear.reduce((total, item) => total + item.gold, 0);
   return { combatSkill, endurance: baseEndurance + gear.reduce((total, item) => total + item.endurance, 0),
     gold: previous ? Math.min(50, gold) : gold,

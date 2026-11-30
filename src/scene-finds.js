@@ -1,4 +1,4 @@
-import { desiertoOede } from './desierto-wound.js';
+import { desiertoAfterCombat, desiertoBattleLaumspur, desiertoOede } from './desierto-wound.js';
 import { addMeals, mealCount, removeMealUnits, yanisMeal } from './scene-meals.js';
 import { combatEncounter, combatStatus } from './book-combat.js';
 import { meleeWeapons } from './castillo-rules.js';
@@ -783,8 +783,11 @@ function desiertoItemsOfKind(run, kind) {
   if (kind === 'pack') return run.backpackLost ? [] : backpackPositions(run.inventory)
     .map(({ position, label }) => ({ kind, index: position, label }));
   if (kind === 'special') return specialObjects(run.inventory).map(({ item, index }) => ({ kind, index, label: item }));
-  return run.inventory.flatMap((item, index) => isWeapon(item) && !specialObjects([item]).length ?
-    [{ kind, index, label: item }] : []);
+  return run.inventory.flatMap((item, index) => {
+    const name = item.trim();
+    const weapon = (isWeapon(name) && !specialObjects([item]).length) || /^(?:sommerswerd|espada (?:de sommer|del sol))$/iu.test(name);
+    return weapon ? [{ kind, index, label: item }] : [];
+  });
 }
 
 export function desiertoTollOptions(run) {
@@ -1015,7 +1018,7 @@ const desiertoFinds = {
       { id: 'desierto:131:peine', label: 'Guardar el Peine de Plata', item: 'Peine de Plata', slots: 1, unique: true },
       { id: 'desierto:131:reloj', label: 'Guardar el Reloj de Arena', item: 'Reloj de Arena', slots: 1, unique: true },
       { id: 'desierto:131:daga', label: 'Guardar la Daga', item: 'Daga', weapon: true },
-      { id: 'desierto:131:laumspur', label: 'Guardar la Poción Curativa de Laumspur', item: 'Poción Curativa de Laumspur', slots: 1, duplicate: true },
+      { id: 'desierto:131:laumspur', label: 'Guardar la Poción Curativa de Laumspur', item: desiertoBattleLaumspur, slots: 1, duplicate: true },
       { id: 'desierto:131:prisma', label: 'Guardar el Prisma', item: 'Prisma', slots: 1, unique: true },
       ...[1, 2, 3].map(number => ({ id: 'desierto:131:comida:' + number, label: 'Guardar una Comida', meals: 1, slots: 1,
         afterFind: number > 1 ? 'desierto:131:comida:' + (number - 1) : null }))
@@ -1398,8 +1401,9 @@ export function drinkHealingPotion(book, run) {
       (run.bookCombat?.turn !== run.turn || run.bookCombat.scene !== run.scene || !run.bookCombat.round)))) return run;
   const laumspur = book.id === 'ls-5' || book.id === 'ls-7';
   const taunor = book.id === 'ls-6';
+  const unrestrictedDose = book.id === 'ls-5' && !infection && !desiertoAfterCombat(run);
   const potionName = taunor ? /^agua de taunor$/iu :
-    kalte ? kalteRedPotion : book.id === 'ls-5' && !infection ? /^poci[oó]n de laumspur$/iu :
+    kalte ? kalteRedPotion : unrestrictedDose ? /^poci[oó]n de laumspur$/iu :
     laumspur ? /^poci[oó]n (?:curativa )?de laumspur$/iu : /^poci[oó]n curativa$/iu;
   const potion = run.inventory.findIndex(item => potionName.test(item.trim()));
   if (potion < 0) return run;
