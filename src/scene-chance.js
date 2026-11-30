@@ -704,10 +704,10 @@ export function scriptedChance(book, run) {
         check: { threshold, outcomes } };
     }
   }
-  if (book.id === 'ls-12' && ['273', '98'].includes(run.scene)) {
+  if (book.id === 'ls-12' && ['273', '98', '59'].includes(run.scene)) {
     const alarm = run.scene === '273';
     const targets = alarm ? '59,23' : '233,205';
-    const edition = alarm ? /sentido de orientaci[oó]n, a[ñn]ade 2/iu : /c[ií]rculos de luz y de solaris, a[ñn]ade 3/iu;
+    const edition = alarm ? /sentido de orientaci[oó]n, a[ñn]ade 2/iu : /c[ií]rculos de (?:la ciencia de )?luz y de solaris, a[ñn]ade 3/iu;
     if (choices.map(choice => choice.to).join(',') === targets && scene.text.some(line => edition.test(line))) {
       const bonus = alarm ? (knows(run, /^arte de cazar$/iu) && knows(run, /^sentido de orientaci[oó]n$/iu) ? 2 : 0) :
         (hasMagnakaiCircle(run.disciplines, 'luz') && hasMagnakaiCircle(run.disciplines, 'solaris') ? 3 : 0);

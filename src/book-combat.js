@@ -307,6 +307,11 @@ const tiempoEncounters = {
 };
 
 const senoresEncounters = {
+  23: { names: ['Plaak'], victories: ['312'], psychicImmune: true, unarmedPenalty: 4,
+    disarmedRounds: 1, disarmedUnlessHunting: true },
+  136: { names: ['Plaak'], victories: ['218'], psychicImmune: true, unarmedPenalty: 4,
+    disarmedRounds: 1, disarmedUnlessHunting: true },
+  205: { names: ['Plaak'], victories: ['312'], psychicImmune: true, unarmedPenalty: 4 },
   27: { names: ['Giaks de Aarnak'], victories: ['322'], unarmedPenalty: 4 },
   108: { names: ['Centinela Giak de Aarnak'], victories: ['52'], unarmedPenalty: 4 },
   158: { names: ['Caballero de la Muerte Centinela'], victories: ['139'], unarmedPenalty: 4 },

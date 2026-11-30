@@ -234,6 +234,18 @@ export function sceneForRun(book, run) {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     const rank = run.disciplines?.length ?? 0;
     const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    const helgedadCheck = {
+      233: { targets: '136,73', discipline: /^medicina$/iu, rank: 7, text: /medicina.*mentor/iu,
+        labels: ['Neutralizar el veneno con Medicina', 'Resistir al veneno'] },
+      80: { targets: '33,249', discipline: /^arte de cazar$/iu, rank: 9, text: /arte de cazar.*archimaestro/iu,
+        labels: ['Observar con Arte de Cazar', 'Seguir por la cámara'] },
+      197: { targets: '124,283', discipline: /^adivinaci[oó]n$/iu, rank: 9, text: /adivinaci[oó]n.*archimaestro/iu,
+        labels: ['Examinar la plaza con Adivinación', 'Acercarte a la plaza'] }
+    }[run.scene];
+    if (helgedadCheck && helgedadCheck.targets === targets && helgedadCheck.text.test(scene.choices[0].label)) {
+      const index = rank >= helgedadCheck.rank && knows(helgedadCheck.discipline) ? 0 : 1;
+      return { ...scene, choices: [{ ...scene.choices[index], label: helgedadCheck.labels[index] }] };
+    }
     if (run.scene === '260' && targets === '298,85,144' && /adivinaci[oó]n.*mentor/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: rank >= 7 && knows(/^adivinaci[oó]n$/iu) ?
         [{ ...scene.choices[0], label: 'Examinar la presencia con Adivinación' }] : [
@@ -2165,6 +2177,14 @@ export function applySceneEntry(book, run) {
     }
     if (run.scene === '345' && run.endurance && sectionContains(book, '345', /tu vida y tu misi[oó]n acaban aqu[ií]/iu)) {
       return { ...run, endurance: 0 };
+    }
+    if (run.scene === '73' && run.endurance &&
+        sectionContains(book, '73', /tu vida y tu misi[oó]n encuentran aqu[ií] su tr[aá]gico final/iu)) {
+      return { ...run, endurance: 0 };
+    }
+    if (run.scene === '136' && run.senoresPlaakWoundTurn !== run.turn &&
+        sectionContains(book, '136', /veneno letal.*a costa de 4 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 4), senoresPlaakWoundTurn: run.turn };
     }
     const psychicWound = { 244: 4, 267: 8 }[run.scene];
     if (psychicWound && run.senoresPsychicWoundTurn !== run.turn &&
