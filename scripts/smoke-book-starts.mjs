@@ -2187,7 +2187,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await restoreBranchPoint({ ...archerOnDeck, disciplines });
             await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, raw);
             await button('Reaccionar a la flecha' + (bonus ? ' · +' + bonus : '')).click();
-            await scene(target).waitFor();
+            await assertOriginalSceneMedia(book.id, target);
             const result = await getRun(book.id);
             assert.equal(result.last.roll, raw + bonus);
             assert.equal(result.endurance, archerOnDeck.endurance - loss);
