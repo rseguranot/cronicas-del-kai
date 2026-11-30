@@ -165,6 +165,13 @@ export function combatEscapeDestinations(encounter) {
   return encounter.escape == null ? [] : [encounter.escape].flat();
 }
 
+export function printedCombatants(scene) {
+  return scene.text.flatMap(line => {
+    const match = line.match(/^(.+?):{1,2}\s*destreza en el combate\s+(\d+)\s+resistencia\s+(\d+)$/iu);
+    return match ? [{ name: match[1].trim(), skill: Number(match[2]), endurance: Number(match[3]) }] : [];
+  });
+}
+
 export function combatEncounter(book, run) {
   const volume = book.id === 'ls-1' ? encounters : book.id === 'ls-2' ? fuegoEncounters :
     book.id === 'ls-3' ? kalteEncounters : book.id === 'ls-4' ? abismoEncounters : book.id === 'ls-5' ? desiertoEncounters :
@@ -179,14 +186,9 @@ export function combatEncounter(book, run) {
   const scene = book.scenes[run.scene];
   if (encounter.contestLoss && (!scene.choices?.some(choice => choice.to === encounter.contestLoss) ||
       run.disciplines?.some(name => /^ataque ps[ií]quico$/iu.test(name.trim())))) return null;
-  const enemies = scene.text.flatMap(line => {
-    const match = line.match(/^(.+?):{1,2}\s*destreza en el combate\s+(\d+)\s+resistencia\s+(\d+)$/iu);
-    if (!match) return [];
-    const printedName = match[1].trim();
-    const name = encounter.combatFootnote ? printedName.replace(
-      new RegExp('\\s*[\\[(]?' + encounter.combatFootnote + '[\\])]?$','u'), '') : printedName;
-    return [{ name, skill: Number(match[2]), endurance: Number(match[3]) }];
-  });
+  const enemies = printedCombatants(scene).map(enemy => encounter.combatFootnote ? {
+    ...enemy, name: enemy.name.replace(new RegExp('\\s*[\\[(]?' + encounter.combatFootnote + '[\\])]?$','u'), '')
+  } : enemy);
   if (enemies.length !== encounter.names.length || enemies.some((enemy, index) => enemy.name !== encounter.names[index]) ||
       !encounter.victories.every(destination => scene.choices?.some(choice => choice.to === destination)) ||
       (encounter.stopAtEndurance != null && !scene.choices.some(choice => choice.to === encounter.victories[0] &&

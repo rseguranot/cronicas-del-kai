@@ -13,7 +13,7 @@ import { castilloWeaponChoices, leaveCastilloWeapon } from './castillo-labyrinth
 import { discardSoakedObject, soakedPackOptions } from './castillo-rules.js';
 import { readingContent, visibleReadingParts } from './conversation.js';
 import { combatAsset, combatEffects } from './combat-audio.js';
-import { canUsePsychicSurge, combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, resolveBookCombat, torchLit } from './book-combat.js';
+import { canUsePsychicSurge, combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatAlether, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, printedCombatants, resolveBookCombat, torchLit } from './book-combat.js';
 import { combatTable } from './combat-table.js';
 import { defaultPreferences, makeBackup, preferences, readBackup } from './backup.js';
 import { editionFingerprint } from './edition.js';
@@ -955,6 +955,9 @@ function renderReader(focus = false) {
   const encounter = combatEncounter(book, run);
   const table = encounter ? encounterTable(active) : null;
   const battle = table ? combatStatus(run, encounter) : null;
+  const manualCombat = book.mode === 'manual' && table === null && run.endurance > 0 &&
+    printedCombatants(scene).length > 0;
+  const registerRound = manualCombat ? button('Registrar ronda manual', showCombatRound, 'secondary') : null;
   const profile = scenePresentation(book.id, scene, run.last?.automatic ? run.last.label : '', run.last?.combatEffect);
   const trial = sceneTrial(book, run.scene);
   const outcome = trialOutcome(trial, run);
@@ -1163,8 +1166,8 @@ function renderReader(focus = false) {
     element('button', { type: 'submit', class: 'primary' }, 'Continuar')) :
     wheel ? element('div', {}, renderWheel(book, wheel), element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
     portholes ? element('div', {}, renderPortholes(book, portholes), element('div', { class: 'choices', 'aria-label': 'Decisiones' }, choiceList)) :
-    rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : choiceList.length || roll || puzzle ?
-    element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, roll, choiceList, puzzle) :
+    rule?.routes ? element('div', { class: 'actions end reader-next' }, roll, puzzle) : registerRound || choiceList.length || roll || puzzle ?
+    element('div', { class: 'choices reader-next', 'aria-label': 'Decisiones' }, registerRound, roll, choiceList, puzzle) :
     (scene.choices?.length ? element('div', { class: 'actions end reader-next' }, button('Revisar ficha', showSheet)) :
       element('div', { class: 'actions end reader-next' }, button('Volver a la biblioteca', () => renderLibrary('library'), 'primary'), button('Reiniciar partida', () => confirmRestart(), 'quiet')));
   const downloadable = catalog.find(item => item.id === book.id && !installed.has(book.id));
@@ -1337,7 +1340,8 @@ function showSheet() {
 }
 
 function showCombatRound() {
-  const current = run.combat?.scene === run.scene ? run.combat : null;
+  const current = run.combat?.scene === run.scene && (run.combat.turn ?? run.turn) === run.turn ? run.combat : null;
+  const opponents = printedCombatants(sceneForRun(active.book, run));
   const number = (name, label, value) => element('label', { class: 'field' }, label,
     element('input', { type: 'number', name, value, required: true, min: 0, inputmode: 'numeric' }));
   const form = element('form', { onsubmit: async event => {
@@ -1357,7 +1361,7 @@ function showCombatRound() {
       const effect = next.combat.received ? 'damage' : next.combat.dealt ? 'hit' : null;
       if (audioEnabled && effect) await playEffect(combatAsset(effect), settings.volume.efectos);
     } catch (error) { report(error); } finally { submit.disabled = false; }
-  } }, number('enemy', 'Resistencia del rival antes de la ronda', current?.enemy),
+  } }, number('enemy', 'Resistencia del rival antes de la ronda', current?.enemy ?? (opponents.length === 1 ? opponents[0].endurance : null)),
   number('received', 'Tu pérdida de resistencia', 0), number('dealt', 'Pérdida de resistencia del rival', 0),
   element('button', { class: 'primary' }, 'Aplicar pérdidas'));
   showDialog('Registrar ronda', element('p', {}, `Tu resistencia actual es ${run.endurance}. Usa las pérdidas que indique la edición.`), form);
