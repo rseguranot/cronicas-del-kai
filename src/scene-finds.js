@@ -1059,7 +1059,32 @@ const desiertoFinds = {
     items: [{ id: 'desierto:169:banda', label: 'Comprar Banda negra · 2 coronas', item: 'Banda negra', gold: -2, special: true, unique: true, incompatible: /^brazalete negro$/iu }] }
 };
 
+const brolLootPrefix = 'torgar:271:';
+const brolArrows = 11;
+const brolStock = [
+  ['Espada', 2], ['Carcaj', 3], ['Daga', 2], ['Arco', 3], ['Hacha', 2], ['Maza', 1], ['Espadón', 1]
+].flatMap(([item, stock], index) => Array.from({ length: stock }, (_, unit) => {
+  const key = brolLootPrefix + 'equipo:' + index + ':';
+  const quiver = item === 'Carcaj';
+  const article = /^(?:Espada|Daga|Maza)$/u.test(item) ? 'la' : 'el';
+  return { id: key + unit, label: 'Guardar ' + article + ' ' + item, item, duplicate: true, exclusive: key + unit + ':cupo',
+    ...(quiver ? { special: true, emptyQuiver: true } : { weapon: true, replaceWeapon: true }),
+    ...(unit ? { afterFind: key + (unit - 1) + ':cupo' } : {}) };
+}));
+
 const torgarFinds = {
+  271: {
+    matches: /identifica como zagganozodes/iu,
+    items: [
+      ...brolStock,
+      { id: brolLootPrefix + 'coronas', gold: 4, goldLimit: 50 },
+      ...[4, 3, 2, 1].map(quantity => ({
+        id: brolLootPrefix + 'comida:' + quantity, exclusive: brolLootPrefix + 'comida',
+        label: quantity === 1 ? 'Guardar una Comida' : `Guardar ${quantity} Comidas`,
+        meals: quantity, slots: quantity
+      }))
+    ]
+  },
   79: {
     matches: /pone una medalla en tu mano/iu,
     items: [{ id: 'torgar:79:medalla', label: 'Guardar la Medalla de Luomi', item: 'Medalla', special: true, unique: true }]
@@ -1103,6 +1128,19 @@ const torgarFinds = {
     })
   }
 };
+
+export function applyTorgarBrolLoss(book, run) {
+  if (book.id !== 'ls-10' || book.mode !== 'manual' || run.torgarBrolLossTurn === run.turn ||
+      !['43', '265'].includes(run.scene)) return run;
+  const sweptDownstream = run.scene === '265';
+  const text = book.scenes[run.scene]?.text ?? [];
+  if (!text.some(line => sweptDownstream ? /cuarta, quinta y sexta.*la mitad del contenido de tu bolsa/iu.test(line) :
+    /borra el objeto que hayas marcado como segundo.*mochila/iu.test(line))) return run;
+  const slots = sweptDownstream ? [4, 5, 6] : [2];
+  return { ...run, torgarBrolLossTurn: run.turn,
+    inventory: run.backpackLost ? run.inventory : loseBackpackPositions(run.inventory, slots),
+    gold: sweptDownstream ? Math.ceil(run.gold / 2) : run.gold };
+}
 
 export function applyTorgarFall(book, run) {
   if (book.id !== 'ls-10' || book.mode !== 'manual' || run.scene !== '340' || run.torgarFall?.turn === run.turn) return run;
@@ -1330,6 +1368,17 @@ function eligibleFinds(book, run) {
       id: 'luyen:98:vender-flechas', label: 'Vender cuatro flechas · +1 corona', gold: 1, quiverArrows: -4, repeatable: true
     });
   }
+  const brolArrowOffers = [];
+  if (volume === torgarFinds && run.scene === '271' && quivers > 0) {
+    const key = brolLootPrefix + 'flechas:';
+    const gathered = (run.collectedFinds ?? []).reduce((total, id) =>
+      id.startsWith(key) ? Math.max(total, Number(id.slice(key.length)) || 0) : total, 0);
+    const space = Math.min(brolArrows - gathered, 6 * quivers - arrowsInQuiver(run.inventory));
+    for (const quantity of space > 1 ? [1, space] : space === 1 ? [1] : []) {
+      brolArrowOffers.push({ id: key + (gathered + quantity), quiverArrows: quantity,
+        label: quantity === 1 ? 'Guardar una Flecha' : `Guardar ${quantity} Flechas` });
+    }
+  }
   const ring = 'Anillo de Cristal Gris';
   const hasRing = special.some(({ item }) => item.toLocaleLowerCase('es') === ring.toLocaleLowerCase('es'));
   const ringDeals = volume !== junglaFinds ? [] : run.scene === '139' && hasRing ?
@@ -1371,7 +1420,7 @@ function eligibleFinds(book, run) {
     ...backpackReward, id: backpackReward.id + ':cambio:' + position, exclusive: backpackReward.id,
     slots: 0, tradeBackpack: position, automatic: false, label: 'Dejar ' + label + ' y guardar ' + backpackReward.item
   })) : [];
-  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades, ...specialTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  return [...offers, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...brolArrowOffers, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...roadArrows, ...prizeTrades, ...specialTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&

@@ -1,4 +1,4 @@
-import { abismoBackpackSlots, applyTorgarFall, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isDesiertoEquipmentRecovery, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss, torgarFallOptions } from './scene-finds.js';
+import { abismoBackpackSlots, applyTorgarBrolLoss, applyTorgarFall, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isDesiertoEquipmentRecovery, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss, torgarFallOptions } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { castilloLabyrinthRecovery } from './castillo-labyrinth.js';
 import { applyCastilloEntry, castilloScene, isCastillo, meleeWeapons } from './castillo-rules.js';
@@ -502,6 +502,13 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: visited == null ?
         memory.choices.map((choice, at) => ({ ...choice, label: memory.answers[at] })) :
         [{ ...memory.choices[index], label: memory.actions[index] }] };
+    }
+    if (['241', '324'].includes(run.scene) && targets === '8,224') {
+      const [ford, downstream] = scene.choices;
+      return { ...scene, choices: [
+        { ...ford, label: 'Galopar hacia el vado' },
+        { ...downstream, label: 'Buscar un cruce río abajo' }
+      ] };
     }
     if (run.scene === '4' && targets === '324,241,108' && /arte de cazar.*rango del kai de principal/iu.test(scene.choices[0].label)) {
       const disciplines = run.disciplines ?? [];
@@ -1723,7 +1730,7 @@ export function applySceneEntry(book, run) {
       run.tiempoTranceTurn !== run.turn && sectionContains(book, '83', /pierdes 2 puntos de resistencia/iu)) {
     return { ...run, endurance: Math.max(0, run.endurance - 2), tiempoTranceTurn: run.turn };
   }
-  run = applyTorgarFall(book, run);
+  run = applyTorgarBrolLoss(book, applyTorgarFall(book, run));
   if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '119' && run.endurance > 0 &&
       run.tiempoMealTurn !== run.turn && sectionContains(book, '119', /recobras 3 puntos de resistencia/iu)) {
     const endurance = Math.max(run.endurance, Math.min(run.endurance + 3, run.initialEndurance ?? Number.MAX_SAFE_INTEGER));

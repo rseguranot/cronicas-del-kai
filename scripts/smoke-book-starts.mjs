@@ -22,12 +22,13 @@ const torgarBreachVariantsMediaOnly = args.includes('--medios-alternativas-asedi
 const torgarAudienceMediaOnly = args.includes('--medios-audiencia-torgar');
 const torgarCetzaMediaOnly = args.includes('--medios-cetza-torgar');
 const torgarBrolMediaOnly = args.includes('--medios-brol-torgar');
+const torgarBrolRoutesOnly = args.includes('--medios-alternativas-brol-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
-  torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly;
+  torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
-  '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar'].includes(arg)).map(Number);
+  '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -1303,6 +1304,128 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarBrolRoutes(book, run) {
+      const choices = page.locator('.choice');
+      const ambientOnly = new Set([224, 241, 294, 324]);
+      const withMedia = new Set([8, 43, 131, 224, 241, 251, 265, 271, 294, 324, 344]);
+      const equipment = ['Espada', 'Arco', 'Carcaj', '3 Flechas'];
+      const backpack = ['Cuerda', '2 Comidas', 'Linterna', 'Poción de Laumspur', 'Antorcha', 'Chisquero'];
+      const skills = ['Invisibilidad', 'Control Animal', 'Concentración', 'Pantalla Psíquica'];
+      const ridge = { ...run, scene: '4', inventory: [...equipment, ...backpack], combatSkill: 40,
+        initialEndurance: 60, endurance: 60, gold: 49,
+        disciplines: [...skills, 'Arte de Cazar', 'Sentido de Orientación'] };
+
+      async function go(choice, destination) {
+        await readDialogue();
+        await choice.click();
+        await scene(destination).waitFor();
+        if (withMedia.has(destination)) {
+          await assertOriginalSceneMedia(book.id, destination, { effect: !ambientOnly.has(destination) });
+        }
+        return getRun(book.id);
+      }
+
+      async function roll(label, raw, destination) {
+        await page.evaluate(number => { Math.random = () => (number + .5) / 10; }, raw);
+        return go(button(label), destination);
+      }
+
+      async function claim(label) {
+        await button(label).click();
+        await page.locator('main:not([inert])').waitFor();
+      }
+
+      const round = button('Tirar para el próximo asalto');
+      async function fight(value = .15) {
+        await page.evaluate(number => { Math.random = () => number; }, value);
+        await round.click();
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+
+      async function win() {
+        for (let count = 0; count < 10 && await round.count(); count++) await fight(.99);
+        assert.equal((await getRun(book.id)).bookCombat.enemyEndurance, 0);
+        return go(choices.first(), 271);
+      }
+
+      await restoreOfflineRun(book, ridge);
+      assert.equal(await choices.count(), 2);
+      await go(button('Examinar el vado con Arte de Cazar'), 324);
+      const river = await go(button('Galopar hacia el vado'), 8);
+      const once = await go(button('Disparar al primer arquero'), 131);
+      assert.deepEqual(once.inventory, [...equipment.slice(0, 3), ...backpack, '2 Flechas']);
+      const twice = await go(button('Disparar a los dos arqueros'), 344);
+      assert.deepEqual(twice.inventory, [...equipment.slice(0, 3), ...backpack, '0 Flechas']);
+      const loot = await win();
+      await claim('Recoger 1 corona');
+      await claim('Guardar una Comida');
+      await claim('Guardar una Flecha');
+      await claim('Guardar 5 Flechas');
+      assert.equal(await button('Guardar una Flecha').count(), 0);
+      await claim('Guardar el Carcaj');
+      await claim('Guardar 5 Flechas');
+      await claim('Guardar el Carcaj');
+      await claim('Guardar el Carcaj');
+      assert.equal(await button('Guardar el Carcaj').count(), 0);
+      assert.equal(await button('Guardar una Flecha').count(), 0);
+      const packed = await getRun(book.id);
+      assert.equal(packed.gold, 50);
+      assert.equal(mealCount(packed.inventory.find(item => mealCount(item))), 3);
+      assert.equal(packed.inventory.filter(item => item === 'Carcaj').length, 4);
+      assert.ok(packed.inventory.includes('11 Flechas'));
+      await reopenSavedSection(book, 271);
+      assert.deepEqual(await getRun(book.id), packed);
+      assert.equal(await button('Recoger 1 corona').count(), 0);
+      assert.equal(await button('Guardar el Carcaj').count(), 0);
+      assert.equal(await button('Guardar una Flecha').count(), 0);
+      assert.deepEqual((await go(choices.first(), 186)).inventory, packed.inventory);
+
+      await restoreOfflineRun(book, { ...loot, inventory: ['Arco', 'Daga'], gold: 1 });
+      await claim('Dejar Daga y guardar la Espada');
+      await claim('Dejar Arco y guardar la Espada');
+      await claim('Guardar el Carcaj');
+      const twins = await getRun(book.id);
+      assert.deepEqual(twins.inventory, ['Espada', 'Espada', 'Carcaj', '0 Flechas']);
+      assert.deepEqual((await go(choices.first(), 186)).inventory, twins.inventory);
+
+      await restoreOfflineRun(book, { ...river, inventory: ['Espada'] });
+      assert.equal(await button('Disparar al primer arquero').count(), 0);
+      assert.equal(await button('Huir por el vado').count(), 1);
+      await restoreOfflineRun(book, { ...once, inventory: ['Espada', 'Arco', 'Carcaj', '1 Flecha'] });
+      assert.equal(await button('Disparar a los dos arqueros').count(), 0);
+      await go(button('Enfrentarte a los Zagganozodes'), 251);
+      assert.equal((await fight()).bookCombat.last.difference, ridge.combatSkill + 2 - 24);
+      await win();
+
+      await restoreOfflineRun(book, ridge);
+      await go(button('Reconocer el vado con Sentido de Orientación'), 241);
+      const rocks = await go(button('Buscar un cruce río abajo'), 224);
+      const jump = 'Saltar entre las rocas';
+      const safePack = [...equipment, 'Cuerda', 'Comida', 'Linterna', 'Poción de Laumspur', 'Antorcha', 'Chisquero'];
+      const shore = await roll(jump + ' · +2', 5, 43);
+      assert.equal(shore.last.roll, 7);
+      assert.equal(shore.gold, rocks.gold);
+      assert.deepEqual(shore.inventory, safePack);
+      await reopenSavedSection(book, 43);
+      assert.deepEqual(await getRun(book.id), shore);
+      assert.deepEqual((await go(choices.first(), 186)).inventory, safePack);
+
+      await restoreOfflineRun(book, { ...rocks, disciplines: ['Arte de Cazar', ...skills.slice(0, 2)], gold: 9, tableRoll: 6 });
+      const washed = await roll('Resolver la tirada guardada', 9, 265);
+      assert.equal(washed.last.roll, 6);
+      assert.equal(washed.gold, 5);
+      assert.deepEqual(washed.inventory, [...equipment, 'Cuerda', '2 Comidas', 'Chisquero']);
+      await reopenSavedSection(book, 265);
+      assert.deepEqual(await getRun(book.id), washed);
+      assert.deepEqual((await go(choices.first(), 294)).inventory, washed.inventory);
+
+      await restoreOfflineRun(book, { ...rocks, disciplines: ['Arte de Cazar', ...skills.slice(0, 3)], inventory: equipment });
+      const light = await roll(jump + ' · +2', 5, 43);
+      assert.deepEqual(light.inventory, equipment);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -1395,6 +1518,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarBrolMediaOnly) {
           await checkTorgarCetza(book, run, true);
           console.log(`${engine.name()} · Combates de Cetza y río Brol sin conexión`);
+        }
+        if (torgarBrolRoutesOnly) {
+          await checkTorgarBrolRoutes(book, run);
+          console.log(`${engine.name()} · Rutas alternativas del río Brol sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

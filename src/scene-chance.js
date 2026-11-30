@@ -30,6 +30,8 @@ const torgarAssault = {
     outcomes: ['Las flechas te alcanzan de lleno', 'Una flecha te derriba de la silla', 'Sorteas la primera descarga'] },
   212: { targets: '221,32', text: /entre 0 y 4/iu, threshold: 5, label: 'Resolver la carrera de Adamas',
     outcomes: ['Un pedrusco alcanza a Adamas', 'Adamas vuelve a cubierto'] },
+  224: { targets: '265,43', text: /primado o alguno superior, suma 2/iu, threshold: 7, hunting: 2, rank: 4,
+    label: 'Saltar entre las rocas', outcomes: ['La corriente te arrastra', 'Alcanzas la roca y cruzas'] },
   330: { targets: '243,99,184', text: /solaris, a[ñn]ade 2 m[aá]s/iu, threshold: 2, upperThreshold: 8, hunting: 2, solaris: 2,
     label: 'Correr hacia la puerta', outcomes: ['Los cascotes te derriban', 'Colocas el cristal y regresas herido', 'Colocas el cristal y vuelves ileso'] },
   332: { targets: '348,47', text: /c[ií]rculo de la ciencia de solaris, suma 3/iu, threshold: 7, solaris: 3,
@@ -404,6 +406,7 @@ export function scriptedChance(book, run) {
   if (assault && choices.map(choice => choice.to).join(',') === assault.targets &&
       (scene.text.some(line => assault.text.test(line)) || choices.some(choice => assault.text.test(choice.label)))) {
     const hunting = assault.hunting && knows(run, /^arte de cazar$/iu) &&
+      (run.disciplines?.length ?? 0) >= (assault.rank ?? 0) &&
       (!assault.animal || knows(run, /^control animal$/iu)) ? assault.hunting : 0;
     const bonus = hunting + (assault.solaris && hasMagnakaiCircle(run.disciplines, 'solaris') ? assault.solaris : 0);
     const action = run.tableRoll == null ? assault.label : 'Resolver la tirada guardada';

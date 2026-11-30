@@ -81,6 +81,8 @@ export function validRun(book, run) {
       run.desiertoGearLoss.remaining.length <= 2 && run.desiertoGearLoss.remaining.every(kind => ['pack', 'weapon', 'special'].includes(kind)))) &&
     (run.torgarFall == null || (book.id === 'ls-10' && nonnegative(run.torgarFall.turn) &&
       run.torgarFall.turn <= run.turn && typeof run.torgarFall.specialPending === 'boolean')) &&
+    (run.torgarBrolLossTurn == null || (book.id === 'ls-10' && nonnegative(run.torgarBrolLossTurn) &&
+      run.torgarBrolLossTurn <= run.turn)) &&
     (run.torgarStornlands == null || (book.id === 'ls-10' && typeof run.torgarStornlands === 'boolean')) &&
     (run.torgarTalestria == null || (book.id === 'ls-10' && typeof run.torgarTalestria === 'boolean')) &&
     (run.torgarDanarg == null || (book.id === 'ls-10' && typeof run.torgarDanarg === 'boolean')) &&
@@ -201,8 +203,8 @@ export function advance(book, run, index, random = Math.random, { tollPositions 
   const rewarded = collectSceneRewards(book, calderoDepthLoss(book, armed, outcome.calderoDepthPayment));
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
-  const preserveDuplicates = ['ls-4', 'ls-5', 'ls-6'].includes(book.id) || isCastillo(book) || isJungla(book) || isCaldero(book) ||
-    (book.id === 'ls-10' && run.scene === '246') || outcome.handOverBackpackPosition != null || outcome.handOverWeapon != null;
+  const preserveDuplicates = ['ls-4', 'ls-5', 'ls-6', 'ls-10'].includes(book.id) ||
+    isCastillo(book) || isJungla(book) || isCaldero(book) || outcome.handOverBackpackPosition != null || outcome.handOverWeapon != null;
   const drops = outcome.drop ?? [];
   const inventory = preserveDuplicates ? [...existing, ...additions.filter(item => !existing.includes(item))] :
     [...new Set([...existing, ...additions])].filter(item => !drops.includes(item));
