@@ -2244,8 +2244,15 @@ export function applySceneEntry(book, run) {
         sectionContains(book, '67', /pierdes 3 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 3), senoresAmbushWoundTurn: run.turn };
     }
-    if (run.scene === '208' && run.endurance &&
-        sectionContains(book, '208', /tu vida natural y tu misi[oó]n acaban aqu[ií]/iu)) {
+    const final = {
+      3: /tu vida y tu misi[oó]n terminan aqu[ií]/iu,
+      38: /tu vida y tu misi[oó]n encuentran en las calles de helgedad un tr[aá]gico final/iu,
+      40: /tu vida y tu misi[oó]n encuentran aqu[ií] un tr[aá]gico final/iu,
+      208: /tu vida natural y tu misi[oó]n acaban aqu[ií]/iu,
+      331: /tu vida y tu misi[oó]n acaban aqu[ií], bajo las calles de helgedad/iu,
+      340: /tu vida y tu misi[oó]n acaban aqu[ií], en la torre de los condenados/iu
+    }[run.scene];
+    if (run.endurance && final && sectionContains(book, run.scene, final)) {
       return { ...run, endurance: 0 };
     }
     const psychicWound = { 244: 4, 267: 8 }[run.scene];

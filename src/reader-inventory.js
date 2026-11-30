@@ -37,7 +37,7 @@ export function inventoryChanges(before, after) {
 export function itemIllustration(name) {
   if (/\b(?:arco|flechas?|carcaj)\b/iu.test(name)) return 'bow';
   if (/\b(?:hacha|maza|martillo|lanza)\b/iu.test(name)) return 'axe';
-  if (/\b(?:espada|espad[oó]n|daga|puñal|sommerswerd|jakan)\b/iu.test(name)) return 'sword';
+  if (/\b(?:espada|espad[oó]n|daga|puñal|sommerswerd|helshezag|jakan)\b/iu.test(name)) return 'sword';
   if (/\b(?:escudo|casco|yelmo|cota)\b/iu.test(name)) return 'shield';
   if (/\bmochila\b/iu.test(name)) return 'pack';
   if (/\b(?:poci[oó]n|frasco|taunor|elixir|ant[ií]doto)\b/iu.test(name)) return 'potion';

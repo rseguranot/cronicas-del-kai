@@ -1,4 +1,10 @@
 export const senoresScenes = {
+  3: { description: 'La luz violeta se apaga alrededor del estrado de basalto' },
+  38: { description: 'Los faroles se desvanecen al fondo de una calle negra y mojada', quiet: true },
+  40: { description: 'Una luz ámbar atraviesa el almacén abovedado entre estantes de madera' },
+  208: { description: 'El agua roja del lago refleja las bóvedas de roca oscura' },
+  331: { description: 'La bruma de azufre vela el corredor cubierto de depósitos minerales', ambientOnly: true },
+  340: { description: 'Las últimas chispas se extinguen frente a los escalones de obsidiana' },
   48: { description: 'Una nube de fuego ilumina los tejados sobre la calle mojada' },
   67: { description: 'Una lámpara a ras del suelo ilumina la grava del umbral' },
   83: { description: 'Las sombras de una reja cruzan la galería de piedra' },
