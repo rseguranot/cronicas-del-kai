@@ -739,13 +739,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       await restoreOfflineRun(book, fixture);
       await assertOriginalSceneMedia(book.id, 285);
 
-      const pictured = new Set([130, 114, 230, 196, 350]);
+      const ambientOnly = new Set([69, 114, 136]);
       for (const next of [130, 328, 114, 269, 69, 88, 299, 136, 230, 100, 249, 238, 196, 350]) {
         await readDialogue();
         const before = await getRun(book.id);
         await choices.first().click();
         await scene(next).waitFor();
-        if (pictured.has(next)) await assertOriginalSceneMedia(book.id, next, { effect: next !== 114 });
+        await assertOriginalSceneMedia(book.id, next, { effect: !ambientOnly.has(next) });
         const after = await getRun(book.id);
         assert.equal(after.turn, before.turn + 1);
         for (const field of ['endurance', 'initialEndurance', 'combatSkill', 'gold', 'inventory', 'disciplines']) {

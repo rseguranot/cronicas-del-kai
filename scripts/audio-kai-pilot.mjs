@@ -645,7 +645,7 @@ function foley(scene) {
       }
     };
   }
-  if (['bridge-clamor', 'gate-bell', 'grille', 'roof-collapse', 'stone-miss', 'marble-impact'].includes(scene.effect)) {
+  if (['bridge-clamor', 'gate-bell', 'grille', 'roof-collapse', 'stone-miss', 'marble-impact', 'beam-strain'].includes(scene.effect)) {
     let low = 0;
     let mid = 0;
     return t => {
@@ -671,6 +671,10 @@ function foley(scene) {
         case 'grille':
           return .45 * grit * puff(.92, .31) + .17 * hit(.43, 211, 17, 1) +
             .24 * hit(.72, 332, 14, 1) + .69 * hit(1.22, 79, 12, .35);
+        case 'beam-strain': {
+          const flex = Math.sin(tau * (163 * t - 27 * t * t)) + .37 * Math.sin(tau * (493 * t - 79 * t * t));
+          return (.21 * flex + .43 * grit) * puff(.72, .29) + .28 * hit(.38, 181, 9, .65) + .36 * hit(1.16, 83, 10, .3);
+        }
         case 'roof-collapse': {
           const chirps = [.28, .39, .56].reduce((sum, at) => sum +
             .068 * puff(at, .036) * Math.sin(tau * (2570 * t + 406 * t * t)), 0);
