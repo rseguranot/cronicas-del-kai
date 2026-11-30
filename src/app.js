@@ -25,7 +25,7 @@ import { sceneProduction } from './scene-production.js';
 import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, desiertoRemedyOptions, desiertoTollOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, isDesiertoEquipmentRecovery, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, piedraHealingPotion, quarlenLossOptions, torgarFallOptions, useDesiertoRemedy, useJunglaRemedy } from './scene-finds.js';
 import { consumeRestorativeMeal, eatYanisMeal, mealOptions, takeMeal } from './scene-meals.js';
 import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
-import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, reconcileDesiertoSunSword, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
+import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, loseDesiertoCube, receivedCrystalStar, reconcileDesiertoSunSword, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { spinWheel, wheelOffer } from './scene-wheel.js';
 import { playPortholes, portholesOffer } from './scene-portholes.js';
@@ -406,15 +406,15 @@ async function openBook(id, restart = false) {
     }
     const recoverLegacyEquipment = run.desiertoConfiscation && isDesiertoEquipmentRecovery(active.book, run);
     if (recoverLegacyEquipment) run = applySceneEntry(active.book, run);
-    const reconciled = reconcileDesiertoSunSword(active.book, run);
-    const reconciledSword = reconciled !== run;
+    const reconciled = reconcileDesiertoSunSword(active.book, loseDesiertoCube(active.book, run));
+    const reconciledGear = reconciled !== run;
     run = reconciled;
     updateMode('reader');
     if (catalog.some(item => item.id === id)) {
       lastBook = id;
       save('settings', 'last-book', id).catch(report);
       if (!saved || restart || (compatible && (rememberStar || rememberCabin || rememberStornlands ||
-          finishedJungla || needsInitialSheet || recoverLegacyEquipment || reconciledSword))) await commit(run);
+          finishedJungla || needsInitialSheet || recoverLegacyEquipment || reconciledGear))) await commit(run);
       if (revision !== viewRevision) return;
     }
     if (dialog.open) dialog.close();

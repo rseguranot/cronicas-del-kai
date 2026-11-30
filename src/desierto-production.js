@@ -281,5 +281,12 @@ export const desiertoScenes = {
   307: { description: 'Una franja de luz cruza los estratos de un recodo de arenisca' },
   314: { description: 'Dos barrancos se separan bajo una ladera de caliza ocre' },
   358: { description: 'Los estratos grises se pierden entre el polvo del anochecer' },
-  263: { description: 'Un cauce claro bordea una ladera rojiza bajo el cielo violeta' }
+  263: { description: 'Un cauce claro bordea una ladera rojiza bajo el cielo violeta' },
+  300: { description: 'La bruma se abre entre las crestas de arenisca al amanecer' },
+  306: { description: 'Tres mesetas iluminadas emergen sobre la capa de nubes' },
+  380: { description: 'La luz del alba apenas alcanza las crestas de color violeta' },
+  229: { description: 'Una abertura en las nubes ilumina el borde del valle' },
+  385: { description: 'Una nube baja de polvo cubre la cuenca de pizarra' },
+  251: { description: 'El polvo se disipa sobre una meseta de arenisca clara' },
+  316: { description: 'Estratos oscuros enmarcan las crestas cobrizas del desierto' }
 };
