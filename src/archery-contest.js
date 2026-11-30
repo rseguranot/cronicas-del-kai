@@ -1,11 +1,10 @@
-import { bowMasteryBonus } from './magnakai-inventory.js';
+import { bowMasteryBonus, isBow } from './magnakai-inventory.js';
 
 const scoringLine = /^(.+?):{1,2}\s*destreza en el combate\s+(\d+)\s+resistencia\s*\(\s*o\s+blancos\s*\)\s*(\d+)$/iu;
 const openingScore = /comienzas con (\d+) puntos de resistencia\s*\(\s*o\s+blancos\s*\)/iu;
 const lossCondition = /^si eres el primero en perder los (\d+) blancos\b/iu;
 const winCondition = /^si (.+?) es el primero en perder los (\d+) blancos\b/iu;
 const equipmentCondition = /^si est[aá]s usando (?:el|un) (.+?) y eliges un ([0-9])\b/iu;
-const contestantBow = /^(?:arco|jakan)\b/iu;
 const sameItem = (first, second) => first.localeCompare(second, 'es', { sensitivity: 'base' }) === 0;
 
 export function archeryContest(book, run) {
@@ -31,7 +30,7 @@ export function archeryContest(book, run) {
       ![loss, win, equipment].every(choice => Object.hasOwn(book.scenes, choice.to))) return null;
 
   const [, brokenBow, roll] = equipment.label.match(equipmentCondition);
-  const bows = [...new Set(run.inventory.map(item => item.trim()).filter(item => contestantBow.test(item)))];
+  const bows = [...new Set(run.inventory.map(item => item.trim()).filter(isBow))];
   const saved = run.archeryBow;
   const selection = saved?.turn === run.turn && saved.scene === run.scene ? saved.item : null;
   const bow = selection ?? (bows.length === 1 ? bows[0] : null);

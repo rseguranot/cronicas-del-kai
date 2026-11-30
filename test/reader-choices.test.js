@@ -128,6 +128,12 @@ test('las variantes de equipo de los libros se resuelven con lo que llevas', () 
   const available = (labels, inventory, disciplines = []) => readerChoices(labels.map(label => ({ label })),
     { inventory, disciplines, gold: 0, endurance: 20 }, ['Sentido de Orientación'])
     .filter(option => option.available).map(option => option.index);
+  const bowRoutes = ['Si tienes un arco, pasa al 41.', 'Si no tienes un arco, pasa al 42.'];
+  const silverBow = ['Si tienes el Arco de Plata de Duadon, pasa al 43.'];
+  assert.deepEqual(available(bowRoutes, ['Arco de Plata de Duadon']), [0]);
+  assert.deepEqual(available(bowRoutes, ['Jakan']), [0]);
+  assert.deepEqual(available(bowRoutes, ['Carcaj', '4 Flechas']), [1]);
+  assert.deepEqual(available(silverBow, ['Arco']), []);
   const keys = ['Si tienes las Llaves de Carcelero, pasa al 136.', 'Si no tienes este Objeto Especial, pasa al 26.'];
   assert.deepEqual(available(keys, []), [1]);
   assert.deepEqual(available(keys, ['Llaves de Carcelero']), [0]);

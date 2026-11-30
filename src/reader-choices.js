@@ -1,3 +1,5 @@
+import { isBow } from './magnakai-inventory.js';
+
 const move = /\b(?:(?:antes|despu[eé]s) de pasar|(?:y|o|debes) pasar|pas(?:as?|ando)|repasa|vas|ve|v[eé]te|dir[ií]gete|acude|salta|contin[uú](?:a|as|ando)|sigue|rem[ií]tete|vuelve|regresa)\s+(?:(?:entonces|ahora|directamente|inmediatamente|de nuevo|otra vez|en (?:ese|tal) caso)\s+)*(?:(?:al|a\s+(?:la|el)|el|la|a|en\s+(?:la|el))\s+)?(?:(?:n[uú]mero|p[aá]gina|secci[oó]n|apartado|n[.°º]+)\s+(?:n(?:úm(?:ero)?|[.°º])\s*)?)?(\d{1,4})\b/giu;
 const page = /\b(?:(?:el|la)\s+)?(?:p[aá]gina|secci[oó]n|apartado)\s+(?:n(?:úmero|[.°º])\s*)?\d{1,4}\b/giu;
 const calculatedMove = /\b(?:pasa|ve|dir[ií]gete)\s+(?:a la|al)\s+(?:secci[oó]n|apartado|referencia|n[uú]mero|p[aá]gina|entrada)\s+(?:d(?:el mismo|e ese) n[uú]mero|correspondiente al resultado|que (?:indican|lleva ese n[uú]mero|tenga (?:el mismo n[uú]mero que el total|la cifra resultante))|cuyo n[uú]mero (?:coincida con la respuesta|sea el de ese total)|de la respuesta)(?:[.]\s*\d{1,4}\b)?/giu;
@@ -171,7 +173,7 @@ function eligible(rule, run) {
     if (rule.kind === 'discipline') return disciplineKey(value) === disciplineKey(name);
     const item = normalizedItem(value);
     const needed = normalizedItem(name);
-    return item === needed || (needed === 'arma' && /^arco\b/u.test(item)) ||
+    return item === needed || (needed === 'arco' && isBow(item)) || (needed === 'arma' && /^arco\b/u.test(item)) ||
       (['arma', 'arma de mano'].includes(needed) && /^(?:espada|espadon|sommerswerd|hacha|daga|punal|maza|lanza|martillo|estaca)\b/u.test(item)) ||
       (['laumspur', 'laumwort', 'rendalim', 'oede'].includes(needed) && item.split(' ').includes(needed)) ||
       (needed === 'billete para port bax' && /\bbillete\b.*\bport bax\b/u.test(item));

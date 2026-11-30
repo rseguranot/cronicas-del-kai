@@ -53,6 +53,10 @@ export function startingArrows(inventory) {
   return carries(inventory, /^carcaj$/iu) ? [...inventory, '6 Flechas'] : inventory;
 }
 
+export function isBow(item) {
+  return /^(?:arco|jakan)\b/iu.test(item.trim());
+}
+
 export function bowReady(run) {
   return carries(run.inventory, /^arco(?: de plata de duadon)?$/iu) && carries(run.inventory, /^carcaj$/iu) && arrowsInQuiver(run.inventory) > 0;
 }
