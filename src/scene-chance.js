@@ -385,6 +385,14 @@ export function scriptedChance(book, run) {
       buttons: [{ bonus, label: 'Disparar a la oreja' + (bonus ? ' · +' + bonus : '') }],
       check: { arrow: true, threshold: 9, outcomes: ['La flecha rebota en la coraza', 'La flecha alcanza el oído'] } };
   }
+  if (book.id === 'ls-12' && run.scene === '74' && choices.map(choice => choice.to).join(',') === '177,42,288,332' &&
+      /disciplina del magnakai de concentraci[oó]n.*rango de principal/iu.test(choices[0].label)) {
+    if (knows(run, /^concentraci[oó]n$/iu) && (run.disciplines?.length ?? 0) >= 6) {
+      return { kind: 'senores-burning-sail', buttons: [], directChoices: ['177'] };
+    }
+    return { kind: 'senores-burning-sail', buttons: [{ bonus: 0, label: 'Apartar la vela en llamas' }],
+      check: { thresholds: [4, 7], outcomeChoices: ['42', '288', '332'], outcomes: ['La vela te corta la frente', 'La botavara te golpea el hombro', 'Esquivas la botavara'] } };
+  }
   if (book.id === 'ls-12' && run.scene === '172' && run.tableRoll == null && choices.length === 1 && choices[0].to === '222' &&
       /0 es igual a 10.*c[ií]rculo de la ciencia de solaris, resta 2/iu.test(scene.text.join(' '))) {
     const bonus = hasMagnakaiCircle(run.disciplines, 'solaris') ? 2 : 0;
@@ -537,7 +545,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
-  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
+  const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm', 'senores-burning-sail',
     'torgar-chasm', 'torgar-serpent'].includes(rule.kind) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
@@ -616,7 +624,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
   if (['castillo-corridor', 'desierto-aviary', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
-    'senores-deck-helm'].includes(rule.kind)) {
+    'senores-deck-helm', 'senores-burning-sail'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;

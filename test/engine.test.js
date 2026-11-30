@@ -565,6 +565,27 @@ test('La flecha en cubierta conserva la tirada y descuenta la herida una vez', (
   }
 });
 
+test('La condición de Concentración de la vela se lee desde la decisión importada', () => {
+  const protectedSail = { to: '177', label: 'Si posees la Disciplina del Magnakai de Concentración y has alcanzado el rango de Principal, continúa.' };
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    74: { text: ['Recurres a la Tabla de la Suerte.'], choices: [protectedSail,
+      ...['42', '288', '332'].map(to => ({ to, label: 'Continuar' }))] },
+    42: { text: ['Un corte en la frente: pierdes 4 puntos de RESISTENCIA.'] },
+    288: { text: ['La botavara te roza el hombro: pierdes 2 puntos de RESISTENCIA.'] },
+    332: { text: [] }, 177: { text: [] }
+  } };
+  const run = { scene: '74', turn: 4, endurance: 10, gold: 0, inventory: [], disciplines: ['Concentración'] };
+  const veteran = { ...run, disciplines: [...run.disciplines, 'Invisibilidad', 'Arte de Cazar', 'Medicina', 'Adivinación', 'Control Animal'] };
+  assert.deepEqual(scriptedChance(book, veteran).directChoices, ['177']);
+  for (const [roll, destination, endurance] of [[3, '42', 6], [4, '288', 8], [7, '332', 10]]) {
+    const result = resolveScriptedRoll(book, run, 0, () => (roll + .5) / 10).run;
+    assert.equal(result.scene, destination);
+    const injured = applySceneEntry(book, result);
+    assert.equal(injured.endurance, endurance);
+    assert.equal(applySceneEntry(book, injured), injured);
+  }
+});
+
 test('El trance de Yanis consume dos puntos una sola vez por visita', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     83: { text: ['Sientes un frío y un cansancio extraños (pierdes 2 puntos de RESISTENCIA).'] }

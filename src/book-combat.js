@@ -184,9 +184,12 @@ const tiempoEncounters = {
 
 const senoresEncounters = {
   7: { names: ['Infante de Marina Drakkar'], victories: ['294'], mindBlastImmune: true },
+  32: { names: ['Drakkar (atacado por sorpresa)'], victories: ['253'], disarmedRounds: 2 },
   35: { names: ['Xargath'], victories: ['66'], escape: '277', mindBlastImmune: true },
   100: { names: ['Infante de Marina Drakkar'], victories: ['248'], escape: '7' },
   192: { names: ['Xargath'], victories: ['299'], mindBlastImmune: true },
+  198: { names: ['Drakkar'], victories: ['253'], forcedUnarmed: true },
+  213: { names: ['Oficial de Marina Drakkar'], victories: ['232'], escape: '274', escapeAfter: 2 },
   248: { names: ['Sargento de Marina Drakkarim'], victories: ['290'], escape: '7', escapeAfter: 2 }
 };
 

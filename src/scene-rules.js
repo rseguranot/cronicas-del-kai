@@ -1161,6 +1161,11 @@ export function loseDesiertoCube(book, run) {
 
 export function applySceneEntry(book, run) {
   if (book.id === 'ls-12' && book.mode === 'manual') {
+    const sailInjury = { 42: [4, /corte en la frente.*pierdes 4 puntos de resistencia/iu],
+      288: [2, /botavara te roza el hombro.*pierdes 2 puntos de resistencia/iu] }[run.scene];
+    if (sailInjury && run.senoresSailWoundTurn !== run.turn && sectionContains(book, run.scene, sailInjury[1])) {
+      return { ...run, endurance: Math.max(0, run.endurance - sailInjury[0]), senoresSailWoundTurn: run.turn };
+    }
     if (run.scene === '53' && run.senoresArrowWoundTurn !== run.turn &&
         sectionContains(book, '53', /cuero cabelludo.*pierdes 3 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 3), senoresArrowWoundTurn: run.turn };

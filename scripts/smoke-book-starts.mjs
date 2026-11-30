@@ -2302,7 +2302,9 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             assert.deepEqual(await getRun(book.id), survivedFall);
             assert.equal(await choices.count(), 1);
             await choices.first().click();
-            await scene(exit).waitFor();
+            await assertOriginalSceneMedia(book.id, exit);
+            await readDialogue();
+            await button('Tirar para el próximo asalto').waitFor();
           }
           await restoreBranchPoint({ ...defenders, disciplines: ['Adivinación'] });
           assert.equal(await choices.count(), 1);
@@ -2336,6 +2338,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await readDialogue();
           await followWithSheet(choices.first(), 209);
           const atHelm = await getRun(book.id);
+          let rammed;
           for (const [disciplines, raw, target] of [[[], 9, 309], [[...spirit, 'Arte de Cazar'], 8, 151]]) {
             const inventory = ['Espada', 'Arco', 'Carcaj', '0 Flechas'];
             await restoreBranchPoint({ ...atHelm, disciplines, inventory });
@@ -2348,7 +2351,34 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await reopenSavedSection(book, target);
             assert.deepEqual(await getRun(book.id), arrived);
             await readDialogue();
-            if (target === 309) assert.equal(await choices.count(), 1);
+            if (target === 309) {
+              assert.equal(await choices.count(), 1);
+              rammed = await getRun(book.id);
+            }
+          }
+          await followWithSheet(choices.first(), 74);
+          const burningSail = await getRun(book.id);
+          for (const [raw, target, loss] of [[3, 42, 4], [4, 288, 2], [7, 332, 0]]) {
+            await restoreBranchPoint({ ...burningSail, disciplines: [] });
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, raw);
+            await button('Apartar la vela en llamas').click();
+            await scene(target).waitFor();
+            const wounded = await getRun(book.id);
+            assert.equal(wounded.endurance, burningSail.endurance - loss);
+            await reopenSavedSection(book, target);
+            assert.deepEqual(await getRun(book.id), wounded);
+          }
+          await restoreBranchPoint({ ...burningSail, disciplines: fallVeteran.slice(0, 6) });
+          assert.equal(await button('Apartar la vela en llamas').count(), 0);
+          await choices.first().click();
+          await scene(177).waitFor();
+          const deckWeapons = ['Espada', 'Arco', 'Carcaj', '2 Flechas', 'Sommerswerd'];
+          for (const [index, target] of [77, 128, 213].entries()) {
+            await restoreBranchPoint({ ...rammed, inventory: deckWeapons });
+            assert.equal(await choices.count(), 3);
+            await followWithSheet(choices.nth(index), target);
+            await readDialogue();
+            if (target === 213) await button('Tirar para el próximo asalto').waitFor();
           }
           await restoreBranchPoint(safePassage);
           await readDialogue();
