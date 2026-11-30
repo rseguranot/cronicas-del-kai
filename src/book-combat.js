@@ -160,6 +160,8 @@ const chasmSpecialWeapons = /^(?:sommerswerd|espada de sommer|espada del sol|maz
 const torgarEncounters = {
   23: { names: ['Guerrillero montado'], victories: ['239'] },
   33: { names: ['Halgar'], victories: ['145'] },
+  41: { names: ['Roark'], victories: ['326'], limitDestination: '10', roundLimit: 3,
+    limitText: /la pelea dura m[aá]s de tres asaltos/iu, limitNotice: 'Resuelve como máximo tres asaltos.' },
   54: { ...excavapiedras, victories: ['237'], allowedWeapons: chasmSpecialWeapons, tutorUnarmed: true },
   81: { names: ['Jauría de akataces'], victories: ['268'], escape: '340',
     psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 },
@@ -170,6 +172,8 @@ const torgarEncounters = {
   208: { names: ['Halgar'], victories: ['145'] },
   216: { names: ['Guerrilleros'], victories: ['170'], escape: '23' },
   254: { names: ['Akataces'], victories: ['220'], psychicSkillMultiplier: 2, spiritPsychicSkillMultiplier: 3 },
+  286: { names: ['Tagazin, Señor de los Demonios'], victories: ['20'], mindBlastImmune: true,
+    stopAtEndurance: 20, stopAtEnduranceText: /su resistencia a 20 puntos o menos/iu, nonlethalDefeat: true },
   304: { ...excavapiedras, victories: ['72'], tutorUnarmed: true,
     allowedWeapons: /^(?:espada|maza|hacha|daga|espad[ií]n|martillo de guerra)\b|^sommerswerd$/iu },
   312: { names: ['Lobo de Taintor (herido)'], victories: ['178'] },
@@ -328,7 +332,7 @@ export function combatEncounter(book, run) {
       (encounter.fallOnRoll && !scene.choices.some(choice => choice.to === encounter.fallOnRoll.to &&
         /obtienes un 1.*pierdes el equilibrio/iu.test(choice.label))) ||
       (encounter.stopAtEndurance != null && !scene.choices.some(choice => choice.to === encounter.victories[0] &&
-        /resistencia de roark a 11 o menos/iu.test(choice.label))) ||
+        (encounter.stopAtEnduranceText ?? /resistencia de roark a 11 o menos/iu).test(choice.label))) ||
       (encounter.damageDestination && !scene.choices.some(choice => choice.to === encounter.damageDestination &&
         /pierdes (?:alg[uú]n )?puntos? de resistencia/iu.test(choice.label))) ||
       (encounter.allyDamage && !scene.text.some(line => /resta 3 puntos adicionales.*fenor/iu.test(line))) ||
@@ -411,12 +415,14 @@ export function combatStatus(run, encounter) {
   const current = saved?.current ?? Number(manual?.enemy === 0);
   const enemy = encounter.enemies[current];
   const round = saved?.round ?? Number(Boolean(manual));
+  const enemyEndurance = saved?.enemyEndurance ?? manual?.enemy ?? enemy?.endurance ?? 0;
+  const won = !enemy || (encounter.stopAtEndurance != null && enemyEndurance <= encounter.stopAtEndurance);
   return {
-    current, enemy, enemyEndurance: saved?.enemyEndurance ?? manual?.enemy ?? enemy?.endurance ?? 0,
+    current, enemy, enemyEndurance,
     kaiEndurance: saved?.contestEndurance ?? encounter.contestStart ?? run.endurance,
-    round, last: saved?.last, won: !enemy,
-    canEscapeFreely: Boolean(run.endurance > 0 && enemy && encounter.freeEscape),
-    canEscape: Boolean(run.endurance > 0 && enemy && combatEscapeDestinations(encounter).length &&
+    round, last: saved?.last, won,
+    canEscapeFreely: Boolean(run.endurance > 0 && !won && encounter.freeEscape),
+    canEscape: Boolean(run.endurance > 0 && !won && combatEscapeDestinations(encounter).length &&
       (encounter.escapeAfter == null || round === encounter.escapeAfter) && round >= (encounter.escapeFrom ?? 0))
   };
 }
@@ -489,7 +495,7 @@ export function canUsePsychicSurge(run, encounter) {
 
 export function resolveBookCombat(run, encounter, table, { escape = false, surge = false, random = Math.random } = {}) {
   const status = combatStatus(run, encounter);
-  if (!status.kaiEndurance || !status.enemy || (escape && !status.canEscape) || (encounter.fixedSkill ?? run.combatSkill) == null ||
+  if (!status.kaiEndurance || status.won || (escape && !status.canEscape) || (encounter.fixedSkill ?? run.combatSkill) == null ||
       (encounter.archery && !encounter.archery.bow)) return run;
   const lit = torchLit(run);
   const empowered = surge && !escape && canUsePsychicSurge(run, encounter);
@@ -541,7 +547,8 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const venomRoll = encounter.venomCheck && hit > 0 ? Math.floor(random() * 10) : null;
   const received = initialLoss + (venomRoll === null ? hit : venomRoll === 9 ? remainingAfterCost : 0);
   const multiplier = encounter.doubleDamage || (sunSword && encounter.undead) || (encounter.psychicVulnerable && (mind || empowered)) ? 2 : 1;
-  const dealt = interrupted || escape || status.round < (encounter.enemyFreeRounds ?? 0) ? 0 : Math.min(status.enemyEndurance,
+  const maximumDamage = status.enemyEndurance - Number(Boolean(encounter.nonlethalDefeat));
+  const dealt = interrupted || escape || status.round < (encounter.enemyFreeRounds ?? 0) ? 0 : Math.min(maximumDamage,
     (enemyLoss ?? status.enemyEndurance) * multiplier + (encounter.allyDamage ?? 0));
   const remaining = status.enemyEndurance - dealt;
   const collapsed = encounter.collapseAfter === status.round + 1;

@@ -1,7 +1,7 @@
 import { abismoBackpackSlots, applyTorgarFall, brokenWeaponOptions, collectFind, collectSceneRewards, desiertoTollOptions, discardBrokenWeapon, hasBackpackItem, isWeapon, kalteRedPotion, kalteSledSuppliesPending, startDesiertoGearLoss, torgarFallOptions } from './scene-finds.js';
 import { wheelOffer } from './scene-wheel.js';
 import { castilloLabyrinthRecovery } from './castillo-labyrinth.js';
-import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.js';
+import { applyCastilloEntry, castilloScene, isCastillo, meleeWeapons } from './castillo-rules.js';
 import { applyJunglaEntry, isJungla, junglaOhridoRecovery, junglaScene } from './jungla-rules.js';
 import { applyCalderoEntry, calderoRestoresEndurance, calderoScene, isCaldero } from './caldero-rules.js';
 import { catalog } from './catalog.js';
@@ -224,6 +224,25 @@ export function sceneForRun(book, run) {
       [{ to: '72', label: 'Disparar una flecha', spendArrow: true }, melee] : [melee] };
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
+    const targets = scene.choices?.map(choice => choice.to).join(',');
+    if (['26', '213'].includes(run.scene) && targets === '147,174' &&
+        /(?:tienes|posees) un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
+      const [bow, wait] = scene.choices;
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ ...bow, label: 'Disparar una flecha a Tagazin', spendArrow: true }] : []),
+        { ...wait, label: 'Esperar a Tagazin sin disparar' }
+      ] };
+    }
+    if (['147', '174'].includes(run.scene) && targets === '286,333' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [run.inventory.some(item => sunSword.test(item.trim())) ?
+        { ...scene.choices[0], label: 'Desenvainar la Sommerswerd' } : { ...scene.choices[1], label: 'Continuar' }] };
+    }
+    if (['210', '333'].includes(run.scene) && ['128,41', '210,128,41'].includes(targets) && !meleeWeapons(run, {}).length) {
+      return { ...scene, choices: scene.choices.filter(choice => choice.to === '41') };
+    }
+    if (run.scene === '128' && targets === '95,233' && !meleeWeapons(run, {}).length) {
+      return { ...scene, skipTableRoll: true, choices: [{ to: '41', label: 'Arrebatarle el amuleto a Roark' }] };
+    }
     const recollections = stornlandsChoices(book, run.scene);
     if (recollections) {
       const [known, unfamiliar] = recollections;
@@ -1203,13 +1222,16 @@ export function applySceneEntry(book, run) {
     run = { ...run, desiertoReceivedCrystalStar: true };
   }
   if (book.id === 'ls-10' && book.mode === 'manual' && run.torgarInjuryTurn !== run.turn) {
-    const injury = { 15: 1, 77: 5, 134: 3, 135: 3, 192: 3, 208: 2, 215: 2, 254: 6, 257: 6 }[run.scene];
+    const concentration = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
+    const injury = { 15: 1, 26: 1, 77: 5, 134: 3, 135: 3, 192: 3, 208: 2, 210: 2, 213: 5,
+      215: 2, 233: concentration ? 0 : 3, 254: 6, 257: 6 }[run.scene];
     if (injury && sectionContains(book, run.scene, new RegExp(`(?:pierdes|has perdido|a costa de) ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };
     }
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
-    if (run.scene === '343' && run.endurance && sectionContains(book, '343', /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
+    if (['10', '95', '343'].includes(run.scene) && run.endurance &&
+        sectionContains(book, run.scene, /tu vida y tu b[uú]squeda concluyen aqu[ií]/iu)) {
       return { ...run, endurance: 0 };
     }
     const recollections = run.torgarStornlands == null ? stornlandsChoices(book, run.last?.from) : null;

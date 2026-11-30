@@ -9,7 +9,7 @@ import { tableRule, rollTable } from '../src/table-roll.js';
 import { sceneComposition, sceneCues, sceneEffect, scenePresentation } from '../src/scene-effects.js';
 import { readingContent, visibleReadingParts } from '../src/conversation.js';
 import { continuingMagnakaiSheet, magnakaiCarryItems } from '../src/character-setup.js';
-import { availableFinds, collectFind, desiertoLossOptions, discardBrokenWeapon, discardDesiertoItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, quarlenLossOptions, torgarFallOptions, useJunglaRemedy } from '../src/scene-finds.js';
+import { availableFinds, brokenWeaponOptions, collectFind, desiertoLossOptions, discardBrokenWeapon, discardDesiertoItem, discardQuarlenItem, discardTorgarFallObject, drinkHealingPotion, quarlenLossOptions, torgarFallOptions, useJunglaRemedy } from '../src/scene-finds.js';
 import { consumeLaumwort, eatYanisMeal, mealOptions, takeMeal } from '../src/scene-meals.js';
 import { advanceDialogue, applySceneEntry, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, trialOutcome } from '../src/scene-rules.js';
 import { combatDestination, combatEncounter, combatEscapeDestinations, combatStatus, drinkCombatLaumspur, finishCombatAdgana, prepareCombatAdgana, prepareCombatAlether, resolveBookCombat, torchLit } from '../src/book-combat.js';
@@ -847,6 +847,98 @@ test('Torgar conserva la respuesta de las Stornlands entre los dos encuentros de
     assert.equal(advance(book, sanctuary, 0).torgarStornlands, didTravel);
   }
   assert.equal(advance(book, { ...run, scene: '200' }, 0).torgarStornlands, true);
+});
+
+test('El ataque psíquico del templo y el disparo respetan Pantalla, flechas y Sommerswerd', () => {
+  const bow = choices => ({ choices, text: [] });
+  const options = [{ to: '147', label: 'Si posees un Arco y deseas emplearlo' }, { to: '174', label: 'En caso contrario' }];
+  const sword = [{ to: '286', label: 'Si posees la Sommerswerd' }, { to: '333', label: 'Si no posees ese objeto' }];
+  const book = { id: 'ls-10', start: '26', mode: 'manual', scenes: {
+    26: { ...bow(options), text: ['Pierdes 1 punto de RESISTENCIA.'] },
+    213: { ...bow(options), text: ['Pierdes 5 puntos de RESISTENCIA.'] },
+    147: bow(sword), 174: bow(sword)
+  } };
+  const run = { ...newRun(book), phase: 'story', inventory: ['Espada de Sommer', 'Arco', 'Carcaj', '2 Flechas'] };
+  for (const [scene, injury] of [['26', 1], ['213', 5]]) {
+    const affected = applySceneEntry(book, { ...run, scene });
+    assert.equal(affected.endurance, run.endurance - injury);
+    assert.equal(applySceneEntry(book, affected), affected);
+    const shot = advance(book, affected, 0);
+    assert.deepEqual(shot.inventory, ['Espada de Sommer', 'Arco', 'Carcaj', '1 Flecha']);
+    assert.equal(sceneForRun(book, shot).choices[0].to, '286');
+    assert.deepEqual(advance(book, affected, 1).inventory, run.inventory);
+    const empty = { ...affected, inventory: ['Arco', 'Carcaj', '0 Flechas'] };
+    assert.deepEqual(sceneForRun(book, empty).choices.map(choice => choice.to), ['174']);
+    assert.equal(sceneForRun(book, advance(book, empty, 0)).choices[0].to, '333');
+  }
+});
+
+test('En el templo se descarta el arma usada y el eslabón responde al arma y a Arte de Cazar', () => {
+  const links = (...ids) => ids.map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-10', start: '210', mode: 'manual', scenes: {
+    210: { text: ['Tu arma se desintegra: pierdes 2 puntos de RESISTENCIA (acuérdate de borrar el Arma).'],
+      choices: links('128', '41') },
+    128: { text: ['Si el arma que empleas es una Daga o una Estaca, resta 3.'], choices: links('95', '233') },
+    95: { text: ['Tu vida y tu búsqueda concluyen aquí.'] },
+    233: { text: ['A menos que poseas Concentración, pierdes 3 puntos de RESISTENCIA.'], choices: links('188') }
+  } };
+  const run = { ...newRun(book), phase: 'story', inventory: ['Daga', 'Hacha', 'Arco'], disciplines: ['Arte de Cazar'] };
+  const broken = applySceneEntry(book, run);
+  assert.equal(broken.endurance, 18);
+  assert.deepEqual(brokenWeaponOptions(book, broken), ['Daga', 'Hacha']);
+  assert.equal(advance(book, broken, 0), broken);
+  const disarmed = discardBrokenWeapon(book, { ...broken, inventory: ['Daga', 'Arco'] }, 'Daga');
+  assert.deepEqual(sceneForRun(book, disarmed).choices.map(choice => choice.to), ['41']);
+  const armed = discardBrokenWeapon(book, broken, 'Daga');
+  assert.deepEqual(armed.inventory, ['Hacha', 'Arco']);
+  assert.equal(discardBrokenWeapon(book, armed, 'Hacha'), armed);
+  const facingChain = advance(book, armed, 0);
+  const weapons = { ...facingChain, inventory: ['Hacha', 'Maza', 'Daga', 'Estaca', 'Espada', 'Arco'] };
+  assert.deepEqual(scriptedChance(book, weapons).buttons.map(button => button.bonus), [3, 3, -1, -1, 2]);
+  assert.equal(scriptedChance(book, { ...weapons, inventory: ['Arco'] }), null);
+  const failed = resolveScriptedRoll(book, { ...facingChain, tableRoll: 3 }, 3, () => assert.fail('La tirada ya estaba guardada.'));
+  assert.equal(failed.run.endurance, 0);
+  assert.equal(failed.raw, null);
+  const succeeded = resolveScriptedRoll(book, facingChain, 3, () => .45).run;
+  assert.equal(succeeded.scene, '233');
+  assert.equal(succeeded.endurance, facingChain.endurance - 3);
+  assert.equal(applySceneEntry(book, succeeded), succeeded);
+  const focused = resolveScriptedRoll(book, { ...facingChain, disciplines: ['Arte de Cazar', 'Concentración'] }, 3, () => .45);
+  assert.equal(focused.run.endurance, facingChain.endurance);
+});
+
+test('Tagazin se debilita sin morir y el duelo con Roark termina antes del cuarto asalto', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    286: { text: ['Tagazin, Señor de los Demonios: DESTREZA EN EL COMBATE 45 RESISTENCIA 65'],
+      choices: [{ to: '20', label: 'Si reduces su RESISTENCIA a 20 puntos o menos' }] },
+    41: { text: ['Roark: DESTREZA EN EL COMBATE 18 RESISTENCIA 20'],
+      choices: [{ to: '326', label: 'Si vences' }, { to: '10', label: 'Si la pelea dura más de tres asaltos' }] }
+  } };
+  const run = { scene: '286', turn: 4, endurance: 25, combatSkill: 46, inventory: ['Sommerswerd'],
+    disciplines: ['Ataque Psíquico', 'Acometida Psíquica'] };
+  const table = damage => Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [damage, 1]));
+  const demon = combatEncounter(book, run);
+  const ordinary = resolveBookCombat(run, demon, table(45));
+  assert.equal(ordinary.bookCombat.enemyEndurance, 20);
+  assert.equal(ordinary.bookCombat.last.difference, 9);
+  assert.equal(combatDestination(ordinary, demon), '20');
+  assert.equal(resolveBookCombat(ordinary, demon, table(45)), ordinary);
+  const surge = resolveBookCombat(run, demon, table(null), { surge: true });
+  assert.equal(surge.bookCombat.last.difference, 13);
+  assert.equal(surge.bookCombat.last.received, 3);
+  assert.ok(surge.bookCombat.enemyEndurance > 0);
+  assert.equal(combatDestination(surge, demon), '20');
+  const legacy = { ...run, combat: { scene: run.scene, turn: run.turn, enemy: 20, dealt: 45, received: 1 } };
+  assert.ok(combatStatus(legacy, demon).won);
+  const first = { ...run, scene: '41', inventory: ['Hacha'] };
+  const roark = combatEncounter(book, first);
+  const two = resolveBookCombat(resolveBookCombat(first, roark, table(5)), roark, table(5));
+  assert.equal(combatDestination(two, roark), null);
+  const late = resolveBookCombat(two, roark, table(5));
+  assert.equal(combatDestination(late, roark), '10');
+  const victory = resolveBookCombat(two, roark, table(10));
+  assert.equal(combatDestination(victory, roark), null);
+  assert.deepEqual(roark.victories, ['326']);
 });
 
 test('El botín de Torgar permite elegir cada objeto una vez y respeta el espacio y el oro', () => {

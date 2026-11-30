@@ -1,7 +1,7 @@
 import { applyCalderoTheft, calderoShot, dropCalderoPack } from './caldero-rules.js';
 import { advance } from './engine.js';
 import { hasMagnakaiCircle } from './character-setup.js';
-import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery } from './castillo-rules.js';
+import { castilloBowShot, castilloCorridorCheck, castilloDhaxShot, castilloHazardCheck, castilloSphereCheck, castilloSwordMastery, meleeWeapons } from './castillo-rules.js';
 import { junglaBrewCheck, junglaCrossbowCheck, junglaTrial } from './jungla-rules.js';
 import { bowMasteryBonus, bowReady, isBow, spendArrow } from './magnakai-inventory.js';
 import { desiertoTombTincture, sceneForRun, swampPhase } from './scene-rules.js';
@@ -368,6 +368,17 @@ export function scriptedChance(book, run) {
     return { kind: 'torgar-serpent', buttons: [{ bonus, label: action + (bonus ? ' · +' + bonus : '') }],
       check: { threshold: 6, outcomes: ['La serpiente te muerde', 'Esquivas la mordedura'] } };
   }
+  if (book.id === 'ls-10' && run.scene === '128' && choices.map(choice => choice.to).join(',') === '95,233' &&
+      scene.text.some(text => /daga o una estaca, resta 3/iu.test(text))) {
+    const hunting = knows(run, /^arte de cazar$/iu) ? 2 : 0;
+    const buttons = [...new Set(meleeWeapons(run, {}))].map(weapon => {
+      const bonus = hunting + (/^(?:daga|estaca)\b/iu.test(weapon.trim()) ? -3 : /^(?:hacha|maza)\b/iu.test(weapon.trim()) ? 1 : 0);
+      const action = run.tableRoll == null ? 'Golpear con ' : 'Resolver la tirada guardada con ';
+      return { bonus, label: action + weapon + (bonus ? ' · ' + (bonus > 0 ? '+' + bonus : '−' + -bonus) : '') };
+    });
+    if (buttons.length) return { kind: 'torgar-amulet', buttons,
+      check: { threshold: 7, outcomes: ['El eslabón resiste', 'Rompes el eslabón y arrebatas el amuleto'] } };
+  }
   const shadowGate = { 'ls-11': '20', 'ls-12': '94' }[book.id];
   if (shadowGate && run.scene === book.start && choices.length === 1 && choices[0].to === shadowGate &&
       scene.text.some(text => /(?:si (?:escoges|eliges) el? ?0|si escoges 0),? cuenta como 10/iu.test(text))) {
@@ -546,7 +557,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
   const savedRoll = ['taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm', 'senores-burning-sail',
-    'torgar-chasm', 'torgar-serpent'].includes(rule.kind) ? run.tableRoll : null;
+    'torgar-amulet', 'torgar-chasm', 'torgar-serpent'].includes(rule.kind) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {
@@ -638,7 +649,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   }
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',
-    'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile'].includes(rule.kind)) {
+    'torgar-amulet', 'torgar-bow', 'torgar-chasm', 'torgar-dagger', 'torgar-jarel', 'torgar-serpent', 'tiempo-reptile'].includes(rule.kind)) {
     const result = raw + bonus;
     const outcome = result >= (rule.check.upperThreshold ?? Infinity) ? 2 : Number(result >= rule.check.threshold);
     const terminal = rule.check.terminal && outcome === 1;

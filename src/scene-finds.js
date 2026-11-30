@@ -1,6 +1,7 @@
 import { desiertoOede } from './desierto-wound.js';
 import { addMeals, mealCount, removeMealUnits, yanisMeal } from './scene-meals.js';
 import { combatEncounter, combatStatus } from './book-combat.js';
+import { meleeWeapons } from './castillo-rules.js';
 import { addBoza, addQuiverArrows, aletherFruitCount, aletherFruitName, arrowsInQuiver, backpackPositions, backpackSlots,
   broninHammer, changeAletherFruit, isBroninHammer, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
@@ -418,6 +419,10 @@ export function hasBackpackItem(run) {
 
 export function brokenWeaponOptions(book, run) {
   if (book.mode !== 'manual' || run.weaponLossTurn === run.turn) return [];
+  if (book.id === 'ls-10' && run.scene === '210' && book.scenes[run.scene]?.text.some(text =>
+    /tu arma se desintegra.*borrar el arma/iu.test(text))) {
+    return [...new Set(meleeWeapons(run, {}))];
+  }
   if (book.id === 'ls-8' && run.scene === '187' && book.scenes[run.scene]?.text.some(text =>
     /tacha esa arma en tu carta de acci[oó]n/iu.test(text))) {
     return [...new Set(run.inventory.filter(item => /^(?:maza|martillo|estaca|arco)\b/iu.test(item.trim())))];

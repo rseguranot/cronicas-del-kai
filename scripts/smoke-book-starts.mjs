@@ -1773,12 +1773,101 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         const roark = await followTorgarRules(button('Ya recorriste las Stornlands'), 104);
         assert.equal(roark.torgarStornlands, true);
         const invocation = await followTorgarRules(choices.first(), 263);
+        let temple;
         for (const [disciplines, destination] of [[['Adivinación'], 116], [mentorMedicine, 298]]) {
           await restoreOfflineRun(book, { ...invocation, disciplines });
           await readDialogue();
           assert.equal(await choices.count(), 1);
-          await followTorgarRules(choices.first(), destination);
+          const arrival = await followTorgarRules(choices.first(), destination);
+          if (destination === 116) temple = arrival;
         }
+        const armedForTagazin = { ...temple, initialEndurance: 35, endurance: 35, combatSkill: 46,
+          inventory: ['Espada del Sol', 'Arco', 'Carcaj', '2 Flechas'],
+          disciplines: ['Pantalla Psíquica', 'Ataque Psíquico', 'Acometida Psíquica'] };
+        await restoreOfflineRun(book, armedForTagazin);
+        await readDialogue();
+        const shielded = await followTorgarRules(choices.first(), 26);
+        assert.equal(shielded.endurance, 34);
+        await reopenSavedSection(book, 26);
+        assert.deepEqual(await getRun(book.id), shielded);
+        assert.equal(await choices.count(), 2);
+        const fired = await followTorgarRules(button('Disparar una flecha a Tagazin'), 147);
+        assert.deepEqual(fired.inventory, ['Espada del Sol', 'Arco', 'Carcaj', '1 Flecha']);
+        await readDialogue();
+        await followTorgarRules(button('Desenvainar la Sommerswerd'), 286);
+        await page.evaluate(() => { Math.random = () => .55; });
+        await nextTorgarRound.click();
+        await page.locator('main:not([inert])').waitFor();
+        assert.equal((await getRun(book.id)).bookCombat.last.difference, 46 + 8 - 45);
+        await button('Usar Acometida Psíquica · −2 de resistencia').click();
+        await page.locator('main:not([inert])').waitFor();
+        const surgeRound = (await getRun(book.id)).bookCombat;
+        assert.equal(surgeRound.last.difference, 46 + 8 + 4 - 45);
+        assert.ok(surgeRound.last.received >= 2);
+        await page.evaluate(() => { Math.random = () => .99; });
+        for (let round = 0; round < 8 && await scene(286).count(); round++) {
+          await nextTorgarRound.click();
+          await page.locator('main:not([inert])').waitFor();
+        }
+        await scene(20).waitFor();
+        const weakenedTagazin = await getRun(book.id);
+        assert.ok(weakenedTagazin.bookCombat.enemyEndurance > 0 && weakenedTagazin.bookCombat.enemyEndurance <= 20);
+        await reopenSavedSection(book, 20);
+        assert.deepEqual(await getRun(book.id), weakenedTagazin);
+        await followTorgarRules(choices.first(), 341);
+
+        const withoutShield = { ...temple, initialEndurance: 45, endurance: 45, combatSkill: 38,
+          disciplines: [], inventory: ['Hacha', 'Arco', 'Carcaj', '0 Flechas'] };
+        await restoreOfflineRun(book, withoutShield);
+        await readDialogue();
+        const unshielded = await followTorgarRules(choices.first(), 213);
+        assert.equal(unshielded.endurance, 40);
+        assert.equal(await choices.count(), 1);
+        await followTorgarRules(button('Esperar a Tagazin sin disparar'), 174);
+        await readDialogue();
+        const showdown = await followTorgarRules(choices.first(), 333);
+        const struck = await followTorgarRules(choices.first(), 210);
+        assert.equal(struck.endurance, 38);
+        assert.equal(await choices.count(), 0);
+        await button('Descartar Hacha').click();
+        await choices.first().waitFor();
+        assert.equal(await choices.count(), 1);
+        assert.deepEqual((await getRun(book.id)).inventory, ['Arco', 'Carcaj', '0 Flechas']);
+        await followTorgarRules(choices.first(), 41);
+
+        const preparedWeapons = { ...showdown, inventory: ['Hacha', 'Daga'],
+          disciplines: ['Arte de Cazar', 'Concentración'] };
+        await restoreOfflineRun(book, preparedWeapons);
+        await followTorgarRules(choices.first(), 210);
+        await reopenSavedSection(book, 210);
+        await button('Descartar Daga').click();
+        await choices.first().waitFor();
+        const afterBrokenWeapon = await getRun(book.id);
+        assert.equal(afterBrokenWeapon.endurance, preparedWeapons.endurance - 2);
+        assert.deepEqual(afterBrokenWeapon.inventory, ['Hacha']);
+        const byAmulet = await followTorgarRules(choices.first(), 128);
+        await rollChasm({ ...byAmulet, tableRoll: 3 }, 'Resolver la tirada guardada con Hacha · +3', .95, 95, byAmulet.endurance);
+        for (const disciplines of [preparedWeapons.disciplines, ['Arte de Cazar']]) {
+          const curseLoss = disciplines.includes('Concentración') ? 0 : 3;
+          await rollChasm({ ...byAmulet, disciplines }, 'Golpear con Hacha · +3', .45, 233, curseLoss);
+          await followTorgarRules(choices.first(), 188);
+          await followTorgarRules(choices.first(), 341);
+        }
+        await restoreOfflineRun(book, preparedWeapons);
+        const roarkDuel = await followTorgarRules(choices.last(), 41);
+        await winTorgarFight();
+        await followTorgarRules(choices.first(), 326);
+        await followTorgarRules(choices.first(), 341);
+        await restoreOfflineRun(book, { ...roarkDuel, combatSkill: 14 });
+        await readDialogue();
+        await page.evaluate(() => { Math.random = () => .35; });
+        for (let round = 1; round <= 3; round++) {
+          await nextTorgarRound.click();
+          await page.locator('main:not([inert])').waitFor();
+          assert.equal((await getRun(book.id)).bookCombat.round, round);
+        }
+        await scene(10).waitFor();
+        assert.equal((await getRun(book.id)).endurance, 0);
         await page.evaluate(async () => {
           const { save } = await import('./src/storage.js');
           await save('runs', 'ls-6', { scene: '350', phase: 'story', endurance: 10, turn: 100 });
