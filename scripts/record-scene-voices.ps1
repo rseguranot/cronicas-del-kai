@@ -258,6 +258,7 @@ if ($Volume -eq 'ls-10') {
   $Lines = @(
     @{ File = '111-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '113%'; Body = '¡Ha esquivado el disparo! <break time="150ms"/> ¡Sujetadlo de una vez!' }
     @{ File = '152-voz-1'; Voice = 'Andres'; Language = 'es-MX'; Rate = '107%'; Body = '¡Dejad las jarras y cerradle el paso!' }
+    @{ File = '190-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '106%'; Body = '¡Quieto ahí! <break time="240ms"/> Di la contraseña antes de dar otro paso.' }
     @{ File = '227-voz-1'; Voice = 'Pedro'; Language = 'es-US'; Rate = '113%'; Body = '¡Es de los nuestros! <break time="170ms"/> Alzad los escudos, hay que sacarlo de la línea de tiro.' }
     @{ File = '287-voz-1'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '97%'; Body = 'Eso era lo que necesitaba oír. <break time="240ms"/> Ya puedes bajar la ballesta.' }
     @{ File = '287-voz-2'; Voice = 'Sergio'; Language = 'es-ES'; Rate = '92%'; Body = 'Yo te guiaré desde aquí. <break time="200ms"/> Llévate este paño sobre los ojos. Si el barón te prende, no sabrás indicarle por dónde entramos.' }

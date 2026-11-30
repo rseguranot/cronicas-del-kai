@@ -30,15 +30,17 @@ const torgarClearingMediaOnly = args.includes('--medios-calvero-torgar');
 const torgarFordTrailMediaOnly = args.includes('--medios-tumulo-vado-torgar');
 const torgarPirsiMediaOnly = args.includes('--medios-taberna-torgar');
 const torgarCetzaBridgeMediaOnly = args.includes('--medios-puente-cetza-torgar');
+const torgarCetzaChargeMediaOnly = args.includes('--medios-carga-cetza-torgar');
 const torgarMediaOnly = torgarEndingMediaOnly || torgarVariantsMediaOnly || torgarGuardMediaOnly ||
   torgarApproachMediaOnly || torgarBreachMediaOnly || torgarBreachVariantsMediaOnly || torgarAudienceMediaOnly || torgarCetzaMediaOnly || torgarBrolMediaOnly || torgarBrolRoutesOnly || torgarChasmMediaOnly || torgarTempleMediaOnly ||
-  torgarInvocationMediaOnly || torgarClearingMediaOnly || torgarFordTrailMediaOnly || torgarPirsiMediaOnly || torgarCetzaBridgeMediaOnly;
+  torgarInvocationMediaOnly || torgarClearingMediaOnly || torgarFordTrailMediaOnly || torgarPirsiMediaOnly || torgarCetzaBridgeMediaOnly ||
+  torgarCetzaChargeMediaOnly;
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
   '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar', '--medios-final-torgar',
   '--medios-variantes-torgar', '--medios-guardia-torgar', '--medios-vado-torgar', '--medios-asedio-torgar',
   '--medios-alternativas-asedio-torgar', '--medios-audiencia-torgar', '--medios-cetza-torgar', '--medios-brol-torgar', '--medios-alternativas-brol-torgar', '--medios-sima-espiritus-torgar', '--medios-tunel-zigurat-torgar',
   '--medios-invocacion-torgar', '--medios-calvero-torgar', '--medios-tumulo-vado-torgar', '--medios-taberna-torgar',
-  '--medios-puente-cetza-torgar'].includes(arg)).map(Number);
+  '--medios-puente-cetza-torgar', '--medios-carga-cetza-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
@@ -2237,6 +2239,88 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarCetzaCharge(book, run) {
+      const choices = page.locator('.choice');
+      const withMedia = new Set([183, 190, 203, 236, 258, 284, 323]);
+      const fresh = { ...run, scene: '203', dialogueStep: 0, heard: [], tableRoll: null,
+        initialEndurance: 52, endurance: 40, combatSkill: 42, disciplines: [], inventory: ['Hacha'] };
+
+      async function go(choice, to) {
+        await readDialogue();
+        await choice.click();
+        await scene(to).waitFor();
+        if (withMedia.has(to)) await assertOriginalSceneMedia(book.id, to);
+        return getRun(book.id);
+      }
+
+      async function scout(saved, value, label, to, expected) {
+        await restoreOfflineRun(book, saved);
+        await page.evaluate(random => { Math.random = () => random; }, value);
+        const resolved = await go(button(label), to);
+        assert.equal(resolved.last.roll, expected);
+        assert.equal(resolved.tableRoll, null);
+        return resolved;
+      }
+
+      await restoreOfflineRun(book, fresh);
+      await assertOriginalSceneMedia(book.id, 203);
+      const unscathed = await scout(fresh, .05, 'Arrancarte las flechas', 190, 0);
+      assert.equal(unscathed.endurance, fresh.endurance);
+      const medic = await scout({ ...fresh, disciplines: ['Medicina'], tableRoll: 6 }, .95,
+        'Resolver la tirada guardada · −3 de daño', 190, 6);
+      assert.equal(medic.endurance, fresh.endurance - 3);
+      await checkTorgarRecordedDialogue(book, 190, [['Centinelas lencianos', 316]]);
+      await go(choices.nth(1), 227);
+      await go(choices.first(), 280);
+
+      await restoreOfflineRun(book, { ...fresh, endurance: 6, tableRoll: 6 });
+      await button('Resolver la tirada guardada').click();
+      await page.getByText('Tu resistencia llegó a cero.', { exact: true }).waitFor();
+      const fatal = await getRun(book.id);
+      assert.equal(fatal.scene, '203');
+      assert.equal(fatal.endurance, 0);
+      assert.equal(fatal.tableRoll, null);
+      await reopenSavedSection(book, 203);
+      assert.deepEqual(await getRun(book.id), fatal);
+
+      const common = ['Invisibilidad', 'Sentido de Orientación', 'Concentración', 'Pantalla Psíquica'];
+      const field = { ...fresh, scene: '150' };
+      await restoreOfflineRun(book, { ...field, disciplines: [...common, 'Adivinación'] });
+      assert.equal(await choices.count(), 1);
+      await go(button('Examinar el rayo con Adivinación'), 323);
+      await go(choices.first(), 42);
+
+      await restoreOfflineRun(book, { ...field, disciplines: [...common, 'Arte de Cazar', 'Acometida Psíquica'] });
+      assert.equal(await choices.count(), 1);
+      await go(button('Examinar el rayo con Arte de Cazar'), 258);
+      await go(choices.first(), 42);
+
+      await restoreOfflineRun(book, { ...field, disciplines: [...common, 'Arte de Cazar'] });
+      assert.equal(await choices.count(), 1);
+      await go(choices.first(), 42);
+      const ride = await go(choices.first(), 284);
+      const fall = await scout(ride, .45, 'Resolver la caída del caballo', 236, 4);
+      assert.equal(fall.endurance, ride.endurance - 8);
+      await reopenSavedSection(book, 236);
+      assert.deepEqual(await getRun(book.id), fall);
+      await go(choices.first(), 165);
+
+      const trained = { ...ride, disciplines: ['Arte de Cazar', 'Control Animal'] };
+      const drift = await scout({ ...trained, tableRoll: 2 }, .05, 'Resolver la tirada guardada · +3', 183, 5);
+      assert.equal(drift.endurance, trained.endurance);
+      assert.equal(await choices.count(), 3);
+      await go(choices.first(), 79);
+      await restoreOfflineRun(book, drift);
+      await go(choices.nth(1), 334);
+      await restoreOfflineRun(book, drift);
+      await go(choices.last(), 115);
+
+      await scout({ ...ride, endurance: 8, disciplines: ['Control Animal'] }, .45, 'Resolver la caída del caballo', 236, 4);
+      assert.equal((await getRun(book.id)).endurance, 0);
+      assert.equal(await choices.count(), 0);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -2361,6 +2445,10 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         if (torgarCetzaBridgeMediaOnly) {
           await checkTorgarCetzaBridge(book, run);
           console.log(`${engine.name()} · Puente de Cetza, santo y seña y desenlaces sin conexión`);
+        }
+        if (torgarCetzaChargeMediaOnly) {
+          await checkTorgarCetzaCharge(book, run);
+          console.log(`${engine.name()} · Saetas, reconocimiento y carga de Cetza sin conexión`);
         }
         assert.deepEqual(errors, []);
         continue;

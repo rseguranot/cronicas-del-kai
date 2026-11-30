@@ -32,6 +32,8 @@ const torgarAssault = {
     outcomes: ['Un pedrusco alcanza a Adamas', 'Adamas vuelve a cubierto'] },
   224: { targets: '265,43', text: /primado o alguno superior, suma 2/iu, threshold: 7, hunting: 2, rank: 4,
     label: 'Saltar entre las rocas', outcomes: ['La corriente te arrastra', 'Alcanzas la roca y cruzas'] },
+  284: { targets: '236,183', text: /control animal y de arte de cazar, suma 3/iu, threshold: 5, hunting: 3, animal: true,
+    label: 'Resolver la caída del caballo', outcomes: ['El caballo cae sobre ti', 'Ruedas hasta la zanja'] },
   330: { targets: '243,99,184', text: /solaris, a[ñn]ade 2 m[aá]s/iu, threshold: 2, upperThreshold: 8, hunting: 2, solaris: 2,
     label: 'Correr hacia la puerta', outcomes: ['Los cascotes te derriban', 'Colocas el cristal y regresas herido', 'Colocas el cristal y vuelves ileso'] },
   332: { targets: '348,47', text: /c[ií]rculo de la ciencia de solaris, suma 3/iu, threshold: 7, solaris: 3,
@@ -456,7 +458,13 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /arte de cazar, resta 2/iu.test(text))) {
     const bonus = knows(run, /^arte de cazar$/iu) ? 2 : 0;
     const action = run.tableRoll == null ? 'Resolver la herida en el río' : 'Resolver la tirada guardada';
-    return { kind: 'torgar-brol-wound', buttons: [{ bonus, label: action + (bonus ? ' · −2 de daño' : '') }] };
+    return { kind: 'torgar-arrow-wound', atRiver: true, buttons: [{ bonus, label: action + (bonus ? ' · −2 de daño' : '') }] };
+  }
+  if (book.id === 'ls-10' && run.scene === '203' && choices.length === 1 && choices[0].to === '190' &&
+      scene.text.some(text => /medicina, resta 3.*pierdes al arrancarte las flechas/iu.test(text))) {
+    const bonus = knows(run, /^medicina$/iu) ? 3 : 0;
+    const action = run.tableRoll == null ? 'Arrancarte las flechas' : 'Resolver la tirada guardada';
+    return { kind: 'torgar-arrow-wound', buttons: [{ bonus, label: action + (bonus ? ' · −3 de daño' : '') }] };
   }
   if (book.id === 'ls-10' && run.scene === '281' && choices.length === 1 && choices[0].to === '156' &&
       scene.text.some(text => /0\s*=\s*10.*r[eé]stalo de los puntos de resistencia/iu.test(text))) {
@@ -723,7 +731,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
   const savedRoll = savedChimneyRoll || ['kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide', 'senores-climb-wall', 'senores-wall-fall',
     'senores-cave-ledge', 'senores-road-hide', 'senores-road-shot', 'senores-road-leap', 'senores-mental-shield',
-    'torgar-amulet', 'torgar-assault', 'torgar-brol-wound', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge',
+    'torgar-amulet', 'torgar-arrow-wound', 'torgar-assault', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge',
     'tiempo-hide', 'tiempo-river-cart', 'tiempo-river-fall'].includes(rule.kind) ||
     (rule.kind === 'torgar-bow' && ['96', '293'].includes(run.scene)) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
@@ -739,16 +747,16 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: ['Te repones primero', 'Los guardias reaccionan antes', 'Reaccionáis a la vez'][outcome] } },
       dice: [raw, second].map(value => ({ value, sides: 10 })) };
   }
-  if (['desierto-spiders', 'torgar-brol-wound'].includes(rule.kind)) {
-    const inBrol = rule.kind === 'torgar-brol-wound';
-    const loss = Math.max(0, (raw || 10) - (inBrol ? bonus : 0));
+  if (['desierto-spiders', 'torgar-arrow-wound'].includes(rule.kind)) {
+    const spiders = rule.kind === 'desierto-spiders';
+    const loss = Math.max(0, (spiders || rule.atRiver ? raw || 10 : raw) - (spiders ? 0 : bonus));
     const weakened = { ...run, tableRoll: null, endurance: Math.max(0, run.endurance - loss) };
     const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
     if (next === weakened && weakened.endurance) return null;
     return { run: { ...next, last: { ...next.last, automatic: true, from: run.scene, roll: raw,
-      success: Boolean(next.endurance), label: inBrol ?
-        (loss ? 'La herida del Brol te cuesta ' + loss + ' de resistencia' : 'Alcanzas la orilla sin perder resistencia') :
-        'Las arañas te cuestan ' + loss + ' de resistencia' } },
+      success: Boolean(next.endurance), label: spiders ? 'Las arañas te cuestan ' + loss + ' de resistencia' :
+        rule.atRiver ? (loss ? 'La herida del Brol te cuesta ' + loss + ' de resistencia' : 'Alcanzas la orilla sin perder resistencia') :
+        (loss ? 'Arrancarte las flechas te cuesta ' + loss + ' de resistencia' : 'Te arrancas las flechas sin perder resistencia') } },
       raw: savedRoll == null ? raw : null };
   }
   if (rule.kind === 'desierto-door') {

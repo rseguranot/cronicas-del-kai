@@ -1862,7 +1862,7 @@ export function applySceneEntry(book, run) {
   if (book.id === 'ls-10' && book.mode === 'manual' && run.torgarInjuryTurn !== run.turn) {
     const concentration = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
     const injury = { 15: 1, 26: 1, 34: 2, 64: 5, 77: 5, 99: 4, 121: 2, 134: 3, 135: 3, 192: 3, 208: 2, 210: 2, 213: 5,
-      215: 2, 228: 2, 233: concentration ? 0 : 3, 253: 5, 254: 6, 257: 6, 261: 12, 283: 3, 309: 2, 310: 8, 316: 4 }[run.scene];
+      215: 2, 228: 2, 233: concentration ? 0 : 3, 236: 8, 253: 5, 254: 6, 257: 6, 261: 12, 283: 3, 309: 2, 310: 8, 316: 4 }[run.scene];
     if (injury && sectionContains(book, run.scene, new RegExp(`(?:pierdes|has perdido|a costa de) ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };
     }
