@@ -24,6 +24,7 @@ import { fetchBook, hasPersonalLibrary, validAccessKey, verifyAccess } from './p
 import { sceneProduction } from './scene-production.js';
 import { abismoBackpackSlots, availableFinds, brokenWeaponOptions, collectFind, crushedKaltePackOptions, desiertoLossOptions, discardBrokenWeapon, discardCrushedKalteObject, discardDesiertoItem, discardMaakenItem, discardQuarlenItem, drinkHealingPotion, junglaRemedyOptions, kalteSledSuppliesPending, maakenLossOptions, quarlenLossOptions, useJunglaRemedy } from './scene-finds.js';
 import { mealOptions, takeMeal } from './scene-meals.js';
+import { desiertoArmPenalty, desiertoArmUnavailable, desiertoOedeOptions, useDesiertoOede } from './desierto-wound.js';
 import { advanceDialogue, applySceneEntry, completedVolume, kalteDeflectsAltar, receivedCrystalStar, resolveSceneTrial, sceneForRun, sceneTrial, swampPhase, trialOutcome, trialValue } from './scene-rules.js';
 import { resolveScriptedRoll, scriptedChance } from './scene-chance.js';
 import { spinWheel, wheelOffer } from './scene-wheel.js';
@@ -1017,7 +1018,7 @@ function renderReader(focus = false) {
   const rule = book.mode === 'manual' && !trial && !scripted && !wheel && !portholes ? tableRule(scene) : null;
   const coinDistraction = scripted?.kind === 'coin-distraction';
   const roll = coinDistraction ? null : scripted?.requiresCombatSkill && run.combatSkill == null ?
-    button('Registrar destreza en el combate', showSheet, 'primary') : scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
+    (book.id === 'ls-5' ? button('Generar destreza inicial', recoverDesiertoCombatSkill, 'primary') : element('p', {}, 'La partida guardada carece de destreza inicial.')) : scripted ? scripted.buttons.map(({ label, bonus }) => button(label, () => attemptScriptedRoll(bonus), 'primary')) :
     trial && !outcome ? button(trial.label, () => rollSceneTrial(trial), 'primary') :
     rule ? button(rule.routes ? scene.rollAction ?? 'Tirar y continuar' : 'Tirar en la tabla de azar', () => chance(rule), 'primary') : null;
   const choiceList = readerChoices(scene.choices ?? [], run, characterGuide(book).names).filter(choice => {
@@ -1041,6 +1042,9 @@ function renderReader(focus = false) {
   const remedies = junglaRemedyOptions(book, run);
   const templeRemedies = remedies.filter(option => option.temple);
   const antidotes = remedies.filter(option => option.antidote && !option.temple);
+  const oede = desiertoOedeOptions(book, run);
+  const gangrene = desiertoArmUnavailable(book, run);
+  const armPenalty = desiertoArmPenalty(book, run);
   const desiertoInfection = book.id === 'ls-5' && run.desiertoInfectionTurn != null && run.endurance > 0;
   const curedDesierto = desiertoInfection ? drinkHealingPotion(book, run) : run;
   const extraWeapons = castilloWeaponChoices(book, run);
@@ -1079,6 +1083,7 @@ function renderReader(focus = false) {
       `Asalto ${battle.round} · Tirada ${battle.last.value} · Infliges ${battle.last.dealt} · Recibes ${battle.last.received}`) : null,
     battle.last?.venomRoll != null ? element('p', { role: 'status' },
       `Mordisco · Tirada ${battle.last.venomRoll} · ${battle.last.venomRoll === 9 ? 'Los colmillos atraviesan la chaqueta' : 'La chaqueta detiene los colmillos'}`) : null,
+    encounter.shieldBonus ? element('p', {}, 'Escudo · +2 de destreza en combate') : null,
     encounter.fixedSkill != null ? element('p', {}, `Combate psíquico · destreza ${encounter.fixedSkill}`) : null,
     encounter.whipProtection ? element('p', {}, 'Protección de tela · +1 de destreza en combate') : null,
     encounter.dark && !torchLit(run) ? element('p', {}, 'Oscuridad · −3 de destreza en combate') : null,
@@ -1120,7 +1125,8 @@ function renderReader(focus = false) {
       button('Usar Acometida Psíquica · −2 de resistencia', () => performCombatRound(encounter, null, true), 'secondary') : null,
     recovered !== run ? button('Tomar la poción de Laumspur', () => { if (!changing) applyTurn(recovered); }, 'secondary') : null,
     !battle.won && run.endurance && (!archery || archery.bow) ? ((encounter.fixedSkill ?? run.combatSkill) == null
-      ? element('p', {}, 'Esta partida procede de una versión sin destreza registrada. Puedes cargar una copia con la ficha completa o reiniciar.')
+      ? (book.id === 'ls-5' ? button('Generar destreza inicial', recoverDesiertoCombatSkill, 'primary') :
+        element('p', {}, 'Esta partida procede de una versión sin destreza registrada. Puedes cargar una copia con la ficha completa o reiniciar.'))
       : button(archery ? 'Resolver una ronda de tiro' : encounter.contestLoss ? 'Resolver una ronda del pulso' : 'Tirar para el próximo asalto', () => performCombatRound(encounter), 'primary')) : null) : null;
   const next = outOfEndurance() ? element('div', { class: 'actions end reader-next' },
     element('p', {}, 'Tu resistencia llegó a cero.'), button('Reiniciar partida', () => confirmRestart(), 'primary')) :
@@ -1213,6 +1219,8 @@ function renderReader(focus = false) {
       downloadable ? button('Guardar sin conexión', () => downloadOptions(downloadable), 'secondary reader-download') : null,
       run.last?.automatic ? element('p', { class: 'route-result' }, actionLabel(run.last.label)) : null,
       desiertoInfection && run.scene !== '63' ? element('p', { class: 'route-result' }, 'Infección de la herida · −2 de resistencia al avanzar') : null,
+      gangrene ? element('p', { class: 'route-result' },
+        armPenalty ? 'Gangrena · −3 de destreza · Escudo inhabilitado' : 'Brazo inutilizado · Escudo inhabilitado') : null,
       sceneArt,
       inventoryNotice?.turn === run.turn ? showInventoryChanges(inventoryNotice.changes) : null,
       book.mode === 'manual' && prose.length ? element('div', { class: 'actions narration-tools' },
@@ -1231,6 +1239,8 @@ function renderReader(focus = false) {
           showDialog('Hacer sitio para el premio', ...find.replacements.map(replacement =>
             button(replacement.label, () => { dialog.close(); claimFind(replacement.id); }, 'secondary')));
         }, 'secondary'))) : null,
+      step >= lines.length && oede.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Hierba de Oede' },
+        oede.map(option => button(option.label, () => { if (!changing) applyTurn(useDesiertoOede(book, run, option.id)); }, 'secondary'))) : null,
       step >= lines.length && curedDesierto !== run ? element('div', { class: 'actions end reader-next' },
         button('Beber la Poción de Laumspur', () => { if (!changing) applyTurn(curedDesierto); }, 'secondary')) : null,
       step >= lines.length && run.endurance > 0 && antidotes.length ? element('div', { class: 'actions end reader-next', role: 'group', 'aria-label': 'Tratar la herida' },
@@ -1285,6 +1295,18 @@ function toggleSound() {
   save('settings', 'preferences', settings).catch(report);
 }
 
+function recoverDesiertoCombatSkill() {
+  if (changing || active?.book.id !== 'ls-5' || run.combatSkill != null) return;
+  showDialog('Destreza de combate inicial',
+    element('p', {}, 'Esta partida antigua carece de la tirada inicial de destreza. La app tirará un número de 0 a 9 y le sumará 10.'),
+    button('Tirar y guardar', () => {
+      if (changing || active?.book.id !== 'ls-5' || run.combatSkill != null) return;
+      const value = Math.floor(Math.random() * 10);
+      dialog.close();
+      applyTurn({ ...run, combatSkill: 10 + value }, { dice: { value, sides: 10 } });
+    }, 'primary'));
+}
+
 function showSheet() {
   const { book } = active;
   const encounter = combatEncounter(book, run);
@@ -1295,7 +1317,8 @@ function showSheet() {
         element('h3', {}, 'Lobo Solitario'))),
     element('dl', { class: 'sheet-stats' },
       stat('Resistencia', run.initialEndurance == null ? run.endurance : run.endurance + ' / ' + run.initialEndurance),
-      stat('Destreza', run.combatSkill), stat('Oro', run.gold)),
+      stat('Destreza', run.combatSkill == null ? null : run.combatSkill - desiertoArmPenalty(book, run)), stat('Oro', run.gold)),
+    desiertoArmUnavailable(book, run) ? element('p', {}, 'El brazo está inutilizado y no puedes usar el escudo.') : null,
     run.disciplines?.length ? element('section', {}, element('h3', {}, 'Disciplinas'),
       element('ul', { class: 'sheet-disciplines' }, run.disciplines.map(name => element('li', {}, name)))) : null,
     run.notes?.trim() ? element('section', {}, element('h3', {}, 'Notas de la partida'), element('p', {}, run.notes)) : null,

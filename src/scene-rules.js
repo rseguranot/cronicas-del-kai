@@ -9,6 +9,7 @@ import { addMeals, hasMeal, mealCount, mealOptions, removeMealUnits } from './sc
 import { portholesOffer } from './scene-portholes.js';
 import { bowReady } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
+import { desiertoArmUnavailable, desiertoOede } from './desierto-wound.js';
 
 const cabin = /descubres una musgosa cabaña\b/iu;
 const cabinDirection = /Mientras comes, observas que el camino comienza a torcer hacia el este\.\s*4?$/iu;
@@ -27,6 +28,11 @@ const desiertoFatal = {
   304: /tu vida y las esperanzas de sommerlund hallan as[ií] un triste final/iu,
   366: /est[aá]s muerto/iu,
   390: /tu vida y las esperanzas de sommerlund hallan as[ií] un tr[aá]gico final/iu
+};
+const desiertoArmSymptoms = {
+  81: /reconoces los s[ií]ntomas de la gangrena/iu,
+  84: /el brazo entero est[aá] entumecido e inservible/iu,
+  94: /el brazo entero pende entumecido e in[uú]til/iu
 };
 const desiertoCube = /^cubo de cristal negro$/iu;
 const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
@@ -188,6 +194,14 @@ export function sceneForRun(book, run) {
   }
   if (book.id === 'ls-5' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '54' && destinations === '68,154,179' &&
+        /si necesitas la hierba oede/iu.test(scene.choices[0].label)) {
+      const needsOede = desiertoArmUnavailable(book, run);
+      return { ...scene, choices: [
+        { ...(needsOede ? scene.choices[0] : scene.choices[1]), label: needsOede ? 'Preguntar por la Hierba de Oede' : 'Entrar en la tienda' },
+        scene.choices[2]
+      ] };
+    }
     const starRoutes = (run.scene === '221' && destinations === '336,275') ||
       (['288', '382'].includes(run.scene) && destinations === '399,294');
     if (starRoutes && /medall[oó]n de la estrella de cristal/iu.test(scene.choices[0].label)) {
@@ -1052,9 +1066,21 @@ export function applySceneEntry(book, run) {
   }
   if (book.id === 'ls-5' && book.mode === 'manual') {
     run = loseDesiertoCube(book, startDesiertoGearLoss(book, run));
+    const symptoms = desiertoArmSymptoms[run.scene];
+    if (!run.desiertoGangrene && symptoms && sectionContains(book, run.scene, symptoms)) {
+      run = { ...run, desiertoGangrene: 1 };
+    }
+    if (run.scene === '166' && sectionContains(book, '166', /no podr[aá]s utilizar ning[uú]n escudo.*resta 3 puntos/iu)) {
+      run = { ...run, desiertoGangrene: 2 };
+    }
+    if (run.scene === '2' && sectionContains(book, '2', /libres de los horribles microbios de la gangrena/iu)) {
+      const { desiertoGangrene, ...cured } = run;
+      run = run.last?.from === '57' ? { ...cured, desiertoFoughtElix: true } : cured;
+    }
+
     if (run.scene === '321' && ['208', '344'].includes(run.last?.from) &&
         sectionContains(book, '321', /colocas la hierba oede sobre el puente/iu)) {
-      const herb = run.inventory.findIndex(item => /^(?:hierbas?\s+(?:de\s+)?)?oede$/iu.test(item.trim()));
+      const herb = run.inventory.findIndex(item => desiertoOede.test(item.trim()));
       if (herb >= 0) run = { ...run, inventory: run.inventory.filter((_, at) => at !== herb) };
     }
     if (run.scene === '350' && sectionContains(book, '350', /la onda expansiva te tira al suelo/iu) &&
@@ -1078,10 +1104,14 @@ export function applySceneEntry(book, run) {
     const injury = {
       8: [2, /te cuesta 2 puntos de resistencia/iu],
       22: [8, /pierdes 8 puntos de resistencia/iu],
+      23: [1, /pierdes 1 punto de resistencia/iu],
       34: [1, /resta 1 punto de tu resistencia/iu],
       38: [1, /pierdes 1 punto de resistencia/iu],
       50: [2, /pierdes 2 puntos de resistencia/iu],
+      86: [1, /pierdes 1 punto de resistencia/iu],
       159: [2, /pierdes 2 puntos de resistencia/iu],
+      162: [1, /pierdes 1 punto de resistencia antes de continuar/iu],
+      192: [2, /pierdes 2 puntos de resistencia/iu],
       238: [1, /pierdes 1 punto de resistencia/iu],
       251: [6, /pierdes 6 puntos de resistencia/iu],
       254: [2, /pierdes 2 puntos de resistencia/iu],

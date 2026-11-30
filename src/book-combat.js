@@ -1,3 +1,4 @@
+import { desiertoArmPenalty, desiertoArmUnavailable } from './desierto-wound.js';
 import { hasMagnakaiCircle, weaponMasteryReady } from './character-setup.js';
 import { castilloCombatSkill, castilloEncounters, meleeWeapons } from './castillo-rules.js';
 import { calderoEncounters } from './caldero-rules.js';
@@ -173,6 +174,10 @@ const tiempoEncounters = {
 };
 
 const desiertoEncounters = {
+  57: { names: ['Elix'], victories: ['2'], unarmedPenalty: 4 },
+  119: { names: ['Guardias de la Puerta del Palacio'], victories: ['137'], unarmedPenalty: 4,
+    freeRounds: 3, freeRoundsLabel: 'Los primeros tres asaltos no te cuestan resistencia.' },
+  162: { names: ['Arañas del Vapor'], victories: ['114'], unarmedPenalty: 4, psychicImmune: true },
   231: { names: ['Drakkarim'], victories: ['290'], unarmedPenalty: 4 },
   240: { names: ['Itikar'], victories: ['217'], doubleDamage: true, unarmedPenalty: 4 },
   244: { names: ['Drakkar a lomos de Kraan'], victories: ['347', '327', '271'], compareFirstRound: ['347', '327', '271'], unarmedPenalty: 4 },
@@ -265,6 +270,8 @@ export function combatEncounter(book, run) {
   if (!volume || book.mode !== 'manual') return null;
   const scene = book.scenes[run.scene];
   if (!scene) return null;
+  if (run.scene === '162' && desiertoArmUnavailable(book, run) &&
+      scene.text.some(line => /si has perdido el uso de un brazo, no puedes luchar/iu.test(line))) return null;
   const configured = Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (!configured && volume !== desiertoEncounters) return null;
   const printed = printedCombatants(scene);
@@ -327,7 +334,16 @@ export function combatEncounter(book, run) {
   const spiritCircle = (encounter.spiritCircleBonus || encounter.spiritPsychicSkillMultiplier) &&
     hasMagnakaiCircle(run.disciplines, 'espiritu');
   const spiritSkill = spiritCircle ? encounter.spiritCircleBonus ?? 0 : 0;
+  const desierto = volume === desiertoEncounters;
+  const armPenalty = desiertoArmPenalty(book, run);
+  const shieldBonus = desierto && !desiertoArmUnavailable(book, run) &&
+    run.inventory.some(item => /^escudo$/iu.test(item.trim())) ? 2 : 0;
+  const elixBonus = desierto && run.scene === '57' && run.desiertoFoughtElix &&
+    scene.text.some(line => /si con anterioridad has luchado con un elix/iu.test(line)) ? 2 : 0;
   return { ...encounter, enemies, magnakai, ...context,
+    ...(armPenalty ? { armPenalty } : {}),
+    ...(shieldBonus ? { shieldBonus } : {}),
+    ...(elixBonus ? { skillBonus: (encounter.skillBonus ?? 0) + elixBonus } : {}),
     ...(weapons.length ? { weapons, activeWeapon } : {}),
     ...(encounter.coldWithoutConcentration && !concentration ? { coldPerRound: encounter.coldWithoutConcentration } : {}),
     ...([torgarEncounters, tiempoEncounters].includes(volume) ? { resumeManualRound: true } : {}),
@@ -460,7 +476,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
   const reinforcement = status.current > 0 ? encounter.bonusAfterFirstEnemy ?? 0 : 0;
   const shieldPenalty = equipmentBlocked && run.inventory.some(item => /^escudo$/iu.test(item.trim())) ? 2 : 0;
   const skill = (encounter.fixedSkill ?? run.combatSkill) + (encounter.skillBonus ?? 0) + mastery + psychicSkill +
-    broninBonus + surprise + alether + adgana + reinforcement - penalty - shieldPenalty;
+    broninBonus + surprise + alether + adgana + reinforcement - penalty - shieldPenalty - (encounter.armPenalty ?? 0) + (encounter.shieldBonus ?? 0);
   const difference = (encounter.archery ? run.combatSkill + encounter.mastery : skill) - status.enemy.skill;
   const initialLoss = Math.min(status.kaiEndurance, encounter.initialRoundCost ?? 0);
   const remainingAfterCost = status.kaiEndurance - initialLoss;

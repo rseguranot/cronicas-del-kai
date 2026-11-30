@@ -1,3 +1,4 @@
+import { desiertoOede } from './desierto-wound.js';
 import { addMeals, mealCount, removeMealUnits } from './scene-meals.js';
 import { combatEncounter, combatStatus } from './book-combat.js';
 import { addBoza, addQuiverArrows, arrowsInQuiver, backpackPositions, backpackSlots, broninHammer, isBroninHammer, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
@@ -900,9 +901,13 @@ const desiertoTowerFinds = {
 };
 
 const desiertoFinds = {
+  100: { matches: /reposan una llave de cobre y un prisma/iu, items: [
+    { id: 'desierto:100:llave', label: 'Guardar la Llave de Cobre', item: 'Llave de Cobre', special: true, unique: true },
+    { id: 'desierto:100:prisma', label: 'Guardar el Prisma', item: 'Prisma', slots: 1, unique: true }
+  ] },
   2: { matches: /en la cajita queda hierba suficiente para una segunda aplicaci[oó]n/iu, items: [
     { id: 'desierto:2:oede', label: 'Guardar la Hierba de Oede', item: 'Hierba de Oede', slots: 1, unique: true,
-      incompatible: /^(?:hierbas?\s+(?:de\s+)?)?oede$/iu }
+      incompatible: desiertoOede }
   ] },
   281: { matches: /anota la maza enjoyada en tu carta de acci[oó]n/iu, items: [
     { id: 'desierto:281:maza', label: 'Aceptar la Maza enjoyada', item: 'Maza enjoyada', special: true, unique: true }

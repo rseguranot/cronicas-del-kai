@@ -67,6 +67,8 @@ export function validRun(book, run) {
     (run.abismoRestTurn == null || (book.id === 'ls-4' && nonnegative(run.abismoRestTurn) && run.abismoRestTurn <= run.turn)) &&
     (run.maakenLossTurn == null || (book.id === 'ls-4' && nonnegative(run.maakenLossTurn) && run.maakenLossTurn <= run.turn)) &&
     (run.desiertoReceivedCrystalStar == null || (book.id === 'ls-5' && run.desiertoReceivedCrystalStar === true)) &&
+    (run.desiertoGangrene == null || (book.id === 'ls-5' && [1, 2].includes(run.desiertoGangrene))) &&
+    (run.desiertoFoughtElix == null || (book.id === 'ls-5' && run.desiertoFoughtElix === true)) &&
     (run.desiertoGearLoss == null || (book.id === 'ls-5' && nonnegative(run.desiertoGearLoss.turn) &&
       run.desiertoGearLoss.turn <= run.turn && Array.isArray(run.desiertoGearLoss.remaining) &&
       run.desiertoGearLoss.remaining.length <= 2 && run.desiertoGearLoss.remaining.every(kind => ['pack', 'weapon', 'special'].includes(kind)))) &&

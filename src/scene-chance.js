@@ -7,12 +7,19 @@ import { bowMasteryBonus, bowReady, isBow, spendArrow } from './magnakai-invento
 import { sceneForRun, swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
 import { taunorShot, taunorShotBonus } from './taunor-shot.js';
+import { desiertoArmPenalty, desiertoArmUnavailable } from './desierto-wound.js';
 
 const swampLabels = ['Buscar tierra firme', 'Intentar librarte del barro', 'Hacer un último esfuerzo'];
 const hasSixthSense = run => run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
 const knows = (run, discipline) => run.disciplines?.some(name => discipline.test(name.trim()));
 
 const desiertoTowerChecks = {
+  23: { targets: '77,192,114', edition: /si has perdido el uso de un brazo, resta 3/iu, threshold: 0, upperThreshold: 7,
+    bonus: (run, book) => (knows(run, /^caza$/iu) ? 2 : 0) - (desiertoArmUnavailable(book, run) ? 3 : 0),
+    label: 'Trepar por la chimenea', outcomes: ['Caes al barro', 'Alcanzas el conducto con heridas', 'Alcanzas el conducto'] },
+  49: { targets: '106,189', edition: /rango kai de sabio, suma 3/iu, threshold: 6,
+    bonus: run => Number(knows(run, /^caza$/iu) ?? false) + ((run.disciplines?.length ?? 0) >= 9 ? 3 : 0),
+    label: 'Saltar al paso del correo', outcomes: ['Fallas el salto', 'Alcanzas al correo'] },
   205: { targets: '234,293', edition: /0 y 4/iu, threshold: 5, reverse: true,
     bonus: () => 0, label: 'Resolver el salto desde la torre', outcomes: ['Caes en el estanque', 'La caída es mortal'] },
   222: { targets: '378,262', edition: /0 y 2/iu, threshold: 3, reverse: true,
@@ -188,8 +195,12 @@ export function scriptedChance(book, run) {
     if (tower.directDiscipline && knows(run, tower.directDiscipline)) {
       return { kind: 'desierto-tower', buttons: [], directChoices: tower.directChoices };
     }
-    const bonus = tower.bonus(run);
+    const bonus = tower.bonus(run, book);
     return { kind: 'desierto-tower', buttons: [{ bonus, label: tower.label + (bonus > 0 ? ' · +' + bonus : bonus < 0 ? ' · −' + -bonus : '') }], check: tower };
+  }
+  if (run.scene === '162' && desiertoArmUnavailable(book, run) && choices.map(choice => choice.to).join(',') === '114' &&
+      scene.text.some(line => /si has perdido el uso de un brazo, no puedes luchar.*0 = 10/iu.test(line))) {
+    return { kind: 'desierto-spiders', buttons: [{ bonus: 0, label: 'Pasar junto a las arañas' }] };
   }
   if (book.id === 'ls-5' && run.scene === '224' && choices.map(choice => choice.to).join(',') === '308,319,287,240,370,257' &&
       scene.text.some(text => /rango del kai de aspirante.*suma 2/iu.test(text))) {
@@ -463,10 +474,18 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: ['Te repones primero', 'Los guardias reaccionan antes', 'Reaccionáis a la vez'][outcome] } },
       dice: [raw, second].map(value => ({ value, sides: 10 })) };
   }
+  if (rule.kind === 'desierto-spiders') {
+    const loss = raw || 10;
+    const weakened = { ...run, endurance: Math.max(0, run.endurance - loss) };
+    const next = weakened.endurance ? advance(book, weakened, 0) : weakened;
+    if (next === weakened && weakened.endurance) return null;
+    return { run: { ...next, last: { ...next.last, automatic: true, from: run.scene, roll: raw,
+      success: Boolean(next.endurance), label: 'Las arañas te cuestan ' + loss + ' de resistencia' } }, raw };
+  }
   if (rule.kind === 'desierto-door') {
     if (run.combatSkill == null) return null;
     const roll = raw + bonus;
-    const success = roll <= run.combatSkill;
+    const success = roll <= run.combatSkill - desiertoArmPenalty(book, run);
     const prepared = success ? run : { ...run, endurance: Math.max(0, run.endurance - 1) };
     const next = advance(book, prepared, success ? 0 : 1);
     if (next === prepared) return null;

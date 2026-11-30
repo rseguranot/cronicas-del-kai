@@ -17,6 +17,7 @@ import { acceptJunglaLodestone } from '../src/jungla-rules.js';
 import { spinWheel } from '../src/scene-wheel.js';
 import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
+import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
@@ -2907,4 +2908,23 @@ test('la tirada de Dahir usa los umbrales de resistencia sin mover los límites 
   assert.equal(bonus(14, 9).bonus, 1);
   assert.equal(bonus(26, 9).bonus, 5);
   assert.match(bonus(14).label, /−2$/u);
+});
+
+test('Oede trata el brazo o recupera resistencia después de combatir, con dosis única', () => {
+  const book = { id: 'ls-5', mode: 'manual' };
+  const run = { scene: '80', turn: 9, inventory: ['Hierba de Oede', 'Escudo'], endurance: 15,
+    initialEndurance: 20, combatSkill: 17, desiertoGangrene: 2, desiertoInfectionTurn: 9 };
+  assert.deepEqual(desiertoOedeOptions(book, run).map(({ id }) => id), ['arm']);
+  assert.strictEqual(useDesiertoOede(book, run, 'endurance'), run);
+  const treated = useDesiertoOede(book, run, 'arm');
+  assert.equal(desiertoArmPenalty(book, treated), 0);
+  assert.equal(treated.desiertoInfectionTurn, 9);
+  assert.equal(treated.endurance, 15);
+  assert.deepEqual(treated.inventory, ['Escudo']);
+  const won = { ...run, bookCombat: { scene: '80', turn: 9, enemyEndurance: 0 } };
+  assert.deepEqual(desiertoOedeOptions(book, won).map(({ id }) => id), ['arm', 'endurance']);
+  const rested = useDesiertoOede(book, won, 'endurance');
+  assert.equal(rested.endurance, 20);
+  assert.equal(rested.desiertoGangrene, 2);
+  assert.strictEqual(useDesiertoOede(book, rested, 'endurance'), rested);
 });
