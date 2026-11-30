@@ -289,6 +289,13 @@ export function scriptedChance(book, run) {
     return { kind: 'desierto-dagger', buttons: [{ bonus, label: bonus ? 'Reaccionar al lanzamiento · +3' : 'Reaccionar al lanzamiento' }],
       check: { threshold: 6, outcomeChoices: ['120', '193'], outcomes: ['La daga te alcanza', 'Esquivas la daga'] } };
   }
+  if (book.id === 'ls-6' && run.scene === '69' && choices.map(choice => choice.to).join(',') === '128,246' &&
+      /invisibilidad, suma 5/iu.test(scene.text.join(' '))) {
+    const bonus = knows(run, /^invisibilidad$/iu) ? 5 : 0;
+    const label = run.tableRoll == null ? 'Ocultarte en el nicho' : 'Resolver la tirada guardada';
+    return { kind: 'taunor-hide', buttons: [{ bonus, label: label + (bonus ? ' · +5 por Invisibilidad' : '') }],
+      check: { threshold: 6, outcomes: ['El yawshath te descubre', 'El yawshath pasa de largo'] } };
+  }
   if (book.id === 'ls-6' && run.scene === '72' && choices.map(choice => choice.to).join(',') === '36,166,274' &&
       scene.text.some(text => /control animal suma 2/iu.test(text))) {
     const bonus = knows(run, /^control animal$/iu) ? 2 : 0;
@@ -460,8 +467,8 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
-  const savedShot = rule.kind === 'taunor-shot' ? run.tableRoll : null;
-  const raw = savedShot ?? Math.floor(random() * 10);
+  const savedRoll = ['taunor-shot', 'taunor-hide'].includes(rule.kind) ? run.tableRoll : null;
+  const raw = savedRoll ?? Math.floor(random() * 10);
   if (rule.kind === 'maaken-breath') return { run: { ...run, tableRoll: raw }, raw };
   if (rule.kind === 'desierto-reaction') {
     const first = raw + bonus;
@@ -537,7 +544,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (rule.kind === 'castillo-corridor' || rule.kind === 'desierto-aviary' || rule.kind === 'taunor-shot') {
+  if (['castillo-corridor', 'desierto-aviary', 'taunor-shot', 'taunor-hide'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];
     const outcome = thresholds.filter(threshold => result >= threshold).length;
@@ -547,7 +554,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     if (next === run) return null;
     const shot = rule.check.arrow ? spendArrow(next, rule.kind === 'taunor-shot' ? isBow : undefined) : next;
     return { run: { ...shot, last: { ...shot.last, automatic: true, roll: result, success: rule.check.reverse ? outcome === 0 : outcome >= (rule.check.successFrom ?? thresholds.length),
-      label: rule.check.outcomes[outcome] } }, raw: savedShot == null ? raw : null };
+      label: rule.check.outcomes[outcome] } }, raw: savedRoll == null ? raw : null };
   }
   if (['kalte-check', 'abismo-disc', 'abismo-door', 'maaken-crossing', 'maaken-ramp', 'maaken-river', 'desierto-balance', 'desierto-jakan', 'desierto-dagger', 'desierto-lock', 'desierto-ledge', 'desierto-forge', 'desierto-projectile', 'desierto-tower',
     'quarlen-jump', 'quarlen-pikes', 'jungla-brew', 'jungla-crossbow', 'jungla-trial', 'caldero-shot', 'castillo-sphere',

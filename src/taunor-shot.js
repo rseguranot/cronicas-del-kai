@@ -25,6 +25,13 @@ export function taunorApproach(scene, run) {
     return { ...scene, choices: bowReady(run, isBow) ? [{ ...scene.choices[0], label: 'Preparar el arco' }] :
       [{ ...scene.choices[1], label: 'Defenderte cuerpo a cuerpo' }] };
   }
+  const pursuit = ['74', '196', '330'].includes(run.scene) && targets === '20,203,227' ||
+    run.scene === '227' && targets === '20,203';
+  if (pursuit && /si tienes un arco/iu.test(scene.choices[0].label)) {
+    const [ranged, ...other] = scene.choices;
+    return { ...scene, choices: bowReady(run, isBow) ?
+      [{ ...ranged, label: 'Disparar una flecha desde el escondite', spendArrow: true }, ...other] : other };
+  }
   if ((run.scene === '198' && targets === '268,243,95' || taunorShot(scene, run.scene)) && !bowReady(run, isBow)) {
     return { ...scene, choices: [{ to: '343', label: 'Defenderte cuerpo a cuerpo' }], skipTableRoll: true };
   }

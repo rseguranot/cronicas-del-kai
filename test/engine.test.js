@@ -714,6 +714,85 @@ test('los tres encuentros con el yawshath conservan la apertura, los umbrales de
   assert.equal(resumed.kaiEndurance, 23);
 });
 
+test('Taunor aplica el Círculo de Fuego y los doce puntos de daño de la escalera una vez', () => {
+  const go = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    169: { text: [], choices: [{ to: '65', label: 'Si has completado el Círculo de Fuego' }, go('222'), go('285')] },
+    65: { text: [] }, 285: { text: [] },
+    222: { text: ['Pierdes 12 puntos de RESISTENCIA.'], choices: [go('106')] },
+    106: { text: ['Llenas la botella con Agua de Taunor para restablecer 6 puntos de Resistencia.'] }
+  } };
+  const run = { scene: '169', turn: 8, endurance: 15, initialEndurance: 25, gold: 0, disciplines: [], inventory: [] };
+  assert.deepEqual(sceneForRun(book, run).choices.map(choice => choice.to), ['222', '285']);
+  const novice = { ...run, disciplines: ['Arte de Cazar'] };
+  assert.equal(advance(book, novice, 0).scene, '222');
+  const trained = { ...run, disciplines: ['Arte de Cazar', 'Maestría en el Manejo de Armas'] };
+  assert.deepEqual(sceneForRun(book, trained).choices.map(choice => choice.to), ['65', '285']);
+  assert.equal(advance(book, trained, 0).endurance, 15);
+  assert.equal(advance(book, trained, 1).scene, '285');
+  const crushed = advance(book, run, 0);
+  assert.equal(crushed.endurance, 3);
+  assert.equal(applySceneEntry(book, crushed), crushed);
+  const safe = advance(book, crushed, 0);
+  assert.equal(safe.scene, '106');
+  assert.equal(collectFind(book, safe, 'taunor:106:agua:beber').endurance, 9);
+  const killed = advance(book, { ...run, endurance: 12 }, 0);
+  assert.equal(killed.endurance, 0);
+  assert.equal(advance(book, killed, 0), killed);
+});
+
+test('Taunor resuelve el nicho con Invisibilidad y registra las tres muertes de la huida', () => {
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    69: { text: ['Si posees Invisibilidad, suma 5 al número.'], choices: ['128', '246'].map(to => ({ to, label: 'Continuar' })) },
+    128: { text: ['Los monstruos te vencen y te despedazan.'] },
+    192: { text: ['Tu búsqueda y tu vida acaban así en los calabozos.'] },
+    311: { text: ['Tu búsqueda y tu vida terminan aquí.'] },
+    246: { text: ['Llenas la botella de Agua de Taunor que restablece 6 puntos de RESISTENCIA.'],
+      choices: [{ to: '338', label: 'Continuar' }] },
+    338: { text: ['El bastón de roble yace en el suelo. Lo recuperas.'] }
+  } };
+  const run = { scene: '69', turn: 3, endurance: 20, initialEndurance: 30, gold: 0, disciplines: [], inventory: [] };
+  const unseen = { ...run, disciplines: ['Invisibilidad'] };
+  for (const [state, bonus, roll, expected] of [
+    [run, 0, 5, '128'], [run, 0, 6, '246'], [unseen, 5, 0, '128'], [unseen, 5, 1, '246']
+  ]) {
+    const { run: outcome } = resolveScriptedRoll(book, state, bonus, () => (roll + .5) / 10);
+    assert.equal(outcome.scene, expected);
+    assert.equal(outcome.last.roll, roll + bonus);
+    assert.equal(outcome.endurance, expected === '128' ? 0 : 20);
+  }
+  const resumed = resolveScriptedRoll(book, { ...unseen, tableRoll: 1 }, 5, () => assert.fail('La tirada guardada no se repite.'));
+  assert.equal(resumed.raw, null);
+  const water = collectFind(book, resumed.run, 'taunor:246:agua:guardar');
+  const returned = advance(book, water, 0);
+  assert.deepEqual(returned.inventory, ['Agua de Taunor', 'Bastón de Roble']);
+  for (const scene of ['128', '192', '311']) {
+    assert.equal(applySceneEntry(book, { ...run, scene }).endurance, 0);
+  }
+});
+
+test('la emboscada de Cyrilus exige y gasta una flecha en cada acceso', () => {
+  const melee = { to: '203', label: 'Atacar cuerpo a cuerpo' };
+  const ranged = { to: '20', label: 'Si tienes un arco, dispara.' };
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    ...Object.fromEntries([74, 196, 227, 330].map(scene => [scene, { text: [], choices: [ranged, melee,
+      ...(scene === 227 ? [] : [{ to: '227', label: 'Seguirlos' }])] }])),
+    20: { text: [], choices: [{ to: '188', label: 'Seguir' }] },
+    203: { text: [], choices: [{ to: '188', label: 'Seguir' }] },
+    188: { text: [] }
+  } };
+  const run = { turn: 12, endurance: 19, gold: 0, inventory: ['Jakan', 'Carcaj', '1 Flecha'], disciplines: [] };
+  for (const scene of ['74', '196', '227', '330']) {
+    const shot = advance(book, { ...run, scene }, 0);
+    assert.equal(shot.scene, '20');
+    assert.deepEqual(shot.inventory, ['Jakan', 'Carcaj', '0 Flechas']);
+    assert.deepEqual(advance(book, shot, 0).inventory, shot.inventory);
+    const without = { ...run, scene, inventory: ['Arco de Plata de Duadon', 'Carcaj', '0 Flechas'] };
+    assert.equal(advance(book, without, 0).scene, '203');
+    assert.deepEqual(advance(book, without, 0).inventory, without.inventory);
+  }
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {

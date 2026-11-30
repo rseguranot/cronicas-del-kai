@@ -5,6 +5,7 @@ import { applyCastilloEntry, castilloScene, isCastillo } from './castillo-rules.
 import { applyJunglaEntry, isJungla, junglaOhridoRecovery, junglaScene } from './jungla-rules.js';
 import { applyCalderoEntry, calderoRestoresEndurance, calderoScene, isCaldero } from './caldero-rules.js';
 import { catalog } from './catalog.js';
+import { hasMagnakaiCircle } from './character-setup.js';
 import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMealUnits } from './scene-meals.js';
 import { portholesOffer } from './scene-portholes.js';
 import { bowReady } from './magnakai-inventory.js';
@@ -36,6 +37,11 @@ const desiertoArmSymptoms = {
 };
 const desiertoCube = /^cubo de cristal negro$/iu;
 const quarlenTournamentFee = /recauda las dos coronas de oro que cuesta la entrada/iu;
+const taunorFatal = {
+  128: /los monstruos te vencen y te despedazan/iu,
+  192: /tu b[uú]squeda y tu vida acaban as[ií] en los calabozos/iu,
+  311: /tu b[uú]squeda y tu vida terminan aqu[ií]/iu
+};
 
 const quarlenInnFees = {
   172: { from: '332', cost: 5, dialogue: { 1: 2, 5: 3 }, match: /pago por adelantado/iu },
@@ -303,6 +309,17 @@ export function sceneForRun(book, run) {
   if (book.id === 'ls-6' && book.mode === 'manual') {
     const approach = taunorApproach(scene, run);
     if (approach !== scene) return approach;
+    const destinations = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '169' && destinations === '65,222,285' &&
+        /c[ií]rculo de fuego/iu.test(scene.choices[0].label)) {
+      const [circle, defend, descend] = scene.choices;
+      const counterattack = hasMagnakaiCircle(run.disciplines, 'fuego') ?
+        { ...circle, label: 'Contraatacar con el Círculo de Fuego' } : { ...defend, label: 'Mantenerte firme y defenderte' };
+      return { ...scene, choices: [counterattack, descend] };
+    }
+    if (run.scene === '222' && destinations === '106' && !run.endurance) {
+      return { ...scene, choices: [] };
+    }
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '9' &&
       sectionContains(book, '9', /diez coronas de oro le convertir[aá]n/iu)) {
@@ -1054,9 +1071,14 @@ export function applySceneEntry(book, run) {
         inventory: run.inventory.map((item, at) => at === index ? removeMealUnits(item, 1) : item).filter(Boolean) };
     }
   }
-  if (book.id === 'ls-6' && book.mode === 'manual' && ['187', '278'].includes(run.scene) && run.quarlenInjuryTurn !== run.turn &&
-      sectionContains(book, run.scene, /pierdes 3 puntos de resistencia/iu)) {
-    return { ...run, endurance: Math.max(0, run.endurance - 3), quarlenInjuryTurn: run.turn };
+  if (book.id === 'ls-6' && book.mode === 'manual') {
+    const injury = { 187: 3, 222: 12, 278: 3 }[run.scene];
+    if (injury && run.quarlenInjuryTurn !== run.turn &&
+        sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos de resistencia`, 'iu'))) {
+      return { ...run, endurance: Math.max(0, run.endurance - injury), quarlenInjuryTurn: run.turn };
+    }
+    const fatal = Object.hasOwn(taunorFatal, run.scene) ? taunorFatal[run.scene] : null;
+    if (run.endurance && fatal && sectionContains(book, run.scene, fatal)) return { ...run, endurance: 0 };
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '338' &&
       sectionContains(book, '338', /bast[oó]n de roble.*lo recuperas/iu) &&

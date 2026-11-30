@@ -7,7 +7,7 @@ import { applySceneEntry, loseDesiertoCube, sceneForRun } from './scene-rules.js
 import { characterGuide, magnakaiWeapons } from './character-setup.js';
 import { readerChoices } from './reader-choices.js';
 import { magnakaiEnduranceAfterPassage } from './magnakai-medicine.js';
-import { spendArrow } from './magnakai-inventory.js';
+import { isBow, spendArrow } from './magnakai-inventory.js';
 import { consumePackedMeal } from './scene-meals.js';
 import { validPortholes } from './scene-portholes.js';
 import { brokenWeaponOptions, collectSceneRewards, desiertoLossOptions, junglaRemedyOptions, maakenLossOptions, quarlenLossOptions } from './scene-finds.js';
@@ -175,7 +175,7 @@ export function advance(book, run, index, random = Math.random) {
   const outcome = check ? (success ? check.success : check.failure) : choice;
   const fed = outcome.packedMeal ? consumePackedMeal(book, run, outcome.packedMeal) : run;
   const departing = loseDesiertoCube(book, fed);
-  const armed = outcome.spendArrow ? spendArrow(departing) : departing;
+  const armed = outcome.spendArrow ? spendArrow(departing, book.id === 'ls-6' ? isBow : undefined) : departing;
   const rewarded = collectSceneRewards(book, calderoDepthLoss(book, armed, outcome.calderoDepthPayment));
   const existing = rewarded.inventory;
   const additions = [...new Set(outcome.take ?? [])];
