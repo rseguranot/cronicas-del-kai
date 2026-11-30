@@ -213,5 +213,10 @@ export const desiertoScenes = {
   395: { description: 'Una ladera de arenisca dorada desciende hacia la sombra del cañón' },
   298: { description: 'Una abertura entre lomas de roca clara deja ver arena iluminada' },
   219: { description: 'La neblina cubre los estratos de basalto bajo un cielo gris azulado' },
-  369: { description: 'El viento arrastra polvo gris bajo unas mesetas de color violeta' }
+  369: { description: 'El viento arrastra polvo gris bajo unas mesetas de color violeta' },
+  311: { description: 'Una grieta oscura corta las losas naturales de arenisca dorada' },
+  278: { description: 'La luz ambarina se refleja sobre la pendiente de arenisca clara' },
+  350: { description: 'Una nube de arena cubre parte de los escarpes al fondo' },
+  230: { description: 'Los barrancos de pizarra se pierden en la niebla violeta al anochecer', musicOnce: true },
+  253: { description: 'Una bruma verdosa cubre las lomas de esquisto sobre el salar' }
 };
