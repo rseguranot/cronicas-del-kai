@@ -63,5 +63,18 @@ export const piedraAudioScenes = [
   { id: 63, air: .18, ripple: .67, ticks: .024, base: 88.7, motifGap: 1.02, notes: [0, 3, 7, 10],
     times: [.27, .48, .81, 1.12, 1.55], effect: 'ford' },
   { id: 340, air: .41, ripple: .024, ticks: .061, base: 152.8, motifGap: .58, notes: [0, 2, 7, 11],
-    times: [.38, .69, 1.12], effect: 'wood' }
+    times: [.38, .69, 1.12], effect: 'wood' },
+  { id: 26, air: .35, ripple: .018, ticks: .061, base: 119.2, motifGap: .55, notes: [0, 2, 6, 9],
+    times: [.32, .71, 1.18], effect: 'wood' },
+  { id: 183, air: .41, ripple: .026, ticks: .047, base: 92.1, motifGap: .89, notes: [0, 3, 7, 10],
+    times: [.29, .61, 1.04, 1.39], effect: 'crowd' },
+  { id: 252, air: .38, ripple: .021, ticks: .066, base: 156.2, motifGap: .53, notes: [0, 4, 7, 11], effect: 'gate-cheers' },
+  { id: 335, air: .33, ripple: .017, ticks: .052, base: 103.7, motifGap: .69, notes: [0, 1, 5, 9],
+    times: [.34, .48, 1.18], effect: 'snap' },
+  { id: 278, air: .18, ripple: .45, ticks: .031, base: 66.5, motifGap: .77, notes: [0, 1, 6, 10],
+    times: [.27, .71, 1.37], effect: 'stone' },
+  { id: 198, air: .14, ripple: .52, ticks: .027, base: 83.9, motifGap: .94, notes: [0, 3, 5, 9],
+    times: [.31, .55, .96, 1.46], effect: 'ford' },
+  { id: 343, air: .20, ripple: .32, ticks: .042, base: 74.5, motifGap: .64, notes: [0, 2, 7, 10],
+    times: [.29, .58, .92, 1.36], effect: 'hall-steps' }
 ];
