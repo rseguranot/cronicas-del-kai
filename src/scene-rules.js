@@ -1102,6 +1102,11 @@ export function sceneForRun(book, run) {
         swim, turnBack
       ] };
     }
+    if (run.scene === '90' && destinations === '6,41,103,71' && /disciplina de curaci[oó]n/iu.test(scene.choices[0].label)) {
+      const recognizes = run.disciplines?.some(name => /^curaci[oó]n$/iu.test(name.trim()));
+      return { ...scene, choices: recognizes ?
+        [{ ...scene.choices[0], label: 'Identificar el aceite con Curación' }] : scene.choices.slice(1) };
+    }
     if (run.scene === '113' && destinations === '53,157,188' && /disciplina de curaci[oó]n/iu.test(scene.choices[0].label)) {
       const recognizes = run.disciplines?.some(name => /^curaci[oó]n$/iu.test(name.trim()));
       return { ...scene, choices: recognizes ?

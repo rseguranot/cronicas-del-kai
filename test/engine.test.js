@@ -5540,6 +5540,20 @@ test('las chimeneas del Desierto aplican una tirada guardada una sola vez', () =
   assert.deepEqual([right.raw, right.run.scene, right.run.last.roll], [null, '114', 7]);
 });
 
+test('Curación permite reconocer el aceite de los baños antes de elegir cómo usarlo', () => {
+  const choices = [
+    { to: '6', label: 'Si posees la disciplina de Curación' },
+    { to: '41', label: 'Probar el aceite' },
+    { to: '103', label: 'Frotar la piel con el aceite' },
+    { to: '71', label: 'Ignorar el aceite' }
+  ];
+  const book = { id: 'ls-5', mode: 'manual', start: '90', scenes: { 90: { text: [], choices } } };
+  const run = { ...newRun(book), phase: 'story', scene: '90' };
+  assert.deepEqual(sceneForRun(book, run).choices, choices.slice(1));
+  const healer = { ...run, disciplines: ['Curación'] };
+  assert.deepEqual(sceneForRun(book, healer).choices.map(choice => choice.to), ['6']);
+});
+
 test('Sexto sentido y Afinidad animal conducen al reconocimiento de los túneles', () => {
   const checks = [
     ['17', 'Sexto sentido', ['47', '73', '112', '128']],
