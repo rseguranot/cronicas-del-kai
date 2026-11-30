@@ -860,6 +860,11 @@ export function sceneForRun(book, run) {
       const band = run.inventory.some(item => /^(?:banda negra|brazalete negro)$/iu.test(item.trim()));
       return { ...scene, choices: [band ? { ...welcome, label: 'Acercarte a la tabernera' } : { ...leave, label: 'Salir a la calle' }] };
     }
+    if (run.scene === '386' && destinations === '292,206,346' && /disciplina de rastreo/iu.test(scene.choices[0].label)) {
+      const tracks = run.disciplines?.some(name => /^rastreo$/iu.test(name.trim()));
+      return { ...scene, choices: tracks ?
+        [{ ...scene.choices[0], label: 'Reconocer la casa con Rastreo' }] : scene.choices.slice(1) };
+    }
     if (run.scene === '335' && destinations === '204,268,390' && /sexto sentido/iu.test(scene.choices[0].label)) {
       const sensesDanger = run.disciplines?.some(name => /^sexto sentido$/iu.test(name.trim()));
       return { ...scene, choices: sensesDanger ?

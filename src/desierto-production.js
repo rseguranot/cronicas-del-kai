@@ -235,5 +235,14 @@ export const desiertoScenes = {
   324: { description: 'Una franja de grava basáltica queda entre los escarpes' },
   331: { description: 'La luz de la noche alcanza unas repisas de arenisca clara' },
   373: { description: 'El amanecer ilumina los escarpes ocres más allá de la llanura de grava' },
-  320: { description: 'Una loma de arenisca une dos cordilleras bajo una bruma leve' }
+  320: { description: 'Una loma de arenisca une dos cordilleras bajo una bruma leve' },
+  202: { description: 'Las repisas de sedimento ocre rodean una cuenca abierta' },
+  206: { description: 'Estratos de arenisca clara rodean una hondonada en sombra' },
+  248: { description: 'La luz dorada entra en un abrigo natural de arenisca' },
+  274: { description: 'Un cauce de grava rodea un saliente gris y ocre' },
+  292: { description: 'El viento dibuja ondulaciones en la arena del cauce' },
+  309: { description: 'Unas acacias distantes asoman bajo un escarpe de arenisca' },
+  328: { description: 'Un rayo de sol cruza las repisas de caliza y grava clara' },
+  346: { description: 'Un cauce sinuoso alterna curvas soleadas y en sombra' },
+  386: { description: 'Dos cauces secos confluyen entre lomas de arenisca' }
 };

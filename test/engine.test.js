@@ -23,6 +23,18 @@ import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('Rastreo identifica la casa antes de llamar a la puerta en el Desierto', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 386: { choices: [
+    { to: '292', label: 'Con la disciplina de Rastreo' },
+    { to: '206', label: 'Llamar a la puerta' },
+    { to: '346', label: 'Seguir por la calle' }
+  ] } } };
+  const run = { scene: '386', disciplines: [] };
+  const targets = state => sceneForRun(book, state).choices.map(choice => choice.to);
+  assert.deepEqual(targets(run), ['206', '346']);
+  assert.deepEqual(targets({ ...run, disciplines: ['Rastreo'] }), ['292']);
+});
+
 test('Sexto sentido conduce a la advertencia antes de decidir sobre la gema', () => {
   const book = { id: 'ls-5', mode: 'manual', scenes: { 335: { choices: [
     { to: '204', label: 'Si posees Sexto sentido' },
