@@ -638,6 +638,14 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: tutor ? [{ ...divine, label: 'Examinar el rayo con Adivinación' }] :
         principal ? [{ ...hunt, label: 'Examinar el rayo con Arte de Cazar' }] : [{ ...watch, label: 'Continuar' }] };
     }
+    if (run.scene === '206' && targets === '225,345' &&
+        /sentido de orientaci[oó]n.*rango de tutor/iu.test(scene.choices[0].label)) {
+      const disciplines = run.disciplines ?? [];
+      const onGuard = disciplines.length >= 5 && disciplines.some(name => /^sentido de orientaci[oó]n$/iu.test(name.trim()));
+      const [sense, pursue] = scene.choices;
+      return { ...scene, choices: [onGuard ? { ...sense, label: 'Presentir la emboscada con Sentido de Orientación' } :
+        { ...pursue, label: 'Seguir a los soldados por la callejuela' }] };
+    }
     if (['121', '319'].includes(run.scene) && ['36,277,155', '36,155'].includes(targets) &&
         /posees un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
       return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '36' ? [choice] :

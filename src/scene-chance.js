@@ -19,12 +19,18 @@ const torgarProjectileBonus = run =>
   (run.disciplines?.length ?? 0) >= 7 && knows(run, /^maestr[ií]a en el manejo de armas$/iu) ? 2 : 0;
 const torgarBowBonus = run => bowMasteryBonus(run) + torgarProjectileBonus(run);
 
+const torgarSniper = {
+  targets: '264,121,319', text: /arte (?:de|ce) cazar, (?:a[ñn]ade|suma) 3/iu, threshold: 3, upperThreshold: 6, hunting: 3,
+  label: 'Esquivar la flecha del francotirador',
+  outcomes: ['La flecha te alcanza de lleno', 'La flecha te roza el hombro', 'Esquivas la flecha']
+};
+
 const torgarAssault = {
   11: { targets: '310,229', text: /arte de cazar, suma 2/iu, threshold: 4, hunting: 2,
     label: 'Esquivar el hacha de Shinzar', outcomes: ['El hacha te hiere en el costado', 'El hacha desgarra tu uniforme'] },
-  66: { targets: '264,121,319', text: /arte de cazar, a[ñn]ade 3/iu, threshold: 3, upperThreshold: 6, hunting: 3,
-    label: 'Esquivar la flecha del francotirador',
-    outcomes: ['La flecha te alcanza de lleno', 'La flecha te roza el hombro', 'Esquivas la flecha'] },
+  16: torgarSniper,
+  44: torgarSniper,
+  66: torgarSniper,
   108: { targets: '91,283,153', text: /arte de cazar y la de control animal, suma 3/iu,
     threshold: 2, upperThreshold: 7, hunting: 3, animal: true, label: 'Esquivar las flechas del vado',
     outcomes: ['Las flechas te alcanzan de lleno', 'Una flecha te derriba de la silla', 'Sorteas la primera descarga'] },
