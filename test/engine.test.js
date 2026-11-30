@@ -618,6 +618,26 @@ test('Los tiros contra el oficial gastan una flecha y solo se rompe el arco que 
   }
 });
 
+test('El salto al acorazado aplica la herida y distingue las dos sorpresas', () => {
+  const choice = { to: '243', label: 'Continuar' };
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    16: { text: ['Caes sobre la cubierta de acero: pierdes 3 puntos de RESISTENCIA.',
+      'Marinero Drakkar: DESTREZA EN EL COMBATE 19 RESISTENCIA 24'], choices: [choice] },
+    194: { text: ['Marinero Drakkar: DESTREZA EN EL COMBATE 19 RESISTENCIA 24'], choices: [choice] }, 243: { text: [] }
+  } };
+  const run = { scene: '16', turn: 9, endurance: 12, inventory: ['Espada'], disciplines: [] };
+  const afterImpact = applySceneEntry(book, run);
+  assert.equal(afterImpact.endurance, 9);
+  assert.equal(applySceneEntry(book, afterImpact), afterImpact);
+  for (const [scene, penalty, rounds] of [['16', 4, 2], ['194', 2, 1]]) {
+    const unprepared = { ...afterImpact, scene };
+    const battle = combatEncounter(book, unprepared);
+    assert.equal(battle.openingPenalty, penalty);
+    assert.equal(battle.openingPenaltyRounds, rounds);
+    assert.equal(combatEncounter(book, { ...unprepared, disciplines: ['Arte de Cazar'] }).openingPenalty, 0);
+  }
+});
+
 test('El trance de Yanis consume dos puntos una sola vez por visita', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     83: { text: ['Sientes un frío y un cansancio extraños (pierdes 2 puntos de RESISTENCIA).'] }

@@ -1216,6 +1216,10 @@ export function applySceneEntry(book, run) {
     run = { ...run, visitedInvasionRoadCabin: true };
   }
   if (book.id === 'ls-12' && book.mode === 'manual') {
+    if (run.scene === '16' && run.senoresSteelWoundTurn !== run.turn &&
+        sectionContains(book, '16', /cubierta de acero.*pierdes 3 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 3), senoresSteelWoundTurn: run.turn };
+    }
     const sailInjury = { 42: [4, /corte en la frente.*pierdes 4 puntos de resistencia/iu],
       288: [2, /botavara te roza el hombro.*pierdes 2 puntos de resistencia/iu] }[run.scene];
     if (sailInjury && run.senoresSailWoundTurn !== run.turn && sectionContains(book, run.scene, sailInjury[1])) {

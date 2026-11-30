@@ -2464,12 +2464,22 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await reopenSavedSection(book, target);
             assert.deepEqual(await getRun(book.id), wounded);
             await followWithSheet(choices.first(), 101);
+            if (raw === 3) {
+              await readDialogue();
+              await followWithSheet(choices.first(), 224);
+              assert.equal(await choices.count(), 0);
+              await button('Tirar para el próximo asalto').waitFor();
+            }
           }
           await restoreBranchPoint({ ...burningSail, disciplines: fallVeteran.slice(0, 6) });
           assert.equal(await button('Apartar la vela en llamas').count(), 0);
           await choices.first().click();
           await assertOriginalSceneMedia(book.id, 177);
           await followWithSheet(choices.first(), 181);
+          await readDialogue();
+          await followWithSheet(choices.first(), 4);
+          assert.equal(await choices.count(), 0);
+          await button('Tirar para el próximo asalto').waitFor();
           const deckWeapons = ['Espada', 'Arco', 'Carcaj', '2 Flechas', 'Sommerswerd'];
           for (const [index, target] of [77, 128, 213].entries()) {
             await restoreBranchPoint({ ...rammed, inventory: deckWeapons });
@@ -2493,9 +2503,11 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
                 await restoreBranchPoint({ ...brokenBow, combatSkill: 40, bookCombat });
                 await page.evaluate(() => { Math.random = () => .95; });
                 await button('Tirar para el próximo asalto').click();
-                await scene(destination).waitFor();
+                await assertOriginalSceneMedia(book.id, destination);
                 assert.equal((await getRun(book.id)).bookCombat.round, round + 1);
               }
+              await readDialogue();
+              await winBoardingCombat(await getRun(book.id), 28);
               await restoreBranchPoint({ ...aimingAtOfficer, disciplines: ['Adivinación', ...fallVeteran.slice(0, 4)] });
               await followWithSheet(choices.first(), 163);
               const armoredOfficer = await getRun(book.id);
@@ -2534,8 +2546,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await restoreBranchPoint(evacuation);
             await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, raw);
             await button('Tirar y continuar').click();
-            await scene(target).waitFor();
-            assert.equal((await getRun(book.id)).last.roll, raw);
+            await assertOriginalSceneMedia(book.id, target);
+            const landing = await getRun(book.id);
+            assert.equal(landing.last.roll, raw);
+            assert.equal(landing.endurance, evacuation.endurance - (target === 16 ? 3 : 0));
+            await reopenSavedSection(book, target);
+            assert.deepEqual(await getRun(book.id), landing);
+            await button('Tirar para el próximo asalto').waitFor();
           }
           await restoreBranchPoint(safePassage);
           await readDialogue();

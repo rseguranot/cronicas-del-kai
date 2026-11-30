@@ -187,16 +187,21 @@ const tiempoEncounters = {
 };
 
 const senoresEncounters = {
+  4: { names: ['Infante de Marina Drakkarim'], victories: ['91'], escape: '58', escapeFrom: 2, mindBlastImmune: true },
   5: { names: ['Oficial de Marina Drakkar'], victories: ['232', '148'], disarmedRounds: 1,
     victoryDeadline: 4, deadlineGoal: 'para que los asaltantes vacilen' },
   7: { names: ['Infante de Marina Drakkar'], victories: ['294'], mindBlastImmune: true },
+  16: { names: ['Marinero Drakkar'], victories: ['243'], openingPenalty: 4, openingPenaltyRounds: 2, openingPenaltyLabel: 'Caída y ataque sorpresa' },
   32: { names: ['Drakkar (atacado por sorpresa)'], victories: ['253'], disarmedRounds: 2 },
   35: { names: ['Xargath'], victories: ['66'], escape: '277', mindBlastImmune: true },
   39: { names: ['Pelotón de Asalto Drakkarim'], victories: ['28'] },
   100: { names: ['Infante de Marina Drakkar'], victories: ['248'], escape: '7' },
+  148: { names: ['Infantes de Marina Drakkarim'], victories: ['28'] },
   192: { names: ['Xargath'], victories: ['299'], mindBlastImmune: true },
+  194: { names: ['Marinero Drakkar'], victories: ['243'], openingPenalty: 2, openingPenaltyRounds: 1, openingPenaltyLabel: 'Ataque sorpresa' },
   198: { names: ['Drakkar'], victories: ['253'], forcedUnarmed: true },
   213: { names: ['Oficial de Marina Drakkar'], victories: ['232'], escape: '274', escapeAfter: 2 },
+  224: { names: ['Infante de Marina Drakkar'], victories: ['91'], escape: '58', escapeAfter: 2, disarmedRounds: 2, mindBlastImmune: true },
   248: { names: ['Sargento de Marina Drakkarim'], victories: ['290'], escape: '7', escapeAfter: 2 },
   347: { names: ['Infantes de Marina Drakkarim'], victories: ['28'] }
 };

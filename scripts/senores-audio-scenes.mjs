@@ -139,5 +139,17 @@ export const senoresAudioScenes = [
   { id: 181, air: .567, ripple: .827, ticks: .098, base: 102.53, motifGap: .692, notes: [0, 7, 3, 12, 14],
     effect: 'embers', times: [.29, .44, .92, 1.13, 1.50] },
   { id: 347, air: .669, ripple: .700, ticks: .088, base: 79.67, motifGap: .501, notes: [0, 2, 8, 11, 3],
-    effect: 'curved-blade', times: [.22, .45, .83, 1.21, 1.66] }
+    effect: 'curved-blade', times: [.22, .45, .83, 1.21, 1.66] },
+  { id: 4, air: .445, ripple: .623, ticks: .074, base: 88.13, motifGap: .540, notes: [0, 6, 11, 2, 8],
+    effect: 'curved-blade', times: [.21, .63, .98, 1.44] },
+  { id: 16, air: .599, ripple: .327, ticks: .108, base: 72.47, motifGap: .617, notes: [0, 1, 8, 5, 11],
+    effect: 'marble-impact', times: [.14, .55, .99, 1.48] },
+  { id: 28, air: .669, ripple: .936, ticks: .080, base: 117.29, motifGap: .684, notes: [0, 3, 12, 1, 6],
+    effect: 'bank-splash', times: [.28, .74, 1.15, 1.57] },
+  { id: 148, air: .497, ripple: .729, ticks: .061, base: 106.81, motifGap: .543, notes: [0, 5, 2, 11, 9],
+    effect: 'rough-shout', times: [.24, .47, .97, 1.53] },
+  { id: 194, air: .527, ripple: .962, ticks: .036, base: 68.77, motifGap: .750, notes: [0, 7, 10, 2, 13],
+    effect: 'bank-splash', times: [.11, .41, .82, 1.51] },
+  { id: 224, air: .478, ripple: .506, ticks: .058, base: 93.51, motifGap: .566, notes: [0, 1, 7, 10, 2],
+    effect: 'blade-draw', times: [.18, .56, 1.26] }
 ];
