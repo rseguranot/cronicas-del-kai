@@ -145,5 +145,16 @@ export const desiertoScenes = {
   205: { description: "El jardín queda muy abajo al pie de la torre" },
   341: { description: "Una cantimplora cuelga cerca del fuego del cuarto de guardia" },
   209: { description: "Los Drakkarim ocupan el rellano al otro lado del puente" },
-  310: { description: "Un espadón reposa junto a la silla del cuarto de guardia" }
+  310: { description: "Un espadón reposa junto a la silla del cuarto de guardia" },
+  231: { description: 'La puerta del cuarto de guardia queda abierta junto al armero' },
+  234: { description: 'El estanque queda bajo la escalera y el túnel de ramas' },
+  236: { description: 'La pasarela queda libre delante de la jaula' },
+  262: { description: 'La maleza se abre al paso de las patrullas' },
+  293: { description: 'Las copas de los árboles ocultan el suelo del jardín', musicOnce: true },
+  295: { description: 'Las monedas ruedan junto al borde de la plataforma' },
+  357: { description: 'Las tablas de la pasarela se curvan entre las torres' },
+  378: { description: 'Las hojas bajas cubren el escondite junto al sendero' },
+  384: { description: 'El borde de la plataforma domina el jardín iluminado' },
+  389: { description: 'La plataforma se estrecha entre la pasarela y la reja' },
+  398: { description: 'Un farol ilumina la reja junto a la escalera del tejado' }
 };

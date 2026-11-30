@@ -540,7 +540,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             124, 140, 146, 152, 156, 158, 159, 167, 181, 190, 194, 195,
             3, 21, 46, 89, 101, 118, 148, 168, 171, 200, 201, 238, 252, 273, 285, 317, 338, 345, 368, 372, 381,
             205, 209, 215, 220, 222, 226, 242, 246, 259, 266, 269, 277, 279, 282, 297, 301, 305, 310, 313,
-            322, 325, 329, 334, 341, 352, 360, 363, 366, 375, 387, 391, 396].flatMap(id => {
+            322, 325, 329, 334, 341, 352, 360, 363, 366, 375, 387, 391, 396,
+            231, 234, 236, 262, 293, 295, 357, 378, 384, 389, 398].flatMap(id => {
             const { image, ambient, music, effect, dialogue } = sceneProduction('ls-5', String(id));
             return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
           }))];
@@ -550,7 +551,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             recordings: assets.filter(path => /-voz-\d+[.]mp3$/u.test(path)).length
           };
         });
-        assert.equal(checked.count, 591 + checked.recordings);
+        assert.equal(checked.count, 635 + checked.recordings);
         assert.ok([0,1,8,9].includes(checked.recordings));
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');
@@ -820,13 +821,22 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         assert.deepEqual((await getRun(book.id)).inventory, ['Espada']);
         await page.evaluate(() => { Math.random = () => .31; });
         await button('Resolver la caída al jardín').click();
-        await scene(234).waitFor();
+        await assertOriginalSceneMedia(book.id, 234);
+        await resumeDesierto('305', [], { inventory: ['Espada'] });
+        await page.evaluate(() => { Math.random = () => .21; });
+        await button('Resolver la caída al jardín').click();
+        await assertOriginalSceneMedia(book.id, 293);
 
         await resumeDesierto('313', [], { inventory: ['Cerbatana','Dardo Somnífero','Espada'] });
         await chooseDesierto(/preparar la cerbatana/iu, 325);
         await page.evaluate(() => { Math.random = () => .41; });
         await button('Disparar el Dardo Somnífero').click();
-        await scene(398).waitFor();
+        await assertOriginalSceneMedia(book.id, 398);
+        assert.deepEqual((await getRun(book.id)).inventory, ['Cerbatana','Espada']);
+        await resumeDesierto('325', [], { inventory: ['Cerbatana','Dardo Somnífero','Espada'] });
+        await page.evaluate(() => { Math.random = () => .31; });
+        await button('Disparar el Dardo Somnífero').click();
+        await assertOriginalSceneMedia(book.id, 384);
         assert.deepEqual((await getRun(book.id)).inventory, ['Cerbatana','Espada']);
         await context.setOffline(false);
       } else if (book.number === 6) {
