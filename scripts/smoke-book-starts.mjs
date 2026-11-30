@@ -2003,7 +2003,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           const atRail = await getRun(book.id);
           const gear = atRail.inventory.filter(item => !/^\d*\s*flechas?$/iu.test(item));
           const optionsAtRail = { ...atRail, inventory: [...new Set([...gear, 'Arco', 'Carcaj', 'Sommerswerd', 'Espada', '2 Flechas'])] };
-          await restoreBranchPoint({ ...optionsAtRail, inventory: optionsAtRail.inventory.filter(item => item !== '2 Flechas') });
+          await restoreBranchPoint({ ...optionsAtRail, inventory: optionsAtRail.inventory.map(item => item === '2 Flechas' ? '0 Flechas' : item) });
           await readDialogue();
           assert.equal(await choices.count(), 2);
           const shootAtEar = async shot => {
