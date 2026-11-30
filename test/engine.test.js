@@ -19,6 +19,22 @@ import { playPortholes, portholesOffer } from '../src/scene-portholes.js';
 import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('Domar al ave duplica sus pérdidas y conserva las heridas del Kai', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: {
+    240: { text: ['Itikar: DESTREZA EN EL COMBATE 17 RESISTENCIA 30'], choices: [{ to: '217', label: 'Continuar' }] },
+    370: { text: ['Pierdes 3 puntos de RESISTENCIA.', 'Itikar: DESTREZA EN EL COMBATE 17 RESISTENCIA 30'],
+      choices: [{ to: '217', label: 'Continuar' }] }
+  } };
+  const run = { turn: 6, scene: '370', combatSkill: 17, endurance: 20, inventory: ['Espada'], disciplines: [] };
+  const entered = applySceneEntry(book, run);
+  assert.equal(entered.endurance, 17);
+  const encounter = combatEncounter(book, entered);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [7, 2]));
+  const first = resolveBookCombat(entered, encounter, table);
+  assert.equal(first.endurance, 15);
+  assert.equal(combatStatus(first, encounter).enemyEndurance, 16);
+});
+
 test('La Piedra de la Ciencia conserva el premio, el Jakan roto y las heridas al reabrir', () => {
   const book = { id: 'ls-6', mode: 'manual', scenes: {
     252: { text: ['Has ganado el torneo. Recibes un arco hecho de madera de roble y plata.'] },

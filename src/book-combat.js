@@ -137,10 +137,13 @@ const torgarEncounters = {
 
 const desiertoEncounters = {
   231: { names: ['Drakkarim'], victories: ['290'], unarmedPenalty: 4 },
+  240: { names: ['Itikar'], victories: ['217'], doubleDamage: true, unarmedPenalty: 4 },
+  244: { names: ['Drakkar a lomos de Kraan'], victories: ['347', '327', '271'], compareFirstRound: ['347', '327', '271'], unarmedPenalty: 4 },
   355: { names: ['Vordak'], victories: ['249', '304'], victoryDeadline: 4,
     deadlineGoal: 'antes de que lleguen los refuerzos', psychicImmune: true, psychicPenalty: 2, psychicPenaltyStart: 0, unarmedPenalty: 4 },
   357: { names: ['Centinela de la plataforma'], victories: ['207', '224'], unarmedPenalty: 6,
     skillPenalty: 2, penaltyLabel: 'Pasarela inestable', fallOnRoll: { value: 1, to: '293' } },
+  370: { names: ['Itikar'], victories: ['217'], doubleDamage: true, unarmedPenalty: 4 },
   389: { names: ['Centinela'], victories: ['207', '224'], unarmedPenalty: 4 },
   393: { names: ['Drakkar'], victories: ['255'], escape: '228', escapeFrom: 3,
     openingPenalty: 2, openingPenaltyRounds: 1, openingPenaltyLabel: 'Ataque por sorpresa', unarmedPenalty: 4 },

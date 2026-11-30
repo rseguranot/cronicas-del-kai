@@ -963,7 +963,8 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-5' && book.mode === 'manual' && run.desiertoInjuryTurn !== run.turn) {
-    if (run.scene === '393' && sectionContains(book, '393', /defensa ps[ií]quica, pierdes 2 puntos/iu) &&
+    if ((run.scene === '393' && sectionContains(book, '393', /defensa ps[ií]quica, pierdes 2 puntos/iu) ||
+        run.scene === '264' && sectionContains(book, '264', /defensa ps[ií]quica, resta 2 puntos/iu)) &&
         !run.disciplines?.some(name => /^defensa ps[ií]quica$/iu.test(name.trim()))) {
       return { ...run, endurance: Math.max(0, run.endurance - 2), desiertoInjuryTurn: run.turn };
     }
@@ -977,8 +978,10 @@ export function applySceneEntry(book, run) {
       238: [1, /pierdes 1 punto de resistencia/iu],
       273: [1, /pierdes 1 punto de resistencia/iu],
       285: [2, /pierdes 2 puntos de resistencia/iu],
+      287: [1, /pierdes 1 punto de resistencia/iu],
       297: [4, /pierdes 4 puntos de\s*resistencia/iu],
       368: [3, /pierdes 3 puntos de resistencia/iu],
+      370: [3, /pierdes 3 puntos de resistencia/iu],
       372: [1, /pierdes 1 punto de resistencia/iu]
     }[run.scene];
     if (injury && sectionContains(book, run.scene, injury[1])) {

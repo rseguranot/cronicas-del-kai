@@ -168,5 +168,15 @@ export const desiertoAudioScenes = [
   { id: 332, air: .45, ripple: .018, ticks: .101, base: 80.02, motifGap: .47, notes: [0, 2, 6, 10], effect: 'bolt-miss', times: [.34, .61, .99, 1.33] },
   { id: 349, air: .38, ripple: .08, ticks: .054, base: 118.84, motifGap: .61, notes: [0, 4, 7, 12], effect: 'curved-blade', times: [.24, .52, .90, 1.44] },
   { id: 355, air: .39, ripple: .056, ticks: .087, base: 54.63, motifGap: .53, notes: [0, 1, 6, 9], effect: 'hum', times: [.32, .69, 1.38] },
-  { id: 393, air: .49, ripple: .061, ticks: .113, base: 61.29, motifGap: .39, notes: [0, 2, 5, 8], effect: 'branch', times: [.18, .47, .86, 1.24] }
+  { id: 393, air: .49, ripple: .061, ticks: .113, base: 61.29, motifGap: .39, notes: [0, 2, 5, 8], effect: 'branch', times: [.18, .47, .86, 1.24] },
+  { id: 217, air: .68, ripple: .009, ticks: .045, base: 101.16, motifGap: .73, notes: [0, 4, 7, 10], effect: 'cloth', times: [.24, .61, 1.16] },
+  { id: 240, air: .51, ripple: .012, ticks: .095, base: 67.27, motifGap: .49, notes: [0, 1, 6, 9], effect: 'wings', times: [.27, .63, 1.02, 1.37] },
+  { id: 244, air: .86, ripple: .014, ticks: .073, base: 75.56, motifGap: .43, notes: [0, 2, 6, 8], effect: 'wing-impact', times: [.20, .54, .86, 1.34] },
+  { id: 249, air: .38, ripple: .087, ticks: .051, base: 85.12, motifGap: .67, notes: [0, 3, 5, 8], effect: 'branch', times: [.39, .74, 1.38] },
+  { id: 257, air: .43, ripple: .010, ticks: .031, base: 48.62, motifGap: .87, notes: [0, 1, 5, 9], effect: 'wing-impact', times: [.33, .79, 1.23] },
+  { id: 264, air: .88, ripple: .025, ticks: .104, base: 61.58, motifGap: .42, notes: [0, 1, 6, 8], effect: 'wing-impact', times: [.19, .58, .98, 1.43] },
+  { id: 287, air: .63, ripple: .008, ticks: .081, base: 84.41, motifGap: .62, notes: [0, 2, 5, 10], effect: 'wings', times: [.22, .59, .95, 1.37] },
+  { id: 304, air: .49, ripple: .065, ticks: .031, base: 50.84, motifGap: .90, notes: [0, 1, 6, 9], effect: 'bolt-miss', times: [.35, .51, .78, 1.17] },
+  { id: 343, air: .92, ripple: .028, ticks: .034, base: 122.30, motifGap: .58, notes: [0, 4, 7, 12], effect: 'wings', times: [.28, .61, .95, 1.51] },
+  { id: 370, air: .53, ripple: .013, ticks: .098, base: 58.27, motifGap: .51, notes: [0, 1, 5, 10], effect: 'wing-impact', times: [.25, .61, 1.04, 1.39] }
 ];

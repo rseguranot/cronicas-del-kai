@@ -168,5 +168,15 @@ export const desiertoScenes = {
   332: { description: 'Una escalera sube entre parapetos hasta la puerta de piedra' },
   349: { description: 'Un resplandor dorado cruza las ramas del arboreto' },
   355: { description: 'La luna ilumina el sendero entre las raíces' },
-  393: { description: 'El camino se estrecha entre árboles y hojas pisoteadas' }
+  393: { description: 'El camino se estrecha entre árboles y hojas pisoteadas' },
+  217: { description: 'La cuerda suelta cae junto a la montura' },
+  240: { description: 'La luz de la jaula alcanza la paja revuelta' },
+  244: { description: 'La calzada elevada cruza las aguas del lago' },
+  249: { description: 'Una tela roja queda entre las hojas húmedas del jardín' },
+  257: { description: 'La sombra cubre el interior de la jaula', musicOnce: true },
+  264: { description: 'Las riendas cuelgan sobre las aguas del lago' },
+  287: { description: 'La silla y la cuerda se perfilan contra el cielo' },
+  304: { description: 'Los dardos quedan esparcidos en el claro del arboreto', musicOnce: true },
+  343: { description: 'Las cúpulas de Barrakeesh quedan atrás sobre el lago' },
+  370: { description: 'Las tablas marcadas de la jaula quedan junto a la pasarela' }
 };

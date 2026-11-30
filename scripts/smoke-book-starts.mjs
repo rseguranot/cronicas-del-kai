@@ -542,7 +542,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             205, 209, 215, 220, 222, 226, 242, 246, 259, 266, 269, 277, 279, 282, 297, 301, 305, 310, 313,
             322, 325, 329, 334, 341, 352, 360, 363, 366, 375, 387, 391, 396,
             231, 234, 236, 262, 293, 295, 357, 378, 384, 389, 398,
-            207, 212, 224, 228, 255, 290, 308, 319, 332, 349, 355, 393].flatMap(id => {
+            207, 212, 224, 228, 255, 290, 308, 319, 332, 349, 355, 393,
+            217, 240, 244, 249, 257, 264, 287, 304, 343, 370].flatMap(id => {
             const { image, ambient, music, effect, dialogue } = sceneProduction('ls-5', String(id));
             return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
           }))];
@@ -552,7 +553,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             recordings: assets.filter(path => /-voz-\d+[.]mp3$/u.test(path)).length
           };
         });
-        assert.equal(checked.count, 683 + checked.recordings);
+        assert.equal(checked.count, 723 + checked.recordings);
         assert.ok([0,1,8,9].includes(checked.recordings));
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');
@@ -852,7 +853,28 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await resumeDesierto('224', [], { inventory: ['Espada'] });
         await page.evaluate(() => { Math.random = () => .41; });
         await button('Acercarte al ave').click();
-        await scene(240).waitFor();
+        await assertOriginalSceneMedia(book.id, 240);
+        await page.evaluate(() => { Math.random = () => .91; });
+        await button('Tirar para el próximo asalto').click();
+        await page.locator('main:not([inert])').waitFor();
+        const firstRound = (await getRun(book.id)).bookCombat;
+        assert.equal(firstRound.round, 1);
+        assert.ok(firstRound.last.dealt > 0 && firstRound.last.dealt % 2 === 0);
+        await resumeDesierto('224', [], { inventory: ['Espada'] });
+        const beforeClaws = await getRun(book.id);
+        await page.evaluate(() => { Math.random = () => .21; });
+        await button('Acercarte al ave').click();
+        await assertOriginalSceneMedia(book.id, 370);
+        assert.equal((await getRun(book.id)).endurance, beforeClaws.endurance - 3);
+        await resumeDesierto('343', [], { inventory: ['Espada'] });
+        const beforeFlight = await getRun(book.id);
+        await chooseDesierto(/\beste\b|chula/iu, 244);
+        await assertOriginalSceneMedia(book.id, 244);
+        await button('Tirar para el próximo asalto').waitFor();
+        await resumeDesierto('343', [], { inventory: ['Espada'] });
+        await chooseDesierto(/\bsur\b|dahir/iu, 264);
+        await assertOriginalSceneMedia(book.id, 264);
+        assert.equal((await getRun(book.id)).endurance, beforeFlight.endurance - 2);
         await context.setOffline(false);
       } else if (book.number === 6) {
         await page.locator('.choice').filter({ hasText: /sentido de orientaci[oó]n/iu }).waitFor();
