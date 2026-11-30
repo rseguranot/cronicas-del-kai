@@ -2615,8 +2615,28 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             await restoreBranchPoint({ ...fightingGunner, combatSkill: 40, bookCombat });
             await page.evaluate(() => { Math.random = () => .95; });
             await button('Tirar para el próximo asalto').click();
-            await scene(destination).waitFor();
+            await assertOriginalSceneMedia(book.id, destination);
             assert.equal((await getRun(book.id)).bookCombat.round, round + 1);
+          }
+          const thrownSword = await getRun(book.id);
+          for (const [roll, disciplines, destination, endurance] of [
+            [2, [], 341, 0],
+            [3, [], 9, thrownSword.endurance - 3],
+            [5, solaris, 319, thrownSword.endurance],
+          ]) {
+            await restoreBranchPoint({ ...thrownSword, disciplines });
+            await readDialogue();
+            await page.evaluate(value => { Math.random = () => (value + .5) / 10; }, roll);
+            await page.getByRole('button', { name: /^Esquivar la espada/u }).click();
+            await assertOriginalSceneMedia(book.id, destination);
+            const outcome = await getRun(book.id);
+            assert.equal(outcome.endurance, endurance);
+            await reopenSavedSection(book, destination);
+            assert.deepEqual(await getRun(book.id), outcome);
+            if (destination === 319) {
+              await readDialogue();
+              await followWithSheet(choices.first(), 285);
+            }
           }
           for (const arrows of ['1 Flecha', '3 Flechas']) {
             await restoreBranchPoint({ ...atCaptain, inventory: ['Espada', 'Arco', 'Carcaj', arrows] });

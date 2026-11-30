@@ -1283,6 +1283,10 @@ export function applySceneEntry(book, run) {
     run = { ...run, visitedInvasionRoadCabin: true };
   }
   if (book.id === 'ls-12' && book.mode === 'manual') {
+    if (run.scene === '9' && run.senoresSwordWoundTurn !== run.turn &&
+        sectionContains(book, '9', /lacera el hombro.*pierdes 3 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 3), senoresSwordWoundTurn: run.turn };
+    }
     if (run.scene === '302' && run.last?.from === '266' && run.senoresPetardTurn !== run.turn &&
         sectionContains(book, '302', /coges el petardo del bolsillo y lo arrojas/iu)) {
       return { ...run, inventory: spendPetard(run.inventory), senoresPetardTurn: run.turn };
@@ -1307,7 +1311,7 @@ export function applySceneEntry(book, run) {
         sectionContains(book, '53', /cuero cabelludo.*pierdes 3 puntos de resistencia/iu)) {
       return { ...run, endurance: Math.max(0, run.endurance - 3), senoresArrowWoundTurn: run.turn };
     }
-    if (run.scene === '122' && run.endurance && sectionContains(book, '122', /tu vida y tu misi[oó]n acaban aqu[ií]/iu)) {
+    if (['122', '341'].includes(run.scene) && run.endurance && sectionContains(book, run.scene, /tu vida y tu misi[oó]n acaban aqu[ií]/iu)) {
       return { ...run, endurance: 0 };
     }
     if (run.scene === '12' && run.xargathShoulderTurn !== run.turn &&

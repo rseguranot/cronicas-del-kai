@@ -23,6 +23,30 @@ import { resolveScriptedRoll, scriptedChance } from '../src/scene-chance.js';
 import { desiertoArmPenalty, desiertoOedeOptions, useDesiertoOede } from '../src/desierto-wound.js';
 import { acceptCalderoInvitation, calderoInvitation } from '../src/caldero-rules.js';
 
+test('Los Señores resuelve la espada arrojada con los dos umbrales y conserva una tirada anterior', () => {
+  const destinations = ['341', '9', '319'];
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    155: { text: ['Arte de Cazar, añade 1. Círculo de la Ciencia de Solaris, añade 3.'],
+      choices: destinations.map(to => ({ to, label: 'Seguir' })) },
+    341: { text: ['Tu vida y tu misión acaban aquí.'], choices: [] },
+    9: { text: ['Te lacera el hombro: pierdes 3 puntos de RESISTENCIA.'], choices: [] },
+    319: { text: ['Continúas.'], choices: [] }
+  } };
+  const run = { ...newRun(book), scene: '155', turn: 4, endurance: 18, disciplines: [] };
+  const fatal = resolveScriptedRoll(book, run, 0, () => .25).run;
+  assert.equal(fatal.scene, '341');
+  assert.equal(fatal.endurance, 0);
+  const wounded = resolveScriptedRoll(book, { ...run, tableRoll: 3 }, 0, () => .95).run;
+  assert.equal(wounded.scene, '9');
+  assert.equal(wounded.endurance, 15);
+  assert.equal(applySceneEntry(book, wounded).endurance, 15);
+  const solaris = ['Invisibilidad', 'Arte de Cazar', 'Sentido de Orientación'];
+  const safe = resolveScriptedRoll(book, { ...run, disciplines: solaris }, 4, () => .55).run;
+  assert.equal(safe.scene, '319');
+  assert.equal(safe.endurance, 18);
+  assert.equal(safe.last.roll, 9);
+});
+
 test('Torgar retira el látigo entregado y resuelve la comida de la persecución una sola vez', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     159: { text: ['Borra el Látigo de tu lista de Objetos Especiales.'] },
