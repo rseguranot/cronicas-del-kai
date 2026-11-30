@@ -2434,3 +2434,45 @@ test('la Estrella de Cristal cuenta si se recibió antes y ya no está en el inv
   assert.ok(validRun(book, lost));
   assert.deepEqual(sceneForRun(book, lost).choices.map(({ to }) => to), ['336']);
 });
+
+test('el duelo impreso protege el primer asalto cuando lo indica la edición', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 80: { text: [
+    'Custodio: DESTREZA EN EL COMBATE 18 RESISTENCIA 25',
+    'Por tu sorpresa, no restes puntos de tu Resistencia en el primer asalto.'
+  ], choices: [{ to: '81', label: 'Si vences en la lucha, continúa.' }] } } };
+  const run = { scene: '80', turn: 8, inventory: ['Espada'], endurance: 20, combatSkill: 21, disciplines: [] };
+  const encounter = combatEncounter(book, run);
+  assert.equal(encounter.freeRounds, 1);
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [4, 3]));
+  const first = resolveBookCombat(run, encounter, table);
+  assert.equal(first.endurance, 20);
+  assert.equal(first.bookCombat.last.dealt, 4);
+  assert.equal(resolveBookCombat(first, encounter, table).endurance, 17);
+});
+
+test('el límite impreso permite vencer en el último asalto y omite el siguiente', () => {
+  const book = { id: 'ls-5', mode: 'manual', scenes: { 80: {
+    text: ['Custodio: DESTREZA EN EL COMBATE 18 RESISTENCIA 25'],
+    choices: [
+      { to: '81', label: 'Si vences en la pelea y ésta dura 3 asaltos o menos, continúa.' },
+      { to: '82', label: 'Si la lucha continúa hasta un cuarto asalto, no la resuelvas.' }
+    ]
+  } } };
+  const run = { scene: '80', turn: 8, inventory: ['Espada'], endurance: 20, combatSkill: 21, disciplines: [] };
+  const encounter = combatEncounter(book, run);
+  const finish = amount => {
+    const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [amount, 2]));
+    const first = resolveBookCombat(run, encounter, table);
+    const second = resolveBookCombat(first, encounter, table);
+    assert.equal(combatDestination(second, encounter), null);
+    return resolveBookCombat(second, encounter, table);
+  };
+  const expired = finish(6);
+  assert.equal(combatDestination(expired, encounter), '82');
+  assert.equal(expired.endurance, 14);
+  const won = finish(9);
+  assert.equal(combatDestination(won, encounter), null);
+  assert.ok(combatStatus(won, encounter).won);
+  book.scenes[80].choices[1].label = 'Si la lucha continúa hasta un quinto asalto, no la resuelvas.';
+  assert.equal(combatEncounter(book, run), null);
+});

@@ -544,7 +544,8 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             231, 234, 236, 262, 293, 295, 357, 378, 384, 389, 398,
             207, 212, 224, 228, 255, 290, 308, 319, 332, 349, 355, 393,
             217, 240, 244, 249, 257, 264, 287, 304, 343, 370,
-            203, 221, 271, 299, 315, 327, 347].flatMap(id => {
+            203, 221, 271, 299, 315, 327, 347,
+            254, 275, 280, 336, 361, 374].flatMap(id => {
             const { image, ambient, music, effect, dialogue } = sceneProduction('ls-5', String(id));
             return [image, ambient, music, effect, ...dialogue.flatMap(({ portrait, voice }) => [portrait, voice])].filter(Boolean);
           }))];
@@ -554,7 +555,7 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             recordings: assets.filter(path => /-voz-\d+[.]mp3$/u.test(path)).length
           };
         });
-        assert.equal(checked.count, 751 + checked.recordings);
+        assert.equal(checked.count, 775 + checked.recordings);
         assert.ok([0,1,8,9].includes(checked.recordings));
         await page.evaluate(async ({ id, captive }) => {
           const { save } = await import('./src/storage.js');

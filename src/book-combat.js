@@ -195,6 +195,26 @@ function printedPsychicDuel(scene, enemies) {
     psychicPenaltyStart: 0, psychicImmune: true, unarmedPenalty: 4 };
 }
 
+const followingRound = { segundo: 2, tercer: 3, tercero: 3, cuarto: 4, quinto: 5, sexto: 6 };
+const unresolvedRound = /^si la lucha contin[uú]a hasta un (segundo|tercer|tercero|cuarto|quinto|sexto) asalto,\s*no la resuelvas/iu;
+
+function printedRoundRules(scene, enemies) {
+  if (enemies.length !== 1 || !scene.choices?.length) return null;
+  const [victory, limit] = scene.choices;
+  const common = { names: [enemies[0].name], victories: [victory.to], unarmedPenalty: 4 };
+  if (scene.choices.length === 1 && /^si vences en (?:la lucha|la pelea|el combate),/iu.test(victory.label) &&
+      scene.text.some(line => /\bno restes puntos de tu resistencia en el primer asalto\b/iu.test(line))) {
+    return { ...common, freeRounds: 1, freeRoundsLabel: 'El primer asalto no te cuesta resistencia.' };
+  }
+  if (scene.choices.length !== 2) return null;
+  const maximum = /^si vences en (?:la lucha|la pelea|el combate) y [eé]st[ae] dura (\d+) asaltos o menos,/iu.exec(victory.label);
+  const interrupted = unresolvedRound.exec(limit.label);
+  if (!maximum || !interrupted || followingRound[interrupted[1].toLowerCase()] !== Number(maximum[1]) + 1) return null;
+  const roundLimit = Number(maximum[1]);
+  return { ...common, limitDestination: limit.to, roundLimit, limitText: unresolvedRound,
+    limitNotice: roundLimit === 1 ? 'Resuelve como máximo un asalto.' : 'Resuelve como máximo ' + roundLimit + ' asaltos.' };
+}
+
 export function combatEncounter(book, run) {
   const archery = archeryContest(book, run);
   if (archery) return archery;
@@ -208,7 +228,7 @@ export function combatEncounter(book, run) {
   const configured = Object.hasOwn(volume, run.scene) ? volume[run.scene] : null;
   if (!configured && volume !== desiertoEncounters) return null;
   const printed = printedCombatants(scene);
-  const original = configured ?? printedPsychicDuel(scene, printed);
+  const original = configured ?? printedPsychicDuel(scene, printed) ?? printedRoundRules(scene, printed);
   if (!original) return null;
   const lacksControl = original.animalPenalty && !run.disciplines?.some(name => /^control animal$/iu.test(name.trim()));
   const surprise = volume === desiertoEncounters && run.scene === '334' && run.last?.from === '226';

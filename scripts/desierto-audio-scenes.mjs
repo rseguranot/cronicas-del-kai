@@ -185,5 +185,12 @@ export const desiertoAudioScenes = [
   { id: 299, air: .90, ripple: .014, ticks: .093, base: 61.57, motifGap: .41, notes: [0, 1, 6, 9], effect: 'wing-impact', times: [.23, .66, 1.02, 1.43] },
   { id: 315, air: .76, ripple: .026, ticks: .060, base: 123.51, motifGap: .57, notes: [0, 4, 7, 12], effect: 'blade-draw', times: [.29, .73, 1.31] },
   { id: 327, air: .81, ripple: .033, ticks: .051, base: 96.83, motifGap: .61, notes: [0, 3, 5, 10], effect: 'wings', times: [.31, .65, 1.04, 1.32] },
-  { id: 347, air: .93, ripple: .016, ticks: .051, base: 77.26, motifGap: .57, notes: [0, 2, 6, 10], effect: 'wing-impact', times: [.32, .68, 1.01, 1.38] }
+  { id: 347, air: .93, ripple: .016, ticks: .051, base: 77.26, motifGap: .57, notes: [0, 2, 6, 10], effect: 'wing-impact', times: [.32, .68, 1.01, 1.38] },
+
+  { id: 275, air: .78, ripple: .044, ticks: .011, base: 79.37, motifGap: .87, notes: [0, 2, 7, 10], effect: 'cloth', times: [.24, .68, 1.13, 1.53] },
+  { id: 336, air: .66, ripple: .032, ticks: .024, base: 114.62, motifGap: .69, notes: [0, 4, 9, 12], effect: 'hum', times: [.36, .82, 1.34] },
+  { id: 374, air: .52, ripple: .033, ticks: .057, base: 91.88, motifGap: .55, notes: [0, 2, 5, 9], effect: 'wood', times: [.36, .71, 1.05, 1.39] },
+  { id: 254, air: .89, ripple: .025, ticks: .092, base: 53.71, motifGap: .47, notes: [0, 1, 5, 8], effect: 'shelf', times: [.19, .43, .92, 1.52] },
+  { id: 280, air: .39, ripple: .013, ticks: .043, base: 71.26, motifGap: .63, notes: [0, 3, 6, 8], effect: 'hall-steps', times: [.31, .59, .97, 1.31] },
+  { id: 361, air: .47, ripple: .011, ticks: .106, base: 69.57, motifGap: .39, notes: [0, 1, 6, 10], effect: 'wood', times: [.25, .55, .81, 1.29, 1.61] }
 ];

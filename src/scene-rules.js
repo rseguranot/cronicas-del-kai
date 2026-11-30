@@ -151,10 +151,12 @@ export function sceneForRun(book, run) {
   if (isCaldero(book)) return calderoScene(run, scene);
   if (book.id === 'ls-5' && book.mode === 'manual') {
     const destinations = scene.choices?.map(choice => choice.to).join(',');
-    if (run.scene === '221' && destinations === '336,275' &&
-        /medall[oó]n de la estrella de cristal/iu.test(scene.choices[0].label)) {
-      return { ...scene, choices: [receivedCrystalStar(run) ? { to: '336', label: 'Reconocer al mago' } :
-          { to: '275', label: 'Observar quién dirige el barco' }] };
+    const starRoutes = (run.scene === '221' && destinations === '336,275') ||
+      (['288', '382'].includes(run.scene) && destinations === '399,294');
+    if (starRoutes && /medall[oó]n de la estrella de cristal/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [receivedCrystalStar(run) ?
+        { to: scene.choices[0].to, label: 'Reconocer al mago' } :
+        { to: scene.choices[1].to, label: 'Observar al mago' }] };
     }
     if (run.scene === '215' && destinations === '246,301,375') {
       const key = run.inventory.some(item => /^llave de cobre$/iu.test(item.trim()));

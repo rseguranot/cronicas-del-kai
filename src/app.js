@@ -1079,6 +1079,8 @@ function renderReader(focus = false) {
     encounter.endurancePerRound ? element('p', {}, `Falta de aire · −${encounter.endurancePerRound} de resistencia por asalto`) : null,
     encounter.breath == null ? null : element('p', {}, battle.round < encounter.breath ?
       `Aire para ${encounter.breath - battle.round} asaltos más` : 'Falta de aire · −2 de resistencia por asalto'),
+    encounter.freeRoundsLabel && battle.round < encounter.freeRounds ? element('p', {}, encounter.freeRoundsLabel) : null,
+    encounter.limitNotice && !battle.won ? element('p', {}, encounter.limitNotice) : null,
     encounter.victoryDeadline ? element('p', {}, `Vence en ${encounter.victoryDeadline} asaltos o menos ${encounter.deadlineGoal}.`) : null,
     encounter.fallOnRoll ? element('p', {}, `Si sacas ${encounter.fallOnRoll.value} en un asalto, pierdes el equilibrio.`) : null,
     encounter.stopAtEndurance == null ? null : element('p', {},

@@ -185,5 +185,11 @@ export const desiertoScenes = {
   299: { description: 'Las nubes cubren parte del lago bajo la montura' },
   315: { description: 'Una franja dorada abre un paso entre las nubes' },
   327: { description: 'El horizonte se aclara al otro lado del lago' },
-  347: { description: 'El lago se pierde bajo varias capas de niebla' }
+  347: { description: 'El lago se pierde bajo varias capas de niebla' },
+  275: { description: "Un pabellón ondea entre nubes bajas en la proa de una nave que se acerca" },
+  336: { description: "La proa de una nave iluminada aparece por encima del lago entre franjas de niebla" },
+  374: { description: "Una red de rescate se tensa junto al casco suspendido sobre el lago" },
+  254: { description: "Las cuerdas del rescate sacudidas por el viento encuadran el lago" },
+  280: { description: "El botalón muestra tablones húmedos y una cuerda suelta junto a la borda" },
+  361: { description: "La luz del mástil cae sobre una plataforma de cubierta bajo la botavara" }
 };
