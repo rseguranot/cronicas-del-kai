@@ -758,10 +758,13 @@ const calderoFinds = {
   }
 };
 
-const mineTorches = Array.from({ length: 6 }, (_, index) => ({
-  id: `abismo:123:antorcha:${index + 1}`, label: 'Guardar una Antorcha · 1 espacio', item: 'Antorcha', slots: 1, duplicate: true,
-  ...(index ? { afterFind: `abismo:123:antorcha:${index}` } : {})
-}));
+function mineTorches(scene, quantity) {
+  const prefix = `abismo:${scene}:antorcha:`;
+  return Array.from({ length: quantity }, (_, index) => ({
+    id: prefix + (index + 1), label: 'Guardar una Antorcha · 1 espacio', item: 'Antorcha', slots: 1, duplicate: true,
+    ...(index ? { afterFind: prefix + index } : {})
+  }));
+}
 
 export function abismoBackpackSlots(inventory) {
   return backpackSlots(inventory) + inventory.filter(item => /^(?:pico|pala)$/iu.test(item.trim())).length;
@@ -894,6 +897,11 @@ const abismoFinds = {
     matches: /un peque[ñn]o frasco que contiene una poci[oó]n de agua santa/iu,
     items: [{ id: 'abismo:78:agua', label: 'Guardar el frasco de Agua Santa', item: 'Frasco de Agua Santa' }]
   },
+  79: {
+    matches: /cinco antorchas y una caja de yesca/iu,
+    items: [...mineTorches(79, 5),
+      { id: 'abismo:79:yescas', label: 'Guardar la Caja de Yescas · 1 espacio', item: 'Caja de Yescas', slots: 1, unique: true }]
+  },
   84: {
     matches: /guardas el pergamino en tu mochila/iu,
     items: [{ id: 'abismo:84:pergamino', item: 'Pergamino', special: true, automatic: true }]
@@ -905,7 +913,7 @@ const abismoFinds = {
   },
   123: {
     matches: /seis antorchas y una caja de yescas/iu,
-    items: [...mineTorches,
+    items: [...mineTorches(123, 6),
       { id: 'abismo:123:yescas', label: 'Guardar la Caja de Yescas · 1 espacio', item: 'Caja de Yescas', slots: 1, unique: true }]
   },
   213: {

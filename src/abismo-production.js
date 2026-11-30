@@ -1,4 +1,9 @@
 const captions = {
+  11: 'La galería acaba en una pared de roca sin excavar',
+  79: 'El follaje cubre parte de la boca de la mina al caer la tarde',
+  93: 'Una mesa de madera queda iluminada por lámparas en la cámara de roca',
+  97: 'El pasadizo oscuro se abre a una bifurcación',
+  190: 'La grava sigue la curva de la galería hacia una luz lejana',
   14: 'La espuma salpica las rocas redondeadas bajo los pinos',
   31: 'El agua oscura se precipita por un estrechamiento de los rápidos',
   146: 'Una hilera de piedras cruza el cauce hacia la orilla iluminada',
@@ -276,7 +281,7 @@ export function abismoProduction(section) {
   return {
     description, image: `${base}.jpg`,
     ambient: `${base}-ambient.mp3`, music: `${base}-music.mp3`,
-    effect: ['1', '4', '48', '54', '95', '120', '157', '162', '199', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
+    effect: ['1', '4', '11', '48', '54', '95', '120', '157', '162', '190', '199', '210', '239', '250', '266', '315'].includes(section) ? null : `${base}-effect.mp3`,
     ...(['50', '71', '121'].includes(section) ? { effectAfterDialogue: 1 } : {}),
     ...(section === '324' ? { effectAfterMeal: true } : {}),
     ...(['17', '99', '181', '192', '242', '267', '329', '334'].includes(section) ? { musicOnce: true } : {}),

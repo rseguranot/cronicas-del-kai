@@ -114,6 +114,7 @@ const abismoEncounters = {
   65: { names: ['Monstruos del túnel'], victories: ['298'], unarmedPenalty: 4 },
   88: { names: ['Gusano de piedra'], victories: ['321'], psychicImmune: true, unarmedPenalty: 4 },
   89: { names: ['Guerrero Bandido'], victories: ['7'], unarmedPenalty: 4 },
+  93: { names: ['Guerrero Bandido'], victories: ['2'], unarmedPenalty: 4, resumeManualRound: true },
   114: { names: ['Guerrero Bandido'], victories: ['295'], unarmedPenalty: 4 },
   133: { names: ['Patrulla de Bandidos'], victories: ['265'], escape: '307', damageDestination: '17', unarmedPenalty: 4 },
   138: { names: ['Guardián Borracho'], victories: ['152'], freeEscape: '81', unarmedPenalty: 4 },

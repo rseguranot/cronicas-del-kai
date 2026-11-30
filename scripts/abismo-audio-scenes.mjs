@@ -252,5 +252,13 @@ export const abismoAudioScenes = [
   { id: 316, air: .51, ripple: .68, ticks: .041, base: 61.06, motifGap: .628, notes: [0, 2, 6, 11, 3], effect: 'bank-splash',
     times: [.27, .59, 1.04, 1.34], foleyLayers: [['blade-tip', .30, .34, [.25, .66]]] },
   { id: 329, air: .22, ripple: .74, ticks: .013, base: 55.19, motifGap: 1.175, notes: [0, 1, 7, 10, 2], effect: 'stone',
-    times: [.34, .68, 1.08, 1.34], foleyLayers: [['bank-splash', .40, .25, [.26, .80]]] }
+    times: [.34, .68, 1.08, 1.34], foleyLayers: [['bank-splash', .40, .25, [.26, .80]]] },
+  { id: 11, air: .19, ripple: .031, ticks: .025, base: 70.16, motifGap: .967, notes: [0, 1, 6, 8, 3] },
+  { id: 79, air: .36, ripple: .141, ticks: .034, base: 92.27, motifGap: .867, notes: [0, 2, 7, 11, 4],
+    effect: 'wood', times: [.24, .61, .89, 1.29] },
+  { id: 93, air: .23, ripple: .044, ticks: .065, base: 78.64, motifGap: .493, notes: [0, 2, 5, 9, 3],
+    effect: 'blade-tip', times: [.17, .49, .73, 1.07], foleyLayers: [['hall-steps', .24, .25, [.32, .58]]] },
+  { id: 97, air: .32, ripple: .076, ticks: .056, base: 65.21, motifGap: .577, notes: [0, 1, 6, 10, 5],
+    effect: 'hall-steps', times: [.20, .42, .65, .99, 1.28] },
+  { id: 190, air: .26, ripple: .104, ticks: .042, base: 101.08, motifGap: .794, notes: [0, 4, 7, 9, 3] }
 ];

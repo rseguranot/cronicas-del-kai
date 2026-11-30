@@ -1196,6 +1196,23 @@ test('El vado del Xane aplica el rango, el terreno, la huida y la pérdida de un
   assert.equal(applySceneEntry(book, { ...swept, scene: '329' }).endurance, 0);
 });
 
+test('Las provisiones de las dos entradas de Maaken se agotan de forma independiente', () => {
+  const book = { id: 'ls-4', mode: 'manual', scenes: {
+    79: { text: ['El embalaje contiene cinco Antorchas y una caja de Yesca.'], choices: [{ to: '117' }] },
+    123: { text: ['Hay seis antorchas y una caja de yescas.'], choices: [{ to: '315' }] }
+  } };
+  const run = { scene: '79', turn: 1, endurance: 20, gold: 0, inventory: ['Espada', '2 Comidas'], collectedFinds: [] };
+  const supplied = Array.from({ length: 5 }).reduce((current, _, index) =>
+    collectFind(book, current, `abismo:79:antorcha:${index + 1}`), run);
+  assert.equal(supplied.inventory.filter(item => item === 'Antorcha').length, 5);
+  assert.equal(collectFind(book, supplied, 'abismo:79:antorcha:6'), supplied);
+  const full = collectFind(book, supplied, 'abismo:79:yescas');
+  assert.ok(full.inventory.includes('Caja de Yescas'));
+  assert.equal(availableFinds(book, full).length, 0);
+  const second = { ...supplied, scene: '123', inventory: ['Espada'] };
+  assert.ok(collectFind(book, second, 'abismo:123:antorcha:1').inventory.includes('Antorcha'));
+});
+
 test('El cobertizo de Maaken cobra dos espacios por cada herramienta grande', () => {
   const book = { id: 'ls-4', mode: 'manual', scenes: {
     213: { text: ['El Pico y la Pala ocupan el mismo espacio que dos Objetos de la Mochila.'] }
