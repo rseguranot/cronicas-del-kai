@@ -473,6 +473,12 @@ export function sceneForRun(book, run) {
   }
   if (book.id === 'ls-10' && book.mode === 'manual') {
     const targets = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '7' && targets === '46,111,287,152' &&
+        /c[ií]rculo de la ciencia del esp[ií]ritu/iu.test(scene.choices[0].label)) {
+      const [insight, ...answers] = scene.choices;
+      return { ...scene, choices: hasMagnakaiCircle(run.disciplines, 'espiritu') ?
+        [{ ...insight, label: 'Leer sus pensamientos con el Círculo del Espíritu' }] : answers };
+    }
     if (run.scene === '19' && targets === '93,228' && /pantalla ps[ií]quica.*rango de mentor/iu.test(scene.choices[0].label)) {
       const [sense, endure] = scene.choices;
       const mentor = (run.disciplines?.length ?? 0) >= 7 &&
