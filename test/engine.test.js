@@ -63,6 +63,29 @@ test('La jauría de Cetza exige vencer y distingue el cuarto asalto del quinto',
   assert.equal(combatDestination(strike(fourth), encounter), '321');
 });
 
+test('Jarel comparte el daño del Gorodon y los dos Pirsianos combaten sucesivamente', () => {
+  const book = { id: 'ls-10', mode: 'manual', scenes: {
+    172: { text: ['Gorodon: DESTREZA EN EL COMBATE 29 RESISTENCIA 36'],
+      choices: [{ to: '217', label: 'Seguir' }] },
+    274: { text: ['Guerrero Pirsiano 1: DESTREZA EN EL COMBATE 18 RESISTENCIA 31',
+      'Guerrero Pirsiano 2: DESTREZA EN EL COMBATE 17 RESISTENCIA 29'], choices: [{ to: '68', label: 'Seguir' }] }
+  } };
+  const run = { ...newRun(book), scene: '172', combatSkill: 29, endurance: 25 };
+  const table = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [8, 5]));
+  const gorodon = combatEncounter(book, run);
+  const hit = resolveBookCombat(run, gorodon, table);
+  assert.equal(hit.endurance, 22);
+  assert.equal(hit.bookCombat.last.received, 3);
+  const tavern = { ...run, scene: '274' };
+  const pirsianos = combatEncounter(book, tavern);
+  const decisive = Array.from({ length: 10 }, () => Array.from({ length: 13 }, () => [35, 0]));
+  const oneDown = resolveBookCombat(tavern, pirsianos, decisive);
+  assert.deepEqual([oneDown.bookCombat.current, oneDown.bookCombat.enemyEndurance], [1, 29]);
+  assert.equal(combatStatus(oneDown, pirsianos).won, false);
+  const bothDown = resolveBookCombat(oneDown, pirsianos, decisive);
+  assert.equal(combatStatus(bothDown, pirsianos).won, true);
+});
+
 test('La puerta de Torgar usa una llave especial y conserva la Daga de Vashna si llevas otra daga', () => {
   const book = { id: 'ls-10', mode: 'manual', scenes: {
     177: { text: ['Llave Negra (Objeto Especial)'], choices: [{ to: '285', label: 'Seguir' }] },

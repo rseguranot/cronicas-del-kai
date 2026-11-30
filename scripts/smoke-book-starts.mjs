@@ -12,13 +12,14 @@ const readerToolsOnly = args.includes('--reader-tools');
 const torgarAssaultOnly = args.includes('--asedio-torgar');
 const torgarTowerOnly = args.includes('--torre-torgar');
 const torgarCetzaOnly = args.includes('--cetza-torgar');
+const torgarEncountersOnly = args.includes('--encuentros-torgar');
 const numbers = args.filter(arg => !['--webkit', '--chromium', '--campaign', '--preparacion', '--reader-tools',
-  '--asedio-torgar', '--torre-torgar', '--cetza-torgar'].includes(arg)).map(Number);
+  '--asedio-torgar', '--torre-torgar', '--cetza-torgar', '--encuentros-torgar'].includes(arg)).map(Number);
 const books = numbers.length ? catalog.filter(book => numbers.includes(book.number)) : catalog;
 assert.ok(numbers.every(number => books.some(book => book.number === number)), 'Número de volumen inválido.');
 if (campaign) assert.deepEqual(books.map(book => book.number), [1, 2, 3, 4]);
 if (readerToolsOnly) assert.deepEqual(books.map(book => book.number), [1]);
-if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly) assert.deepEqual(books.map(book => book.number), [10]);
+if (torgarAssaultOnly || torgarTowerOnly || torgarCetzaOnly || torgarEncountersOnly) assert.deepEqual(books.map(book => book.number), [10]);
 const local = ['localhost', '127.0.0.1'].includes(url.hostname);
 const downloadTimeout = local ? 120000 : 300000;
 const key = local ? 'x'.repeat(43) : (await readFile('.private/kai-access-key.txt', 'utf8')).trim();
@@ -610,6 +611,124 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
       assert.equal(await page.evaluate(() => navigator.onLine), false);
     }
 
+    async function checkTorgarEncounters(book, run) {
+      const choices = page.locator('.choice');
+      const round = button('Tirar para el próximo asalto');
+      const surge = button('Usar Acometida Psíquica · −2 de resistencia');
+      const fixture = { ...run, combatSkill: 41, initialEndurance: 60, endurance: 60, disciplines: [], inventory: ['Espada'] };
+
+      async function go(choice, destination) {
+        await readDialogue();
+        await choice.click();
+        await scene(destination).waitFor();
+        return getRun(book.id);
+      }
+
+      async function strike(action = round, value = .99) {
+        await readDialogue();
+        await page.evaluate(number => { Math.random = () => number; }, value);
+        await action.click();
+        await page.locator('main:not([inert])').waitFor();
+        return getRun(book.id);
+      }
+
+      async function win(destination, combatants = 1) {
+        await readDialogue();
+        for (let count = 0; count < 12 && await round.count(); count++) await strike();
+        const result = await getRun(book.id);
+        assert.equal(result.bookCombat.current, combatants);
+        assert.equal(result.bookCombat.enemyEndurance, 0);
+        return go(choices.first(), destination);
+      }
+
+      const shore = { ...fixture, scene: '59', inventory: ['Espada', 'Arco', 'Carcaj', '1 Flecha', '1 Comida'] };
+      await restoreOfflineRun(book, { ...shore, inventory: ['Espada'] });
+      await button('Seguir sin comer (−3 resistencia)').click();
+      await choices.first().waitFor();
+      assert.equal((await getRun(book.id)).endurance, shore.endurance - 3);
+      await restoreOfflineRun(book, shore);
+      await button('Comer una ración').click();
+      await button('Disparar al Bhakish').waitFor();
+      const fed = await getRun(book.id);
+      assert.deepEqual(fed.inventory, ['Espada', 'Arco', 'Carcaj', '1 Flecha']);
+      for (const [armed, destination] of [[fed, 76], [{ ...fed, inventory: ['Espada', 'Arco', 'Carcaj', '0 Flechas'] }, 311]]) {
+        await restoreOfflineRun(book, { ...armed, disciplines: ['Acometida Psíquica'] });
+        const arriving = await go(choices.first(), destination);
+        assert.deepEqual(arriving.inventory, ['Espada', 'Arco', 'Carcaj', '0 Flechas']);
+        const fight = await strike(surge, .15);
+        assert.equal(fight.bookCombat.last.difference, fixture.combatSkill + 4 - 21);
+        assert.ok(fight.bookCombat.last.received >= 2);
+        const tired = await win(34);
+        assert.equal(tired.endurance, fight.endurance - 2 - ((tired.combatLoss ?? 0) - (fight.combatLoss ?? 0)));
+        await reopenSavedSection(book, 34);
+        assert.deepEqual(await getRun(book.id), tired);
+        await go(choices.first(), 101);
+      }
+
+      const archers = { ...fixture, scene: '8', inventory: ['Espada', 'Arco', 'Carcaj', '3 Flechas'] };
+      await restoreOfflineRun(book, archers);
+      const firstArrow = await go(button('Disparar al primer arquero'), 131);
+      assert.deepEqual(firstArrow.inventory, ['Espada', 'Arco', 'Carcaj', '2 Flechas']);
+      const noArrows = await go(button('Disparar a los dos arqueros'), 344);
+      assert.deepEqual(noArrows.inventory, ['Espada', 'Arco', 'Carcaj', '0 Flechas']);
+      await win(271);
+      await restoreOfflineRun(book, { ...firstArrow, inventory: ['Espada', 'Arco', 'Carcaj', '1 Flecha'] });
+      assert.equal(await button('Disparar a los dos arqueros').count(), 0);
+      assert.equal(await button('Huir por el vado').count(), 1);
+      await go(button('Enfrentarte a los Zagganozodes'), 251);
+      assert.equal((await strike(round, .15)).bookCombat.last.difference, fixture.combatSkill + 2 - 24);
+      assert.equal((await strike(round, .15)).bookCombat.last.difference, fixture.combatSkill - 24);
+      await win(271);
+
+      const bridge = { ...fixture, scene: '107', combatSkill: 34 };
+      await restoreOfflineRun(book, bridge);
+      assert.equal(await button('Emplear Acometida Psíquica').count(), 0);
+      const wounded = await go(button('Huir hacia el campamento aliado'), 316);
+      assert.equal(wounded.endurance, bridge.endurance - 4);
+      await restoreOfflineRun(book, { ...bridge, disciplines: ['Acometida Psíquica'] });
+      await go(button('Emplear Acometida Psíquica'), 139);
+      await go(choices.first(), 180);
+      const firstRound = await strike(round, .15);
+      assert.equal(firstRound.bookCombat.last.difference, bridge.combatSkill - 24);
+      for (const [previousRounds, destination, loss] of [[1, 316, 4], [2, 261, 0]]) {
+        await restoreOfflineRun(book, { ...firstRound, bookCombat: { ...firstRound.bookCombat, round: previousRounds, enemyEndurance: 1 } });
+        const result = await strike();
+        await scene(destination).waitFor();
+        assert.equal(result.endurance, firstRound.endurance - result.bookCombat.last.received - loss);
+      }
+      await go(choices.first(), 203);
+
+      await restoreOfflineRun(book, { ...fixture, scene: '115' });
+      const prince = await win(297);
+      await go(button('Ayudar al príncipe Graygor'), 143);
+      await win(56);
+      await go(choices.first(), 211);
+      await win(87);
+      await restoreOfflineRun(book, { ...prince, inventory: ['Sommerswerd'], disciplines: ['Acometida Psíquica'] });
+      await go(button('Desenvainar la Sommerswerd'), 252);
+      assert.equal((await strike(round, .15)).bookCombat.last.difference, fixture.combatSkill + 8 - 40);
+      await win(305);
+      await go(choices.first(), 211);
+
+      await restoreOfflineRun(book, { ...fixture, scene: '105' });
+      await go(choices.last(), 148);
+      await win(206);
+      await go(choices.first(), 345);
+      await go(choices.first(), 288);
+      assert.equal((await strike(round, .15)).bookCombat.last.difference, fixture.combatSkill + 2 - 29);
+      await win(44);
+
+      await restoreOfflineRun(book, { ...fixture, scene: '172', combatSkill: 29 });
+      await page.getByText('Jarel comparte el daño. Tu mitad se redondea hacia arriba.').waitFor();
+      await strike(round, .15);
+      await win(217);
+
+      await restoreOfflineRun(book, { ...fixture, scene: '111' });
+      await go(choices.first(), 274);
+      await win(68, 2);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+
     for (const book of books) {
       if (book.number === 6 && !preparationOnly) {
         let filePickers = 0;
@@ -656,6 +775,13 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
         await checkTorgarCetza(book, run);
         assert.deepEqual(errors, []);
         console.log(`${engine.name()} · Cetza y el río sin conexión`);
+        continue;
+      }
+      if (torgarEncountersOnly) {
+        await reopenOffline(book, 1);
+        await checkTorgarEncounters(book, run);
+        assert.deepEqual(errors, []);
+        console.log(`${engine.name()} · Encuentros restantes de Torgar sin conexión`);
         continue;
       }
       if (readerToolsOnly) {

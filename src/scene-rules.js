@@ -455,6 +455,38 @@ export function sceneForRun(book, run) {
       return { ...scene, choices: [run.inventory.some(item => sunSword.test(item.trim())) ?
         { ...baron, label: 'Alzar la Sommerswerd ante Shinzar' } : { ...pack, label: 'Enfrentarte a la jauría Krorn' }] };
     }
+    if (run.scene === '59' && targets === '76,311' && /posees un arco y deseas emplearlo/iu.test(scene.choices[0].label)) {
+      const [shot, fight] = scene.choices;
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ ...shot, label: 'Disparar al Bhakish', spendArrow: true }] : []),
+        { ...fight, label: 'Prepararte para el combate' }
+      ] };
+    }
+    if (['8', '153', '283'].includes(run.scene) && ['131,166,251', '166,131,251'].includes(targets)) {
+      return { ...scene, choices: scene.choices.flatMap(choice => choice.to !== '131' ? [choice] :
+        bowReady(run) ? [{ ...choice, label: 'Disparar al primer arquero', spendArrow: true }] : []) };
+    }
+    if (run.scene === '131' && targets === '344,166,251' && /al menos dos flechas en tu carcaj/iu.test(scene.choices[0].label)) {
+      const [shoot, escape, fight] = scene.choices;
+      return { ...scene, choices: [
+        ...(bowReady(run) && arrowsInQuiver(run.inventory) >= 2 ?
+          [{ ...shoot, label: 'Disparar a los dos arqueros', spendArrow: 2 }] : []),
+        { ...escape, label: 'Huir por el vado' }, { ...fight, label: 'Enfrentarte a los Zagganozodes' }
+      ] };
+    }
+    if (run.scene === '107' && targets === '139,180,316' && /disciplina del magnakai de acometida ps[ií]quica/iu.test(scene.choices[0].label)) {
+      const [surge, fight, escape] = scene.choices;
+      return { ...scene, choices: [
+        ...(run.disciplines?.some(name => /^acometida ps[ií]quica$/iu.test(name.trim())) ?
+          [{ ...surge, label: 'Emplear Acometida Psíquica' }] : []),
+        { ...fight, label: 'Atacar al Caballero de la Muerte' }, { ...escape, label: 'Huir hacia el campamento aliado' }
+      ] };
+    }
+    if (run.scene === '297' && targets === '252,143' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
+      const [sun, ordinary] = scene.choices;
+      return { ...scene, choices: [run.inventory.some(item => sunSword.test(item.trim())) ?
+        { ...sun, label: 'Desenvainar la Sommerswerd' } : { ...ordinary, label: 'Ayudar al príncipe Graygor' }] };
+    }
     if (run.scene === '182' && scene.choices?.map(choice => choice.to).join(',') === '192,246,343' &&
         /medicina.*grado de mentor/iu.test(scene.choices[0].label)) {
       const rank = run.disciplines?.some(name => /^medicina$/iu.test(name.trim())) ? run.disciplines.length : 0;
@@ -1508,8 +1540,8 @@ export function applySceneEntry(book, run) {
   }
   if (book.id === 'ls-10' && book.mode === 'manual' && run.torgarInjuryTurn !== run.turn) {
     const concentration = run.disciplines?.some(name => /^concentraci[oó]n$/iu.test(name.trim()));
-    const injury = { 15: 1, 26: 1, 64: 5, 77: 5, 99: 4, 134: 3, 135: 3, 192: 3, 208: 2, 210: 2, 213: 5,
-      215: 2, 228: 2, 233: concentration ? 0 : 3, 253: 5, 254: 6, 257: 6, 309: 2, 310: 8 }[run.scene];
+    const injury = { 15: 1, 26: 1, 34: 2, 64: 5, 77: 5, 99: 4, 134: 3, 135: 3, 192: 3, 208: 2, 210: 2, 213: 5,
+      215: 2, 228: 2, 233: concentration ? 0 : 3, 253: 5, 254: 6, 257: 6, 283: 3, 309: 2, 310: 8, 316: 4 }[run.scene];
     if (injury && sectionContains(book, run.scene, new RegExp(`(?:pierdes|has perdido|a costa de) ${injury} puntos? de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), torgarInjuryTurn: run.turn };
     }

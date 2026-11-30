@@ -1190,7 +1190,7 @@ function renderReader(focus = false) {
     encounter.cumulativeRoundPenalty ? element('p', {}, 'Presión psíquica · −' + (battle.round + 1) * encounter.cumulativeRoundPenalty + ' de destreza en el próximo asalto') : null,
     battle.round === 0 && encounter.enemyFreeRounds ? element('p', {}, encounter.enemyFreeRoundsLabel ??
       'El Helghast conserva su resistencia mientras tomas la espada de Paido.') : null,
-    encounter.allySharesDamage ? element('p', {}, 'Paido comparte el daño. Tu mitad se redondea hacia arriba.') : null,
+    encounter.allySharesDamage ? element('p', {}, (encounter.ally ?? 'Paido') + ' comparte el daño. Tu mitad se redondea hacia arriba.') : null,
     book.id === 'ls-8' && battle.round === 0 && encounter.freeRounds ? element('p', {}, 'Tu ataque inicial impide que pierdas resistencia en el primer asalto.') : null,
     encounter.poisonLabel ? element('p', {}, encounter.poisonLabel + ' · Daño recibido en combate ×' + encounter.receivedMultiplier) : null,
     battle.round < (encounter.disarmedRounds ?? 0) && !encounter.unarmed ?
