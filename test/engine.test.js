@@ -44,6 +44,36 @@ test('La espada desplazada en la cripta solo vuelve por recuperación o victoria
   assert.equal(reconcileDesiertoSunSword(book, defeated), defeated);
 });
 
+test('El arroyo comprueba el rango, las flechas y la tirada conservada', () => {
+  const choice = (to, label = 'Continuar') => ({ to, label });
+  const book = { id: 'ls-11', mode: 'manual', scenes: {
+    275: { text: [], choices: [choice('283', 'Sentido de Orientación y rango de Tutor'), choice('6')] },
+    343: { text: [], choices: [choice('309', 'Sentido de Orientación y Vástago o Control Animal'), choice('108')] },
+    135: { text: [], choices: [choice('256', 'Si tienes un Arco y deseas emplearlo'), choice('75'), choice('301')] },
+    75: { text: [], choices: [choice('167', 'Si posees Invisibilidad'), choice('142'), choice('240')] },
+    256: { text: ['Ookors: DESTREZA EN EL COMBATE 21 RESISTENCIA 43'], choices: [choice('203')] },
+    142: { text: [], choices: [] }, 240: { text: [], choices: [] }
+  } };
+  const tutor = ['Sentido de Orientación', 'Medicina', 'Adivinación', 'Invisibilidad', 'Concentración'];
+  const run = { ...newRun(book), phase: 'story', scene: '275', endurance: 20, initialEndurance: 20, combatSkill: 23 };
+  assert.equal(sceneForRun(book, { ...run, disciplines: tutor.slice(0, 4) }).choices[0].to, '6');
+  assert.equal(sceneForRun(book, { ...run, disciplines: tutor }).choices[0].to, '283');
+  const encounter = { ...run, scene: '343' };
+  assert.equal(sceneForRun(book, { ...encounter, disciplines: tutor }).choices[0].to, '108');
+  assert.equal(sceneForRun(book, { ...encounter, disciplines: ['Control Animal'] }).choices[0].to, '309');
+  assert.equal(sceneForRun(book, { ...encounter, disciplines: [...tutor, 'Arte de Cazar', 'Pantalla Psíquica', 'Ciencia de Fuego'] }).choices[0].to, '309');
+  const bow = { ...run, scene: '135', inventory: ['Arco', 'Carcaj', '1 Flecha'] };
+  const shot = advance(book, bow, 0);
+  assert.equal(shot.scene, '256');
+  assert.deepEqual(shot.inventory, ['Arco', 'Carcaj', '0 Flechas']);
+  assert.equal(combatEncounter(book, shot).openingPenalty, 2);
+  assert.equal(sceneForRun(book, { ...bow, inventory: shot.inventory }).choices[0].to, '75');
+  const hiding = { ...run, scene: '75' };
+  assert.deepEqual(scriptedChance(book, { ...hiding, disciplines: ['Invisibilidad'] }).directChoices, ['167']);
+  assert.equal(resolveScriptedRoll(book, { ...hiding, tableRoll: 0 }, 0, () => .9).run.scene, '142');
+  assert.equal(resolveScriptedRoll(book, hiding, 0, () => .5).run.scene, '240');
+});
+
 test('La galería del Observador aplica la defensa y descuenta la herida una vez', () => {
   const choice = (to, label = 'Continuar') => ({ to, label });
   const book = { id: 'ls-11', mode: 'manual', scenes: {

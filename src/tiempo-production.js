@@ -62,5 +62,17 @@ export const tiempoScenes = {
   174: { description: 'Ondas violetas se reflejan a un lado del paso de piedra' },
   188: { description: 'Desde el pie de la escalera se ve una gran sala iluminada' },
   208: { description: 'Bandas de bruma gris y blanca convergen hacia un resplandor' },
-  268: { description: 'Puntos de luz flotan bajo los anillos oscuros de una cámara circular', effectAfterDialogue: true }
+  268: { description: 'Puntos de luz flotan bajo los anillos oscuros de una cámara circular', effectAfterDialogue: true },
+  6: { description: 'La niebla se enciende entre la hierba alta junto al sendero' },
+  28: { description: 'Hileras de plantas pajizas se extienden junto a un sendero curvo' },
+  53: { description: 'Un camino sube por las laderas tras el arroyo' },
+  64: { description: 'El arroyo se abre paso entre praderas y colinas claras' },
+  115: { description: 'Desde la ladera se ven terrazas bajas junto al río' },
+  135: { description: 'El agua corre junto a ramas bajas y un banco de arena' },
+  148: { description: 'El arroyo se pierde entre hierba inclinada y lomas grises' },
+  228: { description: 'Desde la colina se ve una pradera atravesada por arroyos' },
+  248: { description: 'Una laja erguida corta el curso del agua bajo los árboles cobrizos' },
+  275: { description: 'Gotas de agua y flores claras rodean la pizarra agrietada' },
+  283: { description: 'Los helechos cubren el paso estrecho que desciende hacia el agua' },
+  343: { description: 'Un haz de sol ilumina el suelo de un claro entre las ramas' }
 };

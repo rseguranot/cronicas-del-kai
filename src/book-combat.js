@@ -231,7 +231,11 @@ const torgarEncounters = {
 
 const tiempoEncounters = {
   72: { names: ['Yoacor Herido'], victories: ['56'], mindBlastImmune: true },
-  225: { names: ['Yoacor'], victories: ['56'], mindBlastImmune: true }
+  108: { names: ['Ookors'], victories: ['203'] },
+  225: { names: ['Yoacor'], victories: ['56'], mindBlastImmune: true },
+  240: { names: ['Ookors'], victories: ['203'] },
+  256: { names: ['Ookors'], victories: ['203'], openingPenalty: 2, openingPenaltyRounds: 1,
+    openingPenaltyAvoidedByHunting: true, openingPenaltyLabel: 'Ataque por sorpresa' }
 };
 
 const senoresEncounters = {

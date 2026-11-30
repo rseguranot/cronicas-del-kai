@@ -419,6 +419,32 @@ export function sceneForRun(book, run) {
     return { ...scene, choices: [canScout ? { to: '64', label: 'Explorar el horizonte con Arte de Cazar' } :
       { to: '148', label: 'Seguir el arroyo' }] };
   }
+  if (book.id === 'ls-11' && book.mode === 'manual') {
+    const targets = scene.choices?.map(choice => choice.to).join(',');
+    const rank = run.disciplines?.length ?? 0;
+    const knows = pattern => run.disciplines?.some(discipline => pattern.test(discipline.trim()));
+    if (run.scene === '275' && targets === '283,6' && /sentido de orientaci[oó]n.*tutor/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [rank >= 5 && knows(/^sentido de orientaci[oó]n$/iu) ?
+        { to: '283', label: 'Localizar el origen del zumbido' } : { to: '6', label: 'Rodear el monolito' }] };
+    }
+    if (['215', '301', '343'].includes(run.scene) && (run.scene === '215' ? targets === '325,337' : targets === '309,108') &&
+        /sentido de orientaci[oó]n.*v[aá]stago.*control animal/iu.test(scene.choices[0].label)) {
+      const understands = knows(/^control animal$/iu) || (rank >= 8 && knows(/^sentido de orientaci[oó]n$/iu));
+      return { ...scene, choices: [understands ? { ...scene.choices[0], label: 'Descifrar sus palabras' } :
+        { ...scene.choices[1], label: 'Aguardar su reacción' }] };
+    }
+    if (run.scene === '28' && targets === '129,180' && /medicina/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [knows(/^medicina$/iu) ?
+        { to: '129', label: 'Identificar los frutos con Medicina' } : { to: '180', label: 'Dejar los frutos' }] };
+    }
+    if (run.scene === '135' && targets === '256,75,301' && /tienes un arco/iu.test(scene.choices[0].label)) {
+      return { ...scene, choices: [
+        ...(bowReady(run) ? [{ to: '256', label: 'Disparar una flecha', spendArrow: true }] : []),
+        { to: '75', label: 'Ocultarte entre la maleza' },
+        { to: '301', label: 'Regresar al monolito' }
+      ] };
+    }
+  }
   if (book.id === 'ls-10' && book.mode === 'manual') {
     const targets = scene.choices?.map(choice => choice.to).join(',');
     if (run.scene === '93' && targets === '133,256' && /posees la sommerswerd/iu.test(scene.choices[0].label)) {
