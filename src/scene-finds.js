@@ -1587,6 +1587,17 @@ const senoresFinds = {
       { id: 'senores:228:llave', item: 'Llave Negra', special: true, unique: true }
     ]
   },
+  179: {
+    matches: /identificas el cubo negro como un cristal de poder/iu,
+    items: [{ id: 'senores:vladoka:cubo', label: 'Guardar el Cubo Negro', item: 'Cubo Negro', slots: 1, unique: true }]
+  },
+  308: {
+    matches: /contienen dos objetos: una llave negra y un cubo negro/iu,
+    items: [
+      { id: 'senores:vladoka:llave', label: 'Guardar la Llave Negra', item: 'Llave Negra', slots: 1, unique: true },
+      { id: 'senores:vladoka:cubo', label: 'Guardar el Cubo Negro', item: 'Cubo Negro', slots: 1, unique: true }
+    ]
+  },
   187: {
     matches: /zejar-dulaga, una flecha venenosa/iu,
     zejarArrow: true,
@@ -1649,6 +1660,8 @@ function eligibleFinds(book, run) {
   if (volume === kalteFinds && run.scene === '223' && !kalteSledSuppliesPending(book, run)) return [];
   if (book.mode !== 'manual' || !scene ||
       !book.scenes[run.scene]?.text.some(text => scene.matches.test(text))) return [];
+  if (volume === senoresFinds && run.scene === '308' &&
+      run.disciplines?.some(name => /^adivinaci[oó]n$/iu.test(name.trim()))) return [];
   if (scene.maxItems && scene.items.filter(item => run.collectedFinds?.includes(item.id)).length >= scene.maxItems) return [];
   const weapons = run.inventory.filter(volume === desiertoFinds ? isDesiertoWeapon : item => isWeapon(item) &&
     (volume !== castilloFinds && volume !== taunorFinds || !/^espada (?:del sol|de sommer)$/iu.test(item.trim())) &&

@@ -340,6 +340,8 @@ const helgedadRelicDuel = {
 const mindReaper = { names: ['Segador de Mentes'], victories: ['306'], psychicSkillMultiplier: 2 };
 
 const senoresEncounters = {
+  15: { names: ['Vladoka'], victories: ['308'], unarmedPenalty: 4 },
+  289: { names: ['Vladoka (herido)'], victories: ['308'], unarmedPenalty: 4 },
   88: { ...helgedadRelicDuel, names: ['Señor de la Oscuridad Gnaag'], victories: ['350'] },
   102: mindReaper,
   114: mindReaper,

@@ -5611,6 +5611,35 @@ test('las chimeneas del Desierto aplican una tirada guardada una sola vez', () =
   assert.deepEqual([right.raw, right.run.scene, right.run.last.roll], [null, '114', 7]);
 });
 
+test('la patrulla de Helgedad aplica disciplina, equipo y botín al llegar a la armería', () => {
+  const makeChoices = (...entries) => entries.map(([to, label = 'Continuar']) => ({ to, label }));
+  const book = { id: 'ls-12', mode: 'manual', start: '308', scenes: {
+    54: { text: [], choices: makeChoices(['40', 'Si posees un Cubo Negro'], ['320']) },
+    130: { text: [], choices: makeChoices(['278', 'Si posees una Llave Negra'], ['29']) },
+    156: { text: [], choices: makeChoices(['190', 'Si has completado el Círculo de la Ciencia de Solaris'], ['56']) },
+    179: { text: ['Identificas el Cubo Negro como un cristal de poder'], choices: makeChoices(['263']) },
+    308: { text: ['Contienen dos objetos: una Llave Negra y un Cubo Negro.'],
+      choices: makeChoices(['179', 'Si posees Adivinación'], ['263']) }
+  } };
+  const run = { ...newRun(book), phase: 'story', scene: '308' };
+  assert.deepEqual(sceneForRun(book, run).choices.map(choice => choice.to), ['263']);
+  const finds = availableFinds(book, run);
+  assert.deepEqual(finds.map(find => find.item), ['Llave Negra', 'Cubo Negro']);
+  const equipped = finds.reduce((current, find) => collectFind(book, current, find.id), run);
+  assert.deepEqual(equipped.inventory, ['Llave Negra', 'Cubo Negro']);
+  for (const [scene, owned, empty] of [['54', '40', '320'], ['130', '278', '29']]) {
+    assert.deepEqual(sceneForRun(book, { ...equipped, scene }).choices.map(choice => choice.to), [owned]);
+    assert.deepEqual(sceneForRun(book, { ...run, scene }).choices.map(choice => choice.to), [empty]);
+  }
+  const seer = { ...run, disciplines: ['Adivinación'] };
+  assert.deepEqual(sceneForRun(book, seer).choices.map(choice => choice.to), ['179']);
+  assert.equal(availableFinds(book, seer).length, 0);
+  assert.deepEqual(availableFinds(book, advance(book, seer, 0)).map(find => find.item), ['Cubo Negro']);
+  const solaris = ['Arte de Cazar', 'Invisibilidad', 'Sentido de Orientación'];
+  assert.deepEqual(sceneForRun(book, { ...run, scene: '156', disciplines: solaris }).choices.map(choice => choice.to), ['190']);
+  assert.deepEqual(sceneForRun(book, { ...run, scene: '156', disciplines: solaris.slice(0, 2) }).choices.map(choice => choice.to), ['56']);
+});
+
 test('Rastreo o Sexto sentido conducen al reconocimiento desde los jardines del palacio', () => {
   const choices = [
     { to: '37', label: 'Si posees la disciplina de Rastreo o Sexto Sentido' },

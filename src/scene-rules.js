@@ -272,6 +272,32 @@ export function sceneForRun(book, run) {
         { ...relic, label: 'Empuñar la Daga de Vashna o Helshezag' } :
         { ...hand, label: 'Hacer frente a Gnaag' }] };
     }
+    const armeriaItem = {
+      '54:40,320': /posees un cubo negro/iu,
+      '130:278,29': /posees una llave negra/iu
+    }[`${run.scene}:${targets}`];
+    if (armeriaItem && armeriaItem.test(scene.choices[0].label)) {
+      const item = run.scene === '54' ? /^cubo negro$/iu : /^llave negra$/iu;
+      const hasItem = run.inventory.some(name => item.test(name.trim()));
+      return { ...scene, choices: [scene.choices[hasItem ? 0 : 1]] };
+    }
+    if (run.scene === '156' && targets === '190,56' && /c[ií]rculo de la ciencia de solaris/iu.test(scene.choices[0].label)) {
+      const solaris = hasMagnakaiCircle(run.disciplines, 'solaris');
+      return { ...scene, choices: [scene.choices[solaris ? 0 : 1]] };
+    }
+    if (run.scene === '308' && targets === '179,263' && /adivinaci[oó]n/iu.test(scene.choices[0].label)) {
+      const identifies = knows(/^adivinaci[oó]n$/iu);
+      return { ...scene, choices: [scene.choices[identifies ? 0 : 1]] };
+    }
+    if ((['25', '56'].includes(run.scene) && targets === '208,15' ||
+         ['190', '193'].includes(run.scene) && targets === '208,289') &&
+        /sommerswerd/iu.test(scene.choices[0].label)) {
+      const [sun, hand] = scene.choices;
+      return { ...scene, choices: [
+        ...(run.inventory.some(item => sunSword.test(item.trim())) ? [{ ...sun, label: 'Desenvainar la Sommerswerd' }] : []),
+        { ...hand, label: 'Combatir sin la Sommerswerd' }
+      ] };
+    }
     if (run.scene === '48' && targets === '324,156' && /tienes un arco/iu.test(scene.choices[0].label)) {
       const [bow, hand] = scene.choices;
       return { ...scene, choices: [

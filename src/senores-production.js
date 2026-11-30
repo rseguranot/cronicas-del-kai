@@ -329,5 +329,21 @@ export const senoresScenes = {
   195: { description: 'Brasas dispersas se enfrían bajo un arco de piedra partida' },
   240: { description: 'Una puerta entreabierta deja caer luz sobre el piso de la bóveda' },
   255: { description: 'Dos galerías oscuras se abren al fondo de un rellano cubierto de hollín' },
-  286: { description: 'Un reflejo azulado atraviesa el suelo mojado frente a la puerta de hierro', effectAfterDialogue: 1 }
+  286: { description: 'Un reflejo azulado atraviesa el suelo mojado frente a la puerta de hierro', effectAfterDialogue: 1 },
+  15: { description: 'La luz azulada alcanza la grava al pie de un barranco de pizarra' },
+  25: { description: 'Un reflejo naranja cruza una repisa de roca volcánica estriada' },
+  54: { description: 'El paso de roca gris se ensancha bajo la luz difusa' },
+  56: { description: 'El agua refleja una luz pálida sobre las terrazas de basalto' },
+  130: { description: 'La luz cálida corta una grieta de ceniza y piedra oscura' },
+  156: { description: 'Las capas de lava clara enmarcan una franja de nubes bajas' },
+  179: { description: 'Un barranco de basalto oscuro se extiende sobre grava parda' },
+  190: { description: 'Una luz azulada cruza el suelo de una grieta entre brumas' },
+  193: { description: 'Bloques grises y pardos se recortan contra un cielo cobrizo' },
+  263: { description: 'El vapor mineral se abre bajo un cielo de luz fría' },
+  278: { description: 'Pliegues de roca oscura enmarcan una ladera bañada en luz violeta' },
+  287: { description: 'Farallones volcánicos proyectan sombra sobre un paso estrecho' },
+  289: { description: 'La luz cálida alcanza un hombro de arenisca frente al basalto azul' },
+  308: { description: 'Reflejos dorados apenas alcanzan el fondo de una gruta de basalto' },
+  320: { description: 'La luz fría alcanza repisas lisas en una abertura de roca' },
+  324: { description: 'La luz plateada se refleja sobre la piedra mojada de la hondonada' }
 };
