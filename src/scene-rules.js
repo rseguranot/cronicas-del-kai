@@ -179,6 +179,18 @@ export function sceneForRun(book, run) {
   if (isCastillo(book)) return castilloScene(book, run, scene);
   if (isJungla(book)) return junglaScene(book, run, scene);
   if (isCaldero(book)) return calderoScene(run, scene);
+  if (book.id === 'ls-12' && book.mode === 'manual') {
+    const targets = scene.choices?.map(choice => choice.to).join(',');
+    if (run.scene === '60' && targets === '270,192,344' && !bowReady(run)) {
+      return { ...scene, choices: scene.choices.slice(1) };
+    }
+    if (run.scene === '12' && targets === '82,236,135' ||
+        ['135', '186'].includes(run.scene) && targets === '313,105') {
+      if (!bowReady(run)) return { ...scene, skipTableRoll: true, choices: [{ to: '344', label: 'Escoger un arma de mano' }] };
+      if (run.scene === '12') return { ...scene, choices: scene.choices.map(choice =>
+        choice.to === '135' ? choice : { ...choice, spendArrow: true }) };
+    }
+  }
   if (book.id === 'ls-11' && book.mode === 'manual' && ['78', '170'].includes(run.scene)) {
     const banquet = scene.choices?.find(choice => choice.to === '119' && /comer algunos de los alimentos/iu.test(choice.label));
     const packed = scene.choices?.find(choice => choice.to === '231' && /consumir una comida de tu mochila/iu.test(choice.label));
@@ -1047,6 +1059,15 @@ export function loseDesiertoCube(book, run) {
 }
 
 export function applySceneEntry(book, run) {
+  if (book.id === 'ls-12' && book.mode === 'manual') {
+    if (run.scene === '12' && run.xargathShoulderTurn !== run.turn &&
+        sectionContains(book, '12', /barandilla de estribor.*pierdes 2 puntos de resistencia/iu)) {
+      return { ...run, endurance: Math.max(0, run.endurance - 2), xargathShoulderTurn: run.turn };
+    }
+    if (run.scene === '277' && run.endurance && sectionContains(book, '277', /tu vida y tu misi[oó]n han terminado/iu)) {
+      return { ...run, endurance: 0 };
+    }
+  }
   if (book.id === 'ls-11' && book.mode === 'manual' && run.scene === '83' &&
       run.tiempoTranceTurn !== run.turn && sectionContains(book, '83', /pierdes 2 puntos de resistencia/iu)) {
     return { ...run, endurance: Math.max(0, run.endurance - 2), tiempoTranceTurn: run.turn };

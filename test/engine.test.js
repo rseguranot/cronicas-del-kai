@@ -491,6 +491,54 @@ test('Torgar distingue los tres combates contra el lobo y protege a Jarel con Ci
   assert.equal(resolveScriptedRoll(book, fire, 5, () => .25).run.scene, '178');
 });
 
+test('El Xargath consume una flecha por disparo y conserva una tirada anterior', () => {
+  const aims = ['82', '236', '135'].map((to, index) => ({ to, label: ['Apuntar al ojo', 'Apuntar a la boca', 'Apuntar a la oreja'][index] }));
+  const results = ['313', '105'].map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    12: { text: ['Chocas contra la barandilla de estribor: pierdes 2 puntos de RESISTENCIA.'], choices: aims },
+    135: { text: ['Añade las bonificaciones por habilidad con el Arco.'], choices: results },
+    82: { text: [] }, 236: { text: [] }, 313: { text: [] }, 105: { text: [] },
+    277: { text: ['Tu vida y tu misión han terminado.'] }
+  } };
+  const archer = { scene: '12', turn: 4, endurance: 10, gold: 0, inventory: ['Arco', 'Carcaj', '2 Flechas'],
+    disciplines: ['Maestría en el Manejo de Armas'], magnakaiMasteries: ['Arco'] };
+  const wounded = applySceneEntry(book, archer);
+  assert.equal(wounded.endurance, 8);
+  assert.equal(applySceneEntry(book, wounded), wounded);
+  for (const index of [0, 1]) assert.deepEqual(advance(book, wounded, index).inventory, ['Arco', 'Carcaj', '1 Flecha']);
+  const aiming = advance(book, wounded, 2);
+  assert.deepEqual(aiming.inventory, archer.inventory);
+  assert.equal(resolveScriptedRoll(book, aiming, 3, () => .55).run.scene, '313');
+  const hit = resolveScriptedRoll(book, { ...aiming, tableRoll: 6 }, 3, () => 0);
+  assert.equal(hit.run.scene, '105');
+  assert.equal(hit.run.last.roll, 9);
+  assert.deepEqual(hit.run.inventory, ['Arco', 'Carcaj', '1 Flecha']);
+  assert.deepEqual(sceneForRun(book, { ...aiming, inventory: ['Arco', 'Carcaj', '0 Flechas'] }).choices.map(choice => choice.to), ['344']);
+  assert.equal(applySceneEntry(book, { ...wounded, scene: '277' }).endurance, 0);
+});
+
+test('El combate del Xargath distingue las dos posiciones y reanuda un asalto previo', () => {
+  const battle = (skill, targets) => ({
+    text: [`Xargath: DESTREZA EN EL COMBATE ${skill} RESISTENCIA 100`],
+    choices: targets.map(to => ({ to, label: 'Continuar' }))
+  });
+  const book = { id: 'ls-12', mode: 'manual', scenes: {
+    35: battle(10, ['277', '66']),
+    192: battle(32, ['299'])
+  } };
+  const run = { turn: 3, endurance: 22, combatSkill: 20, inventory: ['Espada'], disciplines: [] };
+  for (const [scene, skill, victory, escape] of [['35', 10, '66', true], ['192', 32, '299', false]]) {
+    const battleRun = { ...run, scene };
+    const encounter = combatEncounter(book, battleRun);
+    assert.deepEqual(encounter.victories, [victory]);
+    assert.equal(combatStatus(battleRun, encounter).enemy.skill, skill);
+    assert.equal(combatStatus(battleRun, encounter).enemyEndurance, 100);
+    assert.equal(combatStatus(battleRun, encounter).canEscape, escape);
+    const restored = { ...battleRun, combat: { scene, turn: 3, enemy: 17, received: 1, dealt: 3 } };
+    assert.equal(combatStatus(restored, encounter).enemyEndurance, 17);
+  }
+});
+
 test('El trance de Yanis consume dos puntos una sola vez por visita', () => {
   const book = { id: 'ls-11', mode: 'manual', scenes: {
     83: { text: ['Sientes un frío y un cansancio extraños (pierdes 2 puntos de RESISTENCIA).'] }

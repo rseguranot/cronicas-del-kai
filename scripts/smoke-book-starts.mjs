@@ -2001,7 +2001,24 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
           await readDialogue();
           await followWithSheet(choices.first(), 60);
           const atRail = await getRun(book.id);
-          const optionsAtRail = { ...atRail, inventory: [...new Set([...atRail.inventory, 'Arco', 'Flecha', 'Sommerswerd', 'Espada'])] };
+          const gear = atRail.inventory.filter(item => !/^\d*\s*flechas?$/iu.test(item));
+          const optionsAtRail = { ...atRail, inventory: [...new Set([...gear, 'Arco', 'Carcaj', 'Sommerswerd', 'Espada', '2 Flechas'])] };
+          await restoreBranchPoint({ ...optionsAtRail, inventory: optionsAtRail.inventory.filter(item => item !== '2 Flechas') });
+          await readDialogue();
+          assert.equal(await choices.count(), 2);
+          const shootAtEar = async shot => {
+            const base = { ...shot, disciplines: shot.disciplines.filter(name => !/^Maestría en el Manejo de Armas$/iu.test(name)) };
+            for (const [trial, destination] of [[8, 313], [9, 105]]) {
+              await restoreBranchPoint(base);
+              await page.evaluate(trial => { Math.random = () => (trial + .5) / 10; }, trial);
+              await button('Disparar a la oreja').click();
+              await assertOriginalSceneMedia(book.id, destination);
+              const hit = await getRun(book.id);
+              assert.equal(hit.last.roll, trial);
+              assert.ok(hit.inventory.includes('1 Flecha'));
+              await followWithSheet(choices.first(), destination === 313 ? 344 : 217, { effect: destination === 313 });
+            }
+          };
           for (const [index, section] of [270, 192, 344].entries()) {
             await restoreBranchPoint(optionsAtRail);
             await readDialogue();
@@ -2012,23 +2029,51 @@ await Promise.all(profiles.map(async ([engine, device, launch]) => {
             const withoutDivination = archer.disciplines.filter(name => name !== 'Adivinación');
             await restoreBranchPoint({ ...archer, disciplines: withoutDivination });
             assert.equal(await choices.count(), 1);
-            await followWithSheet(choices.first(), 12);
+            await choices.first().click();
+            await assertOriginalSceneMedia(book.id, 12);
+            const injured = await getRun(book.id);
+            assert.equal(injured.endurance, archer.endurance - 2);
+            for (const [index, target] of [[0, 82], [1, 236], [2, 135]]) {
+              await restoreBranchPoint(injured);
+              assert.equal((await getRun(book.id)).endurance, injured.endurance);
+              await choices.nth(index).click();
+              await assertOriginalSceneMedia(book.id, target);
+              const shot = await getRun(book.id);
+              assert.ok(shot.inventory.includes(target === 135 ? '2 Flechas' : '1 Flecha'));
+              if (target === 135) await shootAtEar(shot);
+              else await followWithSheet(choices.first(), 344);
+            }
             await restoreBranchPoint({ ...archer, disciplines: [...new Set([...withoutDivination, 'Control Animal', 'Adivinación'])] });
             assert.equal(await choices.count(), 1);
             await followWithSheet(choices.first(), 186);
+            await shootAtEar(await getRun(book.id));
           }
           const rigging = await getRun(book.id);
           await readDialogue();
           assert.equal(await choices.count(), 2);
           await followWithSheet(choices.first(), 35);
+          const finishXargathCombat = async (section, destination) => {
+            const fighting = await getRun(book.id);
+            await restoreBranchPoint({ ...fighting, combatSkill: 40, combat: {
+              scene: String(section), turn: fighting.turn, enemy: 1, received: 1, dealt: 3
+            } });
+            await page.evaluate(() => { Math.random = () => .95; });
+            await button('Tirar para el próximo asalto').click();
+            await page.waitForFunction(async id => (await (await import('./src/storage.js')).load('runs', id))?.bookCombat?.enemyEndurance === 0, book.id);
+            await followWithSheet(choices.first(), destination);
+            await followWithSheet(choices.first(), 217, { effect: false });
+          };
+          await finishXargathCombat(35, 66);
           await restoreBranchPoint(rigging);
           await readDialogue();
-          await followWithSheet(choices.last(), 277);
+          await choices.last().click();
+          await assertOriginalSceneMedia(book.id, 277);
+          assert.equal((await getRun(book.id)).endurance, 0);
           await button('Reiniciar partida').waitFor();
           await restoreBranchPoint(optionsAtRail);
           await readDialogue();
           await followWithSheet(choices.nth(1), 192);
-          await followRecordedVictory(299);
+          await finishXargathCombat(192, 299);
           await restoreBranchPoint(safePassage);
           await readDialogue();
           await followWithSheet(choices.last(), 142, { effect: false });
