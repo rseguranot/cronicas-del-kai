@@ -240,6 +240,11 @@ await Promise.all(engines.map(async ([engine, options, device]) => {
     await modal.getByRole('button', { name: 'Huida de la Oscuridad', exact: true }).click();
     await button('Reiniciar').click();
     await heading('Introducción').waitFor();
+    const offlineIllustrations = await page.locator('.intro-story img').evaluateAll(async images => {
+      const responses = await Promise.all(images.map(image => fetch(image.src)));
+      return responses.filter(response => response.ok && response.headers.get('Content-Type')?.startsWith('image/')).length;
+    });
+    assert.equal(offlineIllustrations, 8);
     await button('Preparar personaje').click();
     await heading('Prepara tu personaje').waitFor();
     assert.equal(await page.locator('input[name="discipline"]:checked').count(), 0);
