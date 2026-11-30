@@ -319,5 +319,15 @@ export const piedraScenes = {
   255: { description: 'Una luz roja se refleja en los charcos junto a la reja' },
   315: { description: 'Las luces del muelle se reflejan en la cuesta mojada' },
   194: { description: 'Unas velas caídas marcan el cruce húmedo entre los almacenes' },
-  145: { description: 'Una bolsa y un anillo de rubí quedan sobre un amarre de piedra' }
+  145: { description: 'Una bolsa y un anillo de rubí quedan sobre un amarre de piedra' },
+  18: { description: 'Tres arcos descansan sobre una mesa bajo la lona del torneo' },
+  205: { description: 'El arco de caza queda al sol junto a las otras dos armas' },
+  60: { description: 'Un paño azul cubre el banco a la entrada de la tienda' },
+  214: { description: 'Unas tiras de hueso se secan en el banco bajo la lona' },
+  298: { description: 'Una grieta fina cruza la madera gastada del jakan' },
+  285: { description: 'Los peldaños húmedos bajan hasta un pasadizo con un nicho' },
+  69: { description: 'El nicho apenas deja ver el agua que corre por el pasadizo' },
+  128: { description: 'Dos recodos oscuros cercan la madriguera encharcada', ambientOnly: true },
+  192: { description: 'El agua inmóvil refleja el óxido al fondo del calabozo', ambientOnly: true },
+  246: { description: 'Una botella queda al alcance del agua de la capilla' }
 };

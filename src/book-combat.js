@@ -720,7 +720,7 @@ export function resolveBookCombat(run, encounter, table, { escape = false, surge
     broninBonus + surprise + alether + adgana + reinforcement - penalty - shieldPenalty - (encounter.armPenalty ?? 0) + (encounter.shieldBonus ?? 0);
   const weaponBonus = !disarmed && !equipmentBlocked && encounter.weaponBonus &&
     run.inventory.some(item => encounter.weaponBonus.name.test(item.trim())) ? encounter.weaponBonus.value : 0;
-  const difference = (encounter.archery ? run.combatSkill + encounter.mastery : skill + weaponBonus) - status.enemy.skill;
+  const difference = (encounter.archery ? run.combatSkill + encounter.mastery - (encounter.skillPenalty ?? 0) : skill + weaponBonus) - status.enemy.skill;
   const initialLoss = Math.min(status.kaiEndurance, encounter.initialRoundCost ?? 0);
   const remainingAfterCost = status.kaiEndurance - initialLoss;
   if (!remainingAfterCost) return { ...run, endurance: 0 };

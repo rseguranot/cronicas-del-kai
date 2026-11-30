@@ -10,6 +10,7 @@ import { addMeals, hasMeal, mealCount, mealOptions, packedMealOptions, removeMea
 import { portholesOffer } from './scene-portholes.js';
 import { amoryPass, arrowsInQuiver, backpackSlots, baylonSword, bowReady, kazonaraTicket, petardCount, scarletSaber, specialObjects, spendPetard } from './magnakai-inventory.js';
 import { taunorApproach } from './taunor-shot.js';
+import { tournamentChoices, tournamentEntry } from './quarlen-tournament.js';
 import { quarlenHorseChoices } from './quarlen-horse.js';
 import { denkaChoices } from './denka-rules.js';
 import { varettaRiddle, varettaRiddleChoices } from './varetta-wager.js';
@@ -1275,6 +1276,8 @@ export function sceneForRun(book, run) {
         { to: '138', label: 'Salir de la fonda' }
       ] };
     }
+    const tournament = tournamentChoices(scene, run);
+    if (tournament !== scene) return tournament;
     const streets = varettaStreetChoices(scene, run);
     if (streets !== scene) return streets;
     const lodging = varettaLodging(scene, run);
@@ -2503,6 +2506,11 @@ export function applySceneEntry(book, run) {
       sectionContains(book, '338', /bast[oó]n de roble.*lo recuperas/iu) &&
       !run.inventory.some(item => /^bast[oó]n de roble(?: de cyrilus)?$/iu.test(item.trim()))) {
     return { ...run, inventory: [...run.inventory, 'Bastón de Roble'] };
+  }
+  if (book.id === 'ls-6' && book.mode === 'manual') {
+    const borrowedJakan = run.scene === '335' && run.quarlenLoan === '298';
+    run = tournamentEntry(book.scenes[run.scene], run);
+    if (borrowedJakan) return run;
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '252' &&
       sectionContains(book, '252', /has ganado el torneo.*arco hecho de madera de roble y plata/iu) && !run.quarlenWonTournament) {

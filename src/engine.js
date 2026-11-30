@@ -11,6 +11,7 @@ import { desiertoHealingAfterPassage } from './desierto-wound.js';
 import { isBow, loseBackpackPositions, removeSpecialObject, spendArrow } from './magnakai-inventory.js';
 import { consumePackedMeal } from './scene-meals.js';
 import { validPortholes } from './scene-portholes.js';
+import { validTournamentLoan } from './quarlen-tournament.js';
 import { brokenWeaponOptions, collectSceneRewards, desiertoLossOptions, desiertoTollOptions, junglaRemedyOptions, maakenLossOptions, quarlenLossOptions } from './scene-finds.js';
 
 export const categories = ['ambiente', 'musica', 'efectos', 'voces'];
@@ -65,6 +66,7 @@ export function validRun(book, run) {
     (run.phase == null || (['intro', 'setup', 'story'].includes(run.phase) && (run.phase === 'story' || (run.scene === book.start && run.turn === 0)))) &&
     [run.turn, run.endurance, run.gold].every(value => Number.isSafeInteger(value) && value >= 0) &&
     (run.initialEndurance == null || nonnegative(run.initialEndurance)) &&
+    (run.quarlenLoan == null || (book.id === 'ls-6' && validTournamentLoan(run.quarlenLoan))) &&
     (run.quarlenWonTournament == null || (book.id === 'ls-6' && run.quarlenWonTournament === true)) &&
     (run.kazonaraPaidPassage == null || (book.id === 'ls-6' && typeof run.kazonaraPaidPassage === 'boolean')) &&
     (run.tiempoBaylonVisited == null || (book.id === 'ls-11' && run.tiempoBaylonVisited === true)) &&

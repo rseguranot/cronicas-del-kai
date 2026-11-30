@@ -6,6 +6,7 @@ import { junglaBrewCheck, junglaCrossbowCheck, junglaTrial } from './jungla-rule
 import { bowMasteryBonus, bowReady, isBow, magnakaiArrowBonus, spendArrow } from './magnakai-inventory.js';
 import { desiertoTombTincture, sceneForRun, senoresPitWager, swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
+import { tournamentQualifier } from './quarlen-tournament.js';
 import { taunorShot } from './taunor-shot.js';
 import { rhemCheck } from './rhem-rules.js';
 import { quarlenHorseCheck } from './quarlen-horse.js';
@@ -462,6 +463,8 @@ export function scriptedChance(book, run) {
     return { kind: 'desierto-dagger', buttons: [{ bonus, label: bonus ? 'Reaccionar al lanzamiento · +3' : 'Reaccionar al lanzamiento' }],
       check: { threshold: 6, outcomeChoices: ['120', '193'], outcomes: ['La daga te alcanza', 'Esquivas la daga'] } };
   }
+  const qualifier = book.id === 'ls-6' ? tournamentQualifier(scene, run) : null;
+  if (qualifier) return qualifier;
   if (book.id === 'ls-6' && run.scene === '69' && choices.map(choice => choice.to).join(',') === '128,246' &&
       /invisibilidad, suma 5/iu.test(scene.text.join(' '))) {
     const bonus = knows(run, /^invisibilidad$/iu) ? 5 : 0;
@@ -873,6 +876,17 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
       label: success ? 'El guardia se vuelve hacia las monedas' : 'El guardia sigue alerta' } }, raw };
   }
   if (!run.endurance || mealOptions(book, run).length || !rule?.buttons.some(button => button.bonus === bonus)) return null;
+  if (rule.kind === 'quarlen-qualifier') {
+    const first = run.tableRoll ?? Math.floor(random() * 10);
+    const rolls = [first, Math.floor(random() * 10), Math.floor(random() * 10)];
+    const total = rolls.reduce((sum, value) => sum + value, bonus);
+    const success = total >= 8;
+    const next = advance(book, run, Number(success));
+    if (next === run) return null;
+    return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
+      label: (success ? 'Te clasificas' : 'Quedas eliminado') + ' · ' + total + ' puntos' } },
+      dice: rolls.map(value => ({ value, sides: 10 })) };
+  }
   if (rule.kind === 'caldero-lake') {
     const heads = random() < .5;
     const raw = Math.floor(random() * 10);
