@@ -341,6 +341,20 @@ export function sceneForRun(book, run) {
     if (run.scene === '222' && destinations === '106' && !run.endurance) {
       return { ...scene, choices: [] };
     }
+    if (run.scene === '253' && destinations === '35,54' &&
+        sectionContains(book, '253', /una habitaci[oó]n por una noche cuesta 2 coronas de oro, m[aá]s 1 corona/iu)) {
+      const room = run.gold >= 3;
+      const cost = room ? 3 : 0;
+      const to = room ? '35' : '54';
+      const lodging = room ? 'Dormir en la habitación' : 'Dormir en la cuadra';
+      const packed = run.backpackLost ? [] : packedMealOptions(run);
+      return { ...scene, choices: [
+        ...(run.gold > cost ? [{ to, gold: -(cost + 1), label: `Cenar y ${lodging.toLowerCase()} · ${cost + 1} ${room ? 'coronas' : 'corona'}` }] : []),
+        ...packed.map(({ id, label }) => ({ to, gold: -cost, packedMeal: id,
+          label: `${label} y ${lodging.toLowerCase()}${room ? ' · 3 coronas' : ''}` })),
+        { to, gold: -cost, endurance: -3, label: `${lodging} sin cenar${room ? ' · 3 coronas' : ''} · −3 resistencia` }
+      ] };
+    }
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '9' &&
       sectionContains(book, '9', /diez coronas de oro le convertir[aá]n/iu)) {
@@ -1107,13 +1121,21 @@ export function applySceneEntry(book, run) {
     }
   }
   if (book.id === 'ls-6' && book.mode === 'manual') {
-    const injury = { 187: 3, 222: 12, 278: 3 }[run.scene];
+    const injury = { 54: 2, 187: 3, 222: 12, 278: 3 }[run.scene];
     if (injury && run.quarlenInjuryTurn !== run.turn &&
         sectionContains(book, run.scene, new RegExp(`pierdes ${injury} puntos de resistencia`, 'iu'))) {
       return { ...run, endurance: Math.max(0, run.endurance - injury), quarlenInjuryTurn: run.turn };
     }
     const fatal = Object.hasOwn(taunorFatal, run.scene) ? taunorFatal[run.scene] : null;
     if (run.endurance && fatal && sectionContains(book, run.scene, fatal)) return { ...run, endurance: 0 };
+    if (run.scene === '35' && sectionContains(book, '35', /las ratas han ro[ií]do un agujero.*todos los alimentos/iu)) {
+      const inventory = run.inventory.filter(item => !mealCount(item));
+      if (inventory.length !== run.inventory.length) return { ...run, inventory };
+    }
+    if (run.scene === '46' && sectionContains(book, '46', /bast[oó]n de roble que se[ñn]ala su tumba/iu)) {
+      const inventory = run.inventory.filter(item => !/^bast[oó]n de roble(?: de cyrilus)?$/iu.test(item.trim()));
+      if (inventory.length !== run.inventory.length) return { ...run, inventory };
+    }
   }
   if (book.id === 'ls-6' && book.mode === 'manual' && run.scene === '338' &&
       sectionContains(book, '338', /bast[oó]n de roble.*lo recuperas/iu) &&

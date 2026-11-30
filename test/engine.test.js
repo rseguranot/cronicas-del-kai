@@ -920,6 +920,45 @@ test('la emboscada de Cyrilus exige y gasta una flecha en cada acceso', () => {
   }
 });
 
+test('la venta de Varetta liquida cena, habitación y cuadra desde la decisión', () => {
+  const go = to => ({ to, label: 'Continuar' });
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    253: { text: ['Una habitación por una noche cuesta 2 Coronas de Oro, más 1 Corona por el alojamiento del caballo.'],
+      choices: ['35', '54'].map(go) },
+    35: { text: ['Las ratas han roído un agujero y se han comido todos los alimentos que tenías dentro.'], choices: [go('272')] },
+    54: { text: ['Pierdes 2 puntos de RESISTENCIA.'], choices: [go('272')] },
+    272: { text: [] },
+    46: { text: ['Das una última mirada al bastón de roble que señala su tumba.'], choices: [go('168')] },
+    168: { text: [] }
+  } };
+  const run = { scene: '253', endurance: 20, gold: 4, turn: 20, inventory: ['2 Comidas', 'Agua de Taunor', 'Cuerda'], disciplines: [] };
+  const expectations = [
+    { gold: 4, index: 0, to: '35', balance: 0, endurance: 20, inventory: ['Agua de Taunor', 'Cuerda'] },
+    { gold: 3, index: 0, to: '35', balance: 0, endurance: 20, inventory: ['Agua de Taunor', 'Cuerda'] },
+    { gold: 3, index: 1, to: '35', balance: 0, endurance: 17, inventory: ['Agua de Taunor', 'Cuerda'] },
+    { gold: 2, index: 0, to: '54', balance: 1, endurance: 18, inventory: run.inventory },
+    { gold: 0, index: 0, to: '54', balance: 0, endurance: 18, inventory: ['Comida', 'Agua de Taunor', 'Cuerda'] },
+    { gold: 0, index: 1, to: '54', balance: 0, endurance: 15, inventory: run.inventory }
+  ];
+  for (const { gold, index, to, balance, endurance, inventory } of expectations) {
+    const next = advance(book, { ...run, gold }, index);
+    assert.equal(next.scene, to);
+    assert.equal(next.gold, balance);
+    assert.equal(next.endurance, endurance);
+    assert.deepEqual(next.inventory, inventory);
+    assert.equal(applySceneEntry(book, next), next);
+    const morning = advance(book, next, 0);
+    assert.equal(morning.scene, '272');
+    assert.equal(morning.gold, balance);
+    assert.equal(morning.endurance, endurance);
+  }
+  const withoutPack = { ...run, gold: 0, backpackLost: true };
+  assert.equal(sceneForRun(book, withoutPack).choices.length, 1);
+  assert.equal(advance(book, { ...withoutPack, endurance: 5 }, 0).endurance, 0);
+  const grave = { ...run, scene: '46', inventory: [...run.inventory, 'Bastón de Roble de Cyrilus', 'Bastón'] };
+  assert.deepEqual(applySceneEntry(book, grave).inventory, [...run.inventory, 'Bastón']);
+});
+
 test('Quarlen resuelve el salto con Control Animal y retira dos objetos de la mochila antes de continuar', () => {
   const choice = to => ({ to, label: 'Continuar' });
   const book = { id: 'ls-6', mode: 'manual', scenes: {
