@@ -4319,3 +4319,77 @@ test('la poción de Aléter de Luyen da dos puntos durante un combate', () => {
   const withFruit = { ...run, inventory: [...run.inventory, 'Frutos de Aléter'] };
   assert.deepEqual(prepareCombatAlether(book, withFruit, encounter).inventory, run.inventory);
 });
+
+test('Rhem ofrece Medicina y conserva el Mapa de Tekaro hasta la alcantarilla', () => {
+  const choices = (...targets) => targets.map(to => ({ to, label: 'Continuar' }));
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    280: { text: [], choices: [
+      { to: '42', label: 'Si posees la Disciplina del Magnakai de Medicina, ayuda a los heridos' }, ...choices('70')
+    ] },
+    42: { text: ['Ladrón: DESTREZA EN EL COMBATE 16 RESISTENCIA 21'], choices: choices('70', '86') },
+    86: { text: [], choices: choices('109', '70') },
+    109: { text: ['Si aún no tienes un Mapa de Tekaro, guarda éste.'], choices: choices('70') },
+    70: { text: [] },
+    249: { text: [], choices: [...choices('269', '318', '339'), { to: '235', label: 'Si tienes un Mapa de Tekaro,' }] }
+  } };
+  const run = { scene: '280', turn: 4, gold: 6, endurance: 18, combatSkill: 20, inventory: ['Espada'], disciplines: [] };
+  assert.deepEqual(sceneForRun(book, run).choices.map(choice => choice.to), ['70']);
+  const medic = { ...run, disciplines: ['Medicina'] };
+  assert.deepEqual(sceneForRun(book, medic).choices.map(choice => choice.to), ['42', '70']);
+  const thief = advance(book, medic, 0);
+  const encounter = combatEncounter(book, thief);
+  assert.equal(combatStatus(thief, encounter).enemyEndurance, 21);
+  assert.equal(combatStatus(thief, encounter).canEscape, true);
+  const wounded = { ...medic, scene: '86' };
+  const reward = advance(book, wounded, 0);
+  assert.equal(reward.scene, '109');
+  assert.deepEqual(reward.inventory, ['Espada', 'Mapa de Tekaro']);
+  assert.equal(applySceneEntry(book, reward), reward);
+  const withoutPack = advance(book, { ...wounded, backpackLost: true }, 0);
+  assert.deepEqual(withoutPack.inventory, ['Espada']);
+  assert.deepEqual(availableFinds(book, withoutPack), []);
+  const full = advance(book, { ...wounded, inventory: ['Espada', '8 Comidas'] }, 0);
+  assert.deepEqual(full.inventory, ['Espada', '8 Comidas']);
+  const maps = availableFinds(book, full);
+  assert.equal(maps.length, 8);
+  const replaced = collectFind(book, full, maps[0].id);
+  assert.deepEqual(replaced.inventory, ['Espada', '7 Comidas', 'Mapa de Tekaro']);
+  assert.deepEqual(availableFinds(book, replaced), []);
+  assert.equal(backpackSlots(replaced.inventory), 8);
+  assert.equal(sceneForRun(book, { ...full, scene: '249' }).choices.length, 3);
+  assert.equal(sceneForRun(book, { ...replaced, scene: '249' }).choices.at(-1).to, '235');
+});
+
+test('la carga, las flechas de los ogrones y el frío del Quarl resuelven su consecuencia', () => {
+  const choices = (...targets) => targets.map(to => ({ to, label: 'Continuar' }));
+  const cold = ['A menos que poseas la Disciplina del Magnakai de Concentración, pierdes 1 punto de RESISTENCIA por el frío.'];
+  const book = { id: 'ls-6', mode: 'manual', scenes: {
+    126: { text: ['Los arqueros abren fuego.'], choices: choices('244', '29', '150') },
+    163: { text: ['Con Invisibilidad, suma 4 al número.'], choices: choices('197', '229') },
+    197: { text: ['Pierdes 2 puntos de RESISTENCIA.'], choices: choices('249') },
+    171: { text: cold, choices: choices('249') }, 306: { text: cold, choices: choices('249') },
+    244: { text: [] }, 29: { text: [] }, 150: { text: [], choices: choices('306') },
+    229: { text: [] }, 249: { text: [] }
+  } };
+  const run = { scene: '126', turn: 7, gold: 9, endurance: 10, inventory: [], disciplines: [] };
+  for (const [die, target] of [[0, '244'], [.3, '244'], [.4, '29'], [.6, '29'], [.7, '150'], [.9, '150']]) {
+    assert.equal(resolveScriptedRoll(book, run, 0, () => die).run.scene, target);
+  }
+  const rowing = { ...run, scene: '163' };
+  const hit = resolveScriptedRoll(book, { ...rowing, tableRoll: 3 }, 0, () => .9).run;
+  assert.equal(hit.scene, '197');
+  assert.equal(hit.endurance, 8);
+  assert.equal(applySceneEntry(book, hit), hit);
+  assert.equal(resolveScriptedRoll(book, rowing, 0, () => .4).run.scene, '229');
+  const hidden = { ...rowing, disciplines: ['Invisibilidad'] };
+  assert.equal(scriptedChance(book, hidden).buttons[0].bonus, 4);
+  assert.equal(resolveScriptedRoll(book, hidden, 4, () => 0).run.endurance, 10);
+  for (const scene of ['171', '306']) {
+    const swimmer = { ...run, scene };
+    const chilled = applySceneEntry(book, swimmer);
+    assert.equal(chilled.endurance, 9);
+    assert.equal(applySceneEntry(book, chilled), chilled);
+    const focused = { ...swimmer, disciplines: ['Concentración'] };
+    assert.equal(applySceneEntry(book, focused), focused);
+  }
+});

@@ -7,6 +7,7 @@ import { bowMasteryBonus, bowReady, isBow, magnakaiArrowBonus, spendArrow } from
 import { desiertoTombTincture, sceneForRun, swampPhase } from './scene-rules.js';
 import { mealOptions } from './scene-meals.js';
 import { taunorShot } from './taunor-shot.js';
+import { rhemCheck } from './rhem-rules.js';
 import { kazonaraCheck } from './soren-voyage.js';
 import { varettaRiddle } from './varetta-wager.js';
 import { desiertoArmPenalty, desiertoArmUnavailable } from './desierto-wound.js';
@@ -486,8 +487,8 @@ export function scriptedChance(book, run) {
       scene.text.some(text => /s[uú]male 5\. el resultado equivale a la cantidad de coronas/iu.test(text))) {
     return { kind: 'cup-game', buttons: [{ label: 'Tirar por las coronas ganadas', bonus: 0 }] };
   }
-  const boardingCheck = book.id === 'ls-6' && kazonaraCheck(scene, run);
-  if (boardingCheck) return boardingCheck;
+  const riverCheck = book.id === 'ls-6' && (kazonaraCheck(scene, run) ?? rhemCheck(scene, run));
+  if (riverCheck) return riverCheck;
   const shotAtYawshath = book.id === 'ls-6' && taunorShot(scene, run.scene);
   if (shotAtYawshath && bowReady(run, isBow)) {
     const bonus = magnakaiArrowBonus(run);
@@ -591,7 +592,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { ...next.last, automatic: true, roll: total, success,
       label: (heads ? 'Cara' : 'Cruz') + (success ? ' · Alcanzas la superficie' : ' · El peso te hunde') } }, raw };
   }
-  const savedRoll = ['kazonara-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
+  const savedRoll = ['kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow', 'senores-deck-helm',
     'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide',
     'torgar-amulet', 'torgar-chasm', 'torgar-ford', 'torgar-serpent', 'torgar-surge'].includes(rule.kind) ? run.tableRoll : null;
   const raw = savedRoll ?? Math.floor(random() * 10);
@@ -672,7 +673,7 @@ export function resolveScriptedRoll(book, run, bonus = 0, random = Math.random) 
     return { run: { ...next, last: { from: run.scene, automatic: true, roll: raw, success: Boolean(next.endurance),
       label: next.endurance ? `Te quitas el Brazalete · −${loss} de resistencia` : 'El ataque psíquico agota tu resistencia' } }, raw };
   }
-  if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
+  if (['castillo-corridor', 'desierto-aviary', 'kazonara-check', 'rhem-check', 'taunor-shot', 'taunor-hide', 'senores-xargath-shot', 'senores-deck-arrow',
     'senores-deck-helm', 'senores-burning-sail', 'senores-thrown-sword', 'senores-coast-shot', 'senores-coast-hide'].includes(rule.kind)) {
     const result = raw + bonus;
     const thresholds = rule.check.thresholds ?? [rule.check.threshold];

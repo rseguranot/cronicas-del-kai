@@ -139,6 +139,7 @@ const piedraEncounters = {
     freeRoundsLabel: 'La caída del yawshath evita pérdidas de Resistencia durante los dos primeros asaltos.' },
   155: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, escapeFrom: 4, firstRoundUnarmed: true },
   343: { names: ['Yawshath'], victories: ['112'], escape: '305', resumeManualRound: true, escapeFrom: 3 },
+  42: { names: ['Ladrón'], victories: ['86'], escape: '70', unarmedPenalty: 4, resumeManualRound: true },
   77: { names: ['Piratas'], victories: ['297'], mindBlastImmune: true, unarmedPenalty: 4, resumeManualRound: true },
   92: { names: ['Pirata del río'], victories: ['77', '215'], escape: '286', victoryDeadline: 3,
     deadlineGoal: 'antes de que lleguen refuerzos', unarmedPenalty: 4, resumeManualRound: true },

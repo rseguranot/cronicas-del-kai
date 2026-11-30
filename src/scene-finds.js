@@ -5,6 +5,7 @@ import { meleeWeapons } from './castillo-rules.js';
 import { addBoza, addQuiverArrows, aletherFruitCount, aletherFruitName, amoryPass, arrowsInQuiver, backpackPositions, backpackSlots,
   broninHammer, changeAletherFruit, isBroninHammer, isWeapon, loseBackpackPositions, removeSpecialObject, specialObjects } from './magnakai-inventory.js';
 
+import { tekaroMap } from './rhem-rules.js';
 import { tekaroCryptKey, tekaroCryptKeyPattern } from './varetta-observatory.js';
 
 export { isWeapon };
@@ -1113,7 +1114,7 @@ const taunorFinds = {
   },
   275: {
     matches: /los mapas son objetos de la mochila/iu,
-    items: luyenStock('275', [['Mapa de Sommerlund', 5], ['Mapa de Tekaro', 4], ['Mapa de Luyen', 3]])
+    items: luyenStock('275', [['Mapa de Sommerlund', 5], [tekaroMap, 4], ['Mapa de Luyen', 3]])
   },
   ...Object.fromEntries([65, 106, 112, 190, 246].map(section => {
     const draw = `taunor:${section}:agua`;
@@ -1146,6 +1147,11 @@ const taunorFinds = {
   88: {
     matches: /tu r[aá]pida victoria sobre los ladrones te proporciona 5 coronas de oro/iu,
     items: [{ id: 'varetta:88:oro', gold: 5, goldLimit: 50, automatic: true }]
+  },
+  109: {
+    matches: /si a[uú]n no tienes un mapa de tekaro, guarda [eé]ste/iu,
+    backpackReward: true,
+    items: [{ id: 'rhem:109:mapa', item: tekaroMap, slots: 1, unique: true, automatic: true }]
   },
   111: {
     matches: /poci[oó]n suficiente para restablecer 4 puntos perdidos de resistencia/iu,
@@ -1271,7 +1277,12 @@ function eligibleFinds(book, run) {
       ...find, id: find.id + ':cambio:' + position, exclusive: find.id, slots: 0, tradeBackpack: position,
       label: 'Dejar ' + label + ' y elegir ' + find.item
     }))) : [];
-  return [...scene.items, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
+  const backpackReward = scene.backpackReward && slots >= 8 ? scene.items[0] : null;
+  const rewardTrades = backpackReward ? backpackPositions(run.inventory).map(({ label, position }) => ({
+    ...backpackReward, id: backpackReward.id + ':cambio:' + position, exclusive: backpackReward.id,
+    slots: 0, tradeBackpack: position, automatic: false, label: 'Dejar ' + label + ' y guardar ' + backpackReward.item
+  })) : [];
+  return [...scene.items, ...rewardTrades, ...replacements, ...trades, ...shopFinds(scene.shop, run, scene.shopDuplicates), ...arrowTrade, ...ringDeals, ...scrollTrades, ...templeArrows, ...vaultArrows, ...prizeTrades].filter(find => (find.repeatable || !run.collectedFinds?.includes(find.id)) &&
     (!find.afterFind || run.collectedFinds?.includes(find.afterFind)) && (!(find.endurance || find.enduranceRequired) || run.endurance > 0) &&
     (!find.heal || (run.endurance > 0 && run.endurance < run.initialEndurance)) &&
     (!find.incompatible || !run.inventory.some(item => find.incompatible.test(item.trim()))) &&
